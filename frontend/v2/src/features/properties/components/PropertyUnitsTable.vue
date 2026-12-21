@@ -6,20 +6,31 @@ import { useI18n } from 'vue-i18n'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { useAuthStore } from '@/features/auth/store'
 import { initials } from '@/features/owners/display'
 import { formatDate, formatMoney } from '@/lib/format'
@@ -35,6 +46,8 @@ import {
   type UnitSort,
   type UnitSortKey,
 } from '../unitRows'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Separator } from '@/components/ui/separator'
 
 /**
  * A property's units with their current tenant and lease, on the list (a
@@ -199,25 +212,25 @@ const sortKey = (column: string) => (SORTABLE.includes(column) ? (column as Unit
           <span class="font-medium" data-testid="units-selected">{{
             t('properties.unitTable.selected', selected.size)
           }}</span>
-          <span class="text-muted-foreground" aria-hidden="true">|</span>
-          <button
-            type="button"
-            class="rounded-sm text-primary hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          <Separator orientation="vertical" class="h-4" />
+          <Button
+            variant="link"
+            class="h-auto p-0"
             data-testid="units-select-all"
             @click="selectAll"
           >
             {{ t('properties.unitTable.selectAll') }}
-          </button>
-          <span class="text-muted-foreground" aria-hidden="true">|</span>
-          <button
-            type="button"
-            class="rounded-sm text-primary hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+          </Button>
+          <Separator orientation="vertical" class="h-4" />
+          <Button
+            variant="link"
+            class="h-auto p-0"
             :disabled="selected.size === 0"
             data-testid="units-clear"
             @click="clearSelection"
           >
             {{ t('properties.unitTable.clear') }}
-          </button>
+          </Button>
         </p>
       </div>
       <div class="flex gap-2">
@@ -259,29 +272,26 @@ const sortKey = (column: string) => (SORTABLE.includes(column) ? (column as Unit
       {{ t('properties.unitTable.leasesError') }}
     </p>
 
-    <div class="overflow-x-auto rounded-xl border bg-background dark:border-input dark:bg-input/10">
-      <table class="w-full min-w-[60rem] text-sm">
-        <caption class="sr-only">
-          {{
-            t('properties.unitTable.caption')
-          }}
-        </caption>
-        <thead>
-          <tr class="border-b text-left text-muted-foreground">
-            <th scope="col" class="h-12 px-5 font-normal whitespace-nowrap">
+    <div class="overflow-hidden rounded-xl border bg-background dark:bg-input/10">
+      <Table class="min-w-[60rem]">
+        <TableCaption class="sr-only">{{ t('properties.unitTable.caption') }}</TableCaption>
+        <TableHeader>
+          <TableRow class="hover:bg-transparent">
+            <TableHead scope="col" class="h-12 px-5 font-normal text-muted-foreground">
               {{ t('properties.unitTable.columns.number') }}
-            </th>
-            <th
+            </TableHead>
+            <TableHead
               v-for="column in COLUMNS"
               :key="column"
               scope="col"
-              class="h-12 px-4 font-normal whitespace-nowrap"
+              class="h-12 px-4 font-normal text-muted-foreground"
               :aria-sort="sortKey(column) ? ariaSort(sortKey(column)!) : undefined"
             >
-              <button
+              <Button
                 v-if="sortKey(column)"
-                type="button"
-                class="-mx-1 inline-flex items-center gap-1 rounded-sm px-1 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                variant="ghost"
+                size="xs"
+                class="-mx-2 font-normal text-muted-foreground"
                 :data-testid="`units-sort-${column}`"
                 @click="sortBy(sortKey(column)!)"
               >
@@ -291,19 +301,19 @@ const sortKey = (column: string) => (SORTABLE.includes(column) ? (column as Unit
                   :class="sort.key === column && sort.dir === 'desc' && 'rotate-180'"
                   aria-hidden="true"
                 />
-              </button>
+              </Button>
               <template v-else>{{ t(`properties.unitTable.columns.${column}`) }}</template>
-            </th>
-            <th v-if="canEdit" scope="col" class="h-12 w-12 px-2">
+            </TableHead>
+            <TableHead v-if="canEdit" scope="col" class="h-12 w-12 px-2">
               <span class="sr-only">{{ t('properties.unitTable.columns.actions') }}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow
             v-for="row in rows"
             :key="row.unit.id"
-            class="border-b text-[0.9375rem] transition-colors last:border-b-0 has-[input:focus-visible]:bg-muted/60"
+            class="text-[0.9375rem] hover:bg-transparent data-[state=selected]:bg-muted/70 has-[[role=checkbox]:focus-visible]:bg-muted/60"
             :class="[
               canEdit && 'cursor-pointer hover:bg-muted/40',
               selected.has(row.unit.id) && 'bg-muted/70 hover:bg-muted/70',
@@ -313,19 +323,18 @@ const sortKey = (column: string) => (SORTABLE.includes(column) ? (column as Unit
             @mousedown="onRowMouseDown"
             @click="onRowClick($event, row.unit.id)"
           >
-            <td class="h-[4.25rem] px-5 font-medium whitespace-nowrap">
-              <label v-if="canEdit" class="contents">
-                <input
-                  type="checkbox"
-                  class="sr-only"
-                  :checked="selected.has(row.unit.id)"
-                  :aria-label="t('properties.unitTable.select', { number: row.unit.unit_number })"
-                  @click.stop="toggle(row.unit.id, ($event as MouseEvent).shiftKey)"
-                />
-              </label>
+            <TableCell class="h-[4.25rem] px-5 font-medium">
+              <!-- The row shows the selection; the checkbox is there for the keyboard and screen readers. -->
+              <Checkbox
+                v-if="canEdit"
+                class="absolute sr-only"
+                :model-value="selected.has(row.unit.id)"
+                :aria-label="t('properties.unitTable.select', { number: row.unit.unit_number })"
+                @click.stop="toggle(row.unit.id, ($event as MouseEvent).shiftKey)"
+              />
               {{ row.unit.unit_number }}
-            </td>
-            <td class="px-4">
+            </TableCell>
+            <TableCell class="px-4">
               <Badge
                 :variant="rowStatusVariant(row.status)"
                 class="h-6 border-current bg-transparent px-2.5 text-sm font-normal dark:bg-transparent"
@@ -333,27 +342,27 @@ const sortKey = (column: string) => (SORTABLE.includes(column) ? (column as Unit
               >
                 {{ statusLabel(row.status) }}
               </Badge>
-            </td>
-            <td class="px-4 whitespace-nowrap tabular-nums">
+            </TableCell>
+            <TableCell class="px-4 tabular-nums">
               {{ row.rent ? formatMoney(row.rent, locale) : '—' }}
-            </td>
-            <td class="px-4">
+            </TableCell>
+            <TableCell class="px-4">
               <span v-if="row.tenant" class="inline-flex items-center gap-2 whitespace-nowrap">
-                <span
-                  class="flex size-8 shrink-0 items-center justify-center rounded-full border bg-background text-xs font-medium"
-                  aria-hidden="true"
-                  >{{ initials(row.tenant) }}</span
+                <Avatar class="size-8" aria-hidden="true"
+                  ><AvatarFallback class="bg-background text-xs font-medium text-foreground">{{
+                    initials(row.tenant)
+                  }}</AvatarFallback></Avatar
                 >
                 {{ row.tenant }}
               </span>
               <span v-else class="text-muted-foreground">—</span>
-            </td>
-            <td class="px-4 whitespace-nowrap">{{ date(row.lease?.move_in_date) }}</td>
+            </TableCell>
+            <TableCell class="px-4">{{ date(row.lease?.move_in_date) }}</TableCell>
             <!-- PLACEHOLDER: no balance per lease in GET /leases. -->
-            <td class="px-4 text-muted-foreground">—</td>
-            <td class="px-4 whitespace-nowrap">{{ date(row.lease?.start_date) }}</td>
-            <td class="px-4 whitespace-nowrap">{{ date(row.lease?.end_date) }}</td>
-            <td v-if="canEdit" class="px-2">
+            <TableCell class="px-4 text-muted-foreground">—</TableCell>
+            <TableCell class="px-4">{{ date(row.lease?.start_date) }}</TableCell>
+            <TableCell class="px-4">{{ date(row.lease?.end_date) }}</TableCell>
+            <TableCell v-if="canEdit" class="px-2">
               <DropdownMenu>
                 <DropdownMenuTrigger as-child>
                   <Button
@@ -386,29 +395,36 @@ const sortKey = (column: string) => (SORTABLE.includes(column) ? (column as Unit
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
     </div>
 
-    <Dialog :open="!!confirming" @update:open="(open) => !open && (confirming = null)">
-      <DialogContent class="sm:max-w-md" data-testid="units-delete-dialog">
-        <DialogHeader>
-          <DialogTitle>
+    <AlertDialog :open="!!confirming" @update:open="(open) => !open && (confirming = null)">
+      <AlertDialogContent class="sm:max-w-md" data-testid="units-delete-dialog">
+        <AlertDialogHeader>
+          <AlertDialogTitle>
             {{ t('properties.unitTable.confirm.title', confirming?.ids.length ?? 0) }}
-          </DialogTitle>
-          <DialogDescription>{{ t('properties.unitTable.confirm.description') }}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="outline" @click="confirming = null">
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {{ t('properties.unitTable.confirm.description') }}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel class="rounded-full">
             {{ t('properties.unitTable.confirm.cancel') }}
-          </Button>
-          <Button variant="destructive" data-testid="units-delete-confirm" @click="confirmDelete">
+          </AlertDialogCancel>
+          <Button
+            variant="destructive"
+            class="rounded-full"
+            data-testid="units-delete-confirm"
+            @click="confirmDelete"
+          >
             {{ t('properties.unitTable.confirm.submit', confirming?.ids.length ?? 0) }}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </div>
 </template>

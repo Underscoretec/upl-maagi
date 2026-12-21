@@ -1,10 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Copy, Plus, Trash2 } from '@lucide/vue'
+import { useFieldArray } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 
 import { Button } from '@/components/ui/button'
+import { FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import {
   Select,
   SelectContent,
@@ -18,20 +28,22 @@ import {
   MAX_UNITS,
   nextUnitNumber,
   toMinorUnits,
+  UNIT_FIELDS,
   UNIT_TYPES,
-  type RowErrors,
   type UnitRow,
 } from '../units'
+import { Card } from '@/components/ui/card'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
 
 /**
  * Step "Units" (multi-unit properties): the units in a table, added one by one
  * or duplicated from a row. Nothing is sent here: the form saves them after
  * the property.
  */
-const rows = defineModel<UnitRow[]>({ required: true })
+// The rows are the parent form's `units` field; each cell is checked by its schema.
+const { fields, push, insert, remove: removeRow } = useFieldArray<UnitRow>('units')
+const rows = computed(() => fields.value.map((field) => field.value))
 const props = defineProps<{
-  /** Field errors per row key (validateUnits). */
-  errors: Record<string, RowErrors>
   /** The unit type of a new row. */
   defaultType: string
   currency: string
@@ -41,10 +53,7 @@ const { t, locale } = useI18n()
 
 // --- Table -----------------------------------------------------------------
 function addRow() {
-  rows.value = [
-    ...rows.value,
-    emptyRow({ unit_number: nextUnitNumber(rows.value), unit_type: props.defaultType }),
-  ]
+  push(emptyRow({ unit_number: nextUnitNumber(rows.value), unit_type: props.defaultType }))
 }
 
 function duplicate(index: number) {
@@ -58,13 +67,11 @@ function duplicate(index: number) {
     rent: source.rent,
     unit_number: nextUnitNumber(rows.value),
   })
-  const next = [...rows.value]
-  next.splice(index + 1, 0, copy)
-  rows.value = next
+  insert(index + 1, copy)
 }
 
 function remove(index: number) {
-  rows.value = rows.value.filter((_, i) => i !== index)
+  removeRow(index)
 }
 
 const rented = (row: UnitRow) => row.status === 'rented'
@@ -74,26 +81,14 @@ const totalRent = computed(() =>
 )
 const types = computed(() => new Set(rows.value.map((row) => row.unit_type)).size)
 
-const COLUMNS = [
-  'unit_number',
-  'unit_type',
-  'floor',
-  'bedrooms',
-  'bathrooms',
-  'area',
-  'rent',
-] as const
-const err = (row: UnitRow, field: keyof RowErrors) => props.errors[row.key]?.[field]
+const COLUMNS = UNIT_FIELDS
 const typeLabel = (type: string) => t(`properties.unitTypes.${type}`)
 </script>
 
 <template>
   <!-- grid-cols-1 is minmax(0, 1fr): the wide table scrolls in its box instead of widening the page. -->
   <div class="grid grid-cols-1 gap-5">
-    <section
-      class="grid grid-cols-1 gap-4 rounded-xl border bg-background p-4 sm:p-6 dark:bg-input/10"
-      data-testid="unit-table"
-    >
+    <Card class="grid grid-cols-1 gap-4 p-4 sm:p-6" data-testid="unit-table">
       <header class="flex flex-wrap items-start justify-between gap-3">
         <div class="grid gap-1">
           <h2 class="text-base font-medium">{{ t('properties.units.list.title') }}</h2>
@@ -126,98 +121,119 @@ const typeLabel = (type: string) => t(`properties.unitTypes.${type}`)
         </Button>
       </header>
 
-      <p
-        v-if="!rows.length"
-        class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground"
+      <Empty v-if="!rows.length" class="rounded-lg border"
+        ><EmptyDescription>{{ t('properties.units.list.empty') }}</EmptyDescription></Empty
       >
-        {{ t('properties.units.list.empty') }}
-      </p>
 
-      <!-- relative: the selects' hidden native <select> is absolute and must stay in the scroll box. -->
-      <div v-else class="relative overflow-x-auto">
-        <table class="w-full min-w-[56rem] text-sm">
-          <thead>
-            <tr class="text-left text-xs text-muted-foreground">
-              <th class="w-8 py-2 pr-2 font-normal">#</th>
-              <th class="py-2 pr-2 font-normal">
+      <!-- Table's own box is relative and scrolls: the selects' hidden native <select> is absolute and stays in it. -->
+      <div v-else>
+        <Table class="min-w-[56rem]">
+          <TableHeader>
+            <TableRow class="border-0 hover:bg-transparent">
+              <TableHead class="h-auto px-0 w-8 py-2 pr-2 text-xs font-normal text-muted-foreground"
+                >#</TableHead
+              >
+              <TableHead class="h-auto px-0 py-2 pr-2 text-xs font-normal text-muted-foreground">
                 {{ t('properties.units.fields.number') }}<span class="text-destructive">*</span>
-              </th>
-              <th class="py-2 pr-2 font-normal">
+              </TableHead>
+              <TableHead class="h-auto px-0 py-2 pr-2 text-xs font-normal text-muted-foreground">
                 {{ t('properties.units.fields.type') }}<span class="text-destructive">*</span>
-              </th>
-              <th class="w-20 py-2 pr-2 font-normal">{{ t('properties.units.fields.floor') }}</th>
-              <th class="w-20 py-2 pr-2 font-normal">
+              </TableHead>
+              <TableHead
+                class="h-auto px-0 w-20 py-2 pr-2 text-xs font-normal text-muted-foreground"
+                >{{ t('properties.units.fields.floor') }}</TableHead
+              >
+              <TableHead
+                class="h-auto px-0 w-20 py-2 pr-2 text-xs font-normal text-muted-foreground"
+              >
                 {{ t('properties.units.fields.bedrooms') }}
-              </th>
-              <th class="w-20 py-2 pr-2 font-normal">
+              </TableHead>
+              <TableHead
+                class="h-auto px-0 w-20 py-2 pr-2 text-xs font-normal text-muted-foreground"
+              >
                 {{ t('properties.units.fields.bathrooms') }}
-              </th>
-              <th class="w-24 py-2 pr-2 font-normal">{{ t('properties.units.fields.area') }}</th>
-              <th class="w-32 py-2 pr-2 font-normal">
+              </TableHead>
+              <TableHead
+                class="h-auto px-0 w-24 py-2 pr-2 text-xs font-normal text-muted-foreground"
+                >{{ t('properties.units.fields.area') }}</TableHead
+              >
+              <TableHead
+                class="h-auto px-0 w-32 py-2 pr-2 text-xs font-normal text-muted-foreground"
+              >
                 {{ t('properties.units.fields.rent', { currency: props.currency }) }}
-              </th>
-              <th class="w-20 py-2 font-normal">
+              </TableHead>
+              <TableHead class="h-auto px-0 w-20 py-2 text-xs font-normal text-muted-foreground">
                 <span class="sr-only">{{ t('properties.units.list.actions') }}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             <template v-for="(row, index) in rows" :key="row.key">
-              <tr class="align-top" :data-testid="`unit-row-${index}`">
-                <td class="py-1.5 pr-2 pt-3 text-xs text-muted-foreground tabular-nums">
+              <TableRow
+                class="border-0 align-top hover:bg-transparent"
+                :data-testid="`unit-row-${index}`"
+              >
+                <TableCell
+                  class="px-0 py-1.5 pt-3 pr-2 align-top text-xs text-muted-foreground tabular-nums"
+                >
                   {{ formatNumber(index + 1, locale) }}
-                </td>
-                <td v-for="field in COLUMNS" :key="field" class="py-1.5 pr-2">
-                  <Select v-if="field === 'unit_type'" v-model="row.unit_type">
-                    <SelectTrigger
-                      class="h-8 w-full"
-                      :aria-invalid="!!err(row, 'unit_type')"
-                      :aria-label="
-                        t('properties.units.cell', {
-                          field: t('properties.units.fields.type'),
-                          n: index + 1,
-                        })
-                      "
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem v-for="type in UNIT_TYPES" :key="type" :value="type">
-                        {{ typeLabel(type) }}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Input
-                    v-else
-                    v-model="row[field]"
-                    class="h-8"
-                    autocomplete="off"
-                    :inputmode="
-                      field === 'unit_number'
-                        ? 'text'
-                        : field === 'area' || field === 'rent'
-                          ? 'decimal'
-                          : 'numeric'
-                    "
-                    :aria-invalid="!!err(row, field)"
-                    :aria-label="
-                      t('properties.units.cell', {
-                        field: t(
-                          `properties.units.fields.${field === 'unit_number' ? 'number' : field}`,
-                          {
-                            currency: props.currency,
-                          },
-                        ),
-                        n: index + 1,
-                      })
-                    "
-                    :data-testid="`unit-${field}-${index}`"
-                  />
-                  <p v-if="err(row, field)" class="mt-1 text-xs text-destructive">
-                    {{ t(err(row, field)!) }}
-                  </p>
-                </td>
-                <td class="py-1.5">
+                </TableCell>
+                <TableCell
+                  v-for="field in COLUMNS"
+                  :key="field"
+                  class="px-0 py-1.5 pr-2 align-top whitespace-normal"
+                >
+                  <FormField v-slot="{ componentField }" :name="`units[${index}].${field}`">
+                    <FormItem class="gap-1">
+                      <Select v-if="field === 'unit_type'" v-bind="componentField">
+                        <FormControl>
+                          <SelectTrigger
+                            class="h-8 w-full"
+                            :aria-label="
+                              t('properties.units.cell', {
+                                field: t('properties.units.fields.type'),
+                                n: index + 1,
+                              })
+                            "
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem v-for="type in UNIT_TYPES" :key="type" :value="type">
+                            {{ typeLabel(type) }}
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormControl v-else>
+                        <Input
+                          class="h-8"
+                          autocomplete="off"
+                          :inputmode="
+                            field === 'unit_number'
+                              ? 'text'
+                              : field === 'area' || field === 'rent'
+                                ? 'decimal'
+                                : 'numeric'
+                          "
+                          :aria-label="
+                            t('properties.units.cell', {
+                              field: t(
+                                `properties.units.fields.${field === 'unit_number' ? 'number' : field}`,
+                                { currency: props.currency },
+                              ),
+                              n: index + 1,
+                            })
+                          "
+                          :data-testid="`unit-${field}-${index}`"
+                          v-bind="componentField"
+                        />
+                      </FormControl>
+                      <FormMessage class="text-xs" />
+                    </FormItem>
+                  </FormField>
+                </TableCell>
+                <TableCell class="px-0 py-1.5 align-top">
                   <div class="flex gap-1">
                     <Button
                       type="button"
@@ -248,23 +264,23 @@ const typeLabel = (type: string) => t(`properties.unitTypes.${type}`)
                       <Trash2 />
                     </Button>
                   </div>
-                </td>
-              </tr>
-              <tr v-if="row.error">
-                <td />
-                <td
+                </TableCell>
+              </TableRow>
+              <TableRow v-if="row.error" class="border-0 hover:bg-transparent">
+                <TableCell class="p-0" />
+                <TableCell
                   colspan="8"
-                  class="pb-2 text-xs text-destructive"
+                  class="px-0 pt-0 pb-2 text-xs whitespace-normal text-destructive"
                   role="alert"
                   :data-testid="`unit-error-${index}`"
                 >
                   {{ t('properties.units.list.serverError', { error: row.error }) }}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             </template>
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
-    </section>
+    </Card>
   </div>
 </template>

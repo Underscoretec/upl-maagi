@@ -2,7 +2,7 @@
 
 How we build `frontend/v2`. It applies to every change, by a person or an AI agent. Read it once in full; afterwards, use the [checklist](#15-definition-of-done) on every pull request.
 
-**Words used here.** **MUST** / **MUST NOT**: a reviewer will block the change. **SHOULD**: do it unless you can say why not, in the pull request. **Agency** is the customer company (the backend calls it a *tenant*); **renter** is the person renting a home. Never use "tenant" in the UI or in frontend names for renters.
+**Words used here.** **MUST** / **MUST NOT**: a reviewer will block the change. **SHOULD**: do it unless you can say why not, in the pull request. **Agency** is the customer company (the backend calls it a _tenant_); **renter** is the person renting a home. Never use "tenant" in the UI or in frontend names for renters.
 
 ---
 
@@ -34,30 +34,30 @@ MAAGI is property management software for real estate agencies, mainly in French
 
 The frontend has **three workspaces**, one per kind of user:
 
-| Workspace | Who | What they do |
-|---|---|---|
-| **Platform Admin** | MAAGI's own team | Agencies, platform users, roles, system health |
-| **Agency** | The agency's employees | Owners, properties, leases, renters, money, maintenance, documents. One workspace; the menu and dashboard change with the job: **manager**, **property** (agents, leasing, maintenance) or **finance** (accountant, collections) |
-| **Portals** | The agency's customers | Three small self-service apps: **Owner**, **Renter**, **Vendor** |
+| Workspace          | Who                    | What they do                                                                                                                                                                                                                     |
+| ------------------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Platform Admin** | MAAGI's own team       | Agencies, platform users, roles, system health                                                                                                                                                                                   |
+| **Agency**         | The agency's employees | Owners, properties, leases, renters, money, maintenance, documents. One workspace; the menu and dashboard change with the job: **manager**, **property** (agents, leasing, maintenance) or **finance** (accountant, collections) |
+| **Portals**        | The agency's customers | Three small self-service apps: **Owner**, **Renter**, **Vendor**                                                                                                                                                                 |
 
 The backend is a Go API at `/api/v1`. Its contract is [`docs/api/openapi.yaml`](../../../docs/api/openapi.yaml) and its rules are in [`docs/api/API_GUIDELINES.md`](../../../docs/api/API_GUIDELINES.md). The previous frontends (`frontend/maagi-ui`, `frontend/maagi-ui-final`) are references for behaviour only: **do not copy their code**. They mix several generations of patterns that this guide replaces.
 
 ## 2. Stack and commands
 
-| Concern | Choice |
-|---|---|
-| Framework | Vue 3, Composition API, `<script setup lang="ts">` only |
-| Build | Vite, TypeScript (strict, `noUncheckedIndexedAccess`) |
-| Styling | Tailwind CSS v4 + CSS variables in `src/assets/main.css` |
-| Components | shadcn-vue (Reka UI), icons from `@lucide/vue` |
-| Routing | Vue Router, every page under `/:locale` |
-| i18n | vue-i18n (Composition mode), English + French |
-| Forms | vee-validate + zod 4 (via `@/lib/zodSchema`) |
-| Server data | TanStack Query (`@tanstack/vue-query`), added with the first API-backed screen |
-| Client state | Pinia, only for what is not server data (see [§8](#8-state)) |
-| Utilities | `@vueuse/core` before writing your own |
-| Tests | Vitest + Vue Test Utils; Playwright for end-to-end (to be added) |
-| Lint/format | Oxlint + ESLint, Prettier |
+| Concern      | Choice                                                                         |
+| ------------ | ------------------------------------------------------------------------------ |
+| Framework    | Vue 3, Composition API, `<script setup lang="ts">` only                        |
+| Build        | Vite, TypeScript (strict, `noUncheckedIndexedAccess`)                          |
+| Styling      | Tailwind CSS v4 + CSS variables in `src/assets/main.css`                       |
+| Components   | shadcn-vue (Reka UI), icons from `@lucide/vue`                                 |
+| Routing      | Vue Router, every page under `/:locale`                                        |
+| i18n         | vue-i18n (Composition mode), English + French                                  |
+| Forms        | vee-validate + zod 4 (via `@/lib/zodSchema`)                                   |
+| Server data  | TanStack Query (`@tanstack/vue-query`), added with the first API-backed screen |
+| Client state | Pinia, only for what is not server data (see [§8](#8-state))                   |
+| Utilities    | `@vueuse/core` before writing your own                                         |
+| Tests        | Vitest + Vue Test Utils; Playwright for end-to-end (to be added)               |
+| Lint/format  | Oxlint + ESLint, Prettier                                                      |
 
 ```bash
 npm run dev          # http://localhost:5174, /api proxied to VITE_API_PROXY_TARGET (.env; copy .env.example)
@@ -106,13 +106,13 @@ Rules:
 
 **URLs.** Every page lives under its language: `/en/...`, `/fr/...`. Route groups are pathless layout routes under `/:locale`:
 
-| Group | Path | Layout |
-|---|---|---|
-| Public | `/:locale` | `PublicLayout` |
-| Auth | `/:locale/login`, … | `AuthLayout` |
-| Platform Admin | `/:locale/admin/...` | admin workspace layout |
-| Agency | `/:locale/agency/...` | agency workspace layout |
-| Portals | `/:locale/portal/{owner,renter,vendor}/...` | portal layout |
+| Group          | Path                                        | Layout                  |
+| -------------- | ------------------------------------------- | ----------------------- |
+| Public         | `/:locale`                                  | `PublicLayout`          |
+| Auth           | `/:locale/login`, …                         | `AuthLayout`            |
+| Platform Admin | `/:locale/admin/...`                        | admin workspace layout  |
+| Agency         | `/:locale/agency/...`                       | agency workspace layout |
+| Portals        | `/:locale/portal/{owner,renter,vendor}/...` | portal layout           |
 
 - Link with **named routes**: `{ name: 'agency.owners.list' }`. The current `:locale` is reused, so never build URLs by string concatenation and never pass `locale` yourself (except in `LanguageSwitcher`).
 - Every route sets `meta.titleKey` (translated tab title).
@@ -137,7 +137,10 @@ The design (sidebar with Portfolio → Owners / Properties / Engagements, KPI ca
 
 **shadcn-vue (`src/components/ui/`).** These are our copies of the primitives.
 
-- Add with `npx shadcn-vue@latest add <name>`; don't write a primitive that shadcn already has.
+- **shadcn first, always.** Every control comes from shadcn-vue when it has one: `Button` (never a raw `<button>`), `Input` / `InputGroup` / `Textarea`, `Select`, `Checkbox`, `RadioGroup`, `Table` (never a raw `<table>`), dates with `DatePicker` (`src/components/DatePicker.vue`, shadcn `Popover` + `Calendar`; never `<input type="date">`), `Dialog`, `DropdownMenu`, `Collapsible`, `Tabs`, `Skeleton`… Build a custom element only when shadcn has no equivalent.
+- **Mockups are matched by restyling shadcn**, not by hand-rolling: take the shadcn component and adjust it with `variant`/`size`/`class` (or a new `cva` variant). A design that "looks custom" is still a `Button`, a `Table`, a `Checkbox`.
+- Add with `npx shadcn-vue@latest add <name>`; don't write a primitive that shadcn already has. When it asks to overwrite an existing primitive, answer **no**: ours carry MAAGI changes.
+- Primitives stay consistent with each other: text fields (`Input`, `InputGroup`, `Textarea`, `SelectTrigger`, the `DatePicker` trigger) share the same height, `rounded-sm` radius and focus ring.
 - Change them only for app-wide behaviour, mark the change with a `MAAGI change:` comment (as in `form/FormMessage.vue`), and remember that re-running `add` overwrites it.
 - Variants go through `cva` in the component (e.g. a new `Badge` variant `status-rented`), not through long class strings repeated in pages.
 
@@ -200,13 +203,13 @@ export function listOwners(filters: OwnerFilters, signal?: AbortSignal) {
 
 ## 8. State
 
-| Kind of state | Where it lives |
-|---|---|
-| Data from the API (lists, details, stats) | TanStack Query, never copied into Pinia |
-| Signed-in user, tokens, current agency, permissions | Pinia `auth` store |
-| UI preferences (theme, sidebar open, language) | Composables backed by `localStorage` (`maagi.*` keys) |
-| Filters, page, sort, search | The URL query |
-| A component's own UI (dialog open, hover) | `ref` in the component |
+| Kind of state                                       | Where it lives                                        |
+| --------------------------------------------------- | ----------------------------------------------------- |
+| Data from the API (lists, details, stats)           | TanStack Query, never copied into Pinia               |
+| Signed-in user, tokens, current agency, permissions | Pinia `auth` store                                    |
+| UI preferences (theme, sidebar open, language)      | Composables backed by `localStorage` (`maagi.*` keys) |
+| Filters, page, sort, search                         | The URL query                                         |
+| A component's own UI (dialog open, hover)           | `ref` in the component                                |
 
 - Do not keep the same data in two places.
 - Use `shallowRef` for large arrays or objects that you replace rather than mutate.
@@ -214,6 +217,7 @@ export function listOwners(filters: OwnerFilters, signal?: AbortSignal) {
 
 ## 9. Forms and validation
 
+- **Every form, always: zod + vee-validate** (the Vue counterpart of react-hook-form, and what shadcn-vue's `Form` is built on). No hand-rolled `ref`s plus manual checks, not even for a one-field dialog.
 - Schema in `features/<x>/schemas.ts` with zod; form in the view with `useForm({ validationSchema: toTypedSchema(schema), initialValues })`; fields with `FormField` / `FormItem` / `FormLabel` / `FormControl` / `FormMessage`. `LoginView.vue` is the reference.
 - **Error messages are i18n keys** (`{ error: 'owners.validation.nameRequired' }`); `FormMessage` translates them.
 - Mirror the backend's rules (required, formats, lengths); the backend still validates everything. Show its field errors (`details`) on the matching fields.
@@ -232,8 +236,8 @@ export function listOwners(filters: OwnerFilters, signal?: AbortSignal) {
 
 **Dates.** The API sends instants in UTC (`2026-09-28T22:15:00Z`).
 
-- *Timestamps* (`created_at`, `paid_at`): show in the user's time zone.
-- *Calendar dates* (`start_date`, `due_date`): show as the same calendar day for everyone, formatted in UTC.
+- _Timestamps_ (`created_at`, `paid_at`): show in the user's time zone.
+- _Calendar dates_ (`start_date`, `due_date`): show as the same calendar day for everyone, formatted in UTC.
 - Use the shared date helpers built on `Intl.DateTimeFormat` with the active locale; MUST NOT format dates with string slicing or a date library added for one screen.
 - Relative times ("1 month ago") use `Intl.RelativeTimeFormat`.
 
@@ -276,12 +280,12 @@ The frontend runs on the user's device: anything in it can be read and changed. 
 
 Target: a mid-range Android phone on a slow 3G/4G connection.
 
-| Budget | Target |
-|---|---|
-| JavaScript for the first page (gzip) | ≤ 150 kB |
-| Largest Contentful Paint | < 2.5 s on 4G, < 4 s on slow 3G |
-| Interaction to Next Paint | < 200 ms |
-| Layout shift (CLS) | < 0.1 |
+| Budget                               | Target                          |
+| ------------------------------------ | ------------------------------- |
+| JavaScript for the first page (gzip) | ≤ 150 kB                        |
+| Largest Contentful Paint             | < 2.5 s on 4G, < 4 s on slow 3G |
+| Interaction to Next Paint            | < 200 ms                        |
+| Layout shift (CLS)                   | < 0.1                           |
 
 - **Split code by route** (lazy routes, already the default). Heavy libraries (charts, PDF, rich text, maps, calendar) are imported only inside the screens that use them, with `defineAsyncComponent` if needed.
 - **Import icons and components one by one** (`import { Eye } from '@lucide/vue'`); never import a whole library.
@@ -309,12 +313,12 @@ Target: **WCAG 2.1 AA** in both themes and both languages.
 
 ## 14. Testing
 
-| What | How |
-|---|---|
-| Pure logic (formatting, schemas, mappers, guards) | Unit tests, always |
-| Composables and stores | Unit tests for their behaviour |
+| What                                                      | How                                                  |
+| --------------------------------------------------------- | ---------------------------------------------------- |
+| Pure logic (formatting, schemas, mappers, guards)         | Unit tests, always                                   |
+| Composables and stores                                    | Unit tests for their behaviour                       |
 | Components with logic (forms, filters, role-dependent UI) | Mount with Vue Test Utils; assert what the user sees |
-| Pages and journeys | Playwright end-to-end (to be added), per workspace |
+| Pages and journeys                                        | Playwright end-to-end (to be added), per workspace   |
 
 - Test behaviour, not implementation: query by role, label or text the user sees; avoid testing internal state.
 - For role-dependent UI, test **both** a role that should see the element and one that should not.

@@ -18,6 +18,7 @@ import { MAX_PHOTOS, type PickedPhoto } from '../photos'
 import { FEATURE_ICONS as ICONS } from '../featureIcons'
 import { FEATURE_GROUPS, type FeatureKey } from '../schema'
 import PhotoPicker from './PhotoPicker.vue'
+import { Card } from '@/components/ui/card'
 
 /** Step 3: what the property has, and its photos (uploaded after it is created). */
 const photos = defineModel<PickedPhoto[]>('photos', { required: true })
@@ -35,7 +36,7 @@ function toggle(list: string[], key: string, on: boolean) {
 
 <template>
   <div class="grid items-start gap-5 lg:grid-cols-2">
-    <section class="grid gap-6 rounded-xl border bg-background p-4 sm:p-6 dark:bg-input/10">
+    <Card class="grid gap-6 p-4 sm:p-6">
       <header class="grid gap-1">
         <h2 class="text-base font-medium">{{ t('properties.create.features.title') }}</h2>
         <p class="text-sm text-muted-foreground">
@@ -78,9 +79,9 @@ function toggle(list: string[], key: string, on: boolean) {
           </div>
         </div>
       </FormField>
-    </section>
+    </Card>
 
-    <section class="grid gap-4 rounded-xl border bg-background p-4 sm:p-6 dark:bg-input/10">
+    <Card class="grid gap-4 p-4 sm:p-6">
       <header class="grid gap-1">
         <h2 class="text-base font-medium">{{ t('properties.create.photos.title') }}</h2>
         <p class="text-sm text-muted-foreground">
@@ -120,6 +121,6 @@ function toggle(list: string[], key: string, on: boolean) {
       </div>
 
       <PhotoPicker v-model="photos" />
-    </section>
+    </Card>
   </div>
 </template>

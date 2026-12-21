@@ -26,12 +26,18 @@
     "label": "Pages",
     "summary": "Showing {from}–{to} of {total}",
     "previous": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "page": "Page {page}",
+    "more": "More pages"
   },
   "leaveGuard": {
     "title": "Leave without saving?",
     "description": "What you entered on this page will be lost.",
     "stay": "Keep editing",
     "leave": "Leave"
-  }
+  },
+  "datePicker": {
+    "placeholder": "Pick a date"
+  },
+  "loading": "Loading"
 }

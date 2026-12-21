@@ -3,10 +3,20 @@ import { computed } from 'vue'
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
-import { Button } from '@/components/ui/button'
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination'
 import { formatNumber } from '@/lib/format'
 
-/** "Showing 21–40 of 134" with previous / next. Hidden when there are no rows. */
+/**
+ * "Showing 21–40 of 134", then the shadcn pagination (previous, pages, next).
+ * Hidden when there are no rows.
+ */
 const props = defineProps<{
   page: number
   pageSize: number
@@ -25,35 +35,46 @@ const range = computed(() => ({
 </script>
 
 <template>
-  <nav
-    v-if="total > 0"
-    class="flex flex-wrap items-center justify-between gap-3 text-sm"
-    :aria-label="t('common.pagination.label')"
-  >
+  <div v-if="total > 0" class="flex flex-wrap items-center justify-between gap-3 text-sm">
     <p class="text-muted-foreground" data-testid="pagination-summary">
       {{ t('common.pagination.summary', range) }}
     </p>
-    <div class="flex items-center gap-2">
-      <Button
-        variant="outline"
-        size="sm"
-        :disabled="page <= 1"
-        data-testid="pagination-previous"
-        @click="emit('update:page', page - 1)"
-      >
-        <ChevronLeft />
-        {{ t('common.pagination.previous') }}
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        :disabled="page >= totalPages"
-        data-testid="pagination-next"
-        @click="emit('update:page', page + 1)"
-      >
-        {{ t('common.pagination.next') }}
-        <ChevronRight />
-      </Button>
-    </div>
-  </nav>
+    <Pagination
+      v-slot="{ page: current }"
+      :page="page"
+      :total="total"
+      :items-per-page="pageSize"
+      :sibling-count="1"
+      show-edges
+      class="mx-0 w-auto"
+      :aria-label="t('common.pagination.label')"
+      @update:page="emit('update:page', $event)"
+    >
+      <PaginationContent v-slot="{ items }">
+        <PaginationPrevious size="sm" data-testid="pagination-previous">
+          <ChevronLeft />
+          <span class="hidden sm:block">{{ t('common.pagination.previous') }}</span>
+        </PaginationPrevious>
+        <template v-for="(item, index) in items" :key="index">
+          <PaginationItem
+            v-if="item.type === 'page'"
+            :value="item.value"
+            :is-active="item.value === current"
+            :aria-label="t('common.pagination.page', { page: item.value })"
+            size="icon-sm"
+          >
+            {{ formatNumber(item.value, locale) }}
+          </PaginationItem>
+          <PaginationEllipsis v-else :index="index">
+            <span aria-hidden="true">…</span>
+            <span class="sr-only">{{ t('common.pagination.more') }}</span>
+          </PaginationEllipsis>
+        </template>
+        <PaginationNext size="sm" data-testid="pagination-next">
+          <span class="hidden sm:block">{{ t('common.pagination.next') }}</span>
+          <ChevronRight />
+        </PaginationNext>
+      </PaginationContent>
+    </Pagination>
+  </div>
 </template>

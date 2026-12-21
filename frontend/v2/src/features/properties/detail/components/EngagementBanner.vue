@@ -8,10 +8,10 @@ import { ENGAGEMENT_TYPES, type ApiEngagement } from '../api'
 /**
  * "Add Another Engagement" (the mockup's yellow call-out): the engagement
  * types (rental, sales, tax) the property does not have yet, closed ones not
- * counting, as buttons on the right. Hidden when it has them all. The buttons
- * lead to Engagements (its create form is not built yet).
+ * counting, as buttons on the right. Hidden when it has them all. Each button
+ * opens the new engagement form on this property and service.
  */
-const props = defineProps<{ engagements: ApiEngagement[] }>()
+const props = defineProps<{ propertyId: string; engagements: ApiEngagement[] }>()
 
 const { t } = useI18n()
 
@@ -41,7 +41,7 @@ const missing = computed(() =>
         as-child
       >
         <RouterLink
-          :to="{ name: 'agency.engagements' }"
+          :to="{ name: 'agency.engagements.new', query: { property_id: propertyId, type } }"
           :aria-label="
             t('properties.detail.engagement.add', {
               type: t(`properties.detail.engagementTypes.${type}`),

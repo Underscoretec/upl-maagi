@@ -1,17 +1,18 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
-import { Button } from '@/components/ui/button'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
 
-/** "Leave without saving?" for useLeaveGuard. Escape or a click outside means stay. */
+/** "Leave without saving?" for useLeaveGuard. Escape or "Keep editing" means stay. */
 defineProps<{ open: boolean }>()
 const emit = defineEmits<{ stay: []; leave: [] }>()
 
@@ -19,20 +20,25 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <Dialog :open="open" @update:open="(value) => !value && emit('stay')">
-    <DialogContent :show-close-button="false" class="sm:max-w-md" data-testid="confirm-leave">
-      <DialogHeader>
-        <DialogTitle>{{ t('common.leaveGuard.title') }}</DialogTitle>
-        <DialogDescription>{{ t('common.leaveGuard.description') }}</DialogDescription>
-      </DialogHeader>
-      <DialogFooter>
-        <Button variant="outline" data-testid="confirm-leave-stay" @click="emit('stay')">
+  <AlertDialog :open="open" @update:open="(value) => !value && emit('stay')">
+    <AlertDialogContent class="sm:max-w-md" data-testid="confirm-leave">
+      <AlertDialogHeader>
+        <AlertDialogTitle>{{ t('common.leaveGuard.title') }}</AlertDialogTitle>
+        <AlertDialogDescription>{{ t('common.leaveGuard.description') }}</AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel class="rounded-full" data-testid="confirm-leave-stay">
           {{ t('common.leaveGuard.stay') }}
-        </Button>
-        <Button variant="destructive" data-testid="confirm-leave-leave" @click="emit('leave')">
+        </AlertDialogCancel>
+        <Button
+          variant="destructive"
+          class="rounded-full"
+          data-testid="confirm-leave-leave"
+          @click="emit('leave')"
+        >
           {{ t('common.leaveGuard.leave') }}
         </Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>
 </template>

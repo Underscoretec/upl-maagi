@@ -10,7 +10,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -20,6 +20,8 @@ import OwnerQuickCreateDialog from '@/features/owners/components/OwnerQuickCreat
 import OwnerSummaryCard from '@/features/owners/components/OwnerSummaryCard.vue'
 import { ownerDisplayName, statusVariant } from '@/features/owners/display'
 import type { ApiOwner } from '@/features/owners/types'
+import { Card } from '@/components/ui/card'
+import { Empty, EmptyDescription, EmptyMedia } from '@/components/ui/empty'
 
 /**
  * Step 2: pick the owner (searched with GET /owners), or create one on the
@@ -69,10 +71,10 @@ const label = (group: string, value: string) =>
 
 <template>
   <div v-if="locked" class="grid items-start gap-5 lg:grid-cols-2" data-testid="owner-locked">
-    <section class="grid gap-2 rounded-xl border bg-background p-4 sm:p-6 dark:bg-input/10">
+    <Card class="grid gap-2 p-4 sm:p-6">
       <h2 class="text-base font-medium">{{ t('properties.create.owner.title') }}</h2>
       <p class="text-sm text-muted-foreground">{{ t('properties.edit.ownerLocked') }}</p>
-    </section>
+    </Card>
     <OwnerSummaryCard v-if="props.lockedOwner" :owner="props.lockedOwner" />
     <div v-else class="grid gap-4">
       <Skeleton class="h-20 rounded-xl" />
@@ -81,7 +83,7 @@ const label = (group: string, value: string) =>
   </div>
 
   <div v-else class="grid items-start gap-5 lg:grid-cols-2">
-    <section class="grid gap-4 rounded-xl border bg-background p-4 sm:p-6 dark:bg-input/10">
+    <Card class="grid gap-4 p-4 sm:p-6">
       <header class="flex flex-wrap items-start justify-between gap-3">
         <div class="grid gap-1">
           <h2 class="text-base font-medium">{{ t('properties.create.owner.title') }}</h2>
@@ -109,21 +111,17 @@ const label = (group: string, value: string) =>
             {{ t('properties.create.owner.search') }}<span class="text-destructive">*</span>
           </Label>
           <FormLabel class="sr-only">{{ t('properties.create.owner.listLabel') }}</FormLabel>
-          <div class="relative">
-            <Search
-              class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
+          <InputGroup>
+            <InputGroupAddon><Search aria-hidden="true" /></InputGroupAddon>
+            <InputGroupInput
               id="owner-search"
               v-model="search"
               type="search"
               autocomplete="off"
-              class="pl-8"
               :placeholder="t('properties.create.owner.searchPlaceholder')"
               data-testid="owner-search"
             />
-          </div>
+          </InputGroup>
 
           <Alert v-if="isError" variant="destructive" role="alert">
             <CircleAlert />
@@ -139,13 +137,10 @@ const label = (group: string, value: string) =>
             <Skeleton v-for="n in 5" :key="n" class="h-11" />
           </div>
 
-          <p
-            v-else-if="owners.length === 0"
-            class="grid justify-items-center gap-2 rounded-lg border p-6 text-center text-sm text-muted-foreground"
+          <Empty v-else-if="owners.length === 0" class="rounded-lg border"
+            ><EmptyMedia><UserRound class="size-5" aria-hidden="true" /></EmptyMedia
+            ><EmptyDescription>{{ t('properties.create.owner.none') }}</EmptyDescription></Empty
           >
-            <UserRound class="size-5" aria-hidden="true" />
-            {{ t('properties.create.owner.none') }}
-          </p>
 
           <FormControl v-else>
             <RadioGroup
@@ -179,15 +174,12 @@ const label = (group: string, value: string) =>
           <FormMessage />
         </FormItem>
       </FormField>
-    </section>
+    </Card>
 
     <OwnerSummaryCard v-if="owner" :owner="owner" />
-    <p
-      v-else
-      class="hidden rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground lg:block"
+    <Empty v-else class="hidden border lg:flex"
+      ><EmptyDescription>{{ t('properties.create.owner.pick') }}</EmptyDescription></Empty
     >
-      {{ t('properties.create.owner.pick') }}
-    </p>
 
     <OwnerQuickCreateDialog v-model:open="creating" @created="onCreated" />
   </div>

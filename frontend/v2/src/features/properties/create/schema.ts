@@ -3,6 +3,7 @@ import { useFormValues } from 'vee-validate'
 import { z } from 'zod'
 
 import { PROPERTY_TYPES } from '../types'
+import { DEFAULT_CURRENCY, validateUnits, type UnitRow } from './units'
 
 // Messages are i18n keys; FormMessage translates them.
 const V = 'properties.create.validation'
@@ -82,68 +83,102 @@ const always = { when: () => true }
  * country and the owner; required by the design: the area and one way to
  * locate the property.
  */
-export const propertyFormSchema = z
-  .object({
-    // Step 1: description and address
-    property_type: z
-      .string()
-      // Any type the backend knows: a saved property may be "unknown" (imports).
-      .refine((v) => (PROPERTY_TYPES as readonly string[]).includes(v), {
-        error: `${V}.typeRequired`,
+const unitRowSchema = z.object({
+  key: z.string(),
+  id: z.string().optional(),
+  unit_number: z.string(),
+  unit_type: z.string(),
+  floor: z.string(),
+  bedrooms: z.string(),
+  bathrooms: z.string(),
+  area: z.string(),
+  rent: z.string(),
+  status: z.string().optional(),
+  error: z.string().optional(),
+}) satisfies z.ZodType<UnitRow>
+
+/**
+ * The form for a currency: the units' rents may only have its decimals
+ * (XOF none, EUR two).
+ */
+export const makePropertyFormSchema = (currency: string) =>
+  z
+    .object({
+      // Step 1: description and address
+      property_type: z
+        .string()
+        // Any type the backend knows: a saved property may be "unknown" (imports).
+        .refine((v) => (PROPERTY_TYPES as readonly string[]).includes(v), {
+          error: `${V}.typeRequired`,
+        }),
+      title: text(200).min(1, { error: `${V}.titleRequired` }),
+      unit_configuration: z.enum(['single', 'multiple']),
+      description: text(2000),
+      total_area: text(20).refine((v) => isNumber(v) && toNumber(v)! > 0, {
+        error: `${V}.areaRequired`,
       }),
-    title: text(200).min(1, { error: `${V}.titleRequired` }),
-    unit_configuration: z.enum(['single', 'multiple']),
-    description: text(2000),
-    total_area: text(20).refine((v) => isNumber(v) && toNumber(v)! > 0, {
-      error: `${V}.areaRequired`,
-    }),
-    bedrooms: wholeNumber(0, 100),
-    bathrooms: wholeNumber(0, 100),
-    year_built: wholeNumber(1800, new Date().getFullYear() + 5),
-    latitude: decimal(-90, 90, `${V}.latitude`),
-    longitude: decimal(-180, 180, `${V}.longitude`),
-    country: z.string().length(2),
-    street: text(200),
-    city: text(100).min(1, { error: `${V}.cityRequired` }),
-    landmark: text(200),
-    commune: text(100),
-    location_description: text(500),
-    cadastral_reference: text(100),
-    lot_number: text(50),
-    block: text(50),
-    parcel: text(50),
-    // Step 2: owner
-    owner_id: z.string().min(1, { error: `${V}.ownerRequired` }),
-    // Step 3: features and photos (the photos themselves live outside the form)
-    features: z.array(z.string()),
-    virtual_tour_url: text(500).refine((v) => !v || isUrl(v), { error: `${V}.url` }),
-    // Step 4
-    confirmed: z.boolean(),
-  })
-  .refine((v) => !!v.latitude === !!v.longitude, {
-    path: ['longitude'],
-    error: `${V}.coordinatesPair`,
-    ...always,
-  })
-  .refine(
-    (v) =>
-      !!(
-        v.street ||
-        v.cadastral_reference ||
-        v.location_description ||
-        (v.latitude && v.longitude)
-      ),
-    { path: ['street'], error: `${V}.locationRequired`, ...always },
-  )
-  .refine(
-    (v) => !ALWAYS_MULTI_UNIT.includes(v.property_type) || v.unit_configuration === 'multiple',
-    {
-      path: ['unit_configuration'],
-      error: `${V}.multiUnitType`,
+      bedrooms: wholeNumber(0, 100),
+      bathrooms: wholeNumber(0, 100),
+      year_built: wholeNumber(1800, new Date().getFullYear() + 5),
+      latitude: decimal(-90, 90, `${V}.latitude`),
+      longitude: decimal(-180, 180, `${V}.longitude`),
+      country: z.string().length(2),
+      street: text(200),
+      city: text(100).min(1, { error: `${V}.cityRequired` }),
+      landmark: text(200),
+      commune: text(100),
+      location_description: text(500),
+      cadastral_reference: text(100),
+      lot_number: text(50),
+      block: text(50),
+      parcel: text(50),
+      // Step 2: owner
+      owner_id: z.string().min(1, { error: `${V}.ownerRequired` }),
+      // Step 3: features and photos (the photos themselves live outside the form)
+      features: z.array(z.string()),
+      virtual_tour_url: text(500).refine((v) => !v || isUrl(v), { error: `${V}.url` }),
+      // Step "units" (multi-unit properties): the table's rows, as typed
+      units: z.array(unitRowSchema),
+      // Step 4
+      confirmed: z.boolean(),
+    })
+    .refine((v) => !!v.latitude === !!v.longitude, {
+      path: ['longitude'],
+      error: `${V}.coordinatesPair`,
       ...always,
-    },
-  )
-  .refine((v) => v.confirmed, { path: ['confirmed'], error: `${V}.confirm`, ...always })
+    })
+    .refine(
+      (v) =>
+        !!(
+          v.street ||
+          v.cadastral_reference ||
+          v.location_description ||
+          (v.latitude && v.longitude)
+        ),
+      { path: ['street'], error: `${V}.locationRequired`, ...always },
+    )
+    .refine(
+      (v) => !ALWAYS_MULTI_UNIT.includes(v.property_type) || v.unit_configuration === 'multiple',
+      {
+        path: ['unit_configuration'],
+        error: `${V}.multiUnitType`,
+        ...always,
+      },
+    )
+    .refine((v) => v.confirmed, { path: ['confirmed'], error: `${V}.confirm`, ...always })
+    // The units' own rules (units.ts), on each cell; only when the property has several.
+    .superRefine((v, ctx) => {
+      if (v.unit_configuration !== 'multiple') return
+      const errors = validateUnits(v.units, currency)
+      v.units.forEach((row, index) => {
+        for (const [field, message] of Object.entries(errors[row.key] ?? {})) {
+          ctx.addIssue({ code: 'custom', path: ['units', index, field], message })
+        }
+      })
+    }, always)
+
+/** The schema's shape, for types and for the default currency. */
+export const propertyFormSchema = makePropertyFormSchema(DEFAULT_CURRENCY)
 
 export type PropertyFormInput = z.input<typeof propertyFormSchema>
 export type PropertyFormValues = z.output<typeof propertyFormSchema>
@@ -176,6 +211,7 @@ export const EMPTY_PROPERTY: PropertyFormInput = {
   owner_id: '',
   features: [],
   virtual_tour_url: '',
+  units: [],
   confirmed: false,
 }
 
@@ -208,7 +244,7 @@ export const STEP_FIELDS: Record<Step, PropertyFormField[]> = {
   ],
   owner: ['owner_id'],
   features: ['virtual_tour_url'],
-  // The units are rows outside the form, checked by validateUnits (units.ts).
+  // The rows' cells are checked one by one (unitFields), not as one field.
   units: [],
   review: ['confirmed'],
 }

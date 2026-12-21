@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
+import { Card } from '@/components/ui/card'
 
 /**
  * A KPI: label, big number, and optionally its change (e.g. vs last month).
@@ -19,10 +20,7 @@ defineProps<{
 
 <template>
   <!-- A compact card (the mockup): label and icon, the number and its change, then period and action. -->
-  <div
-    class="flex flex-col rounded-xl border bg-background px-3.5 py-4 dark:border-input dark:bg-input/30"
-    data-testid="stat-card"
-  >
+  <Card class="flex flex-col gap-0 px-3.5 py-4" data-testid="stat-card">
     <div class="flex items-start justify-between gap-2">
       <p class="pt-1 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
         {{ label }}
@@ -52,5 +50,5 @@ defineProps<{
       <p v-if="change && changeLabel" class="text-muted-foreground">{{ changeLabel }}</p>
       <slot name="action" />
     </div>
-  </div>
+  </Card>
 </template>

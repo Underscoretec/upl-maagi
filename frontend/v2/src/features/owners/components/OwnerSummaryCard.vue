@@ -14,6 +14,8 @@ import {
   verificationVariant,
 } from '../display'
 import type { ApiOwner } from '../types'
+import { Card } from '@/components/ui/card'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 
 /**
  * One owner at a glance: name, code, type and verification, then the summary
@@ -30,15 +32,12 @@ const label = (group: string, value: string) =>
 
 <template>
   <div class="grid gap-4" data-testid="owner-summary">
-    <section
-      class="flex flex-wrap items-start gap-3 rounded-xl border bg-background p-4 dark:bg-input/10"
-    >
-      <span
-        class="grid size-12 shrink-0 place-items-center rounded-lg border text-sm font-medium"
-        aria-hidden="true"
+    <Card class="flex flex-row flex-wrap items-start gap-3 p-4">
+      <Avatar class="size-12 rounded-lg after:rounded-lg" aria-hidden="true"
+        ><AvatarFallback class="rounded-lg bg-transparent text-sm font-medium text-foreground">{{
+          initials(name)
+        }}</AvatarFallback></Avatar
       >
-        {{ initials(name) }}
-      </span>
       <div class="grid min-w-0 flex-1 gap-1.5">
         <div class="flex flex-wrap items-center gap-2">
           <h3 class="truncate text-base font-medium">{{ name }}</h3>
@@ -57,9 +56,9 @@ const label = (group: string, value: string) =>
         </div>
       </div>
       <slot name="actions" />
-    </section>
+    </Card>
 
-    <section class="grid gap-3 rounded-xl border bg-background p-4 dark:bg-input/10">
+    <Card class="grid gap-3 p-4">
       <h4 class="text-sm font-medium">{{ t('owners.summary.title') }}</h4>
       <dl class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
         <div class="grid gap-1">
@@ -85,9 +84,9 @@ const label = (group: string, value: string) =>
           <dd>{{ formatDate(owner.updated_at ?? owner.created_at, locale) || '—' }}</dd>
         </div>
       </dl>
-    </section>
+    </Card>
 
-    <section class="grid gap-3 rounded-xl border bg-background p-4 dark:bg-input/10">
+    <Card class="grid gap-3 p-4">
       <h4 class="text-sm font-medium">{{ t('owners.summary.contact') }}</h4>
       <dl class="grid gap-3 text-sm sm:grid-cols-2">
         <div class="grid min-w-0 gap-1">
@@ -110,18 +109,18 @@ const label = (group: string, value: string) =>
           {{ t('owners.summary.manager') }}
         </span>
         <div class="flex flex-wrap items-center gap-3 rounded-lg border p-2.5 text-sm">
-          <span
-            class="grid size-8 place-items-center rounded-md border text-xs font-medium"
-            aria-hidden="true"
+          <Avatar class="size-8 rounded-md after:rounded-md" aria-hidden="true"
+            ><AvatarFallback
+              class="rounded-md bg-transparent text-xs font-medium text-foreground"
+              >{{ initials(owner.manager_name) }}</AvatarFallback
+            ></Avatar
           >
-            {{ initials(owner.manager_name) }}
-          </span>
           <span class="font-medium">{{ owner.manager_name }}</span>
           <span class="text-xs text-muted-foreground uppercase">
             {{ t('owners.summary.managerHint') }}
           </span>
         </div>
       </div>
-    </section>
+    </Card>
   </div>
 </template>

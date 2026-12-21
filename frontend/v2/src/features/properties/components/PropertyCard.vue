@@ -31,6 +31,7 @@ import {
 import { placeholderActivity } from '../placeholders'
 import type { ApiProperty } from '../types'
 import PropertyUnitsTable from './PropertyUnitsTable.vue'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 
 /** One property on the list: identity, characteristics, activity and actions. */
 const props = defineProps<{
@@ -141,10 +142,10 @@ const inspected = computed(() =>
           </span>
           <span class="inline-flex items-center gap-1.5" data-testid="property-owner">
             <template v-if="ownerName">
-              <span
-                class="flex size-5 items-center justify-center rounded-full bg-muted text-[0.625rem] font-semibold text-foreground"
-                aria-hidden="true"
-                >{{ initials(ownerName) }}</span
+              <Avatar class="size-5 after:border-0" aria-hidden="true"
+                ><AvatarFallback class="text-[0.625rem] font-semibold text-foreground">{{
+                  initials(ownerName)
+                }}</AvatarFallback></Avatar
               >
               {{ t('properties.card.owner', { name: ownerName }) }}
             </template>
@@ -154,10 +155,10 @@ const inspected = computed(() =>
         </div>
 
         <!-- Units: expandable when the response carried them (not with a search). -->
-        <button
+        <Button
           v-if="units && units.length > 0"
-          type="button"
-          class="mt-1 flex items-start gap-1.5 justify-self-start rounded-md text-left text-[0.9375rem] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          variant="ghost"
+          class="mt-1 -ml-1.5 h-auto items-start justify-self-start px-1.5 py-0.5 text-left text-[0.9375rem] font-normal whitespace-normal"
           :aria-expanded="open"
           :aria-controls="unitsId"
           data-testid="property-units-toggle"
@@ -172,7 +173,7 @@ const inspected = computed(() =>
             <span class="font-medium">{{ t('properties.card.units') }}</span>
             <span class="text-muted-foreground"> – {{ summaryText }}</span>
           </span>
-        </button>
+        </Button>
         <p v-else-if="summaryText" class="mt-1 text-[0.9375rem]">
           <span class="font-medium">{{ t('properties.card.units') }}</span>
           <span class="text-muted-foreground"> – {{ summaryText }}</span>

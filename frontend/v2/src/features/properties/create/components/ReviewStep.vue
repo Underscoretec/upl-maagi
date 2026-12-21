@@ -21,6 +21,7 @@ import { formatMoney, formatNumber } from '@/lib/format'
 import type { PickedPhoto } from '../photos'
 import { usePropertyFormValues, type Step } from '../schema'
 import { toMinorUnits, type UnitRow } from '../units'
+import { Card } from '@/components/ui/card'
 
 /** Step 4: everything entered, each part with a way back to its step, then confirm. */
 /** `editing`: a saved property, whose owner cannot change here (no Edit on it). */
@@ -87,10 +88,7 @@ const address = computed(() =>
         </template>
       </OwnerSummaryCard>
 
-      <section
-        class="grid gap-4 rounded-xl border bg-background p-4 sm:p-6 dark:bg-input/10"
-        data-testid="review-basics"
-      >
+      <Card class="grid gap-4 p-4 sm:p-6" data-testid="review-basics">
         <header class="flex items-center justify-between gap-3">
           <h2 class="text-base font-medium">{{ t('properties.create.review.basics') }}</h2>
           <Button
@@ -161,13 +159,9 @@ const address = computed(() =>
             <dd>{{ address || '—' }}</dd>
           </div>
         </dl>
-      </section>
+      </Card>
 
-      <section
-        v-if="units"
-        class="grid gap-3 rounded-xl border bg-background p-4 sm:p-6 dark:bg-input/10"
-        data-testid="review-units"
-      >
+      <Card v-if="units" class="grid gap-3 p-4 sm:p-6" data-testid="review-units">
         <header class="flex items-center justify-between gap-3">
           <h2 class="text-base font-medium">{{ t('properties.units.list.title') }}</h2>
           <Button
@@ -194,14 +188,11 @@ const address = computed(() =>
           </Badge>
         </div>
         <p v-else class="text-sm text-muted-foreground">{{ t('properties.units.review.none') }}</p>
-      </section>
+      </Card>
     </div>
 
     <div class="grid gap-5">
-      <section
-        class="grid gap-4 rounded-xl border bg-background p-4 sm:p-6 dark:bg-input/10"
-        data-testid="review-photos"
-      >
+      <Card class="grid gap-4 p-4 sm:p-6" data-testid="review-photos">
         <header class="flex items-start justify-between gap-3">
           <div class="grid gap-1">
             <h2 class="text-base font-medium">{{ t('properties.create.photos.title') }}</h2>
@@ -252,7 +243,7 @@ const address = computed(() =>
             </Badge>
           </div>
         </div>
-      </section>
+      </Card>
 
       <div class="grid gap-1 rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm">
         <p class="font-medium">{{ t('properties.create.review.readyTitle') }}</p>

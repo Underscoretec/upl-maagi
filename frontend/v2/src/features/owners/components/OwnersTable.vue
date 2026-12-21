@@ -22,6 +22,7 @@ import { OWNER_COLUMNS } from '../columns'
 import { initials, ownerDisplayName, statusVariant, typeVariant } from '../display'
 import { placeholderAssignment } from '../placeholders'
 import type { ApiOwner } from '../types'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 
 const props = defineProps<{
   owners: ApiOwner[]
@@ -123,10 +124,11 @@ const label = (group: 'types' | 'statuses', value: string) =>
 
           <TableCell v-for="column in OWNER_COLUMNS" :key="column">
             <div v-if="column === 'name'" class="flex min-w-48 items-center gap-3">
-              <span
-                class="flex size-9 shrink-0 items-center justify-center rounded-md border bg-background text-xs font-semibold"
-                aria-hidden="true"
-                >{{ initials(row.name) }}</span
+              <Avatar class="size-9 rounded-md after:rounded-md" aria-hidden="true"
+                ><AvatarFallback
+                  class="rounded-md bg-background text-xs font-semibold text-foreground"
+                  >{{ initials(row.name) }}</AvatarFallback
+                ></Avatar
               >
               <div class="grid min-w-0">
                 <span class="max-w-52 truncate font-medium" :title="row.name">{{ row.name }}</span>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { CircleAlert, CircleCheck, Download, FileText, LoaderCircle, Upload } from '@lucide/vue'
+import { CircleAlert, CircleCheck, Download, FileText, Upload } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -11,6 +11,9 @@ import { formatDate, formatFileSize } from '@/lib/format'
 import { fetchPropertyImage } from '../../api'
 import type { ApiProperty, ApiPropertyDocument } from '../../types'
 import DocumentUploadDialog from './DocumentUploadDialog.vue'
+import { Spinner } from '@/components/ui/spinner'
+import { Empty, EmptyDescription, EmptyMedia } from '@/components/ui/empty'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 /**
  * The property's documents (from GET /properties/{id}) with a download each,
@@ -128,27 +131,29 @@ async function download(document: ApiPropertyDocument) {
               : t('properties.detail.documents.unverified')
           }}
         </Badge>
-        <Button
-          variant="outline"
-          size="icon-sm"
-          :disabled="downloading === document.id"
-          :aria-label="t('properties.detail.documents.download', { title: document.title })"
-          :title="t('properties.detail.documents.download', { title: document.title })"
-          @click="download(document)"
-        >
-          <LoaderCircle v-if="downloading === document.id" class="animate-spin" />
-          <Download v-else />
-        </Button>
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              :disabled="downloading === document.id"
+              :aria-label="t('properties.detail.documents.download', { title: document.title })"
+              @click="download(document)"
+            >
+              <Spinner v-if="downloading === document.id" />
+              <Download v-else />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{{
+            t('properties.detail.documents.download', { title: document.title })
+          }}</TooltipContent>
+        </Tooltip>
       </li>
     </ul>
-    <div
-      v-else
-      class="flex flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground"
-      data-testid="documents-empty"
+    <Empty v-else data-testid="documents-empty" class="border py-10"
+      ><EmptyMedia><FileText class="size-6" aria-hidden="true" /></EmptyMedia
+      ><EmptyDescription>{{ t('properties.detail.documents.empty') }}</EmptyDescription></Empty
     >
-      <FileText class="size-6" aria-hidden="true" />
-      {{ t('properties.detail.documents.empty') }}
-    </div>
 
     <DocumentUploadDialog
       v-if="canUpload"

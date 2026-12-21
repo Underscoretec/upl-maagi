@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
 
+import { Progress } from '@/components/ui/progress'
 import { navigating } from '@/router/progress'
 
 /**
@@ -35,20 +36,23 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <!-- Decorative: the page itself shows when it is ready. -->
+  <!-- Decorative: the page itself shows when it is ready. The shadcn Progress, as a thin top bar. -->
   <div
-    class="pointer-events-none fixed inset-x-0 top-0 z-60 h-0.5"
+    class="pointer-events-none fixed inset-x-0 top-0 z-60"
     aria-hidden="true"
     data-testid="route-progress"
     :data-state="state"
   >
-    <div
-      class="h-full bg-primary ease-out motion-reduce:transition-none"
+    <Progress
+      :model-value="state === 'idle' ? 0 : state === 'loading' ? 80 : 100"
+      class="h-0.5 rounded-none bg-transparent **:data-[slot=progress-indicator]:ease-out motion-reduce:**:data-[slot=progress-indicator]:transition-none"
       :class="{
-        'w-0 opacity-0': state === 'idle',
+        'opacity-0': state !== 'loading',
         // Creeps to 80% while waiting, so a slow load still looks alive.
-        'w-4/5 opacity-100 transition-[width] duration-[8000ms]': state === 'loading',
-        'w-full opacity-0 transition-[width,opacity] duration-300': state === 'done',
+        '**:data-[slot=progress-indicator]:duration-[8000ms]': state === 'loading',
+        'transition-opacity duration-300 **:data-[slot=progress-indicator]:duration-300':
+          state === 'done',
+        '**:data-[slot=progress-indicator]:duration-0': state === 'idle',
       }"
     />
   </div>

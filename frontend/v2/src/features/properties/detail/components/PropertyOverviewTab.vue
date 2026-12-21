@@ -34,7 +34,7 @@ const emit = defineEmits<{ viewAllPhotos: [] }>()
   <div class="grid gap-6 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:items-start">
     <div class="grid min-w-0 grid-cols-1 gap-4">
       <PropertyKpiRow :property="property" :units="units" :maintenance="maintenance" />
-      <EngagementBanner v-if="engagements" :engagements="engagements" />
+      <EngagementBanner v-if="engagements" :property-id="property.id" :engagements="engagements" />
       <PropertyOwnerCard :owner="owner" :loading="ownerLoading" :manager-name="managerName" />
       <PropertyStatsStrip :property="property" />
       <PropertyAbout :description="property.description" />

@@ -95,11 +95,11 @@ describe('agency menu', () => {
 
   it('opens the group of the current page and marks the page', async () => {
     agencyUser(['*:*'])
-    const { wrapper } = await mountAt('/en/agency/engagements')
+    const { wrapper } = await mountAt('/en/agency/leases')
     const current = wrapper.get('[data-sidebar="content"] a[aria-current="page"]')
-    expect(current.text()).toBe('Engagements')
+    expect(current.text()).toBe('Leases')
     expect(wrapper.text()).toContain('Coming soon')
-    expect(document.title).toBe('Engagements · MAAGI')
+    expect(document.title).toBe('Leases · MAAGI')
   })
 
   it('sends a user to the agency home when a page needs a permission they lack', async () => {
@@ -171,7 +171,7 @@ describe('agency context', () => {
     ]) {
       applyBrand(null)
       agencyUser(['*:*'], { 'GET /settings/brand': reply })
-      await mountAt('/en/agency/engagements')
+      await mountAt('/en/agency/leases')
       await flushPromises()
       expect(document.getElementById('maagi-brand')).toBeNull()
     }

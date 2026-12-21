@@ -3,6 +3,9 @@ import { useResizeObserver } from '@vueuse/core'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+
 /**
  * The property's description. It folds to a few lines; "Show more" appears
  * only when the folded text actually hides something.
@@ -34,8 +37,8 @@ watch(text, () => {
 </script>
 
 <template>
-  <section
-    class="grid gap-3 rounded-xl border bg-background p-4 sm:p-5 dark:border-input dark:bg-input/30"
+  <Card
+    class="grid gap-3 p-4 sm:p-5"
     aria-labelledby="property-about-title"
     data-testid="property-about"
   >
@@ -52,16 +55,16 @@ watch(text, () => {
       {{ text }}
     </p>
     <p v-else class="text-sm text-muted-foreground">{{ t('properties.detail.about.empty') }}</p>
-    <button
+    <Button
       v-if="text && (clipped || expanded)"
-      type="button"
-      class="w-fit rounded-sm text-sm font-medium text-primary hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      variant="link"
+      class="h-auto w-fit p-0"
       aria-controls="property-about-text"
       :aria-expanded="expanded"
       data-testid="property-about-toggle"
       @click="expanded = !expanded"
     >
       {{ expanded ? t('properties.detail.about.less') : t('properties.detail.about.more') }}
-    </button>
-  </section>
+    </Button>
+  </Card>
 </template>

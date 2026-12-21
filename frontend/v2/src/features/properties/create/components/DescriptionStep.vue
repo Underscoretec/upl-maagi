@@ -13,6 +13,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import {
@@ -22,8 +23,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { ALWAYS_MULTI_UNIT, CREATE_PROPERTY_TYPES, usePropertyFormValues } from '../schema'
+import { Card } from '@/components/ui/card'
 
 /** Step 1: what the property is, its size, and where it is. */
 /** `locked` (editing a saved property): the type and units cannot change through PUT. */
@@ -75,7 +78,7 @@ const cadastralOpen = ref(
 
 <template>
   <div class="grid items-start gap-5 lg:grid-cols-2">
-    <section class="grid gap-6 rounded-xl border bg-background p-4 sm:p-6 dark:bg-input/10">
+    <Card class="grid gap-6 p-4 sm:p-6">
       <div class="grid gap-4">
         <header class="grid gap-1">
           <h2 class="text-base font-medium">{{ t('properties.create.basics.title') }}</h2>
@@ -297,9 +300,9 @@ const cadastralOpen = ref(
           </FormField>
         </div>
       </div>
-    </section>
+    </Card>
 
-    <section class="grid gap-4 rounded-xl border bg-background p-4 sm:p-6 dark:bg-input/10">
+    <Card class="grid gap-4 p-4 sm:p-6">
       <header class="grid gap-1">
         <h2 class="text-base font-medium">{{ t('properties.create.address.title') }}</h2>
         <p class="text-sm text-muted-foreground">
@@ -313,20 +316,16 @@ const cadastralOpen = ref(
           <Label for="property-country">
             {{ t('properties.create.fields.country') }}<span class="text-destructive">*</span>
           </Label>
-          <div class="relative">
-            <Lock
-              class="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
+          <InputGroup class="bg-muted/40">
+            <InputGroupAddon><Lock aria-hidden="true" /></InputGroupAddon>
+            <InputGroupInput
               id="property-country"
               :model-value="countryName"
               readonly
-              class="bg-muted/40 pl-8"
               :aria-describedby="'property-country-hint'"
               data-testid="property-country"
             />
-          </div>
+          </InputGroup>
           <p id="property-country-hint" class="sr-only">
             {{ t('properties.create.hints.countryLocked') }}
           </p>
@@ -411,16 +410,16 @@ const cadastralOpen = ref(
         </FormItem>
       </FormField>
 
-      <button
+      <Button
         v-if="!cadastralOpen"
-        type="button"
-        class="flex w-fit items-center gap-1 text-sm font-medium text-primary hover:underline"
+        variant="link"
+        class="h-auto w-fit p-0"
         data-testid="cadastral-toggle"
         @click="cadastralOpen = true"
       >
-        <Plus class="size-4" aria-hidden="true" />
+        <Plus aria-hidden="true" />
         {{ t('properties.create.address.addCadastral') }}
-      </button>
+      </Button>
       <div v-else class="grid items-start gap-4 sm:grid-cols-2" data-testid="cadastral-fields">
         <FormField
           v-slot="{ componentField }"
@@ -467,6 +466,6 @@ const cadastralOpen = ref(
           </FormItem>
         </FormField>
       </div>
-    </section>
+    </Card>
   </div>
 </template>

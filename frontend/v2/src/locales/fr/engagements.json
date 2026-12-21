@@ -1,0 +1,261 @@
+{
+  "types": {
+    "rental": "Location",
+    "sales": "Vente",
+    "tax": "Fiscalité"
+  },
+  "statuses": {
+    "draft": "Brouillon",
+    "scheduled": "Planifié",
+    "active": "Actif",
+    "paused": "En pause",
+    "closed": "Clôturé"
+  },
+  "period": {
+    "noStart": "Sans date de début",
+    "openEnded": "Durée indéterminée"
+  },
+  "kpi": {
+    "label": "Chiffres des mandats",
+    "total": "Total des mandats",
+    "active": "Actifs",
+    "scheduled": "Planifiés",
+    "expiring": "Fin sous 30 jours",
+    "draft": "Brouillons à finir",
+    "viewDetails": "Voir le détail",
+    "viewDetailsOf": "Voir les mandats : {label}"
+  },
+  "filters": {
+    "search": "Rechercher des mandats",
+    "searchPlaceholder": "Bien, propriétaire ou référence",
+    "type": "Service",
+    "status": "Statut",
+    "expiring": "Fin proche"
+  },
+  "actions": {
+    "new": "Nouveau mandat",
+    "activate": "Activer",
+    "schedule": "Planifier",
+    "unschedule": "Annuler la planification",
+    "pause": "Mettre en pause",
+    "close": "Clôturer"
+  },
+  "columns": {
+    "engagement": "Mandat",
+    "property": "Bien",
+    "owner": "Propriétaire",
+    "period": "Période",
+    "commission": "Commission",
+    "status": "Statut"
+  },
+  "table": {
+    "actions": "Actions",
+    "untitledProperty": "Bien sans titre",
+    "edit": "Modifier {reference}",
+    "view": "Voir {reference}",
+    "actionsOf": "Actions pour {reference}"
+  },
+  "empty": {
+    "title": "Pas encore de mandat",
+    "description": "Un mandat confie à l’agence la gestion, la vente ou la fiscalité d’un bien pour son propriétaire.",
+    "filteredTitle": "Aucun mandat ne correspond",
+    "filteredDescription": "Essayez une autre recherche ou retirez des filtres.",
+    "clearFilters": "Effacer les filtres"
+  },
+  "notice": {
+    "created": "{reference} a été enregistré comme brouillon.",
+    "updated": "{reference} a été enregistré.",
+    "activate": "{reference} est maintenant actif.",
+    "scheduled": "{reference} est planifié pour sa date de début.",
+    "unschedule": "{reference} est repassé en brouillon.",
+    "pause": "{reference} est en pause.",
+    "close": "{reference} est clôturé.",
+    "notActivated": "{reference} a été enregistré comme brouillon mais n’a pas pu être activé.",
+    "dismiss": "Fermer"
+  },
+  "close": {
+    "title": "Clôturer {reference} ?",
+    "description": "La clôture est définitive : le mandat ne pourra pas être rouvert. Il prend fin à la date ci-dessous.",
+    "endDate": "Date de fin",
+    "hint": "Aujourd’hui ou un jour passé, pas avant le début du mandat.",
+    "future": "La date de fin ne peut pas être dans le futur. Pour terminer plus tard, indiquez plutôt une date de fin sur le mandat.",
+    "keep": "Le laisser ouvert",
+    "confirm": "Clôturer le mandat"
+  },
+  "replace": {
+    "title": "Remplacer le mandat actif ({service}) ?",
+    "description": "Ce bien a déjà un mandat actif ({service}). Le remplacer y met fin le {date} et transfère ses baux en cours à celui-ci.",
+    "keep": "Conserver le mandat actuel",
+    "confirm": "Le remplacer"
+  },
+  "commission": {
+    "type": "Type de commission",
+    "types": {
+      "rental": {
+        "percent": "Pourcentage des loyers encaissés",
+        "fixed": "Montant fixe par mois",
+        "tiered": "Par tranches selon le loyer mensuel"
+      },
+      "sales": {
+        "percent": "Pourcentage du prix de vente",
+        "fixed": "Frais fixes par vente",
+        "tiered": "Par tranches selon le prix de vente"
+      },
+      "tax": {
+        "percent": "Pourcentage (conditions antérieures)",
+        "fixed": "Frais fixes par an",
+        "tiered": "Par tranches"
+      }
+    },
+    "taxHint": "Facturés une fois par an à partir du 1er janvier (ou de la date de début), au prorata de la partie de l’année couverte. Zéro est autorisé.",
+    "rateLabel": {
+      "rental": "Pourcentage des loyers encaissés",
+      "sales": "Pourcentage du prix de vente",
+      "tax": "Pourcentage"
+    },
+    "amountLabel": {
+      "rental": "Montant par mois",
+      "sales": "Frais par vente",
+      "tax": "Frais par an"
+    },
+    "amountHint": "Zéro est autorisé pour un service sans frais.",
+    "tiers": "Tranches de commission",
+    "upTo": {
+      "rental": "Loyer mensuel jusqu’à",
+      "sales": "Prix de vente jusqu’à",
+      "tax": "Montant jusqu’à"
+    },
+    "band": {
+      "all": "Tout montant",
+      "above": "Au-delà de {limit}",
+      "upTo": "Jusqu’à {limit}"
+    },
+    "rate": "Taux",
+    "rateFor": "Taux pour : {band}",
+    "removeTier": "Supprimer la tranche : {band}",
+    "addTier": "Ajouter une tranche",
+    "mode": "Application des tranches",
+    "modes": {
+      "flat_by_band": {
+        "title": "Un taux sur tout le montant",
+        "help": "Le taux de la tranche où tombe le montant s’applique à la totalité."
+      },
+      "progressive": {
+        "title": "Progressif",
+        "help": "Chaque portion du montant est facturée au taux de sa tranche, comme un barème d’impôt."
+      }
+    },
+    "summary": {
+      "notSet": "Aucune commission définie",
+      "percent": {
+        "rental": "{rate} % des loyers encaissés",
+        "sales": "{rate} % du prix de vente",
+        "tax": "{rate} % (aucuns frais annuels facturés)"
+      },
+      "fixed": {
+        "rental": "{amount} par mois",
+        "sales": "{amount} par vente",
+        "tax": "{amount} par an"
+      },
+      "tieredAll": "{rate} % sur tout montant",
+      "tieredUpTo": "{rate} % jusqu’à {limit}",
+      "tieredThen": "puis {rate} %",
+      "progressive": "(progressif)"
+    }
+  },
+  "form": {
+    "newTitle": "Nouveau mandat",
+    "editTitle": "Modifier le mandat",
+    "viewTitle": "Mandat",
+    "pageTitle": "Mandat",
+    "description": "Le mandat du propriétaire pour un service sur un bien : ses dates et la commission de l’agence.",
+    "closedReadOnly": "Ce mandat est clôturé et ne peut plus être modifié.",
+    "sections": {
+      "property": "Bien et service",
+      "dates": "Dates",
+      "commission": "Commission de l’agence",
+      "notes": "Notes"
+    },
+    "propertySearch": "Bien",
+    "propertyList": "Biens",
+    "propertySearchPlaceholder": "Rechercher par titre, code ou quartier",
+    "propertiesLoadError": "Les biens n’ont pas pu être chargés.",
+    "propertyLoadError": "Ce bien n’a pas pu être chargé.",
+    "noProperties": "Aucun bien ne correspond.",
+    "moreProperties": "{count} de plus : affinez la recherche pour les trouver.",
+    "changeProperty": "Changer",
+    "keepProperty": "Garder le bien choisi",
+    "propertyLocked": "Le bien d’un mandat ne peut pas changer.",
+    "owner": "Propriétaire",
+    "service": "Service",
+    "serviceLocked": "Le service d’un mandat ne peut pas changer.",
+    "startDate": "Date de début",
+    "startsLater": "Il commence plus tard : l’activer le planifie pour ce jour-là.",
+    "endDate": "Fin",
+    "openEnded": "Durée indéterminée",
+    "endsOn": "À une date",
+    "commissionDescription": "Ce que l’agence perçoit pour ce service. Les montants sont dans la devise de l’agence.",
+    "effectiveFrom": "Appliquer la nouvelle commission à partir du",
+    "effectiveFromHint": "Les périodes antérieures gardent la commission précédente.",
+    "notesPlaceholder": "Ce qu’il faut retenir de ce mandat…",
+    "back": "Retour",
+    "cancel": "Annuler",
+    "save": "Enregistrer les modifications",
+    "saveDraft": "Enregistrer comme brouillon",
+    "saveAndActivate": "Enregistrer et activer",
+    "saveAndSchedule": "Enregistrer et planifier",
+    "existing": {
+      "title": "Mandats de ce bien",
+      "pickFirst": "Choisissez un bien pour voir ses mandats.",
+      "loadError": "Ses mandats n’ont pas pu être chargés.",
+      "none": "Ce bien n’a pas encore de mandat.",
+      "thisOne": "Ce mandat",
+      "openProperty": "Ouvrir le bien"
+    }
+  },
+  "validation": {
+    "propertyRequired": "Choisissez un bien.",
+    "startRequired": "Saisissez la date de début.",
+    "dateInvalid": "Saisissez une date valide.",
+    "endRequired": "Saisissez la date de fin.",
+    "endBeforeStart": "La date de fin ne peut pas précéder la date de début.",
+    "rateInvalid": "Saisissez un pourcentage entre 0 et 100.",
+    "amountInvalid": "Saisissez un montant supérieur ou égal à zéro.",
+    "tiersRequired": "Ajoutez au moins une tranche.",
+    "limitInvalid": "Saisissez un montant supérieur à zéro.",
+    "limitNotAscending": "Chaque limite doit dépasser la précédente.",
+    "tooLong": "C’est trop long."
+  },
+  "errors": {
+    "load": "Les mandats n’ont pas pu être chargés.",
+    "loadOne": "Ce mandat n’a pas pu être chargé.",
+    "forbidden": "Vous n’avez pas accès aux mandats.",
+    "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
+    "generic": "L’enregistrement n’a pas abouti. Veuillez réessayer.",
+    "codes": {
+      "ENGAGEMENT_NOT_FOUND": "Ce mandat est introuvable.",
+      "ENGAGEMENT_ALREADY_ACTIVE": "Un autre mandat de ce service est déjà actif sur ce bien.",
+      "ENGAGEMENT_ALREADY_SCHEDULED": "Un autre mandat de ce service est déjà planifié pour ce bien.",
+      "ENGAGEMENT_NOT_SCHEDULED": "Ce mandat n’est pas planifié.",
+      "ENGAGEMENT_START_DATE_REQUIRED": "Saisissez d’abord la date de début.",
+      "ENGAGEMENT_CANNOT_ACTIVATE": "Ce mandat ne peut pas être activé dans son état actuel.",
+      "ENGAGEMENT_CANNOT_SCHEDULE": "Ce mandat ne peut pas être planifié dans son état actuel.",
+      "ENGAGEMENT_CANNOT_PAUSE": "Ce mandat ne peut pas être mis en pause dans son état actuel.",
+      "ENGAGEMENT_CANNOT_CLOSE": "Ce mandat ne peut pas être clôturé dans son état actuel.",
+      "ENGAGEMENT_END_BEFORE_START": "La date de fin ne peut pas précéder la date de début.",
+      "ENGAGEMENT_CLOSE_DATE_IN_FUTURE": "La date de fin ne peut pas être dans le futur.",
+      "ENGAGEMENT_END_DATE_INVALID": "Saisissez une date de fin valide.",
+      "ENGAGEMENT_COMMISSION_TYPE_INVALID": "Choisissez un type de commission valide pour ce service.",
+      "ENGAGEMENT_COMMISSION_RATE_INVALID": "Saisissez un pourcentage entre 0 et 100.",
+      "ENGAGEMENT_COMMISSION_AMOUNT_INVALID": "Saisissez un montant supérieur ou égal à zéro.",
+      "ENGAGEMENT_COMMISSION_TIERS_REQUIRED": "Ajoutez au moins une tranche.",
+      "ENGAGEMENT_COMMISSION_TIERS_NOT_ASCENDING": "Les limites des tranches doivent augmenter d’une tranche à l’autre.",
+      "ENGAGEMENT_COMMISSION_TIER_OPEN_NOT_LAST": "Seule la dernière tranche peut être sans limite.",
+      "ENGAGEMENT_COMMISSION_TIER_OPEN_REQUIRED": "La dernière tranche doit être sans limite supérieure.",
+      "ENGAGEMENT_COMMISSION_TIER_RATE_INVALID": "Le taux de chaque tranche doit être entre 0 et 100.",
+      "ENGAGEMENT_COMMISSION_TIER_MODE_INVALID": "Choisissez comment s’appliquent les tranches.",
+      "ENGAGEMENT_PROPERTY_REQUIRED": "Choisissez un bien.",
+      "ENGAGEMENT_OWNER_REQUIRED": "Ce bien n’a pas de propriétaire. Attribuez-lui d’abord un propriétaire."
+    }
+  }
+}

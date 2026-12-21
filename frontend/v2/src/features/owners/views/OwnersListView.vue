@@ -15,6 +15,14 @@ import OwnersToolbar from '../components/OwnersToolbar.vue'
 import { useOwnerList } from '../composables/useOwnerList'
 import { takeOwnerNotice } from '../created'
 import { ownerDisplayName } from '../display'
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty'
 
 /** Portfolio → Owners: KPIs, filters and the paginated list of the agency's owners. */
 const { t } = useI18n()
@@ -104,24 +112,24 @@ function clearFilters() {
           </AlertDescription>
         </Alert>
 
-        <div
-          v-else-if="data && data.total === 0"
-          class="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-14 text-center"
-          data-testid="owners-empty"
-        >
-          <span class="flex size-12 items-center justify-center rounded-full bg-muted">
-            <UsersRound class="size-6 text-muted-foreground" />
-          </span>
-          <p class="font-medium">
-            {{ t(hasFilters ? 'owners.empty.filteredTitle' : 'owners.empty.title') }}
-          </p>
-          <p class="max-w-sm text-sm text-muted-foreground">
-            {{ t(hasFilters ? 'owners.empty.filteredDescription' : 'owners.empty.description') }}
-          </p>
-          <Button v-if="hasFilters" variant="outline" @click="clearFilters">
-            {{ t('owners.empty.clearFilters') }}
-          </Button>
-        </div>
+        <Empty v-else-if="data && data.total === 0" data-testid="owners-empty" class="border py-14">
+          <EmptyHeader>
+            <EmptyMedia class="size-12 rounded-full bg-muted text-muted-foreground">
+              <UsersRound class="size-6" aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle class="text-base">{{
+              t(hasFilters ? 'owners.empty.filteredTitle' : 'owners.empty.title')
+            }}</EmptyTitle>
+            <EmptyDescription>{{
+              t(hasFilters ? 'owners.empty.filteredDescription' : 'owners.empty.description')
+            }}</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button v-if="hasFilters" variant="outline" @click="clearFilters">
+              {{ t('owners.empty.clearFilters') }}
+            </Button>
+          </EmptyContent>
+        </Empty>
 
         <template v-else>
           <div
@@ -148,13 +156,12 @@ function clearFilters() {
 
       <!-- PLACEHOLDER: owner groups (GET /owners/groups) come in their own change. -->
       <TabsContent value="groups" class="mt-4">
-        <div
-          class="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-14 text-center"
-          data-testid="owner-groups-coming-soon"
-        >
-          <p class="font-medium">{{ t('agency.comingSoon.title') }}</p>
-          <p class="max-w-sm text-sm text-muted-foreground">{{ t('owners.groups.comingSoon') }}</p>
-        </div>
+        <Empty data-testid="owner-groups-coming-soon" class="border py-14">
+          <EmptyHeader>
+            <EmptyTitle class="text-base">{{ t('agency.comingSoon.title') }}</EmptyTitle>
+            <EmptyDescription>{{ t('owners.groups.comingSoon') }}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       </TabsContent>
     </Tabs>
   </div>

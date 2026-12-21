@@ -26,12 +26,18 @@
     "label": "Pages",
     "summary": "{from}–{to} sur {total}",
     "previous": "Précédent",
-    "next": "Suivant"
+    "next": "Suivant",
+    "page": "Page {page}",
+    "more": "Autres pages"
   },
   "leaveGuard": {
     "title": "Quitter sans enregistrer ?",
     "description": "Ce que vous avez saisi sur cette page sera perdu.",
     "stay": "Continuer la saisie",
     "leave": "Quitter"
-  }
+  },
+  "datePicker": {
+    "placeholder": "Choisir une date"
+  },
+  "loading": "Chargement"
 }

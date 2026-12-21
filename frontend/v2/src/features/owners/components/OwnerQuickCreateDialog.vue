@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { CircleAlert, LoaderCircle } from '@lucide/vue'
+import { CircleAlert } from '@lucide/vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
@@ -38,6 +38,7 @@ import { createOwner, ownerKeys } from '../api'
 import { ownerErrorTarget, toCreateOwnerPayload } from '../payload'
 import { EMPTY_OWNER, ownerFormSchema, type OwnerFormInput } from '../schemas'
 import { OWNER_TYPES, type ApiOwner } from '../types'
+import { Spinner } from '@/components/ui/spinner'
 
 /**
  * "Create owner" without leaving the page (new property, step 2): the owner
@@ -262,7 +263,7 @@ const onSubmit = handleSubmit(async (formValues) => {
           :disabled="isSubmitting"
           data-testid="quick-owner-submit"
         >
-          <LoaderCircle v-if="isSubmitting" class="animate-spin" />
+          <Spinner v-if="isSubmitting" />
           {{ t('owners.quickCreate.submit') }}
         </Button>
       </DialogFooter>

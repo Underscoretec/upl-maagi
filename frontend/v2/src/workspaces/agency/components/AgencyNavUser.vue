@@ -19,6 +19,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { useAuthStore } from '@/features/auth/store'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 const { t } = useI18n()
 const auth = useAuthStore()
@@ -93,16 +94,20 @@ async function signOut() {
         </DropdownMenuContent>
       </DropdownMenu>
       <!-- One-click sign-out, as in the design; hidden when collapsed to icons. -->
-      <SidebarMenuAction
-        class="top-1/2! -translate-y-1/2"
-        :aria-label="t('agency.shell.signOut')"
-        :title="t('agency.shell.signOut')"
-        :disabled="signingOut"
-        data-testid="sign-out-quick"
-        @click="signOut"
-      >
-        <LogOut />
-      </SidebarMenuAction>
+      <Tooltip>
+        <TooltipTrigger as-child>
+          <SidebarMenuAction
+            class="top-1/2! -translate-y-1/2"
+            :aria-label="t('agency.shell.signOut')"
+            :disabled="signingOut"
+            data-testid="sign-out-quick"
+            @click="signOut"
+          >
+            <LogOut />
+          </SidebarMenuAction>
+        </TooltipTrigger>
+        <TooltipContent>{{ t('agency.shell.signOut') }}</TooltipContent>
+      </Tooltip>
     </SidebarMenuItem>
   </SidebarMenu>
 </template>

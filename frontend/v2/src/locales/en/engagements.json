@@ -1,0 +1,261 @@
+{
+  "types": {
+    "rental": "Rental",
+    "sales": "Sales",
+    "tax": "Tax"
+  },
+  "statuses": {
+    "draft": "Draft",
+    "scheduled": "Scheduled",
+    "active": "Active",
+    "paused": "Paused",
+    "closed": "Closed"
+  },
+  "period": {
+    "noStart": "No start date",
+    "openEnded": "Open-ended"
+  },
+  "kpi": {
+    "label": "Engagement figures",
+    "total": "Total engagements",
+    "active": "Active",
+    "scheduled": "Scheduled to start",
+    "expiring": "Ending in 30 days",
+    "draft": "Drafts to finish",
+    "viewDetails": "View details",
+    "viewDetailsOf": "Show engagements: {label}"
+  },
+  "filters": {
+    "search": "Search engagements",
+    "searchPlaceholder": "Property, owner or reference",
+    "type": "Service",
+    "status": "Status",
+    "expiring": "Ending soon"
+  },
+  "actions": {
+    "new": "New engagement",
+    "activate": "Activate",
+    "schedule": "Schedule",
+    "unschedule": "Cancel schedule",
+    "pause": "Pause",
+    "close": "Close"
+  },
+  "columns": {
+    "engagement": "Engagement",
+    "property": "Property",
+    "owner": "Owner",
+    "period": "Period",
+    "commission": "Commission",
+    "status": "Status"
+  },
+  "table": {
+    "actions": "Actions",
+    "untitledProperty": "Untitled property",
+    "edit": "Edit {reference}",
+    "view": "View {reference}",
+    "actionsOf": "Actions for {reference}"
+  },
+  "empty": {
+    "title": "No engagements yet",
+    "description": "An engagement is a mandate from an owner to manage, sell or handle the taxes of a property.",
+    "filteredTitle": "No engagement matches",
+    "filteredDescription": "Try another search or remove some filters.",
+    "clearFilters": "Clear filters"
+  },
+  "notice": {
+    "created": "{reference} was saved as a draft.",
+    "updated": "{reference} was saved.",
+    "activate": "{reference} is now active.",
+    "scheduled": "{reference} is scheduled to start on its start date.",
+    "unschedule": "{reference} is back to draft.",
+    "pause": "{reference} is paused.",
+    "close": "{reference} is closed.",
+    "notActivated": "{reference} was saved as a draft but could not be activated.",
+    "dismiss": "Dismiss"
+  },
+  "close": {
+    "title": "Close {reference}?",
+    "description": "Closing is final: the engagement can't be reopened. It ends on the date below.",
+    "endDate": "End date",
+    "hint": "Today or an earlier day, not before the engagement started.",
+    "future": "The end date can't be in the future. To end later, set an end date on the engagement instead.",
+    "keep": "Keep it open",
+    "confirm": "Close engagement"
+  },
+  "replace": {
+    "title": "Replace the active {service} engagement?",
+    "description": "This property already has an active {service} engagement. Replacing it ends that engagement on {date} and moves its current leases to this one.",
+    "keep": "Keep the current one",
+    "confirm": "Replace it"
+  },
+  "commission": {
+    "type": "Commission type",
+    "types": {
+      "rental": {
+        "percent": "Percentage of rent collected",
+        "fixed": "Fixed amount per month",
+        "tiered": "Tiered by monthly rent"
+      },
+      "sales": {
+        "percent": "Percentage of the sale price",
+        "fixed": "Fixed fee per sale",
+        "tiered": "Tiered by sale price"
+      },
+      "tax": {
+        "percent": "Percentage (earlier terms)",
+        "fixed": "Fixed fee per year",
+        "tiered": "Tiered"
+      }
+    },
+    "taxHint": "Charged once a year from 1 January (or the start date), in proportion to the part of the year covered. Zero is allowed.",
+    "rateLabel": {
+      "rental": "Percentage of rent collected",
+      "sales": "Percentage of the sale price",
+      "tax": "Percentage"
+    },
+    "amountLabel": {
+      "rental": "Amount per month",
+      "sales": "Fee per sale",
+      "tax": "Fee per year"
+    },
+    "amountHint": "Zero is allowed for a service without a fee.",
+    "tiers": "Commission bands",
+    "upTo": {
+      "rental": "Monthly rent up to",
+      "sales": "Sale price up to",
+      "tax": "Amount up to"
+    },
+    "band": {
+      "all": "Any amount",
+      "above": "Above {limit}",
+      "upTo": "Up to {limit}"
+    },
+    "rate": "Rate",
+    "rateFor": "Rate for: {band}",
+    "removeTier": "Remove the band: {band}",
+    "addTier": "Add a band",
+    "mode": "How bands apply",
+    "modes": {
+      "flat_by_band": {
+        "title": "One rate on the whole amount",
+        "help": "The rate of the band the amount falls in applies to all of it."
+      },
+      "progressive": {
+        "title": "Progressive",
+        "help": "Each slice of the amount is charged at its own band's rate, like tax brackets."
+      }
+    },
+    "summary": {
+      "notSet": "No commission set",
+      "percent": {
+        "rental": "{rate}% of rent collected",
+        "sales": "{rate}% of the sale price",
+        "tax": "{rate}% (no yearly fee charged)"
+      },
+      "fixed": {
+        "rental": "{amount} per month",
+        "sales": "{amount} per sale",
+        "tax": "{amount} per year"
+      },
+      "tieredAll": "{rate}% on any amount",
+      "tieredUpTo": "{rate}% up to {limit}",
+      "tieredThen": "then {rate}%",
+      "progressive": "(progressive)"
+    }
+  },
+  "form": {
+    "newTitle": "New engagement",
+    "editTitle": "Edit engagement",
+    "viewTitle": "Engagement",
+    "pageTitle": "Engagement",
+    "description": "The owner's mandate for one service on a property: its dates and the agency's commission.",
+    "closedReadOnly": "This engagement is closed and can no longer be changed.",
+    "sections": {
+      "property": "Property and service",
+      "dates": "Dates",
+      "commission": "Agency commission",
+      "notes": "Notes"
+    },
+    "propertySearch": "Property",
+    "propertyList": "Properties",
+    "propertySearchPlaceholder": "Search by title, code or neighbourhood",
+    "propertiesLoadError": "The properties could not be loaded.",
+    "propertyLoadError": "This property could not be loaded.",
+    "noProperties": "No property matches.",
+    "moreProperties": "{count} more: refine the search to find them.",
+    "changeProperty": "Change",
+    "keepProperty": "Keep the chosen property",
+    "propertyLocked": "The property of an engagement can't change.",
+    "owner": "Owner",
+    "service": "Service",
+    "serviceLocked": "The service of an engagement can't change.",
+    "startDate": "Start date",
+    "startsLater": "It starts later: activating it schedules it to start on that day.",
+    "endDate": "End",
+    "openEnded": "Open-ended",
+    "endsOn": "On a date",
+    "commissionDescription": "What the agency earns on this service. Amounts are in the agency's currency.",
+    "effectiveFrom": "Apply the new commission from",
+    "effectiveFromHint": "Earlier periods keep the previous commission.",
+    "notesPlaceholder": "Anything to remember about this mandate…",
+    "back": "Back",
+    "cancel": "Cancel",
+    "save": "Save changes",
+    "saveDraft": "Save as draft",
+    "saveAndActivate": "Save and activate",
+    "saveAndSchedule": "Save and schedule",
+    "existing": {
+      "title": "Engagements on this property",
+      "pickFirst": "Choose a property to see its engagements.",
+      "loadError": "Its engagements could not be loaded.",
+      "none": "This property has no engagement yet.",
+      "thisOne": "This engagement",
+      "openProperty": "Open the property"
+    }
+  },
+  "validation": {
+    "propertyRequired": "Choose a property.",
+    "startRequired": "Enter the start date.",
+    "dateInvalid": "Enter a valid date.",
+    "endRequired": "Enter the end date.",
+    "endBeforeStart": "The end date can't be before the start date.",
+    "rateInvalid": "Enter a percentage between 0 and 100.",
+    "amountInvalid": "Enter an amount of zero or more.",
+    "tiersRequired": "Add at least one band.",
+    "limitInvalid": "Enter an amount above zero.",
+    "limitNotAscending": "Each limit must be higher than the one before.",
+    "tooLong": "This is too long."
+  },
+  "errors": {
+    "load": "The engagements could not be loaded.",
+    "loadOne": "This engagement could not be loaded.",
+    "forbidden": "You don't have access to engagements.",
+    "network": "The server could not be reached. Check your connection and try again.",
+    "generic": "This could not be saved. Please try again.",
+    "codes": {
+      "ENGAGEMENT_NOT_FOUND": "This engagement could not be found.",
+      "ENGAGEMENT_ALREADY_ACTIVE": "Another engagement of this service is already active on this property.",
+      "ENGAGEMENT_ALREADY_SCHEDULED": "Another engagement of this service is already scheduled for this property.",
+      "ENGAGEMENT_NOT_SCHEDULED": "This engagement is not scheduled.",
+      "ENGAGEMENT_START_DATE_REQUIRED": "Enter the start date first.",
+      "ENGAGEMENT_CANNOT_ACTIVATE": "This engagement can't be activated in its current state.",
+      "ENGAGEMENT_CANNOT_SCHEDULE": "This engagement can't be scheduled in its current state.",
+      "ENGAGEMENT_CANNOT_PAUSE": "This engagement can't be paused in its current state.",
+      "ENGAGEMENT_CANNOT_CLOSE": "This engagement can't be closed in its current state.",
+      "ENGAGEMENT_END_BEFORE_START": "The end date can't be before the start date.",
+      "ENGAGEMENT_CLOSE_DATE_IN_FUTURE": "The end date can't be in the future.",
+      "ENGAGEMENT_END_DATE_INVALID": "Enter a valid end date.",
+      "ENGAGEMENT_COMMISSION_TYPE_INVALID": "Choose a valid commission type for this service.",
+      "ENGAGEMENT_COMMISSION_RATE_INVALID": "Enter a percentage between 0 and 100.",
+      "ENGAGEMENT_COMMISSION_AMOUNT_INVALID": "Enter an amount of zero or more.",
+      "ENGAGEMENT_COMMISSION_TIERS_REQUIRED": "Add at least one band.",
+      "ENGAGEMENT_COMMISSION_TIERS_NOT_ASCENDING": "Band limits must go up from one band to the next.",
+      "ENGAGEMENT_COMMISSION_TIER_OPEN_NOT_LAST": "Only the last band can be open-ended.",
+      "ENGAGEMENT_COMMISSION_TIER_OPEN_REQUIRED": "The last band must have no upper limit.",
+      "ENGAGEMENT_COMMISSION_TIER_RATE_INVALID": "Each band's rate must be between 0 and 100.",
+      "ENGAGEMENT_COMMISSION_TIER_MODE_INVALID": "Choose how the bands apply.",
+      "ENGAGEMENT_PROPERTY_REQUIRED": "Choose a property.",
+      "ENGAGEMENT_OWNER_REQUIRED": "This property has no owner. Assign one to the property first."
+    }
+  }
+}

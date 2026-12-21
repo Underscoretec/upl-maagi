@@ -17,6 +17,14 @@ import PropertyKpiCards from '../components/PropertyKpiCards.vue'
 import { useOwnerNames } from '../composables/useOwnerNames'
 import { usePropertyList } from '../composables/usePropertyList'
 import { takePropertyNotice } from '../created'
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty'
 
 /** Portfolio → Properties: KPIs, filters and the paginated list of the agency's properties. */
 const { t } = useI18n()
@@ -103,26 +111,24 @@ function clearFilters() {
       </AlertDescription>
     </Alert>
 
-    <div
-      v-else-if="data && data.total === 0"
-      class="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-14 text-center"
-      data-testid="properties-empty"
-    >
-      <span class="flex size-12 items-center justify-center rounded-full bg-muted">
-        <Building2 class="size-6 text-muted-foreground" />
-      </span>
-      <p class="font-medium">
-        {{ t(hasFilters ? 'properties.empty.filteredTitle' : 'properties.empty.title') }}
-      </p>
-      <p class="max-w-sm text-sm text-muted-foreground">
-        {{
+    <Empty v-else-if="data && data.total === 0" data-testid="properties-empty" class="border py-14">
+      <EmptyHeader>
+        <EmptyMedia class="size-12 rounded-full bg-muted text-muted-foreground">
+          <Building2 class="size-6" aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle class="text-base">{{
+          t(hasFilters ? 'properties.empty.filteredTitle' : 'properties.empty.title')
+        }}</EmptyTitle>
+        <EmptyDescription>{{
           t(hasFilters ? 'properties.empty.filteredDescription' : 'properties.empty.description')
-        }}
-      </p>
-      <Button v-if="hasFilters" variant="outline" @click="clearFilters">
-        {{ t('properties.empty.clearFilters') }}
-      </Button>
-    </div>
+        }}</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button v-if="hasFilters" variant="outline" @click="clearFilters">
+          {{ t('properties.empty.clearFilters') }}
+        </Button>
+      </EmptyContent>
+    </Empty>
 
     <template v-else>
       <section

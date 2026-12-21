@@ -5,6 +5,8 @@ import { useI18n } from 'vue-i18n'
 
 import { Skeleton } from '@/components/ui/skeleton'
 import type { ShownPhoto } from '../usePropertyPhotos'
+import { Empty, EmptyDescription, EmptyMedia } from '@/components/ui/empty'
+import { Button } from '@/components/ui/button'
 
 /**
  * One large photo (the cover first) and four thumbnails to switch it; the
@@ -52,9 +54,9 @@ const behind = computed(() => props.photos[THUMBS] ?? props.photos[props.photos.
 
       <ul class="grid grid-cols-5 gap-2.5">
         <li v-for="(photo, index) in thumbs" :key="photo.id">
-          <button
-            type="button"
-            class="block aspect-square w-full overflow-hidden rounded-lg bg-muted ring-offset-2 ring-offset-background focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          <Button
+            variant="ghost"
+            class="block aspect-square h-auto w-full overflow-hidden rounded-lg bg-muted p-0 ring-offset-2 ring-offset-background hover:bg-muted"
             :class="index === selected && 'ring-2 ring-primary'"
             :aria-label="
               t('properties.detail.gallery.show', { n: index + 1, total: photos.length })
@@ -71,12 +73,12 @@ const behind = computed(() => props.photos[THUMBS] ?? props.photos[props.photos.
               loading="lazy"
               class="size-full object-cover"
             />
-          </button>
+          </Button>
         </li>
         <li :class="thumbs.length < THUMBS && 'col-start-5'">
-          <button
-            type="button"
-            class="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-muted text-center text-sm leading-tight font-medium text-white focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          <Button
+            variant="ghost"
+            class="relative aspect-square h-auto w-full overflow-hidden rounded-lg bg-muted p-0 text-center text-sm leading-tight whitespace-normal text-white hover:bg-muted hover:text-white"
             data-testid="gallery-view-all"
             @click="emit('viewAll')"
           >
@@ -92,17 +94,14 @@ const behind = computed(() => props.photos[THUMBS] ?? props.photos[props.photos.
             <!-- A dark scrim over a photo, the same in both themes (like the dialog overlay). -->
             <span class="absolute inset-0 bg-black/55" aria-hidden="true" />
             <span class="relative">{{ t('properties.detail.gallery.viewAll') }}</span>
-          </button>
+          </Button>
         </li>
       </ul>
     </template>
 
-    <div
-      v-else
-      class="flex h-48 flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-sm text-muted-foreground"
+    <Empty v-else class="h-48 border"
+      ><EmptyMedia><ImageOff class="size-6" aria-hidden="true" /></EmptyMedia
+      ><EmptyDescription>{{ t('properties.detail.gallery.empty') }}</EmptyDescription></Empty
     >
-      <ImageOff class="size-6" aria-hidden="true" />
-      {{ t('properties.detail.gallery.empty') }}
-    </div>
   </section>
 </template>

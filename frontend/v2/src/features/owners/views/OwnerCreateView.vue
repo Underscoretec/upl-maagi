@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ArrowLeft, CircleAlert, LoaderCircle } from '@lucide/vue'
+import { ArrowLeft, CircleAlert } from '@lucide/vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
@@ -17,6 +17,7 @@ import OwnerFormFields from '../components/OwnerFormFields.vue'
 import { ownerNotice } from '../created'
 import { ownerErrorTarget, toCreateOwnerPayload } from '../payload'
 import { EMPTY_OWNER, ownerFormSchema, type OwnerFormInput } from '../schemas'
+import { Spinner } from '@/components/ui/spinner'
 
 /** Portfolio → Owners → New owner: POST /owners, then back to the list. */
 const { t } = useI18n()
@@ -79,7 +80,7 @@ const onSubmit = handleSubmit(async (formValues) => {
           <RouterLink :to="{ name: 'agency.owners' }">{{ t('owners.create.cancel') }}</RouterLink>
         </Button>
         <Button type="submit" :disabled="isSubmitting" data-testid="owner-form-submit">
-          <LoaderCircle v-if="isSubmitting" class="animate-spin" />
+          <Spinner v-if="isSubmitting" />
           {{ t(isSubmitting ? 'owners.create.submitting' : 'owners.create.submit') }}
         </Button>
       </div>

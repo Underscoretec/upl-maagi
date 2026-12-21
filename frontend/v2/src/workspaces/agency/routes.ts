@@ -12,6 +12,7 @@ const BUILT: Record<string, () => Promise<unknown>> = {
   home: () => import('./views/AgencyHomeView.vue'),
   owners: () => import('@/features/owners/views/OwnersListView.vue'),
   properties: () => import('@/features/properties/views/PropertiesListView.vue'),
+  engagements: () => import('@/features/engagements/views/EngagementsListView.vue'),
 }
 
 export const agencyRoutes: RouteRecordRaw[] = [
@@ -67,6 +68,19 @@ export const agencyRoutes: RouteRecordRaw[] = [
           permissions: ['properties:update'],
           navRoute: 'agency.properties',
         },
+      },
+      {
+        path: 'engagements/new',
+        name: 'agency.engagements.new',
+        component: () => import('@/features/engagements/views/EngagementCreateView.vue'),
+        meta: { titleKey: 'engagements.form.newTitle', navRoute: 'agency.engagements' },
+      },
+      {
+        path: 'engagements/:id/edit',
+        name: 'agency.engagements.edit',
+        component: () => import('@/features/engagements/views/EngagementEditView.vue'),
+        props: true,
+        meta: { titleKey: 'engagements.form.pageTitle', navRoute: 'agency.engagements' },
       },
       {
         path: 'owners/:id/edit',

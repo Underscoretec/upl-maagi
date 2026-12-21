@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import { useScroll } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 
+import { Button } from '@/components/ui/button'
 import { formatNumber } from '@/lib/format'
 import type { ApiProperty } from '../../types'
 
@@ -85,29 +86,31 @@ const scrollBy = (direction: 1 | -1) => {
       v-if="!arrivedState.left"
       class="pointer-events-none absolute inset-y-0 left-0 flex w-16 items-center bg-linear-to-r from-background via-background/80 to-transparent"
     >
-      <button
-        type="button"
-        class="pointer-events-auto flex size-9 items-center justify-center rounded-full border bg-background text-primary shadow-sm hover:bg-primary/10 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      <Button
+        variant="outline"
+        size="icon-lg"
+        class="pointer-events-auto rounded-full text-primary shadow-sm hover:bg-primary/10 hover:text-primary"
         :aria-label="t('properties.detail.stats.previous')"
         data-testid="stats-previous"
         @click="scrollBy(-1)"
       >
-        <ChevronLeft class="size-4" aria-hidden="true" />
-      </button>
+        <ChevronLeft aria-hidden="true" />
+      </Button>
     </div>
     <div
       v-if="!arrivedState.right"
       class="pointer-events-none absolute inset-y-0 right-0 flex w-16 items-center justify-end bg-linear-to-l from-background via-background/80 to-transparent"
     >
-      <button
-        type="button"
-        class="pointer-events-auto flex size-9 items-center justify-center rounded-full border bg-background text-primary shadow-sm hover:bg-primary/10 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      <Button
+        variant="outline"
+        size="icon-lg"
+        class="pointer-events-auto rounded-full text-primary shadow-sm hover:bg-primary/10 hover:text-primary"
         :aria-label="t('properties.detail.stats.more')"
         data-testid="stats-next"
         @click="scrollBy(1)"
       >
-        <ChevronRight class="size-4" aria-hidden="true" />
-      </button>
+        <ChevronRight aria-hidden="true" />
+      </Button>
     </div>
   </section>
 </template>

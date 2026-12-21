@@ -7,6 +7,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { initials, ownerDisplayName } from '@/features/owners/display'
 import type { ApiOwner } from '@/features/owners/types'
 import { formatDate } from '@/lib/format'
+import { Card } from '@/components/ui/card'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 
 /**
  * Who owns the property (GET /owners/{id}) and who manages it at the agency
@@ -30,17 +32,17 @@ const phoneHref = computed(() =>
 </script>
 
 <template>
-  <section
-    class="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border bg-background px-4 py-3 dark:border-input dark:bg-input/30"
+  <Card
+    class="flex flex-row flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3"
     :aria-label="t('properties.detail.owner.label')"
     data-testid="property-owner-card"
   >
     <template v-if="owner">
       <div class="flex min-w-0 items-center gap-3">
-        <span
-          class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
-          aria-hidden="true"
-          >{{ initials(name) }}</span
+        <Avatar class="size-10 after:border-0" aria-hidden="true"
+          ><AvatarFallback class="bg-primary/10 text-sm font-semibold text-primary">{{
+            initials(name)
+          }}</AvatarFallback></Avatar
         >
         <div class="grid min-w-0">
           <p class="truncate text-sm font-semibold" data-testid="property-owner-name">{{ name }}</p>
@@ -91,13 +93,13 @@ const phoneHref = computed(() =>
       class="flex items-center gap-2 text-xs sm:ml-auto"
       data-testid="property-manager"
     >
-      <span
-        class="flex size-6 items-center justify-center rounded-full bg-muted text-[0.625rem] font-semibold"
-        aria-hidden="true"
-        >{{ initials(managerName) }}</span
+      <Avatar class="size-6 after:border-0" aria-hidden="true"
+        ><AvatarFallback class="text-[0.625rem] font-semibold text-foreground">{{
+          initials(managerName)
+        }}</AvatarFallback></Avatar
       >
       <span class="text-muted-foreground">{{ t('properties.detail.owner.manager') }}</span>
       <span class="font-medium text-primary">{{ managerName }}</span>
     </p>
-  </section>
+  </Card>
 </template>

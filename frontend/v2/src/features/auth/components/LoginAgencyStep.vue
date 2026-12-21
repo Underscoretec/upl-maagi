@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { Building, ChevronRight, LoaderCircle } from '@lucide/vue'
+import { Building, ChevronRight } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
 import { Button } from '@/components/ui/button'
 import type { ApiTenantOption } from '../types'
+import { Spinner } from '@/components/ui/spinner'
 
 defineProps<{ agencies: ApiTenantOption[]; busyId: string | null }>()
 const emit = defineEmits<{ select: [agency: ApiTenantOption]; back: [] }>()
@@ -17,9 +18,9 @@ const { t } = useI18n()
 
     <ul class="grid gap-2" :aria-label="t('auth.login.agencyTitle')">
       <li v-for="agency in agencies" :key="agency.tenant_id">
-        <button
-          type="button"
-          class="flex w-full items-center gap-3 rounded-lg border bg-card p-3 text-left transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60"
+        <Button
+          variant="outline"
+          class="h-auto w-full justify-start gap-3 bg-card p-3 text-left font-normal"
           :disabled="busyId !== null"
           @click="emit('select', agency)"
         >
@@ -34,9 +35,9 @@ const { t } = useI18n()
               {{ agency.user_role }}
             </span>
           </span>
-          <LoaderCircle v-if="busyId === agency.tenant_id" class="size-4 animate-spin" />
+          <Spinner v-if="busyId === agency.tenant_id" />
           <ChevronRight v-else class="size-4 text-muted-foreground" />
-        </button>
+        </Button>
       </li>
     </ul>
 

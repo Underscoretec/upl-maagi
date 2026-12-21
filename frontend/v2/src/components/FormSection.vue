@@ -1,14 +1,20 @@
 <script setup lang="ts">
-/** A titled block of a long form: "Contact", "Address (optional)"… */
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+
+/** A titled block of a long form: "Contact", "Address (optional)"… (a shadcn Card). */
 defineProps<{ title: string; description?: string }>()
 </script>
 
 <template>
-  <section class="grid gap-4 rounded-xl border bg-background p-4 sm:p-6 dark:bg-input/10">
-    <header class="grid gap-1">
-      <h2 class="text-base font-medium">{{ title }}</h2>
-      <p v-if="description" class="text-sm text-muted-foreground">{{ description }}</p>
-    </header>
-    <slot />
-  </section>
+  <Card class="py-4 sm:py-6">
+    <CardHeader class="px-4 sm:px-6">
+      <CardTitle
+        ><h2 class="text-base font-medium">{{ title }}</h2></CardTitle
+      >
+      <CardDescription v-if="description">{{ description }}</CardDescription>
+    </CardHeader>
+    <CardContent class="grid gap-4 px-4 sm:px-6">
+      <slot />
+    </CardContent>
+  </Card>
 </template>

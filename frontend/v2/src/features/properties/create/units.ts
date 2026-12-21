@@ -168,6 +168,16 @@ export function nextUnitNumber(rows: readonly UnitRow[]): string {
 // Validation
 
 const V = 'properties.units.validation'
+/** The cells of a row the form checks (each one a field `units[i].<cell>`). */
+export const UNIT_FIELDS = [
+  'unit_number',
+  'unit_type',
+  'floor',
+  'bedrooms',
+  'bathrooms',
+  'area',
+  'rent',
+] as const
 export type RowErrors = Partial<
   Record<'unit_number' | 'unit_type' | 'floor' | 'bedrooms' | 'bathrooms' | 'area' | 'rent', string>
 >

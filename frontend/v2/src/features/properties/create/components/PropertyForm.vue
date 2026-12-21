@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
-import { ChevronLeft, ChevronRight, CircleAlert, FilePen, LoaderCircle } from '@lucide/vue'
+import { ChevronLeft, ChevronRight, CircleAlert, FilePen } from '@lucide/vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
@@ -41,7 +41,7 @@ import {
 import { releasePreview, type PickedPhoto } from '../photos'
 import {
   EMPTY_PROPERTY,
-  propertyFormSchema,
+  makePropertyFormSchema,
   STEP_FIELDS,
   stepOf,
   stepsFor,
@@ -55,8 +55,7 @@ import {
   rowChanges,
   rowToPayload,
   unitToRow,
-  validateUnits,
-  type RowErrors,
+  UNIT_FIELDS,
   type UnitRow,
 } from '../units'
 import CreateStepper from './CreateStepper.vue'
@@ -65,6 +64,7 @@ import FeaturesStep from './FeaturesStep.vue'
 import OwnerStep from './OwnerStep.vue'
 import ReviewStep from './ReviewStep.vue'
 import UnitsStep from './UnitsStep.vue'
+import { Spinner } from '@/components/ui/spinner'
 
 /**
  * The property wizard: description, owner, features and photos, units (only
@@ -89,9 +89,25 @@ const router = useRouter()
 const queryClient = useQueryClient()
 const auth = useAuthStore()
 
-const { handleSubmit, isSubmitting, meta, values, validateField, setFieldError } = useForm({
-  validationSchema: toTypedSchema(propertyFormSchema),
-  initialValues: props.property ? propertyToFormValues(props.property) : EMPTY_PROPERTY,
+// The agency's currency is not in the API yet: the saved units' one, else the default.
+const currency =
+  props.units?.find((unit) => unit.market_rent)?.market_rent?.currency ?? DEFAULT_CURRENCY
+
+const {
+  handleSubmit,
+  isSubmitting,
+  meta,
+  values,
+  validate,
+  validateField,
+  setFieldError,
+  setFieldValue,
+} = useForm({
+  validationSchema: toTypedSchema(makePropertyFormSchema(currency)),
+  initialValues: {
+    ...(props.property ? propertyToFormValues(props.property) : EMPTY_PROPERTY),
+    units: (props.units ?? []).map(unitToRow),
+  },
   // Each step unmounts the others' fields: keep what was entered in them.
   keepValuesOnUnmount: true,
 })
@@ -150,29 +166,31 @@ const photosChanged = computed(
 )
 
 // --- Units -----------------------------------------------------------------
-// The agency's currency is not in the API yet: the saved units' one, else the default.
-const currency =
-  props.units?.find((unit) => unit.market_rent)?.market_rent?.currency ?? DEFAULT_CURRENCY
-const unitRows = ref<UnitRow[]>((props.units ?? []).map(unitToRow))
+// The table's rows are the form's `units` field (an array of rows, see UnitsStep).
+const unitRows = computed<UnitRow[]>(() => values.units ?? [])
 /** The saved units as last sent, by id: to find what changed or was removed. */
 const savedUnits = new Map(unitRows.value.map((row) => [row.id!, { ...row }]))
-const unitErrors = ref<Record<string, RowErrors>>({})
 const multiUnit = computed(() => values.unit_configuration === 'multiple')
-/** The rows' content, without their local keys: to tell whether anything changed. */
-const unitsSnapshot = () =>
-  JSON.stringify(unitRows.value.map((row) => ({ ...row, key: undefined, error: undefined })))
-const initialUnits = unitsSnapshot()
-const unitsChanged = computed(() => unitsSnapshot() !== initialUnits)
 const unitDefaultType = computed(() => defaultUnitType(values.property_type))
 
-function checkUnits() {
-  unitErrors.value = multiUnit.value ? validateUnits(unitRows.value, currency) : {}
-  return Object.keys(unitErrors.value).length === 0
+/**
+ * Check every cell of the table with the form's schema, and show only their
+ * errors: one silent pass (cell by cell would run the schema thousands of
+ * times on a big table; a full pass would flag the steps not reached yet).
+ */
+async function checkUnits() {
+  if (!multiUnit.value) return true
+  const { errors } = await validate({ mode: 'silent' })
+  const paths = unitRows.value.flatMap((_, index) =>
+    UNIT_FIELDS.map((field) => `units[${index}].${field}` as const),
+  )
+  for (const path of paths) setFieldError(path, errors[path])
+  return paths.every((path) => !errors[path])
 }
 
 // ---------------------------------------------------------------------------
 const guard = useLeaveGuard(
-  computed(() => (meta.value.dirty || photosChanged.value || unitsChanged.value) && !busy.value),
+  computed(() => (meta.value.dirty || photosChanged.value) && !busy.value),
 )
 
 const top = ref<HTMLElement | null>(null)
@@ -190,7 +208,7 @@ async function validateFields(fields: readonly PropertyFormField[]) {
 async function next() {
   error.value = null
   if (step.value === 'units') {
-    if (!checkUnits()) {
+    if (!(await checkUnits())) {
       error.value = { key: 'properties.units.errors.fixRows' }
       return
     }
@@ -251,18 +269,20 @@ const reason = (err: unknown) =>
 async function syncUnits(propertyId: string): Promise<number> {
   if (!multiUnit.value) return 0
   let failed = 0
-  const kept = new Set(unitRows.value.map((row) => row.id).filter(Boolean))
+  // The form's values are read-only: work on copies, then put them back in the form.
+  const rows = unitRows.value.map((row) => ({ ...row }))
+  const kept = new Set(rows.map((row) => row.id).filter(Boolean))
   for (const [id, before] of savedUnits) {
     if (kept.has(id)) continue
     try {
       await deleteUnit(id)
       savedUnits.delete(id)
     } catch (err) {
-      unitRows.value.push({ ...before, error: reason(err) })
+      rows.push({ ...before, error: reason(err) })
       failed += 1
     }
   }
-  for (const row of unitRows.value) {
+  for (const row of rows) {
     const before = row.id ? savedUnits.get(row.id) : undefined
     const changes = before && rowChanges(row, before, currency)
     if (!row.id || !changes) continue
@@ -275,7 +295,7 @@ async function syncUnits(propertyId: string): Promise<number> {
       failed += 1
     }
   }
-  for (const batch of chunk(unitRows.value.filter((row) => !row.id))) {
+  for (const batch of chunk(rows.filter((row) => !row.id))) {
     try {
       const result = await createUnitsBulk(
         propertyId,
@@ -299,12 +319,13 @@ async function syncUnits(propertyId: string): Promise<number> {
       failed += batch.length
     }
   }
+  setFieldValue('units', rows)
   return failed
 }
 
 async function save(draft: boolean) {
   error.value = null
-  if (!checkUnits()) {
+  if (!(await checkUnits())) {
     await goTo('units')
     error.value = { key: 'properties.units.errors.fixRows' }
     return
@@ -450,8 +471,6 @@ const submitKey = computed(() => {
       <FeaturesStep v-else-if="step === 'features'" v-model:photos="photos" />
       <UnitsStep
         v-else-if="step === 'units'"
-        v-model="unitRows"
-        :errors="unitErrors"
         :default-type="unitDefaultType"
         :currency="currency"
       />
@@ -495,7 +514,7 @@ const submitKey = computed(() => {
             data-testid="property-draft"
             @click="saveDraft"
           >
-            <LoaderCircle v-if="drafting" class="animate-spin" />
+            <Spinner v-if="drafting" />
             <FilePen v-else />
             {{ t('properties.create.actions.draft') }}
           </Button>
@@ -505,7 +524,7 @@ const submitKey = computed(() => {
             </RouterLink>
           </Button>
           <Button type="submit" class="rounded-full" :disabled="busy" data-testid="property-next">
-            <LoaderCircle v-if="isSubmitting" class="animate-spin" />
+            <Spinner v-if="isSubmitting" />
             {{ t(submitKey) }}
             <ChevronRight v-if="!isSubmitting" />
           </Button>

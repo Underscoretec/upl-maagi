@@ -1,0 +1,655 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
+
+import { engagementErrorKey } from '../features/engagements/api'
+import { filtersFromQuery } from '../features/engagements/composables/useEngagementList'
+import {
+  allowedActions,
+  commissionSummary,
+  dayBefore,
+  toDay,
+  todayUtc,
+} from '../features/engagements/display'
+import {
+  emptyEngagementForm,
+  engagementFormSchema,
+  engagementToFormValues,
+  parseNumber,
+  toCreatePayload,
+  toUpdatePayload,
+} from '../features/engagements/schema'
+import type { ApiEngagement, ApiEngagementStatistics } from '../features/engagements/types'
+import { REFRESH_TOKEN_KEY } from '../features/auth/store'
+import type { ApiOwner } from '../features/owners/types'
+import type { ApiProperty } from '../features/properties/types'
+import { i18n } from '../i18n'
+import { ApiError } from '../lib/api'
+import { applyBrand } from '../lib/brand'
+import {
+  authResponse,
+  fail,
+  lastCall,
+  mockApi,
+  mountAt,
+  ok,
+  router,
+  setBrowserLanguages,
+  type ApiCall,
+} from './helpers'
+
+beforeEach(() => {
+  localStorage.clear()
+  setBrowserLanguages(['en-US'])
+})
+
+afterEach(() => {
+  applyBrand(null)
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+// Invented places and people (docs/DEVELOPMENT_GUIDE.md §16).
+function engagement(n: number, extra: Partial<ApiEngagement> = {}): ApiEngagement {
+  return {
+    id: `eng-${n}`,
+    reference: `ENG-00${n}`,
+    property_id: 'property-1',
+    owner_id: 'owner-1',
+    engagement_type: 'rental',
+    status: 'active',
+    start_date: '2026-03-01T00:00:00Z',
+    end_date: null,
+    commission_type: 'percent',
+    commission_rate: 8,
+    property_title: 'Résidence Test',
+    property_neighborhood: 'Cocody',
+    property_city: 'Abidjan',
+    owner_name: 'Awa Koné',
+    created_at: '2026-02-01T09:00:00Z',
+    updated_at: '2026-02-01T09:00:00Z',
+    ...extra,
+  }
+}
+
+const PROPERTY: ApiProperty = {
+  id: 'property-1',
+  title: 'Résidence Test',
+  property_type: 'villa',
+  property_status: 'available',
+  address: { street: 'Rue des Jardins', city: 'Abidjan', country: 'CI' },
+  neighborhood: 'Cocody',
+  city: 'Abidjan',
+  characteristics: { total_area: 120, bedrooms: 3, bathrooms: 2 },
+  property_code: 'VTEST-1',
+  owner_id: 'owner-1',
+  is_multi_unit: false,
+}
+
+const OWNER: ApiOwner = {
+  id: 'owner-1',
+  created_at: '2026-01-10T09:00:00Z',
+  first_name: 'Awa',
+  last_name: 'Koné',
+  email: 'awa@example.com',
+  phone: '+225 07 00 00 00',
+  owner_type: 'individual',
+  status: 'active',
+  verification_status: 'verified',
+  id_verification_status: 'verified',
+  properties_count: 1,
+}
+
+const STATS: ApiEngagementStatistics = {
+  total: 12,
+  by_status: { active: 7, scheduled: 1, draft: 3, closed: 1 },
+  by_type: { rental: 9, sales: 2, tax: 1 },
+  by_type_and_status: {},
+  expiring_soon: 2,
+  drafts_count: 3,
+  properties_without_active_rental: 0,
+}
+
+/** The backend's standard page (SendPaginatedResponse). */
+const page = <T>(items: T[]) =>
+  ok({
+    items,
+    total: items.length,
+    page: 1,
+    page_size: 20,
+    total_pages: 1,
+    has_next: false,
+    has_previous: false,
+  })
+
+type Handlers = Parameters<typeof mockApi>[0]
+
+function signedIn(extra: Handlers = {}) {
+  localStorage.setItem(REFRESH_TOKEN_KEY, 'stored-refresh')
+  const role = {
+    name: 'Agency Administrator',
+    slug: 'agency_admin',
+    ui_profile: 'agency_dashboard',
+    permissions: [{ slug: '*:*' }],
+  }
+  return mockApi({
+    'POST /auth/refresh': () => ok(authResponse('agency_dashboard', { primary_role: role })),
+    'GET /settings/brand': ok({}),
+    'GET /engagements': page([engagement(1), engagement(2, { status: 'draft' })]),
+    'GET /engagements/statistics': ok(STATS),
+    'GET /properties': page([PROPERTY]),
+    'GET /properties/property-1': ok({ property: PROPERTY }),
+    'GET /properties/property-1/engagements': ok([engagement(1)]),
+    'GET /owners/owner-1': ok(OWNER),
+    ...extra,
+  })
+}
+
+const calls = (all: ApiCall[], route: string) => all.filter((call) => call.route === route)
+
+/** Open a row's "…" menu (it renders in a portal) and pick an item. */
+async function chooseRowAction(wrapper: VueWrapper, id: string, action: string) {
+  await wrapper.get(`[data-testid="engagement-actions-${id}"]`).trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  const item = document.querySelector<HTMLElement>(`[data-testid="engagement-action-${action}"]`)
+  if (!item) throw new Error(`No "${action}" in the menu`)
+  item.click()
+  await flushPromises()
+}
+
+/**
+ * Pick a day on a DatePicker: open its calendar (in a portal), turn to the
+ * month with the month and year lists, click the day.
+ */
+/** Steps the open calendar with its arrows until it shows the month of `day`. */
+async function showMonth(calendar: HTMLElement, day: string) {
+  const month = day.slice(0, 7)
+  for (let i = 0; i < 120; i++) {
+    const shown = calendar
+      .querySelector<HTMLElement>('[data-value]:not([data-outside-view])')!
+      .getAttribute('data-value')!
+      .slice(0, 7)
+    if (shown === month) return
+    const arrow = month < shown ? 'calendar-prev-button' : 'calendar-next-button'
+    calendar.querySelector<HTMLElement>(`[data-slot="${arrow}"]`)!.click()
+    await flushPromises()
+  }
+  throw new Error(`Could not reach ${month}`)
+}
+
+async function pickDate(testid: string, day: string) {
+  document.querySelector<HTMLElement>(`[data-testid="${testid}"]`)!.click()
+  await flushPromises()
+  const calendar = () => document.querySelector<HTMLElement>('[data-testid="date-picker"]')!
+  await showMonth(calendar(), day)
+  const cell = calendar().querySelector<HTMLElement>(
+    `[data-value="${day}"]:not([data-outside-view])`,
+  )
+  if (!cell) throw new Error(`No ${day} in the calendar`)
+  cell.click()
+  await flushPromises()
+}
+
+const t = (key: string, params?: Record<string, unknown>) => i18n.global.t(key, params ?? {})
+
+describe('engagement helpers', () => {
+  it('says the commission in words, in the reader’s format', () => {
+    const base = engagement(1)
+    expect(commissionSummary(base, t, 'en', 'XOF')).toBe('8% of rent collected')
+    expect(
+      commissionSummary(
+        { ...base, engagement_type: 'tax', commission_type: 'fixed', commission_amount: 50000 },
+        t,
+        'en',
+        'XOF',
+      ),
+    ).toMatch(/^F\sCFA\s?50,000 per year$/)
+    expect(
+      commissionSummary(
+        {
+          ...base,
+          commission_type: 'tiered',
+          commission_tier_mode: 'progressive',
+          commission_tiers: [
+            { up_to: 500000, rate: 8 },
+            { up_to: null, rate: 5 },
+          ],
+        },
+        t,
+        'en',
+        'XOF',
+      ),
+    ).toMatch(/^8% up to F\sCFA\s?500,000, then 5% \(progressive\)$/)
+    expect(commissionSummary({ ...base, commission_rate: null }, t, 'en', 'XOF')).toBe(
+      'No commission set',
+    )
+  })
+
+  it('reads the filters from the URL, ignoring what is not valid', () => {
+    expect(
+      filtersFromQuery({
+        page: '2',
+        type: 'sales',
+        status: 'active',
+        expiring: '1',
+        search: ' ENG ',
+      }),
+    ).toEqual({ page: 2, type: 'sales', status: 'active', expiring: true, search: 'ENG' })
+    expect(filtersFromQuery({ page: '-1', type: 'lease', status: 'gone' })).toEqual({ page: 1 })
+    // Only active engagements are "ending soon": with another status it is dropped.
+    expect(filtersFromQuery({ status: 'scheduled', expiring: '1' })).toEqual({
+      page: 1,
+      status: 'scheduled',
+    })
+  })
+
+  it('offers only the status changes the backend allows', () => {
+    expect(allowedActions('draft')).toEqual(['activate', 'close'])
+    expect(allowedActions('scheduled')).toEqual(['unschedule', 'close'])
+    expect(allowedActions('active')).toEqual(['pause', 'close'])
+    expect(allowedActions('paused')).toEqual(['activate', 'close'])
+    expect(allowedActions('closed')).toEqual([])
+  })
+
+  it('works with calendar days and the API’s timestamps', () => {
+    expect(toDay('2026-03-01T00:00:00Z')).toBe('2026-03-01')
+    expect(dayBefore('2026-03-01')).toBe('2026-02-28')
+    expect(todayUtc(new Date('2026-12-21T23:30:00Z'))).toBe('2026-12-21')
+    expect(parseNumber('1 500,5')).toBe(1500.5)
+    expect(parseNumber('')).toBeNaN()
+  })
+
+  it('sends dates as timestamps and only the chosen commission', () => {
+    const values = engagementFormSchema.parse({
+      ...emptyEngagementForm({ property_id: 'property-1' }, '2026-03-01'),
+      end_mode: 'date',
+      end_date: '2027-02-28',
+      commission_type: 'tiered',
+      commission_rate: '9',
+      tiers: [
+        { up_to: '500 000', rate: '8' },
+        { up_to: '999', rate: '5' },
+      ],
+    })
+    expect(toCreatePayload(values)).toEqual({
+      property_id: 'property-1',
+      engagement_type: 'rental',
+      start_date: '2026-03-01T00:00:00Z',
+      end_date: '2027-02-28T00:00:00Z',
+      commission_type: 'tiered',
+      commission_tier_mode: 'flat_by_band',
+      // The last band is always open-ended.
+      commission_tiers: [
+        { up_to: 500000, rate: 8 },
+        { up_to: null, rate: 5 },
+      ],
+    })
+  })
+
+  it('checks the commission and dates before saving', () => {
+    const result = engagementFormSchema.safeParse({
+      ...emptyEngagementForm({}, '2026-03-01'),
+      end_mode: 'date',
+      end_date: '2026-02-01',
+      commission_rate: '120',
+    })
+    expect(result.success).toBe(false)
+    const messages = result.success ? [] : result.error.issues.map((i) => i.message)
+    expect(messages).toEqual(
+      expect.arrayContaining([
+        'engagements.validation.propertyRequired',
+        'engagements.validation.endBeforeStart',
+        'engagements.validation.rateInvalid',
+      ]),
+    )
+  })
+
+  it('updates the commission only when it changed, from the day chosen', () => {
+    const saved = engagement(1, { end_date: '2027-02-28T00:00:00Z' })
+    const unchanged = engagementFormSchema.parse({
+      ...engagementToFormValues(saved, '2026-06-01'),
+      end_mode: 'open',
+      notes: 'Renegotiated',
+    })
+    expect(toUpdatePayload(unchanged, saved)).toEqual({
+      start_date: '2026-03-01T00:00:00Z',
+      // Removing the end date sends null: the engagement becomes open-ended.
+      end_date: null,
+      notes: 'Renegotiated',
+    })
+
+    const changed = engagementFormSchema.parse({
+      ...engagementToFormValues(saved, '2026-06-01'),
+      commission_rate: '10',
+    })
+    expect(toUpdatePayload(changed, saved)).toMatchObject({
+      commission_type: 'percent',
+      commission_rate: 10,
+      commission_effective_from: '2026-06-01T00:00:00Z',
+    })
+  })
+
+  it('explains a refused change in the user’s words, never the backend’s', () => {
+    expect(engagementErrorKey(new ApiError(409, 'ENGAGEMENT_ALREADY_SCHEDULED', 'x'))).toBe(
+      'engagements.errors.codes.ENGAGEMENT_ALREADY_SCHEDULED',
+    )
+    expect(engagementErrorKey(new ApiError(500, 'ENGAGEMENT_UNEXPECTED_ERROR', 'pq: …'))).toBe(
+      'engagements.errors.generic',
+    )
+    expect(engagementErrorKey(new ApiError(403, 'forbidden', 'x'))).toBe(
+      'engagements.errors.forbidden',
+    )
+  })
+})
+
+describe('engagements list', () => {
+  it('shows the counts and each engagement with its property, owner, period and commission', async () => {
+    const api = signedIn()
+    const { wrapper } = await mountAt('/en/agency/engagements')
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('[data-testid="engagement-row"]')).toHaveLength(2),
+    )
+
+    expect(wrapper.get('[data-testid="engagement-kpi-total"]').text()).toContain('12')
+    expect(wrapper.get('[data-testid="engagement-kpi-active"]').text()).toContain('7')
+    expect(wrapper.get('[data-testid="engagement-kpi-expiring"]').text()).toContain('2')
+
+    const row = wrapper.get('[data-testid="engagement-row"]').text()
+    expect(row).toContain('ENG-001')
+    expect(row).toContain('Rental')
+    expect(row).toContain('Résidence Test')
+    expect(row).toContain('Cocody, Abidjan')
+    expect(row).toContain('Awa Koné')
+    expect(row).toContain('Mar 1, 2026 – Open-ended')
+    expect(row).toContain('8% of rent collected')
+    expect(row).toContain('Active')
+
+    expect(lastCall(calls(api, 'GET /engagements'))?.query).toMatchObject({
+      page: '1',
+      page_size: '20',
+    })
+    expect(document.title).toBe('Engagements · MAAGI')
+  })
+
+  it('filters from a count, and searches by property, owner or reference', async () => {
+    const api = signedIn()
+    const { wrapper } = await mountAt('/en/agency/engagements')
+    await vi.waitFor(() => wrapper.get('[data-testid="engagement-row"]'))
+
+    await wrapper.get('[data-testid="engagement-kpi-expiring"] a').trigger('click')
+    await vi.waitFor(() =>
+      expect(lastCall(calls(api, 'GET /engagements'))?.query.expiring).toBe('true'),
+    )
+    expect(router.currentRoute.value.query).toEqual({ expiring: '1' })
+
+    await wrapper.get('[data-testid="engagement-search"]').setValue('ENG-002')
+    await vi.waitFor(() =>
+      expect(lastCall(calls(api, 'GET /engagements'))?.query.q).toBe('ENG-002'),
+    )
+    expect(router.currentRoute.value.query).toMatchObject({ search: 'ENG-002', expiring: '1' })
+  })
+
+  it('never asks for "ending soon" with a status that cannot end soon', async () => {
+    const api = signedIn()
+    const { wrapper } = await mountAt('/en/agency/engagements?type=rental&status=scheduled')
+    await vi.waitFor(() => wrapper.get('[data-testid="engagement-row"]'))
+
+    // "Ending soon" replaces the scheduled status.
+    await wrapper.get('[data-testid="expiring-filter"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.query).toEqual({ type: 'rental', expiring: '1' }),
+    )
+    await vi.waitFor(() =>
+      expect(lastCall(calls(api, 'GET /engagements'))?.query).toMatchObject({
+        type: 'rental',
+        expiring: 'true',
+      }),
+    )
+    expect(lastCall(calls(api, 'GET /engagements'))?.query.status).toBeUndefined()
+
+    // A shared link with both shows the status alone, and asks for that.
+    await router.replace('/en/agency/engagements?status=paused&expiring=1')
+    await vi.waitFor(() =>
+      expect(lastCall(calls(api, 'GET /engagements'))?.query.status).toBe('paused'),
+    )
+    expect(lastCall(calls(api, 'GET /engagements'))?.query.expiring).toBeUndefined()
+    expect(wrapper.get('[data-testid="expiring-filter"]').attributes('data-state')).toBe('off')
+  })
+
+  it('says when nothing matches and clears the filters', async () => {
+    signedIn({ 'GET /engagements': page([]) })
+    const { wrapper } = await mountAt('/en/agency/engagements?status=paused')
+    await vi.waitFor(() => wrapper.get('[data-testid="engagements-empty"]'))
+    expect(wrapper.text()).toContain('No engagement matches')
+    await wrapper.get('[data-testid="engagements-empty"] button').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({}))
+  })
+
+  it('pauses an engagement from its menu and confirms it', async () => {
+    const api = signedIn({
+      'PATCH /engagements/eng-1': ok(engagement(1, { status: 'paused' })),
+    })
+    const { wrapper } = await mountAt('/en/agency/engagements')
+    await vi.waitFor(() => wrapper.get('[data-testid="engagement-row"]'))
+
+    await chooseRowAction(wrapper, 'eng-1', 'pause')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="engagement-notice"]').text()).toContain(
+        'ENG-001 is paused.',
+      ),
+    )
+    expect(lastCall(calls(api, 'PATCH /engagements/eng-1'))?.body).toEqual({ action: 'pause' })
+    // The list and its counts reload.
+    expect(calls(api, 'GET /engagements/statistics').length).toBeGreaterThan(1)
+  })
+
+  it('asks before replacing the active engagement of the service', async () => {
+    let replaced = false
+    const api = signedIn({
+      'PATCH /engagements/eng-2': (body) => {
+        if ((body as { replace_active?: boolean }).replace_active) {
+          replaced = true
+          return ok(engagement(2, { status: 'active' }))
+        }
+        return fail(409, 'ENGAGEMENT_ALREADY_ACTIVE')
+      },
+    })
+    const { wrapper } = await mountAt('/en/agency/engagements')
+    await vi.waitFor(() => wrapper.get('[data-testid="engagement-actions-eng-2"]'))
+
+    await chooseRowAction(wrapper, 'eng-2', 'activate')
+    await vi.waitFor(() => document.querySelector('[data-testid="replace-active-dialog"]'))
+    const dialog = document.querySelector('[data-testid="replace-active-dialog"]')!
+    // It ends the day before this one starts.
+    expect(dialog.textContent).toContain('Feb 28, 2026')
+
+    document.querySelector<HTMLElement>('[data-testid="replace-active-confirm"]')!.click()
+    await vi.waitFor(() => expect(replaced).toBe(true))
+    expect(lastCall(calls(api, 'PATCH /engagements/eng-2'))?.body).toEqual({
+      action: 'activate',
+      replace_active: true,
+    })
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="engagement-notice"]').text()).toContain(
+        'ENG-002 is now active.',
+      ),
+    )
+  })
+
+  it('closes an engagement on the day chosen', async () => {
+    const api = signedIn({
+      'PATCH /engagements/eng-1': ok(engagement(1, { status: 'closed' })),
+    })
+    const { wrapper } = await mountAt('/en/agency/engagements')
+    await vi.waitFor(() => wrapper.get('[data-testid="engagement-row"]'))
+
+    await chooseRowAction(wrapper, 'eng-1', 'close')
+    await vi.waitFor(() => document.querySelector('[data-testid="close-engagement-dialog"]'))
+    // Today, by default.
+    expect(document.querySelector('[data-testid="close-engagement-date"]')!.textContent).toContain(
+      new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(
+        new Date(`${todayUtc()}T00:00:00Z`),
+      ),
+    )
+
+    // Days before the start can't be picked.
+    document.querySelector<HTMLElement>('[data-testid="close-engagement-date"]')!.click()
+    await flushPromises()
+    const calendar = document.querySelector<HTMLElement>('[data-testid="date-picker"]')!
+    await showMonth(calendar, '2026-03-01')
+    // The start month is as far back as it goes.
+    expect(
+      calendar.querySelector('[data-slot="calendar-prev-button"]')!.hasAttribute('disabled'),
+    ).toBe(true)
+    // Closed again from its button (Escape would close the dialog too).
+    document.querySelector<HTMLElement>('[data-testid="close-engagement-date"]')!.click()
+    await flushPromises()
+
+    await pickDate('close-engagement-date', '2026-06-30')
+    document.querySelector<HTMLElement>('[data-testid="close-engagement-confirm"]')!.click()
+    await vi.waitFor(() => expect(calls(api, 'PATCH /engagements/eng-1')).toHaveLength(1))
+    expect(lastCall(calls(api, 'PATCH /engagements/eng-1'))?.body).toEqual({
+      action: 'close',
+      end_date: '2026-06-30',
+    })
+  })
+})
+
+describe('new engagement', () => {
+  it('starts on the property and service from the property page, with its owner', async () => {
+    signedIn()
+    const { wrapper } = await mountAt(
+      '/en/agency/engagements/new?property_id=property-1&type=sales',
+    )
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="engagement-property"]').text()).toContain('Résidence Test'),
+    )
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="engagement-property-owner"]').text()).toContain('Awa Koné'),
+    )
+    expect(wrapper.get('[data-testid="engagement-type-sales"]').attributes('data-state')).toBe(
+      'checked',
+    )
+    expect(wrapper.text()).toContain('Percentage of the sale price')
+    // The property's other engagements, beside the form.
+    expect(wrapper.get('[data-testid="property-engagements"]').text()).toContain('ENG-001')
+  })
+
+  it('checks the form before sending anything', async () => {
+    const api = signedIn()
+    const { wrapper } = await mountAt('/en/agency/engagements/new')
+    await vi.waitFor(() => wrapper.get('[data-testid="property-option-property-1"]'))
+
+    await wrapper.get('[data-testid="engagement-save"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Choose a property.'))
+    expect(wrapper.text()).toContain('Enter a percentage between 0 and 100.')
+    expect(calls(api, 'POST /engagements')).toHaveLength(0)
+  })
+
+  it('offers only a yearly fee for taxes', async () => {
+    signedIn()
+    const { wrapper } = await mountAt('/en/agency/engagements/new?type=tax')
+    await vi.waitFor(() => wrapper.get('[data-testid="commission-type-fixed"]'))
+    expect(wrapper.find('[data-testid="commission-type-percent"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="commission-type-tiered"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Fee per year')
+  })
+
+  it('saves it, activates it and confirms on the list', async () => {
+    const api = signedIn({
+      'POST /engagements': (body) => [
+        201,
+        { success: true, data: { ...engagement(5, { status: 'draft' }), ...(body as object) } },
+      ],
+      'PATCH /engagements/eng-5': ok(engagement(5, { status: 'active' })),
+    })
+    const { wrapper } = await mountAt('/en/agency/engagements/new')
+    await vi.waitFor(() => wrapper.get('[data-testid="property-option-property-1"]'))
+    await wrapper.get('[data-testid="property-option-property-1"]').trigger('click')
+    await vi.waitFor(() => wrapper.get('[data-testid="change-property"]'))
+    await pickDate('engagement-start', '2026-03-01')
+    await wrapper.get('[data-testid="commission-rate"]').setValue('8,5')
+
+    await wrapper.get('[data-testid="engagement-activate"]').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('agency.engagements'))
+
+    expect(lastCall(calls(api, 'POST /engagements'))?.body).toEqual({
+      property_id: 'property-1',
+      engagement_type: 'rental',
+      start_date: '2026-03-01T00:00:00Z',
+      commission_type: 'percent',
+      commission_rate: 8.5,
+    })
+    expect(lastCall(calls(api, 'PATCH /engagements/eng-5'))?.body).toEqual({ action: 'activate' })
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="engagement-notice"]').text()).toContain(
+        'ENG-005 is now active.',
+      ),
+    )
+  })
+
+  it('keeps a refused engagement on the form with the reason', async () => {
+    signedIn({ 'POST /engagements': fail(400, 'ENGAGEMENT_COMMISSION_RATE_INVALID') })
+    const { wrapper } = await mountAt('/en/agency/engagements/new?property_id=property-1')
+    await vi.waitFor(() => wrapper.get('[data-testid="change-property"]'))
+    await wrapper.get('[data-testid="commission-rate"]').setValue('8')
+    await wrapper.get('[data-testid="engagement-save"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="engagement-form-error"]').text()).toContain(
+        'Enter a percentage between 0 and 100.',
+      ),
+    )
+    expect(router.currentRoute.value.name).toBe('agency.engagements.new')
+  })
+})
+
+describe('editing an engagement', () => {
+  it('saves the notes without touching the commission', async () => {
+    const api = signedIn({
+      'GET /engagements/eng-1': ok(engagement(1)),
+      'PATCH /engagements/eng-1': ok(engagement(1, { notes: 'Keys at the agency' })),
+    })
+    const { wrapper } = await mountAt('/en/agency/engagements/eng-1/edit')
+    await vi.waitFor(() => wrapper.get('[data-testid="engagement-form"]'))
+
+    // Property and service are fixed once created.
+    expect(wrapper.get('[data-testid="engagement-property"]').text()).toContain('Résidence Test')
+    expect(wrapper.find('[data-testid="engagement-activate"]').exists()).toBe(false)
+
+    await wrapper.get('[data-testid="engagement-notes"]').setValue('Keys at the agency')
+    await wrapper.get('[data-testid="engagement-save"]').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('agency.engagements'))
+    expect(lastCall(calls(api, 'PATCH /engagements/eng-1'))?.body).toEqual({
+      start_date: '2026-03-01T00:00:00Z',
+      notes: 'Keys at the agency',
+    })
+  })
+
+  it('asks from when a new commission applies on a running engagement', async () => {
+    signedIn({ 'GET /engagements/eng-1': ok(engagement(1)) })
+    const { wrapper } = await mountAt('/en/agency/engagements/eng-1/edit')
+    await vi.waitFor(() => wrapper.get('[data-testid="commission-rate"]'))
+    expect(wrapper.find('[data-testid="engagement-effective-from"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="commission-rate"]').setValue('10')
+    await vi.waitFor(() => wrapper.get('[data-testid="engagement-effective-from"]'))
+  })
+
+  it('shows a closed engagement read-only', async () => {
+    signedIn({ 'GET /engagements/eng-1': ok(engagement(1, { status: 'closed' })) })
+    const { wrapper } = await mountAt('/en/agency/engagements/eng-1/edit')
+    await vi.waitFor(() => wrapper.get('[data-testid="engagement-closed"]'))
+    expect(wrapper.find('[data-testid="engagement-save"]').exists()).toBe(false)
+    expect(
+      wrapper.get('[data-testid="engagement-notes"]').element.closest('fieldset')?.disabled,
+    ).toBe(true)
+  })
+
+  it('says when the engagement does not exist', async () => {
+    signedIn({ 'GET /engagements/nope': fail(404, 'ENGAGEMENT_NOT_FOUND') })
+    const { wrapper } = await mountAt('/en/agency/engagements/nope/edit')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="engagement-load-error"]').text()).toContain(
+        'This engagement could not be found.',
+      ),
+    )
+  })
+})

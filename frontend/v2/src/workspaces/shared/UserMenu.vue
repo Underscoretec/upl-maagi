@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useAuthStore } from '@/features/auth/store'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 
 const { t } = useI18n()
 const auth = useAuthStore()
@@ -40,12 +41,11 @@ async function signOut() {
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
       <Button variant="ghost" size="icon" class="rounded-full" :aria-label="t('workspace.account')">
-        <span
-          class="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground"
-          aria-hidden="true"
+        <Avatar class="size-8 after:border-0" aria-hidden="true"
+          ><AvatarFallback class="bg-primary text-xs font-medium text-primary-foreground">{{
+            initials()
+          }}</AvatarFallback></Avatar
         >
-          {{ initials() }}
-        </span>
       </Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" class="w-56">

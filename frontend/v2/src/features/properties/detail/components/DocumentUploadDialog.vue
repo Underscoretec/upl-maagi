@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { CircleAlert, LoaderCircle } from '@lucide/vue'
+import { CircleAlert } from '@lucide/vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
@@ -42,6 +42,7 @@ import {
   documentUploadSchema,
   EMPTY_DOCUMENT_UPLOAD,
 } from '../schema'
+import { Spinner } from '@/components/ui/spinner'
 
 /** "Upload document": a file, its type and an optional title, sent to POST /properties/{id}/documents. */
 const open = defineModel<boolean>('open', { required: true })
@@ -192,7 +193,7 @@ const pickedFile = (event: Event) => (event.target as HTMLInputElement).files?.[
           :disabled="isSubmitting"
           data-testid="document-submit"
         >
-          <LoaderCircle v-if="isSubmitting" class="animate-spin" />
+          <Spinner v-if="isSubmitting" />
           {{ t('properties.detail.documents.dialog.submit') }}
         </Button>
       </DialogFooter>

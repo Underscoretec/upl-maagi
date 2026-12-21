@@ -14,12 +14,16 @@ const props = withDefaults(
 </script>
 
 <template>
+  <!--
+    MAAGI change: the app's card surface (border, bg-background, dark:bg-input/10) instead of
+    ring-1 + bg-card, and no forced text-sm / overflow-hidden, so every card in the app is this one.
+  -->
   <div
     data-slot="card"
     :data-size="size"
     :class="
       cn(
-        'ring-foreground/10 bg-card text-card-foreground gap-4 overflow-hidden rounded-xl py-4 text-sm ring-1 has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:gap-3 data-[size=sm]:py-3 data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl group/card flex flex-col',
+        'border bg-background dark:bg-input/10 text-card-foreground gap-4 rounded-xl py-4 has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:gap-3 data-[size=sm]:py-3 data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl group/card flex flex-col',
         props.class,
       )
     "

@@ -80,9 +80,12 @@ function renterName(lease: ApiLease): string {
           class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm"
           data-testid="engagement-row"
         >
-          <span class="font-medium">
+          <RouterLink
+            :to="{ name: 'agency.engagements.edit', params: { id: engagement.id } }"
+            class="rounded-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
             {{ label('properties.detail.engagementTypes', engagement.engagement_type) }}
-          </span>
+          </RouterLink>
           <Badge :variant="statusVariant(engagement.status)">
             {{ label('properties.detail.rental.engagementStatuses', engagement.status) }}
           </Badge>

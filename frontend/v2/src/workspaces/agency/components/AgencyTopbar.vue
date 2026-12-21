@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
+import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 
@@ -19,9 +20,9 @@ const modifier = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl'
     <SidebarTrigger class="text-muted-foreground" />
 
     <!-- Looks like a search field, opens the ⌘K search. -->
-    <button
-      type="button"
-      class="flex h-10 w-full max-w-2xl min-w-0 items-center gap-2 rounded-full border bg-background px-3 text-sm text-muted-foreground transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+    <Button
+      variant="outline"
+      class="h-10 w-full max-w-2xl min-w-0 shrink justify-start gap-2 rounded-full px-3 font-normal text-muted-foreground"
       :aria-label="t('agency.search.open')"
       aria-haspopup="dialog"
       data-testid="open-search"
@@ -30,7 +31,7 @@ const modifier = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl'
       <Search class="size-4 shrink-0" />
       <span class="truncate">{{ t('agency.search.placeholder') }}</span>
       <Kbd class="ml-auto hidden sm:inline-flex">{{ modifier }} K</Kbd>
-    </button>
+    </Button>
 
     <div class="ml-auto flex items-center gap-1">
       <LanguageSwitcher />

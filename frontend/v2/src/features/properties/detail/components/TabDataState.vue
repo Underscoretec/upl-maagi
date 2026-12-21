@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
 
 /** Loading rows, an error with a retry, or an empty message: the states every tab list shares. */
 defineProps<{
@@ -33,11 +34,7 @@ const { t } = useI18n()
       </Button>
     </AlertDescription>
   </Alert>
-  <p
-    v-else
-    class="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground"
-    data-testid="tab-empty"
+  <Empty v-else data-testid="tab-empty" class="border py-10"
+    ><EmptyDescription>{{ t(emptyKey) }}</EmptyDescription></Empty
   >
-    {{ t(emptyKey) }}
-  </p>
 </template>

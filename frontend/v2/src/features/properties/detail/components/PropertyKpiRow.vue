@@ -7,6 +7,7 @@ import { formatDate, formatMoney, formatPercent, type Money } from '@/lib/format
 import { unitSummary } from '../../display'
 import { placeholderActivity } from '../../placeholders'
 import type { ApiProperty, ApiUnit } from '../../types'
+import { Card } from '@/components/ui/card'
 
 /**
  * The property's four figures, as compact cards (the mockup).
@@ -65,10 +66,10 @@ const cards = computed(() => [
     :aria-label="t('properties.detail.kpi.label')"
     data-testid="property-kpis"
   >
-    <div
+    <Card
       v-for="card in cards"
       :key="card.id"
-      class="flex min-w-0 flex-col gap-2 rounded-xl border bg-background px-3 py-3.5 dark:border-input dark:bg-input/30"
+      class="flex min-w-0 flex-col gap-2 px-3 py-3.5"
       :data-testid="`kpi-${card.id}`"
     >
       <div class="flex items-start justify-between gap-1.5">
@@ -86,6 +87,6 @@ const cards = computed(() => [
         </span>
       </div>
       <p class="truncate text-xl leading-none tabular-nums" :title="card.value">{{ card.value }}</p>
-    </div>
+    </Card>
   </section>
 </template>

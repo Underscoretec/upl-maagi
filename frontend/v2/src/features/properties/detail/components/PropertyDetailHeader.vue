@@ -7,6 +7,7 @@ import CopyChip from '@/components/CopyChip.vue'
 import { Badge } from '@/components/ui/badge'
 import { propertyAddress, statusVariant, typeVariant } from '../../display'
 import type { ApiProperty } from '../../types'
+import { Separator } from '@/components/ui/separator'
 
 /**
  * The page's identity line (the mockup's header): cover photo, title, code,
@@ -76,7 +77,7 @@ const mapUrl = computed(() => {
             <span>{{ address }}</span>
           </span>
           <template v-if="bedrooms > 0">
-            <span v-if="address" aria-hidden="true">|</span>
+            <Separator v-if="address" orientation="vertical" class="h-3.5" />
             <span>{{ t('properties.detail.header.bedrooms', { count: bedrooms }) }}</span>
           </template>
           <a

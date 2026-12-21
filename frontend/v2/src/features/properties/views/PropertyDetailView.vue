@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ArrowLeft, CircleAlert, LoaderCircle, Send, SquarePen } from '@lucide/vue'
+import { ArrowLeft, CircleAlert, Send, SquarePen } from '@lucide/vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -28,6 +28,7 @@ import PropertyRentalTab from '../detail/components/PropertyRentalTab.vue'
 import PropertyUnitsTab from '../detail/components/PropertyUnitsTab.vue'
 import { maintenanceTotal } from '../detail/maintenance'
 import { usePropertyPhotos } from '../detail/usePropertyPhotos'
+import { Spinner } from '@/components/ui/spinner'
 
 /**
  * Portfolio → Properties → a property: GET /properties/{id}, its owner, its
@@ -230,7 +231,7 @@ const errorKey = computed(() => {
             data-testid="property-detail-publish"
             @click="publish.mutate()"
           >
-            <LoaderCircle v-if="publish.isPending.value" class="animate-spin" />
+            <Spinner v-if="publish.isPending.value" />
             <Send v-else />
             {{ t('properties.detail.publish.action') }}
           </Button>

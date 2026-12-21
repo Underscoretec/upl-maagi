@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { CircleAlert, LoaderCircle } from '@lucide/vue'
+import { CircleAlert } from '@lucide/vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
@@ -20,6 +20,7 @@ import { ownerErrorTarget, ownerToFormValues, toUpdateOwnerPayload } from '../pa
 import { ownerFormSchema, type OwnerFormInput } from '../schemas'
 import type { ApiOwner } from '../types'
 import OwnerFormFields from './OwnerFormFields.vue'
+import { Spinner } from '@/components/ui/spinner'
 
 /** The edit form for one loaded owner: PUT /owners/{id}, then back to the list. */
 const props = defineProps<{ owner: ApiOwner }>()
@@ -84,7 +85,7 @@ const onSubmit = handleSubmit(async (formValues) => {
         <RouterLink :to="{ name: 'agency.owners' }">{{ t('owners.edit.cancel') }}</RouterLink>
       </Button>
       <Button type="submit" :disabled="isSubmitting" data-testid="owner-form-submit">
-        <LoaderCircle v-if="isSubmitting" class="animate-spin" />
+        <Spinner v-if="isSubmitting" />
         {{ t(isSubmitting ? 'owners.edit.submitting' : 'owners.edit.submit') }}
       </Button>
     </div>

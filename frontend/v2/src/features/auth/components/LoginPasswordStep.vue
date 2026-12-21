@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Eye, EyeOff, LoaderCircle } from '@lucide/vue'
+import { Eye, EyeOff } from '@lucide/vue'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 
@@ -9,6 +9,7 @@ import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/comp
 import { Input } from '@/components/ui/input'
 import { toTypedSchema } from '@/lib/zodSchema'
 import { passwordSchema } from '../schemas'
+import { Spinner } from '@/components/ui/spinner'
 
 defineProps<{ identifier: string; agencyName?: string; busy: boolean }>()
 const emit = defineEmits<{ submit: [password: string]; back: [] }>()
@@ -75,7 +76,7 @@ const onSubmit = handleSubmit(({ password }) => emit('submit', password))
     </FormField>
 
     <Button type="submit" class="w-full" :disabled="busy">
-      <LoaderCircle v-if="busy" class="animate-spin" />
+      <Spinner v-if="busy" />
       {{ t(busy ? 'auth.login.submitting' : 'auth.login.submit') }}
     </Button>
   </form>
