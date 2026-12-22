@@ -4,11 +4,16 @@ import agency from './agency.json'
 import auth from './auth.json'
 import common from './common.json'
 import engagements from './engagements.json'
+import files from './files.json'
 import finance from './finance.json'
 import home from './home.json'
+import imports from './imports.json'
+import leases from './leases.json'
 import nav from './nav.json'
 import owners from './owners.json'
+import payments from './payments.json'
 import properties from './properties.json'
+import prospects from './prospects.json'
 import theme from './theme.json'
 import workspace from './workspace.json'
 
@@ -19,11 +24,16 @@ const fr: MessageSchema = {
   auth,
   common,
   engagements,
+  files,
   finance,
   home,
+  imports,
+  leases,
   nav,
   owners,
+  payments,
   properties,
+  prospects,
   theme,
   workspace,
 }

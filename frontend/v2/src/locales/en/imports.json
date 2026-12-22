@@ -1,0 +1,37 @@
+{
+  "title": {
+    "prospects": "Import prospects",
+    "renters": "Import renters"
+  },
+  "description": "Fill in the template, then send the file. People already on file are skipped; a row with a problem does not stop the others.",
+  "template": "Download the template",
+  "file": "CSV file",
+  "fileHint": "A .csv file of up to 10 MB, with the template’s columns.",
+  "submit": "Import",
+  "running": "Importing… you can close this window, the import goes on.",
+  "done": "Import finished",
+  "failed": "The import failed",
+  "summary": "{added} added, {skipped} skipped (already on file), {failed} with problems.",
+  "rowErrors": "Rows not imported",
+  "row": "Row {row}",
+  "close": "Done",
+  "closeRunning": "Close",
+  "columns": {
+    "prospects": "Required columns: email, first_name, last_name. Optional: phone_number, source, interested_properties, tags, notes.",
+    "renters": "Fill in one renter per row, using the template’s columns."
+  },
+  "validation": {
+    "fileRequired": "Choose a CSV file.",
+    "csvOnly": "The file must be a .csv file.",
+    "tooLarge": "The file is larger than 10 MB."
+  },
+  "errors": {
+    "upload": "The file could not be sent. Try again.",
+    "badFile": "The file could not be read. Check that it uses the template’s columns.",
+    "tooLarge": "The file is too large.",
+    "forbidden": "You are not allowed to import.",
+    "network": "No connection to the server. Check your network and try again.",
+    "template": "The template could not be downloaded. Try again.",
+    "status": "The import’s progress could not be read; it goes on in the background."
+  }
+}

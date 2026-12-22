@@ -13,6 +13,8 @@ const BUILT: Record<string, () => Promise<unknown>> = {
   owners: () => import('@/features/owners/views/OwnersListView.vue'),
   properties: () => import('@/features/properties/views/PropertiesListView.vue'),
   engagements: () => import('@/features/engagements/views/EngagementsListView.vue'),
+  prospects: () => import('@/features/prospects/views/ProspectsListView.vue'),
+  leases: () => import('@/features/leases/views/LeasesListView.vue'),
 }
 
 export const agencyRoutes: RouteRecordRaw[] = [
@@ -98,6 +100,50 @@ export const agencyRoutes: RouteRecordRaw[] = [
         component: () => import('@/features/engagements/views/EngagementEditView.vue'),
         props: true,
         meta: { titleKey: 'engagements.form.pageTitle', navRoute: 'agency.engagements' },
+      },
+      // Prospects: the backend checks no permission on them (backend request #4).
+      // New and edit open in a dialog; the long forms have their own page.
+      {
+        path: 'prospects/:id',
+        name: 'agency.prospects.view',
+        component: () => import('@/features/prospects/views/ProspectDetailView.vue'),
+        props: true,
+        meta: { titleKey: 'prospects.detail.pageTitle', navRoute: 'agency.prospects' },
+      },
+      {
+        path: 'prospects/:id/application',
+        name: 'agency.prospects.application',
+        component: () => import('@/features/prospects/views/ProspectApplicationView.vue'),
+        props: true,
+        meta: { titleKey: 'prospects.application.pageTitle', navRoute: 'agency.prospects' },
+      },
+      {
+        path: 'prospects/:id/lease',
+        name: 'agency.prospects.lease',
+        component: () => import('@/features/prospects/views/ProspectLeaseView.vue'),
+        props: true,
+        meta: {
+          titleKey: 'prospects.lease.pageTitle',
+          permissions: ['leases:create'],
+          navRoute: 'agency.prospects',
+        },
+      },
+      {
+        path: 'leases/new',
+        name: 'agency.leases.new',
+        component: () => import('@/features/leases/views/LeaseCreateView.vue'),
+        meta: {
+          titleKey: 'leases.form.title',
+          permissions: ['leases:create'],
+          navRoute: 'agency.leases',
+        },
+      },
+      {
+        path: 'leases/:id',
+        name: 'agency.leases.view',
+        component: () => import('@/features/leases/views/LeaseDetailView.vue'),
+        props: true,
+        meta: { titleKey: 'leases.detail.pageTitle', navRoute: 'agency.leases' },
       },
       {
         path: 'owners/:id',

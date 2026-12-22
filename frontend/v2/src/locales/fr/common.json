@@ -15,6 +15,7 @@
   "comingSoon": "Bientôt disponible",
   "retry": "Réessayer",
   "filter": {
+    "clear": "Effacer les filtres",
     "all": "Tous",
     "summary": "{label} : {value}"
   },
@@ -40,5 +41,18 @@
   "datePicker": {
     "placeholder": "Choisir une date"
   },
-  "loading": "Chargement"
+  "loading": "Chargement",
+  "phone": {
+    "country": "Pays",
+    "international": "International (saisir +…)",
+    "intlShort": "Intl",
+    "frequent": "Fréquents",
+    "allCountries": "Tous les pays",
+    "errors": {
+      "countryRequired": "Choisissez un pays, ou commencez le numéro par +.",
+      "tooShort": "Ce numéro est trop court.",
+      "tooLong": "Ce numéro est trop long.",
+      "invalid": "Ce numéro de téléphone n'est pas valide."
+    }
+  }
 }

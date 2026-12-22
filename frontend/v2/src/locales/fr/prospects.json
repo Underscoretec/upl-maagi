@@ -1,0 +1,550 @@
+{
+  "statuses": {
+    "prospect": "Nouveau",
+    "visiting": "Visite",
+    "applicant": "Candidature",
+    "in_vetting": "Vérification",
+    "approved": "Approuvé",
+    "lease_created": "Bail préparé",
+    "payment_received": "Payé",
+    "pre_delivery": "État des lieux",
+    "delivering": "Remise",
+    "keys_handed_over": "Clés remises",
+    "renter": "Locataire",
+    "former_renter": "Ancien locataire",
+    "rejected": "Refusé",
+    "closed": "Clôturé"
+  },
+  "sources": {
+    "walk_in": "En agence",
+    "website": "Site web",
+    "agent": "Agent",
+    "referral": "Recommandation",
+    "social_media": "Réseaux sociaux",
+    "advertisement": "Publicité",
+    "unknown": "Inconnue"
+  },
+  "salutations": {
+    "mr": "M.",
+    "mrs": "Mme",
+    "miss": "Mlle",
+    "dr": "Dr",
+    "me": "Me",
+    "pr": "Pr"
+  },
+  "steps": {
+    "create_lease": "Préparer le bail",
+    "record_payment": "Enregistrer le premier paiement",
+    "schedule_inspection": "Planifier l'état des lieux",
+    "start_delivery": "Commencer la remise",
+    "hand_over_keys": "Remettre les clés",
+    "convert_to_renter": "En faire un locataire"
+  },
+  "filters": {
+    "status": "Étape",
+    "source": "Source",
+    "search": "Rechercher des prospects",
+    "searchPlaceholder": "E-mail ou numéro de téléphone"
+  },
+  "columns": {
+    "prospect": "Prospect",
+    "phone": "Téléphone",
+    "source": "Source",
+    "moveIn": "Emménagement",
+    "budget": "Budget",
+    "status": "Étape",
+    "added": "Ajouté"
+  },
+  "table": {
+    "budgetFrom": "à partir de {amount}",
+    "budgetUpTo": "jusqu'à {amount}"
+  },
+  "empty": {
+    "title": "Aucun prospect",
+    "description": "Ajoutez les personnes intéressées par vos locations pour les suivre de la première visite au bail.",
+    "filteredTitle": "Aucun prospect ne correspond",
+    "filteredDescription": "Essayez une autre étape ou une autre source.",
+    "clearFilters": "Effacer les filtres"
+  },
+  "pager": {
+    "page": "Page {n}"
+  },
+  "actions": {
+    "new": "Nouveau prospect",
+    "schedule_visit": "Planifier une visite",
+    "submit_application": "Enregistrer la candidature",
+    "start_vetting": "Commencer la vérification",
+    "approve": "Approuver",
+    "reject": "Refuser",
+    "reopen": "Rouvrir",
+    "import": "Importer",
+    "create_lease": "Préparer le bail",
+    "record_payment": "Enregistrer le premier paiement",
+    "schedule_inspection": "Planifier l’état des lieux",
+    "start_delivery": "Commencer la remise",
+    "hand_over_keys": "Remettre les clés",
+    "convert_to_renter": "En faire un locataire",
+    "record_payment_stage": "Passer à l’étape suivante"
+  },
+  "confirm": {
+    "schedule_visit": {
+      "title": "Planifier une visite pour {name} ?",
+      "description": "Le prospect passe à l'étape Visite."
+    },
+    "submit_application": {
+      "title": "Enregistrer la candidature de {name} ?",
+      "description": "Le prospect passe à l'étape Candidature."
+    },
+    "start_vetting": {
+      "title": "Commencer la vérification de {name} ?",
+      "description": "Le prospect passe à l'étape Vérification pendant que vous examinez son dossier."
+    },
+    "approve": {
+      "title": "Approuver {name} ?",
+      "description": "Le prospect est approuvé et peut se voir proposer un bail."
+    },
+    "reopen": {
+      "title": "Rouvrir {name} ?",
+      "description": "Le prospect revient à l'étape Nouveau."
+    },
+    "generic": {
+      "title": "{step} pour {name} ?",
+      "description": "Le prospect passe à l’étape suivante."
+    },
+    "schedule_inspection": {
+      "title": "Planifier l’état des lieux de {name} ?",
+      "description": "Le prospect passe à l’état des lieux avant la remise des clés."
+    },
+    "start_delivery": {
+      "title": "Commencer la remise pour {name} ?",
+      "description": "Le prospect passe à l’étape de remise."
+    },
+    "hand_over_keys": {
+      "title": "Remettre les clés à {name} ?",
+      "description": "Indique que le locataire a les clés. Il pourra ensuite devenir locataire."
+    }
+  },
+  "reject": {
+    "title": "Refuser {name} ?",
+    "description": "Le prospect quitte le parcours. Vous pourrez le rouvrir plus tard.",
+    "reason": "Motif",
+    "reasonPlaceholder": "Pourquoi ce prospect est-il refusé ?",
+    "confirm": "Refuser"
+  },
+  "form": {
+    "newTitle": "Nouveau prospect",
+    "newDescription": "Une personne intéressée par une location : comment la joindre et ce qu'elle recherche.",
+    "editTitle": "Modifier le prospect",
+    "sections": {
+      "person": "Personne",
+      "interest": "Recherche",
+      "origin": "Source et notes"
+    },
+    "salutation": "Civilité",
+    "noSalutation": "Aucune",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "email": "E-mail",
+    "emailLocked": "L'e-mail ne peut pas être modifié.",
+    "phone": "Téléphone",
+    "interestDescription": "Tout est facultatif. Le bien doit être loué par l'agence.",
+    "propertySearch": "Bien",
+    "propertyList": "Biens loués par l'agence",
+    "propertySearchPlaceholder": "Rechercher par bien, propriétaire ou lieu",
+    "propertiesLoadError": "Les biens n'ont pas pu être chargés.",
+    "propertyLoadError": "Ce bien n'a pas pu être chargé.",
+    "noProperties": "L'agence n'a encore aucun bien à louer.",
+    "noPropertiesFound": "Aucun bien ne correspond à cette recherche.",
+    "untitledProperty": "Bien sans titre",
+    "changeProperty": "Changer",
+    "removeProperty": "Retirer",
+    "keepProperty": "Garder le bien actuel",
+    "moveIn": "Date d'emménagement",
+    "budgetMin": "Budget à partir de",
+    "budgetMax": "Budget jusqu'à",
+    "source": "Origine du contact",
+    "sourceLocked": "La source ne peut pas être modifiée.",
+    "notes": "Notes",
+    "notesPlaceholder": "Toute information utile : préférences, disponibilités…",
+    "cancel": "Annuler",
+    "create": "Ajouter le prospect",
+    "save": "Enregistrer",
+    "engagementType": "Recherche",
+    "editDescription": "Modifiez ses coordonnées et ce qu’il recherche."
+  },
+  "validation": {
+    "firstNameRequired": "Saisissez le prénom.",
+    "lastNameRequired": "Saisissez le nom.",
+    "emailRequired": "Saisissez l'e-mail.",
+    "emailInvalid": "Saisissez un e-mail valide.",
+    "phoneRequired": "Saisissez le numéro de téléphone.",
+    "tooLong": "C'est trop long.",
+    "amountInvalid": "Saisissez un montant supérieur à zéro.",
+    "maxBelowMin": "Doit être au moins égal au montant minimum.",
+    "moveDatePast": "La date d'emménagement ne peut pas être passée.",
+    "moveDateKept": "La date d'emménagement ne peut pas encore être retirée ; choisissez une autre date.",
+    "reasonRequired": "Saisissez un motif.",
+    "propertyRequired": "Choisissez un bien.",
+    "moveInRequired": "Choisissez la date d’emménagement.",
+    "visitPropertyRequired": "Choisissez au moins un bien.",
+    "visitPropertyMax": "Choisissez au plus 3 biens.",
+    "visitDateRequired": "Choisissez la date.",
+    "visitDatePast": "La visite ne peut pas être dans le passé.",
+    "timeInvalid": "Saisissez une heure comme 14:30.",
+    "endBeforeStart": "Doit être après l’heure de début.",
+    "dateOfBirthRequired": "Saisissez la date de naissance.",
+    "adultOnly": "Le candidat doit avoir au moins 18 ans.",
+    "idNumberRequired": "Saisissez le numéro de la pièce.",
+    "wholeNumber": "Saisissez un nombre entier.",
+    "streetRequired": "Saisissez la rue.",
+    "cityRequired": "Saisissez la ville.",
+    "countryRequired": "Saisissez le pays.",
+    "contactNameRequired": "Saisissez le nom.",
+    "referenceNameRequired": "Saisissez le nom de la référence.",
+    "referenceRequired": "Ajoutez au moins une référence.",
+    "consentRequired": "Le candidat doit accepter la vérification de crédit.",
+    "justificationRequired": "Expliquez pourquoi les conditions diffèrent.",
+    "rejectNoteRequired": "Indiquez ce qui doit changer.",
+    "validUntilRequired": "Choisissez la nouvelle date.",
+    "validUntilLater": "Doit être après la date actuelle.",
+    "visitTitleRequired": "Donnez un titre à l’événement."
+  },
+  "detail": {
+    "pageTitle": "Prospect",
+    "addedOn": "Ajouté le {date}",
+    "edit": "Modifier",
+    "dismiss": "Fermer",
+    "notice": {
+      "created": "Prospect ajouté : {name}.",
+      "updated": "Les modifications de {name} ont été enregistrées.",
+      "applied": "Le dossier de {name} a été envoyé.",
+      "leaseCreated": "Le bail de {name} a été créé."
+    },
+    "sections": {
+      "contact": "Contact",
+      "interest": "Recherche",
+      "notes": "Notes",
+      "next": "Étape suivante",
+      "history": "Historique",
+      "documents": "Documents"
+    },
+    "contact": {
+      "email": "E-mail",
+      "phone": "Téléphone",
+      "source": "Source",
+      "added": "Ajouté"
+    },
+    "noProperty": "Aucun bien choisi pour l'instant.",
+    "propertyUnavailable": "Ce bien n'a pas pu être chargé.",
+    "moveIn": "Date d'emménagement",
+    "budget": "Budget",
+    "currentStage": "Étape : {stage}",
+    "laterStep": "Suite : {step}. Cette étape n'est pas encore disponible ici.",
+    "noActions": "Plus rien à faire pour ce prospect.",
+    "noHistory": "Aucun changement d'étape pour l'instant.",
+    "openLease": "Ouvrir le bail"
+  },
+  "errors": {
+    "load": "Les prospects n'ont pas pu être chargés.",
+    "loadOne": "Ce prospect n'a pas pu être chargé.",
+    "loadForm": "Le formulaire n'a pas pu être chargé.",
+    "transitions": "Les étapes suivantes n'ont pas pu être chargées.",
+    "noCurrency": "L'agence n'a pas de devise. Définissez-la d'abord dans les paramètres de l'agence.",
+    "generic": "Une erreur s'est produite. Réessayez.",
+    "duplicateEmail": "Un prospect avec cet e-mail existe déjà.",
+    "duplicatePhone": "Un prospect avec ce numéro de téléphone existe déjà.",
+    "actionNotAvailable": "Cette étape n'est plus disponible. La page montre ce qui peut être fait maintenant.",
+    "salutation": "Cette civilité n'est pas acceptée.",
+    "notFound": "Ce prospect n'existe pas ou a été supprimé.",
+    "forbidden": "Vous n'avez pas accès à ce prospect.",
+    "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+    "applicationAlreadySubmitted": "Ce dossier a déjà été envoyé.",
+    "vettingNeedsApplication": "La vérification commence une fois le dossier envoyé.",
+    "vettingInProgress": "La vérification est déjà en cours.",
+    "notApproved": "Le prospect doit d’abord être approuvé.",
+    "alreadyRenter": "Ce prospect est déjà locataire.",
+    "applicationInvalid": "Le dossier est incomplet. Vérifiez la date de naissance, l’emploi et les références.",
+    "paymentNeedsLease": "Créez le bail et faites-en un locataire avant d’enregistrer un paiement.",
+    "paymentNoInvoice": "Le bail n’a pas de première facture impayée.",
+    "paymentStageFailed": "Le paiement est enregistré, mais le prospect n’est pas passé à l’étape suivante.",
+    "visitStageFailed": "La visite est dans l’agenda, mais le prospect n’est pas passé à l’étape Visite. Réessayez.",
+    "proformaInvalidTransition": "Cette étape n’est pas possible à ce stade de l’offre. La page montre ce qui peut être fait.",
+    "proformaTermsLocked": "Les conditions sont verrouillées. Révisez l’offre pour les modifier.",
+    "proformaNotAgreed": "Les conditions doivent être acceptées avant de créer le bail.",
+    "proformaNotApproved": "Un bail peut être proposé une fois le prospect approuvé.",
+    "proformaJustificationRequired": "Expliquez pourquoi les conditions diffèrent de celles de l’agence.",
+    "proformaExtendDate": "La nouvelle date doit être après la date actuelle.",
+    "proformaNoteRequired": "Indiquez ce qui doit changer.",
+    "proformaFirstPayment": "Les réglages du premier paiement ne sont pas valides. Vérifiez la caution, l’avance et les frais.",
+    "proformaNoEngagement": "L’agence ne met pas activement ce bien en location.",
+    "proformaUnitLeased": "Ce lot est déjà loué. Choisissez-en un autre."
+  },
+  "engagementTypes": {
+    "rental": "Location",
+    "sales": "Achat",
+    "tax": "Fiscalité"
+  },
+  "kpis": {
+    "label": "Nombre de prospects",
+    "total": "Tous les prospects",
+    "applicants": "Dossier déposé",
+    "vetting": "En vérification",
+    "approved": "Approuvés"
+  },
+  "step": {
+    "note": "Note",
+    "notePlaceholder": "Facultatif : ce qu’il faut garder avec cette étape"
+  },
+  "documents": {
+    "contract": "Contrat de bail",
+    "noContract": "Pas encore de contrat.",
+    "invoices": "Factures",
+    "noInvoices": "Pas encore de facture.",
+    "receipts": "Reçus",
+    "noReceipts": "Pas encore de reçu."
+  },
+  "vetting": {
+    "title": "Vérification",
+    "startTitle": "Vérifier {name}",
+    "startDescription": "Choisissez le niveau de vérification du dossier.",
+    "depth": "Vérifications",
+    "types": {
+      "basic": "Simple",
+      "standard": "Standard",
+      "comprehensive": "Complète"
+    },
+    "typeHints": {
+      "basic": "Identité et coordonnées.",
+      "standard": "Identité, emploi et revenus, références.",
+      "comprehensive": "Tout le standard, plus la vérification de crédit et l’historique locatif."
+    },
+    "autoApprove": "Approuver automatiquement si les vérifications sont réussies",
+    "autoApproveHint": "Sinon, vous approuvez le prospect vous-même après avoir lu le résultat.",
+    "steps": "{done} vérifications sur {total}",
+    "score": "Score / seuil",
+    "started": "Commencée le",
+    "completed": "Terminée le",
+    "passed": "Réussie",
+    "failed": "Non réussie",
+    "loadError": "Le résultat de la vérification n’a pas pu être chargé."
+  },
+  "convert": {
+    "title": "Faire de {name} un locataire",
+    "description": "Crée sa fiche locataire et la relie au bail.",
+    "property": "Bien",
+    "propertyPlaceholder": "Choisissez le bien",
+    "noProperty": "Le prospect n’a pas de bien choisi. Modifiez le prospect pour en ajouter un.",
+    "moveIn": "Date d’emménagement"
+  },
+  "visit": {
+    "title": "Planifier une visite pour {name}",
+    "description": "La visite est ajoutée à l’agenda de l’agence et le prospect passe à l’étape Visite.",
+    "properties": "Biens à visiter (jusqu’à {max})",
+    "removeProperty": "Retirer {name}",
+    "date": "Date",
+    "start": "De",
+    "end": "À",
+    "location": "Lieu de rendez-vous",
+    "locationPlaceholder": "Facultatif : où se retrouver",
+    "eventTitle": "Visite : {property} – {name}",
+    "eventTitleNoProperty": "Visite avec {name}",
+    "eventDescription": "Prospect : {name}",
+    "eventTitleLabel": "Titre",
+    "eventType": "Type",
+    "allDay": "Toute la journée",
+    "eventDescriptionLabel": "Description",
+    "types": {
+      "viewing": "Visite",
+      "interview": "Entretien",
+      "inspection": "Inspection",
+      "deadline": "Échéance",
+      "meeting": "Réunion",
+      "follow_up": "Relance",
+      "contract_signing": "Signature du contrat",
+      "delivery": "Remise des clés"
+    }
+  },
+  "application": {
+    "pageTitle": "Dossier",
+    "title": "Dossier de location",
+    "description": "Ce que {name} vous dit de lui. L’envoyer le fait passer à l’étape Dossier déposé.",
+    "alreadySent": "Ce dossier a déjà été envoyé. Son contenu est sur la page du prospect.",
+    "cardTitle": "Dossier",
+    "consentGiven": "Vérification de crédit acceptée",
+    "incomeVerified": "Revenus vérifiés",
+    "references": "Références",
+    "yearsKnown": "Le connaît depuis {n} an | Le connaît depuis {n} ans",
+    "none": "Non indiqué",
+    "sections": {
+      "identity": "Informations personnelles",
+      "address": "Adresse précédente",
+      "emergency": "Contact d’urgence",
+      "work": "Emploi et revenus",
+      "references": "Références",
+      "consent": "Consentement"
+    },
+    "referencesHint": "Au moins une personne qui peut se porter garante du candidat, idéalement un ancien bailleur.",
+    "addReference": "Ajouter une référence",
+    "removeReference": "Retirer cette référence",
+    "consentHint": "L’agence peut vérifier l’historique de crédit du candidat avant de l’approuver.",
+    "submit": "Envoyer le dossier",
+    "fields": {
+      "dateOfBirth": "Date de naissance",
+      "nationality": "Nationalité",
+      "idType": "Pièce d’identité",
+      "idNumber": "Numéro de la pièce",
+      "idDocument": "Pièce d’identité",
+      "maritalStatus": "Situation familiale",
+      "children": "Enfants",
+      "previousAddress": "Adresse précédente",
+      "street": "Rue",
+      "city": "Ville",
+      "country": "Pays",
+      "contactName": "Nom",
+      "contactPhone": "Téléphone",
+      "relationship": "Lien",
+      "emergency": "Contact d’urgence",
+      "employment": "Situation professionnelle",
+      "employer": "Employeur",
+      "employerName": "Employeur",
+      "jobTitle": "Poste",
+      "employerContact": "Nom du contact chez l’employeur",
+      "employerPhone": "Téléphone du contact chez l’employeur",
+      "income": "Revenu mensuel",
+      "yearsEmployed": "Années chez cet employeur",
+      "incomeVerified": "Revenus vérifiés par l’agence",
+      "referenceName": "Nom",
+      "yearsKnown": "Se connaissent depuis (ans)",
+      "consent": "Le candidat accepte une vérification de crédit"
+    },
+    "idTypes": {
+      "national_id": "Carte d’identité",
+      "passport": "Passeport",
+      "driver_license": "Permis de conduire"
+    },
+    "maritalStatuses": {
+      "single": "Célibataire",
+      "married": "Marié(e)",
+      "divorced": "Divorcé(e)",
+      "widowed": "Veuf / veuve"
+    },
+    "employmentStatuses": {
+      "employed": "Salarié(e)",
+      "self_employed": "Indépendant(e)",
+      "unemployed": "Sans emploi",
+      "student": "Étudiant(e)",
+      "retired": "Retraité(e)"
+    },
+    "relationships": {
+      "former_landlord": "Ancien bailleur",
+      "employer": "Employeur",
+      "colleague": "Collègue",
+      "friend": "Ami(e)",
+      "family": "Famille",
+      "other": "Autre"
+    }
+  },
+  "lease": {
+    "pageTitle": "Offre de bail",
+    "title": "Offre de bail",
+    "description": "Les conditions proposées à {name}. Envoyez-les, notez la réponse, puis créez le bail une fois l’accord trouvé.",
+    "propertyDescription": "Un des biens du prospect que l’agence met en location.",
+    "notApproved": "Un bail peut être proposé une fois le prospect approuvé."
+  },
+  "proforma": {
+    "title": "Proforma",
+    "version": "Proforma v{n}",
+    "statuses": {
+      "draft": "Brouillon",
+      "issued": "Envoyée",
+      "pending_approval": "En attente d’approbation",
+      "agreed": "Acceptée",
+      "superseded": "Remplacée",
+      "expired": "Expirée",
+      "withdrawn": "Retirée"
+    },
+    "hints": {
+      "none": "Fixez les conditions, enregistrez-les en brouillon, puis envoyez-les au prospect. Une offre envoyée reste valable {days} jours.",
+      "draft": "Pas encore envoyée. Enregistrez vos modifications, puis envoyez les conditions au prospect. Elles restent valables {days} jours.",
+      "issued": "Envoyée au prospect. Notez son acceptation, prolongez l’offre ou révisez les conditions.",
+      "pending_approval": "Acceptée par le prospect. Les conditions diffèrent de celles de l’agence : le responsable de l’agence doit les approuver.",
+      "agreed": "Accord trouvé. Vous pouvez créer le bail.",
+      "superseded": "Remplacée par une version plus récente. Enregistrez les conditions pour commencer la suivante.",
+      "expired": "Cette offre a expiré. Enregistrez les conditions pour commencer une nouvelle version.",
+      "withdrawn": "Cette offre a été retirée. Enregistrez les conditions pour recommencer."
+    },
+    "fields": {
+      "issuedAt": "Envoyée le",
+      "validUntil": "Valable jusqu’au",
+      "agreedAt": "Acceptée le",
+      "total": "Premier paiement",
+      "justification": "Justification",
+      "justificationHint": "Pourquoi ces conditions diffèrent de celles de l’agence. Le responsable la lit avant d’approuver.",
+      "note": "Note",
+      "reason": "Motif"
+    },
+    "needsApproval": "Ces conditions diffèrent de celles de l’agence. Une fois acceptées par le prospect, le responsable de l’agence doit les approuver.",
+    "diffTitle": "Écarts avec les conditions de l’agence",
+    "diff": {
+      "line": "Ligne",
+      "default": "Agence",
+      "proposed": "Proposé"
+    },
+    "history": "{n} version précédente | {n} versions précédentes",
+    "saved": "Les conditions ont été enregistrées.",
+    "locked": "Les conditions sont verrouillées tant que l’offre est en cours. Révisez-la pour les modifier.",
+    "actions": {
+      "save": "Enregistrer le brouillon",
+      "send": "Enregistrer et envoyer",
+      "accept": "Le prospect accepte",
+      "extend": "Prolonger",
+      "revise": "Réviser",
+      "withdraw": "Retirer",
+      "approve": "Approuver",
+      "reject": "Refuser",
+      "create_lease": "Créer le bail"
+    },
+    "steps": {
+      "accept": {
+        "title": "Noter l’acceptation du prospect ?",
+        "description": "Les conditions sont acceptées et le bail peut être créé.",
+        "confirm": "Noter l’acceptation"
+      },
+      "acceptApproval": {
+        "title": "Envoyer pour approbation",
+        "description": "Le prospect a accepté, mais les conditions diffèrent de celles de l’agence. Expliquez pourquoi au responsable.",
+        "confirm": "Envoyer pour approbation"
+      },
+      "extend": {
+        "title": "Prolonger l’offre",
+        "description": "Le prospect a plus de temps pour répondre. Les conditions restent les mêmes.",
+        "confirm": "Prolonger"
+      },
+      "revise": {
+        "title": "Réviser les conditions ?",
+        "description": "Cette offre est remplacée et les conditions redeviennent modifiables. Il faudra envoyer la nouvelle version.",
+        "confirm": "Réviser"
+      },
+      "withdraw": {
+        "title": "Retirer l’offre ?",
+        "description": "La négociation s’arrête et le lot est libéré. Vous pourrez recommencer plus tard.",
+        "confirm": "Retirer"
+      },
+      "approve": {
+        "title": "Approuver ces conditions ?",
+        "description": "L’offre est acceptée et le bail peut être créé.",
+        "confirm": "Approuver"
+      },
+      "reject": {
+        "title": "Refuser ces conditions ?",
+        "description": "L’offre revient à l’agent pour révision. Indiquez ce qui doit changer.",
+        "confirm": "Refuser"
+      },
+      "create_lease": {
+        "title": "Créer le bail ?",
+        "description": "Les conditions acceptées deviennent le bail du prospect, prêt à être signé.",
+        "confirm": "Créer le bail"
+      }
+    }
+  }
+}

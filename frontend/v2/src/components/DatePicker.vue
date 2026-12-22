@@ -53,6 +53,12 @@ function toDay(value: string | undefined): DateValue | undefined {
 }
 
 const day = computed(() => toDay(model.value))
+/** Where the calendar opens: the chosen day, else the latest allowed day when that is before today. */
+const opensAt = computed(() => {
+  if (day.value) return day.value
+  const latest = toDay(props.max)
+  return latest && latest.toString() < new Date().toISOString().slice(0, 10) ? latest : undefined
+})
 // Written out, like shadcn's date picker: "December 21, 2026" / "21 décembre 2026".
 const label = computed(() =>
   day.value
@@ -95,7 +101,7 @@ function pick(value: DateValue | undefined) {
     <PopoverContent class="w-auto overflow-hidden p-0" align="start" data-testid="date-picker">
       <Calendar
         :model-value="day"
-        :default-placeholder="day"
+        :default-placeholder="opensAt"
         :min-value="toDay(min)"
         :max-value="toDay(max)"
         :locale="locale"

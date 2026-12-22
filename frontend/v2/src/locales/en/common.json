@@ -15,6 +15,7 @@
   "comingSoon": "Coming soon",
   "retry": "Try again",
   "filter": {
+    "clear": "Clear filters",
     "all": "All",
     "summary": "{label}: {value}"
   },
@@ -40,5 +41,18 @@
   "datePicker": {
     "placeholder": "Pick a date"
   },
-  "loading": "Loading"
+  "loading": "Loading",
+  "phone": {
+    "country": "Country",
+    "international": "International (type +…)",
+    "intlShort": "Intl",
+    "frequent": "Frequent",
+    "allCountries": "All countries",
+    "errors": {
+      "countryRequired": "Choose a country, or start the number with +.",
+      "tooShort": "This number is too short.",
+      "tooLong": "This number is too long.",
+      "invalid": "This is not a valid phone number."
+    }
+  }
 }

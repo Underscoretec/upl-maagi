@@ -1,0 +1,5 @@
+{
+  "loadError": "The documents could not be loaded.",
+  "download": "Download {name}",
+  "downloadError": "The file could not be downloaded. Try again."
+}

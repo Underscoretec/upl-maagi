@@ -166,3 +166,9 @@ export function allAgencyPages(): { page: NavPage; permissions: string[] }[] {
     })),
   )
 }
+
+/** Whether a menu section (e.g. "sales", "tax") is part of this release. */
+export function isSectionReleased(id: string): boolean {
+  const section = [...AGENCY_NAV, ...AGENCY_NAV_FOOTER].find((s) => s.id === id)
+  return !!section && section.released !== false
+}

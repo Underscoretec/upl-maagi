@@ -1,0 +1,37 @@
+{
+  "title": {
+    "prospects": "Importer des prospects",
+    "renters": "Importer des locataires"
+  },
+  "description": "Remplissez le modèle, puis envoyez le fichier. Les personnes déjà enregistrées sont ignorées ; une ligne en erreur n’empêche pas les autres.",
+  "template": "Télécharger le modèle",
+  "file": "Fichier CSV",
+  "fileHint": "Un fichier .csv de 10 Mo maximum, avec les colonnes du modèle.",
+  "submit": "Importer",
+  "running": "Import en cours… vous pouvez fermer cette fenêtre, l’import continue.",
+  "done": "Import terminé",
+  "failed": "L’import a échoué",
+  "summary": "{added} ajoutés, {skipped} ignorés (déjà enregistrés), {failed} en erreur.",
+  "rowErrors": "Lignes non importées",
+  "row": "Ligne {row}",
+  "close": "Terminé",
+  "closeRunning": "Fermer",
+  "columns": {
+    "prospects": "Colonnes requises : email, first_name, last_name. Facultatives : phone_number, source, interested_properties, tags, notes.",
+    "renters": "Une ligne par locataire, avec les colonnes du modèle."
+  },
+  "validation": {
+    "fileRequired": "Choisissez un fichier CSV.",
+    "csvOnly": "Le fichier doit être au format .csv.",
+    "tooLarge": "Le fichier dépasse 10 Mo."
+  },
+  "errors": {
+    "upload": "Le fichier n’a pas pu être envoyé. Réessayez.",
+    "badFile": "Le fichier n’a pas pu être lu. Vérifiez qu’il reprend les colonnes du modèle.",
+    "tooLarge": "Le fichier est trop volumineux.",
+    "forbidden": "Vous n’avez pas le droit d’importer.",
+    "network": "Pas de connexion au serveur. Vérifiez votre réseau et réessayez.",
+    "template": "Le modèle n’a pas pu être téléchargé. Réessayez.",
+    "status": "L’avancement de l’import n’a pas pu être lu ; il continue en arrière-plan."
+  }
+}

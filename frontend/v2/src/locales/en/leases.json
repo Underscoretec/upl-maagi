@@ -1,0 +1,327 @@
+{
+  "statuses": {
+    "draft": "Draft",
+    "pending": "Pending",
+    "active": "Active",
+    "expired": "Expired",
+    "terminated": "Terminated",
+    "renewed": "Renewed",
+    "cancelled": "Cancelled"
+  },
+  "kpi": {
+    "label": "Lease figures",
+    "total": "Total leases",
+    "active": "Active",
+    "expiring": "Ending in {days} days",
+    "draft": "Drafts to finish",
+    "monthlyRent": "Monthly rent (active)",
+    "viewDetails": "View details",
+    "viewDetailsOf": "Show leases: {label}"
+  },
+  "filters": {
+    "search": "Search leases",
+    "searchPlaceholder": "Lease no., property or renter",
+    "status": "Status",
+    "expiring": "Ending within {days} days"
+  },
+  "columns": {
+    "lease": "Lease",
+    "property": "Property",
+    "renter": "Renter",
+    "start": "Start",
+    "end": "End",
+    "rent": "Monthly rent",
+    "status": "Status"
+  },
+  "table": {
+    "unit": "Unit {unit}",
+    "openProperty": "Open property {name}",
+    "untitledProperty": "Untitled property",
+    "withCharges": "{amount} with charges"
+  },
+  "empty": {
+    "title": "No leases yet",
+    "description": "A lease binds a renter to a unit, with its rent, deposit and dates.",
+    "filteredTitle": "No lease matches",
+    "filteredDescription": "Try another search or remove some filters.",
+    "clearFilters": "Clear filters"
+  },
+  "errors": {
+    "load": "The leases could not be loaded.",
+    "forbidden": "You don't have access to leases.",
+    "loadOne": "This lease could not be loaded.",
+    "notFound": "This lease could not be found."
+  },
+  "custody": {
+    "held_by_agency": "Held by the agency",
+    "held_by_owner": "Held by the owner",
+    "previously_satisfied": "Already paid under a previous lease",
+    "no_deposit_required": "No deposit required"
+  },
+  "frequencies": {
+    "monthly": "Monthly",
+    "bimonthly": "Every 2 months",
+    "quarterly": "Quarterly",
+    "quadrimonthly": "Every 4 months",
+    "semi_annually": "Every 6 months",
+    "annually": "Yearly"
+  },
+  "feeFrequencies": {
+    "monthly": "Monthly",
+    "quarterly": "Quarterly",
+    "annually": "Yearly"
+  },
+  "paymentStatuses": {
+    "pending": "Due",
+    "paid": "Paid",
+    "overdue": "Overdue",
+    "partial": "Partly paid",
+    "cancelled": "Cancelled",
+    "refunded": "Refunded",
+    "failed": "Failed"
+  },
+  "detail": {
+    "pageTitle": "Lease",
+    "created": "Created",
+    "updated": "Last updated",
+    "sections": {
+      "rent": "Rent and deposit",
+      "dates": "Dates",
+      "firstPayment": "First payment",
+      "payments": "Invoices and payments",
+      "renter": "Renter",
+      "property": "Property",
+      "record": "Record"
+    },
+    "stage": {
+      "ready_for_signature": {
+        "title": "Waiting for signature",
+        "description": "The lease starts once it is signed, the first payment is received and it is activated."
+      },
+      "awaiting_initial_payment": {
+        "title": "Waiting for the first payment",
+        "description": "Signed on {date}. It can be activated once the first payment is received."
+      },
+      "ready_to_activate": {
+        "title": "Ready to activate",
+        "description": "Signed and first payment received: the lease can be activated."
+      }
+    },
+    "rent": {
+      "monthlyRent": "Monthly rent",
+      "withCharges": "With charges",
+      "frequency": "Billed",
+      "dueDay": "Due on",
+      "dayOfMonth": "Day {day} of the month",
+      "grace": "Grace period",
+      "graceDays": "{n} day | {n} days",
+      "noGrace": "None",
+      "deposit": "Security deposit",
+      "recurringFees": "Recurring charges",
+      "fee": "Charge",
+      "feeFrequency": "Frequency",
+      "amount": "Amount"
+    },
+    "dates": {
+      "start": "Start",
+      "end": "End",
+      "signed": "Signed",
+      "notSigned": "Not signed yet",
+      "moveIn": "Move-in",
+      "moveOut": "Move-out",
+      "notYet": "Not yet",
+      "terminated": "Terminated on",
+      "reason": "Reason for termination",
+      "conditions": "Special conditions"
+    },
+    "first": {
+      "deposit": "Security deposit",
+      "prepaidRent": "Rent paid ahead",
+      "total": "Total",
+      "paid": "Paid",
+      "outstanding": "Left to pay",
+      "settled": "Paid",
+      "unsettled": "Not paid in full"
+    },
+    "payments": {
+      "figures": {
+        "billed": "Billed to date",
+        "collected": "Collected",
+        "arrears": "Overdue",
+        "rate": "Collection rate"
+      },
+      "columns": {
+        "invoice": "Invoice",
+        "period": "Period",
+        "due": "Due",
+        "amount": "Amount",
+        "paid": "Paid",
+        "status": "Status"
+      },
+      "advance": "Advance payment",
+      "clearing": "Clearing",
+      "pendingAmount": "{amount} clearing",
+      "empty": "No invoices yet.",
+      "summaryError": "The billing figures could not be loaded.",
+      "listError": "The invoices could not be loaded."
+    },
+    "parties": {
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone",
+      "noRenter": "No renter on this lease yet.",
+      "unit": "Unit",
+      "engagement": "Engagement",
+      "openEngagement": "Open the engagement"
+    },
+    "createdNotice": "Lease {number} was created as a draft.",
+    "dismiss": "Dismiss"
+  },
+  "actions": {
+    "new": "New lease"
+  },
+  "form": {
+    "title": "New lease",
+    "description": "The lease is saved as a draft. Signing, the first payment and activation follow on its page.",
+    "sections": {
+      "property": "Property and unit",
+      "renter": "Renter",
+      "term": "Term",
+      "rent": "Rent and first payment",
+      "fees": "Fees"
+    },
+    "propertyDescription": "Only properties the agency rents out for their owner (an active rental engagement) can be leased.",
+    "propertySearch": "Find a property",
+    "propertyList": "Properties",
+    "propertySearchPlaceholder": "Property, owner or engagement reference",
+    "propertiesLoadError": "The properties could not be loaded.",
+    "noProperties": "No property has an active rental engagement yet.",
+    "openEngagements": "Open engagements",
+    "noPropertiesFound": "No property with an active rental engagement matches.",
+    "moreProperties": "{n} more: refine the search. | {n} more: refine the search.",
+    "changeProperty": "Change",
+    "keepProperty": "Keep the chosen property",
+    "unit": "Unit",
+    "unitPlaceholder": "Choose a unit",
+    "unitsLoadError": "The units could not be loaded.",
+    "noUnits": "This property has no units. Add one on the property's page first.",
+    "renterMode": "Renter",
+    "renterModes": {
+      "existing": "Existing renter",
+      "new": "New renter"
+    },
+    "renterSearch": "Find a renter",
+    "renterList": "Renters",
+    "renterSearchPlaceholder": "Name, company, email, phone or code",
+    "rentersLoadError": "The renters could not be loaded.",
+    "noRenters": "No active renter yet. Creating a renter with the lease is not available yet.",
+    "noRentersCreate": "No active renter yet: choose \"New renter\".",
+    "noRentersFound": "No active renter matches.",
+    "moreRenters": "{n} more: refine the search. | {n} more: refine the search.",
+    "changeRenter": "Change",
+    "keepRenter": "Keep the chosen renter",
+    "newRenter": {
+      "type": "Renter is",
+      "types": {
+        "individual": "A person",
+        "company": "A company"
+      },
+      "firstName": "First name",
+      "lastName": "Last name",
+      "companyName": "Company name",
+      "email": "Email",
+      "phone": "Phone"
+    },
+    "startDate": "First day",
+    "endDate": "Last day",
+    "endHint": "The lease's last day, included.",
+    "term": "{n} month | {n} months",
+    "leaseType": "Lease type",
+    "leaseTypes": {
+      "residential": "Residential",
+      "commercial": "Commercial"
+    },
+    "leaseTypeHint": "Suggested from the unit. It decides which fees the first payment includes.",
+    "rentDescription": "The deposit and the rent paid ahead are counted in months of rent, as on the first invoice.",
+    "monthlyRent": "Monthly rent",
+    "depositMonths": "Deposit",
+    "prepaidMonths": "Rent paid ahead",
+    "monthsUnit": "months",
+    "depositAmount": "{amount} in all.",
+    "agencyDefault": "Agency default: {n}.",
+    "custody": "Deposit held by",
+    "custodyDefault": "Agency default",
+    "fees": {
+      "recurringTitle": "Charges with the rent",
+      "recurringHint": "Billed with every rent, such as service charges.",
+      "recurringPlaceholder": "e.g. Service charges",
+      "oneTimeTitle": "One-time fees and discounts",
+      "oneTimeHint": "Added to the first payment only. A discount is taken off it.",
+      "oneTimePlaceholder": "e.g. Cleaning",
+      "name": "Name",
+      "amount": "Amount",
+      "frequency": "Billed",
+      "discount": "Discount",
+      "remove": "Remove",
+      "addRecurring": "Add a charge",
+      "addOneTime": "Add a fee or discount",
+      "catalogTitle": "Agency fees set per lease",
+      "catalogHint": "The agency's other fees are added on their own; see the first payment.",
+      "quantityOf": "{name}: quantity",
+      "defaultQuantity": "Default: {n}.",
+      "operatorInputHint": "Charged only when an amount is entered."
+    },
+    "catalogFees": {
+      "key_money": "Key money",
+      "stamp_duty": "Stamp duty"
+    },
+    "preview": {
+      "title": "First payment",
+      "description": "What the renter pays before moving in, from the agency's rules.",
+      "frequency": "Rent billed",
+      "dueDay": "Due on",
+      "enterRent": "Enter the monthly rent to see the first payment.",
+      "error": "The first payment could not be computed.",
+      "quantity": "{n} × {price}",
+      "total": "Total"
+    },
+    "cancel": "Cancel",
+    "submit": "Create draft lease",
+    "validation": {
+      "propertyRequired": "Choose a property.",
+      "unitRequired": "Choose a unit.",
+      "renterRequired": "Choose a renter.",
+      "firstNameRequired": "Enter the first name.",
+      "lastNameRequired": "Enter the last name.",
+      "companyRequired": "Enter the company name.",
+      "emailRequired": "Enter the email address.",
+      "emailInvalid": "Enter a valid email address.",
+      "phoneRequired": "Enter the phone number.",
+      "startRequired": "Choose the first day.",
+      "endRequired": "Choose the last day.",
+      "dateInvalid": "Enter a valid date.",
+      "startTooEarly": "The first day can't be more than a month ago.",
+      "endPast": "The last day must be after today: a lease that has ended can't be activated.",
+      "endBeforeStart": "The last day must come after the first.",
+      "rentRequired": "Enter the monthly rent.",
+      "amountInvalid": "Enter an amount above zero.",
+      "monthsInvalid": "Enter a whole number of months.",
+      "monthsTooMany": "At most 24 months.",
+      "depositAtLeastOne": "At least 1 month: a lease can't go without the agency's deposit yet.",
+      "feeNameRequired": "Enter a name.",
+      "quantityInvalid": "Enter a whole number."
+    },
+    "errors": {
+      "load": "The agency's lease settings could not be loaded.",
+      "noCurrency": "The agency has no currency set, so a rent can't be entered. Ask an administrator to set it.",
+      "noEngagement": "This property has no rental engagement. Add one before leasing it.",
+      "engagementNotActive": "This property's rental engagement is not active. Activate it before leasing.",
+      "firstPaymentInputs": "A fee quantity or amount is not valid. Check the fees.",
+      "unitTaken": "This unit already has a lease for these dates.",
+      "forbidden": "You don't have permission to create leases.",
+      "network": "The server could not be reached. Check the connection and try again.",
+      "generic": "The lease could not be created. Check the unit's dates and the renter, then try again."
+    },
+    "noProspectProperties": "None of the prospect's properties is actively rented out by the agency. Edit the prospect or the engagement first."
+  }
+}

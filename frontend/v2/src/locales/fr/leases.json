@@ -1,0 +1,327 @@
+{
+  "statuses": {
+    "draft": "Brouillon",
+    "pending": "En attente",
+    "active": "Actif",
+    "expired": "Expiré",
+    "terminated": "Résilié",
+    "renewed": "Renouvelé",
+    "cancelled": "Annulé"
+  },
+  "kpi": {
+    "label": "Chiffres des baux",
+    "total": "Total des baux",
+    "active": "Actifs",
+    "expiring": "Fin sous {days} jours",
+    "draft": "Brouillons à finir",
+    "monthlyRent": "Loyer mensuel (actifs)",
+    "viewDetails": "Voir le détail",
+    "viewDetailsOf": "Voir les baux : {label}"
+  },
+  "filters": {
+    "search": "Rechercher des baux",
+    "searchPlaceholder": "N° de bail, bien ou locataire",
+    "status": "Statut",
+    "expiring": "Fin sous {days} jours"
+  },
+  "columns": {
+    "lease": "Bail",
+    "property": "Bien",
+    "renter": "Locataire",
+    "start": "Début",
+    "end": "Fin",
+    "rent": "Loyer mensuel",
+    "status": "Statut"
+  },
+  "table": {
+    "unit": "Lot {unit}",
+    "openProperty": "Ouvrir le bien {name}",
+    "untitledProperty": "Bien sans nom",
+    "withCharges": "{amount} charges comprises"
+  },
+  "empty": {
+    "title": "Pas encore de bail",
+    "description": "Un bail lie un locataire à un lot, avec son loyer, son dépôt de garantie et ses dates.",
+    "filteredTitle": "Aucun bail ne correspond",
+    "filteredDescription": "Essayez une autre recherche ou retirez des filtres.",
+    "clearFilters": "Effacer les filtres"
+  },
+  "errors": {
+    "load": "Les baux n’ont pas pu être chargés.",
+    "forbidden": "Vous n’avez pas accès aux baux.",
+    "loadOne": "Ce bail n’a pas pu être chargé.",
+    "notFound": "Ce bail est introuvable."
+  },
+  "custody": {
+    "held_by_agency": "Détenu par l’agence",
+    "held_by_owner": "Détenu par le propriétaire",
+    "previously_satisfied": "Déjà versé lors d’un bail précédent",
+    "no_deposit_required": "Aucun dépôt demandé"
+  },
+  "frequencies": {
+    "monthly": "Mensuel",
+    "bimonthly": "Tous les 2 mois",
+    "quarterly": "Trimestriel",
+    "quadrimonthly": "Tous les 4 mois",
+    "semi_annually": "Semestriel",
+    "annually": "Annuel"
+  },
+  "feeFrequencies": {
+    "monthly": "Mensuel",
+    "quarterly": "Trimestriel",
+    "annually": "Annuel"
+  },
+  "paymentStatuses": {
+    "pending": "À payer",
+    "paid": "Payé",
+    "overdue": "En retard",
+    "partial": "Partiellement payé",
+    "cancelled": "Annulé",
+    "refunded": "Remboursé",
+    "failed": "Échoué"
+  },
+  "detail": {
+    "pageTitle": "Bail",
+    "created": "Créé le",
+    "updated": "Dernière modification",
+    "sections": {
+      "rent": "Loyer et dépôt de garantie",
+      "dates": "Dates",
+      "firstPayment": "Premier paiement",
+      "payments": "Factures et paiements",
+      "renter": "Locataire",
+      "property": "Bien",
+      "record": "Historique"
+    },
+    "stage": {
+      "ready_for_signature": {
+        "title": "En attente de signature",
+        "description": "Le bail démarre une fois signé, le premier paiement reçu et le bail activé."
+      },
+      "awaiting_initial_payment": {
+        "title": "En attente du premier paiement",
+        "description": "Signé le {date}. Il pourra être activé dès réception du premier paiement."
+      },
+      "ready_to_activate": {
+        "title": "Prêt à être activé",
+        "description": "Signé et premier paiement reçu : le bail peut être activé."
+      }
+    },
+    "rent": {
+      "monthlyRent": "Loyer mensuel",
+      "withCharges": "Charges comprises",
+      "frequency": "Facturation",
+      "dueDay": "Échéance",
+      "dayOfMonth": "Le {day} du mois",
+      "grace": "Délai de grâce",
+      "graceDays": "{n} jour | {n} jours",
+      "noGrace": "Aucun",
+      "deposit": "Dépôt de garantie",
+      "recurringFees": "Charges récurrentes",
+      "fee": "Charge",
+      "feeFrequency": "Fréquence",
+      "amount": "Montant"
+    },
+    "dates": {
+      "start": "Début",
+      "end": "Fin",
+      "signed": "Signé le",
+      "notSigned": "Pas encore signé",
+      "moveIn": "Entrée",
+      "moveOut": "Sortie",
+      "notYet": "Pas encore",
+      "terminated": "Résilié le",
+      "reason": "Motif de résiliation",
+      "conditions": "Conditions particulières"
+    },
+    "first": {
+      "deposit": "Dépôt de garantie",
+      "prepaidRent": "Loyer payé d’avance",
+      "total": "Total",
+      "paid": "Payé",
+      "outstanding": "Reste à payer",
+      "settled": "Payé",
+      "unsettled": "Pas entièrement payé"
+    },
+    "payments": {
+      "figures": {
+        "billed": "Facturé à ce jour",
+        "collected": "Encaissé",
+        "arrears": "En retard",
+        "rate": "Taux de recouvrement"
+      },
+      "columns": {
+        "invoice": "Facture",
+        "period": "Période",
+        "due": "Échéance",
+        "amount": "Montant",
+        "paid": "Payé",
+        "status": "Statut"
+      },
+      "advance": "Paiement d’avance",
+      "clearing": "À l’encaissement",
+      "pendingAmount": "{amount} à l’encaissement",
+      "empty": "Pas encore de facture.",
+      "summaryError": "Les chiffres de facturation n’ont pas pu être chargés.",
+      "listError": "Les factures n’ont pas pu être chargées."
+    },
+    "parties": {
+      "name": "Nom",
+      "email": "E-mail",
+      "phone": "Téléphone",
+      "noRenter": "Pas encore de locataire sur ce bail.",
+      "unit": "Lot",
+      "engagement": "Mandat",
+      "openEngagement": "Ouvrir le mandat"
+    },
+    "createdNotice": "Le bail {number} a été créé en brouillon.",
+    "dismiss": "Fermer"
+  },
+  "actions": {
+    "new": "Nouveau bail"
+  },
+  "form": {
+    "title": "Nouveau bail",
+    "description": "Le bail est enregistré en brouillon. La signature, le premier paiement et l’activation se font ensuite sur sa page.",
+    "sections": {
+      "property": "Bien et lot",
+      "renter": "Locataire",
+      "term": "Durée",
+      "rent": "Loyer et premier paiement",
+      "fees": "Frais"
+    },
+    "propertyDescription": "Seuls les biens que l’agence loue pour leur propriétaire (un mandat de location actif) peuvent être loués.",
+    "propertySearch": "Trouver un bien",
+    "propertyList": "Biens",
+    "propertySearchPlaceholder": "Bien, propriétaire ou référence du mandat",
+    "propertiesLoadError": "Les biens n’ont pas pu être chargés.",
+    "noProperties": "Aucun bien n’a encore de mandat de location actif.",
+    "openEngagements": "Ouvrir les mandats",
+    "noPropertiesFound": "Aucun bien avec un mandat de location actif ne correspond.",
+    "moreProperties": "{n} de plus : affinez la recherche. | {n} de plus : affinez la recherche.",
+    "changeProperty": "Changer",
+    "keepProperty": "Garder le bien choisi",
+    "unit": "Lot",
+    "unitPlaceholder": "Choisir un lot",
+    "unitsLoadError": "Les lots n’ont pas pu être chargés.",
+    "noUnits": "Ce bien n’a aucun lot. Ajoutez-en un sur la page du bien d’abord.",
+    "renterMode": "Locataire",
+    "renterModes": {
+      "existing": "Locataire existant",
+      "new": "Nouveau locataire"
+    },
+    "renterSearch": "Trouver un locataire",
+    "renterList": "Locataires",
+    "renterSearchPlaceholder": "Nom, société, e-mail, téléphone ou code",
+    "rentersLoadError": "Les locataires n’ont pas pu être chargés.",
+    "noRenters": "Aucun locataire actif pour l’instant. La création d’un locataire avec le bail n’est pas encore disponible.",
+    "noRentersCreate": "Aucun locataire actif pour l’instant : choisissez « Nouveau locataire ».",
+    "noRentersFound": "Aucun locataire actif ne correspond.",
+    "moreRenters": "{n} de plus : affinez la recherche. | {n} de plus : affinez la recherche.",
+    "changeRenter": "Changer",
+    "keepRenter": "Garder le locataire choisi",
+    "newRenter": {
+      "type": "Le locataire est",
+      "types": {
+        "individual": "Une personne",
+        "company": "Une société"
+      },
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "companyName": "Raison sociale",
+      "email": "E-mail",
+      "phone": "Téléphone"
+    },
+    "startDate": "Premier jour",
+    "endDate": "Dernier jour",
+    "endHint": "Le dernier jour du bail, inclus.",
+    "term": "{n} mois | {n} mois",
+    "leaseType": "Type de bail",
+    "leaseTypes": {
+      "residential": "Habitation",
+      "commercial": "Commercial"
+    },
+    "leaseTypeHint": "Proposé d’après le lot. Il détermine les frais inclus dans le premier paiement.",
+    "rentDescription": "Le dépôt et le loyer payé d’avance se comptent en mois de loyer, comme sur la première facture.",
+    "monthlyRent": "Loyer mensuel",
+    "depositMonths": "Dépôt de garantie",
+    "prepaidMonths": "Loyer payé d’avance",
+    "monthsUnit": "mois",
+    "depositAmount": "Soit {amount}.",
+    "agencyDefault": "Par défaut à l’agence : {n}.",
+    "custody": "Dépôt détenu par",
+    "custodyDefault": "Valeur par défaut de l’agence",
+    "fees": {
+      "recurringTitle": "Charges avec le loyer",
+      "recurringHint": "Facturées avec chaque loyer, comme les charges locatives.",
+      "recurringPlaceholder": "ex. Charges locatives",
+      "oneTimeTitle": "Frais ponctuels et remises",
+      "oneTimeHint": "Ajoutés au premier paiement seulement. Une remise en est déduite.",
+      "oneTimePlaceholder": "ex. Nettoyage",
+      "name": "Libellé",
+      "amount": "Montant",
+      "frequency": "Facturation",
+      "discount": "Remise",
+      "remove": "Retirer",
+      "addRecurring": "Ajouter une charge",
+      "addOneTime": "Ajouter un frais ou une remise",
+      "catalogTitle": "Frais de l’agence fixés par bail",
+      "catalogHint": "Les autres frais de l’agence s’ajoutent d’eux-mêmes ; voir le premier paiement.",
+      "quantityOf": "{name} : quantité",
+      "defaultQuantity": "Par défaut : {n}.",
+      "operatorInputHint": "Facturé seulement si un montant est saisi."
+    },
+    "catalogFees": {
+      "key_money": "Pas-de-porte",
+      "stamp_duty": "Droit de timbre"
+    },
+    "preview": {
+      "title": "Premier paiement",
+      "description": "Ce que le locataire paie avant d’entrer, selon les règles de l’agence.",
+      "frequency": "Loyer facturé",
+      "dueDay": "Échéance",
+      "enterRent": "Saisissez le loyer mensuel pour voir le premier paiement.",
+      "error": "Le premier paiement n’a pas pu être calculé.",
+      "quantity": "{n} × {price}",
+      "total": "Total"
+    },
+    "cancel": "Annuler",
+    "submit": "Créer le bail en brouillon",
+    "validation": {
+      "propertyRequired": "Choisissez un bien.",
+      "unitRequired": "Choisissez un lot.",
+      "renterRequired": "Choisissez un locataire.",
+      "firstNameRequired": "Saisissez le prénom.",
+      "lastNameRequired": "Saisissez le nom.",
+      "companyRequired": "Saisissez la raison sociale.",
+      "emailRequired": "Saisissez l’adresse e-mail.",
+      "emailInvalid": "Saisissez une adresse e-mail valide.",
+      "phoneRequired": "Saisissez le numéro de téléphone.",
+      "startRequired": "Choisissez le premier jour.",
+      "endRequired": "Choisissez le dernier jour.",
+      "dateInvalid": "Saisissez une date valide.",
+      "startTooEarly": "Le premier jour ne peut pas remonter à plus d'un mois.",
+      "endPast": "Le dernier jour doit être après aujourd'hui : un bail terminé ne peut pas être activé.",
+      "endBeforeStart": "Le dernier jour doit suivre le premier.",
+      "rentRequired": "Saisissez le loyer mensuel.",
+      "amountInvalid": "Saisissez un montant supérieur à zéro.",
+      "monthsInvalid": "Saisissez un nombre entier de mois.",
+      "monthsTooMany": "24 mois au plus.",
+      "depositAtLeastOne": "Au moins 1 mois : un bail ne peut pas encore se passer du dépôt de l’agence.",
+      "feeNameRequired": "Saisissez un libellé.",
+      "quantityInvalid": "Saisissez un nombre entier."
+    },
+    "errors": {
+      "load": "Les réglages de bail de l’agence n’ont pas pu être chargés.",
+      "noCurrency": "L’agence n’a pas de devise, le loyer ne peut donc pas être saisi. Demandez à un administrateur de la définir.",
+      "noEngagement": "Ce bien n’a pas de mandat de location. Ajoutez-en un avant de le louer.",
+      "engagementNotActive": "Le mandat de location de ce bien n’est pas actif. Activez-le avant de louer.",
+      "firstPaymentInputs": "Une quantité ou un montant de frais n’est pas valide. Vérifiez les frais.",
+      "unitTaken": "Ce lot a déjà un bail pour ces dates.",
+      "forbidden": "Vous n’avez pas le droit de créer des baux.",
+      "network": "Le serveur est injoignable. Vérifiez la connexion et réessayez.",
+      "generic": "Le bail n’a pas pu être créé. Vérifiez les dates du lot et le locataire, puis réessayez."
+    },
+    "noProspectProperties": "Aucun des biens du prospect n’est activement mis en location par l’agence. Modifiez d’abord le prospect ou le mandat."
+  }
+}

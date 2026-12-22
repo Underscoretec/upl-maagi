@@ -7,6 +7,8 @@ export interface ApiCurrentAgency {
   slug?: string
   status?: string
   country?: string
+  /** ISO 4217, from the agency's settings; XOF by default (API 1.66.0). */
+  currency?: string
 }
 
 export const getCurrentAgency = () => api.get<ApiCurrentAgency>('/tenants/current')

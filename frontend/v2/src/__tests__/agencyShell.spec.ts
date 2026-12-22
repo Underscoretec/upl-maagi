@@ -114,11 +114,11 @@ describe('agency menu', () => {
 
   it('opens the group of the current page and marks the page', async () => {
     agencyUser(['*:*'])
-    const { wrapper } = await mountAt('/en/agency/leases')
+    const { wrapper } = await mountAt('/en/agency/renters')
     const current = wrapper.get('[data-sidebar="content"] a[aria-current="page"]')
-    expect(current.text()).toBe('Leases')
+    expect(current.text()).toBe('Renters')
     expect(wrapper.text()).toContain('Coming soon')
-    expect(document.title).toBe('Leases · MAAGI')
+    expect(document.title).toBe('Renters · MAAGI')
   })
 
   it('sends a user to the agency home when a page needs a permission they lack', async () => {

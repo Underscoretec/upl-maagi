@@ -1,0 +1,40 @@
+{
+  "record": {
+    "title": "Record a payment received",
+    "description": "What the renter paid, how, and when. It is applied to the invoice; any excess becomes credit.",
+    "invoice": "Invoice",
+    "due": "Due on",
+    "remaining": "Left to pay",
+    "amount": "Amount received",
+    "paidAt": "Received on",
+    "method": "Payment method",
+    "methodPlaceholder": "Choose…",
+    "receivedIn": "Received in",
+    "chequeBank": "Bank",
+    "chequeNumber": "Cheque number",
+    "reference": "Transaction reference",
+    "referencePlaceholder": "e.g. the Mobile Money transaction ID",
+    "notes": "Notes",
+    "receipt": "Make a receipt",
+    "receiptHint": "A receipt document is generated for the renter.",
+    "submit": "Record payment"
+  },
+  "validation": {
+    "amountRequired": "Enter the amount received.",
+    "amountInvalid": "Enter an amount above zero.",
+    "methodRequired": "Choose how the renter paid.",
+    "dateRequired": "Choose the day it was received.",
+    "dateFuture": "The day can’t be in the future.",
+    "chequeBankRequired": "Enter the cheque’s bank.",
+    "chequeNumberRequired": "Enter the cheque number.",
+    "tooLong": "This is too long."
+  },
+  "errors": {
+    "generic": "The payment could not be recorded. Try again.",
+    "invalid": "The payment was refused. Check the amount and the method.",
+    "conflict": "This invoice changed meanwhile. Reload and try again.",
+    "forbidden": "You are not allowed to record payments.",
+    "network": "No connection to the server. Check your network and try again.",
+    "methods": "The payment methods could not be loaded."
+  }
+}

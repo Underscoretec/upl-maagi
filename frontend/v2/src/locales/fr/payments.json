@@ -1,0 +1,40 @@
+{
+  "record": {
+    "title": "Enregistrer un paiement reçu",
+    "description": "Ce que le locataire a payé, comment et quand. Le paiement est imputé sur la facture ; tout excédent devient un avoir.",
+    "invoice": "Facture",
+    "due": "Échéance",
+    "remaining": "Reste à payer",
+    "amount": "Montant reçu",
+    "paidAt": "Reçu le",
+    "method": "Mode de paiement",
+    "methodPlaceholder": "Choisir…",
+    "receivedIn": "Reçu sur",
+    "chequeBank": "Banque",
+    "chequeNumber": "Numéro du chèque",
+    "reference": "Référence de la transaction",
+    "referencePlaceholder": "ex. l’identifiant de la transaction Mobile Money",
+    "notes": "Notes",
+    "receipt": "Établir un reçu",
+    "receiptHint": "Un reçu est généré pour le locataire.",
+    "submit": "Enregistrer le paiement"
+  },
+  "validation": {
+    "amountRequired": "Saisissez le montant reçu.",
+    "amountInvalid": "Saisissez un montant supérieur à zéro.",
+    "methodRequired": "Choisissez le mode de paiement.",
+    "dateRequired": "Choisissez la date de réception.",
+    "dateFuture": "La date ne peut pas être dans le futur.",
+    "chequeBankRequired": "Saisissez la banque du chèque.",
+    "chequeNumberRequired": "Saisissez le numéro du chèque.",
+    "tooLong": "Ce texte est trop long."
+  },
+  "errors": {
+    "generic": "Le paiement n’a pas pu être enregistré. Réessayez.",
+    "invalid": "Le paiement a été refusé. Vérifiez le montant et le mode de paiement.",
+    "conflict": "Cette facture a changé entre-temps. Rechargez et réessayez.",
+    "forbidden": "Vous n’avez pas le droit d’enregistrer des paiements.",
+    "network": "Pas de connexion au serveur. Vérifiez votre réseau et réessayez.",
+    "methods": "Les modes de paiement n’ont pas pu être chargés."
+  }
+}

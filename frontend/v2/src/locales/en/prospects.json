@@ -1,0 +1,550 @@
+{
+  "statuses": {
+    "prospect": "New",
+    "visiting": "Visit",
+    "applicant": "Applied",
+    "in_vetting": "Vetting",
+    "approved": "Approved",
+    "lease_created": "Lease drafted",
+    "payment_received": "Paid",
+    "pre_delivery": "Inspection",
+    "delivering": "Handover",
+    "keys_handed_over": "Keys handed over",
+    "renter": "Renter",
+    "former_renter": "Former renter",
+    "rejected": "Rejected",
+    "closed": "Closed"
+  },
+  "sources": {
+    "walk_in": "Walk-in",
+    "website": "Website",
+    "agent": "Agent",
+    "referral": "Referral",
+    "social_media": "Social media",
+    "advertisement": "Advertisement",
+    "unknown": "Unknown"
+  },
+  "salutations": {
+    "mr": "Mr",
+    "mrs": "Mrs",
+    "miss": "Miss",
+    "dr": "Dr",
+    "me": "Me",
+    "pr": "Prof"
+  },
+  "steps": {
+    "create_lease": "Draft the lease",
+    "record_payment": "Record the first payment",
+    "schedule_inspection": "Schedule the inspection",
+    "start_delivery": "Start the handover",
+    "hand_over_keys": "Hand over the keys",
+    "convert_to_renter": "Make them a renter"
+  },
+  "filters": {
+    "status": "Stage",
+    "source": "Source",
+    "search": "Search prospects",
+    "searchPlaceholder": "Email or phone number"
+  },
+  "columns": {
+    "prospect": "Prospect",
+    "phone": "Phone",
+    "source": "Source",
+    "moveIn": "Move-in",
+    "budget": "Budget",
+    "status": "Stage",
+    "added": "Added"
+  },
+  "table": {
+    "budgetFrom": "from {amount}",
+    "budgetUpTo": "up to {amount}"
+  },
+  "empty": {
+    "title": "No prospects yet",
+    "description": "Add the people who ask about your rentals to follow them from first visit to lease.",
+    "filteredTitle": "No prospects match",
+    "filteredDescription": "Try another stage or source.",
+    "clearFilters": "Clear filters"
+  },
+  "pager": {
+    "page": "Page {n}"
+  },
+  "actions": {
+    "new": "New prospect",
+    "schedule_visit": "Schedule a visit",
+    "submit_application": "Record application",
+    "start_vetting": "Start vetting",
+    "approve": "Approve",
+    "reject": "Reject",
+    "reopen": "Reopen",
+    "import": "Import",
+    "create_lease": "Prepare the lease",
+    "record_payment": "Record the first payment",
+    "schedule_inspection": "Schedule the inspection",
+    "start_delivery": "Start the handover",
+    "hand_over_keys": "Hand over the keys",
+    "convert_to_renter": "Make them a renter",
+    "record_payment_stage": "Move to the next stage"
+  },
+  "confirm": {
+    "schedule_visit": {
+      "title": "Schedule a visit for {name}?",
+      "description": "The prospect moves to the Visit stage."
+    },
+    "submit_application": {
+      "title": "Record {name}'s application?",
+      "description": "The prospect moves to the Applied stage."
+    },
+    "start_vetting": {
+      "title": "Start vetting {name}?",
+      "description": "The prospect moves to the Vetting stage while you check their application."
+    },
+    "approve": {
+      "title": "Approve {name}?",
+      "description": "The prospect is approved and can be offered a lease."
+    },
+    "reopen": {
+      "title": "Reopen {name}?",
+      "description": "The prospect goes back to the New stage."
+    },
+    "generic": {
+      "title": "{step} for {name}?",
+      "description": "The prospect moves to the next stage."
+    },
+    "schedule_inspection": {
+      "title": "Schedule the inspection for {name}?",
+      "description": "The prospect moves to the inspection stage before the keys are handed over."
+    },
+    "start_delivery": {
+      "title": "Start the handover for {name}?",
+      "description": "The prospect moves to the handover stage."
+    },
+    "hand_over_keys": {
+      "title": "Hand over the keys to {name}?",
+      "description": "Record that the renter has the keys. They can then become a renter."
+    }
+  },
+  "reject": {
+    "title": "Reject {name}?",
+    "description": "The prospect leaves the pipeline. You can reopen them later.",
+    "reason": "Reason",
+    "reasonPlaceholder": "Why is this prospect rejected?",
+    "confirm": "Reject"
+  },
+  "form": {
+    "newTitle": "New prospect",
+    "newDescription": "Someone interested in renting: how to reach them and what they are looking for.",
+    "editTitle": "Edit prospect",
+    "sections": {
+      "person": "Person",
+      "interest": "What they are looking for",
+      "origin": "Source and notes"
+    },
+    "salutation": "Title",
+    "noSalutation": "None",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email",
+    "emailLocked": "The email can't be changed.",
+    "phone": "Phone",
+    "interestDescription": "All optional. The property must be one the agency rents out.",
+    "propertySearch": "Property",
+    "propertyList": "Properties the agency rents out",
+    "propertySearchPlaceholder": "Search by property, owner or place",
+    "propertiesLoadError": "The properties could not be loaded.",
+    "propertyLoadError": "This property could not be loaded.",
+    "noProperties": "The agency has no property to rent out yet.",
+    "noPropertiesFound": "No property matches this search.",
+    "untitledProperty": "Untitled property",
+    "changeProperty": "Change",
+    "removeProperty": "Remove",
+    "keepProperty": "Keep the current property",
+    "moveIn": "Move-in date",
+    "budgetMin": "Budget from",
+    "budgetMax": "Budget up to",
+    "source": "How they found you",
+    "sourceLocked": "The source can't be changed.",
+    "notes": "Notes",
+    "notesPlaceholder": "Anything useful: preferences, availability…",
+    "cancel": "Cancel",
+    "create": "Add prospect",
+    "save": "Save changes",
+    "engagementType": "Looking to",
+    "editDescription": "Update their contact details and what they are looking for."
+  },
+  "validation": {
+    "firstNameRequired": "Enter the first name.",
+    "lastNameRequired": "Enter the last name.",
+    "emailRequired": "Enter the email.",
+    "emailInvalid": "Enter a valid email.",
+    "phoneRequired": "Enter the phone number.",
+    "tooLong": "This is too long.",
+    "amountInvalid": "Enter an amount above zero.",
+    "maxBelowMin": "Must be at least the lower amount.",
+    "moveDatePast": "The move-in date can't be in the past.",
+    "moveDateKept": "The move-in date can't be removed yet; pick another date.",
+    "reasonRequired": "Enter a reason.",
+    "propertyRequired": "Choose a property.",
+    "moveInRequired": "Choose the move-in date.",
+    "visitPropertyRequired": "Choose at least one property.",
+    "visitPropertyMax": "Choose up to 3 properties.",
+    "visitDateRequired": "Choose the date.",
+    "visitDatePast": "The visit can't be in the past.",
+    "timeInvalid": "Enter a time like 14:30.",
+    "endBeforeStart": "Must be after the start time.",
+    "dateOfBirthRequired": "Enter the date of birth.",
+    "adultOnly": "The applicant must be at least 18.",
+    "idNumberRequired": "Enter the document number.",
+    "wholeNumber": "Enter a whole number.",
+    "streetRequired": "Enter the street.",
+    "cityRequired": "Enter the city.",
+    "countryRequired": "Enter the country.",
+    "contactNameRequired": "Enter the name.",
+    "referenceNameRequired": "Enter the reference's name.",
+    "referenceRequired": "Add at least one reference.",
+    "consentRequired": "The applicant must agree to the credit check.",
+    "justificationRequired": "Explain why the terms differ.",
+    "rejectNoteRequired": "Say what needs to change.",
+    "validUntilRequired": "Choose the new date.",
+    "validUntilLater": "Must be after the current date.",
+    "visitTitleRequired": "Give the event a title."
+  },
+  "detail": {
+    "pageTitle": "Prospect",
+    "addedOn": "Added on {date}",
+    "edit": "Edit",
+    "dismiss": "Dismiss",
+    "notice": {
+      "created": "{name} was added.",
+      "updated": "Changes to {name} were saved.",
+      "applied": "{name}'s application was sent.",
+      "leaseCreated": "The lease for {name} was created."
+    },
+    "sections": {
+      "contact": "Contact",
+      "interest": "What they are looking for",
+      "notes": "Notes",
+      "next": "Next step",
+      "history": "History",
+      "documents": "Documents"
+    },
+    "contact": {
+      "email": "Email",
+      "phone": "Phone",
+      "source": "Source",
+      "added": "Added"
+    },
+    "noProperty": "No property chosen yet.",
+    "propertyUnavailable": "This property could not be loaded.",
+    "moveIn": "Move-in date",
+    "budget": "Budget",
+    "currentStage": "Stage: {stage}",
+    "laterStep": "Next: {step}. This step isn't available here yet.",
+    "noActions": "Nothing more to do for this prospect.",
+    "noHistory": "No stage changes yet.",
+    "openLease": "Open the lease"
+  },
+  "errors": {
+    "load": "The prospects could not be loaded.",
+    "loadOne": "This prospect could not be loaded.",
+    "loadForm": "The form could not be loaded.",
+    "transitions": "The next steps could not be loaded.",
+    "noCurrency": "The agency has no currency set. Set it in the agency settings first.",
+    "generic": "Something went wrong. Try again.",
+    "duplicateEmail": "A prospect with this email already exists.",
+    "duplicatePhone": "A prospect with this phone number already exists.",
+    "actionNotAvailable": "This step is no longer available. The page shows what can be done now.",
+    "salutation": "This title is not accepted.",
+    "notFound": "This prospect doesn't exist or was removed.",
+    "forbidden": "You don't have access to this prospect.",
+    "network": "No connection. Check your network and try again.",
+    "applicationAlreadySubmitted": "This application was already sent.",
+    "vettingNeedsApplication": "Vetting starts once the application is sent.",
+    "vettingInProgress": "Vetting is already under way.",
+    "notApproved": "The prospect must be approved first.",
+    "alreadyRenter": "This prospect is already a renter.",
+    "applicationInvalid": "The application is incomplete. Check the date of birth, employment and references.",
+    "paymentNeedsLease": "Create the lease and make them a renter before recording a payment.",
+    "paymentNoInvoice": "The lease has no unpaid first invoice.",
+    "paymentStageFailed": "The payment was recorded, but the prospect didn't move to the next stage.",
+    "visitStageFailed": "The visit is on the calendar, but the prospect didn't move to the Visit stage. Try again.",
+    "proformaInvalidTransition": "This step isn't possible at the offer's current stage. The page shows what can be done now.",
+    "proformaTermsLocked": "The terms are locked. Revise the offer to change them.",
+    "proformaNotAgreed": "The terms must be agreed before the lease is created.",
+    "proformaNotApproved": "A lease can be offered once the prospect is approved.",
+    "proformaJustificationRequired": "Explain why the terms differ from the agency's.",
+    "proformaExtendDate": "The new date must be after the current one.",
+    "proformaNoteRequired": "Say what needs to change.",
+    "proformaFirstPayment": "The first-payment settings aren't valid. Check the deposit, advance and fees.",
+    "proformaNoEngagement": "The agency doesn't actively rent out this property.",
+    "proformaUnitLeased": "This unit is already leased. Choose another."
+  },
+  "engagementTypes": {
+    "rental": "Rental",
+    "sales": "Purchase",
+    "tax": "Tax"
+  },
+  "kpis": {
+    "label": "Prospect counts",
+    "total": "All prospects",
+    "applicants": "Applied",
+    "vetting": "In vetting",
+    "approved": "Approved"
+  },
+  "step": {
+    "note": "Note",
+    "notePlaceholder": "Optional: anything worth keeping with this step"
+  },
+  "documents": {
+    "contract": "Lease contract",
+    "noContract": "No contract yet.",
+    "invoices": "Invoices",
+    "noInvoices": "No invoices yet.",
+    "receipts": "Receipts",
+    "noReceipts": "No receipts yet."
+  },
+  "vetting": {
+    "title": "Vetting",
+    "startTitle": "Start vetting {name}",
+    "startDescription": "Choose how thoroughly to check the application.",
+    "depth": "Checks",
+    "types": {
+      "basic": "Basic",
+      "standard": "Standard",
+      "comprehensive": "Comprehensive"
+    },
+    "typeHints": {
+      "basic": "Identity and contact details.",
+      "standard": "Identity, employment and income, references.",
+      "comprehensive": "Everything in standard, plus the credit check and rental history."
+    },
+    "autoApprove": "Approve automatically when the checks pass",
+    "autoApproveHint": "Otherwise you approve the prospect yourself after reviewing the result.",
+    "steps": "{done} of {total} checks done",
+    "score": "Score / pass mark",
+    "started": "Started",
+    "completed": "Completed",
+    "passed": "Passed",
+    "failed": "Not passed",
+    "loadError": "The vetting result could not be loaded."
+  },
+  "convert": {
+    "title": "Make {name} a renter",
+    "description": "Creates their renter profile and links it to the lease.",
+    "property": "Property",
+    "propertyPlaceholder": "Choose the property",
+    "noProperty": "The prospect has no property chosen. Edit the prospect to add one.",
+    "moveIn": "Move-in date"
+  },
+  "visit": {
+    "title": "Schedule a visit for {name}",
+    "description": "The visit goes on the agency calendar and the prospect moves to the Visit stage.",
+    "properties": "Properties to visit (up to {max})",
+    "removeProperty": "Remove {name}",
+    "date": "Date",
+    "start": "From",
+    "end": "To",
+    "location": "Meeting point",
+    "locationPlaceholder": "Optional: where to meet",
+    "eventTitle": "Visit: {property} – {name}",
+    "eventTitleNoProperty": "Visit with {name}",
+    "eventDescription": "Prospect: {name}",
+    "eventTitleLabel": "Title",
+    "eventType": "Type",
+    "allDay": "All day",
+    "eventDescriptionLabel": "Description",
+    "types": {
+      "viewing": "Visit",
+      "interview": "Interview",
+      "inspection": "Inspection",
+      "deadline": "Deadline",
+      "meeting": "Meeting",
+      "follow_up": "Follow-up",
+      "contract_signing": "Contract signing",
+      "delivery": "Handover"
+    }
+  },
+  "application": {
+    "pageTitle": "Application",
+    "title": "Rental application",
+    "description": "What {name} tells you about themselves. Sending it moves them to the Applied stage.",
+    "alreadySent": "This application was already sent. Its details are on the prospect's page.",
+    "cardTitle": "Application",
+    "consentGiven": "Credit check agreed",
+    "incomeVerified": "Income verified",
+    "references": "References",
+    "yearsKnown": "Known for {n} year | Known for {n} years",
+    "none": "Not given",
+    "sections": {
+      "identity": "Personal information",
+      "address": "Previous address",
+      "emergency": "Emergency contact",
+      "work": "Work and income",
+      "references": "References",
+      "consent": "Consent"
+    },
+    "referencesHint": "At least one person who can vouch for the applicant, ideally a former landlord.",
+    "addReference": "Add a reference",
+    "removeReference": "Remove this reference",
+    "consentHint": "The agency may check the applicant's credit history before approving them.",
+    "submit": "Send the application",
+    "fields": {
+      "dateOfBirth": "Date of birth",
+      "nationality": "Nationality",
+      "idType": "ID document",
+      "idNumber": "Document number",
+      "idDocument": "ID document",
+      "maritalStatus": "Marital status",
+      "children": "Children",
+      "previousAddress": "Previous address",
+      "street": "Street",
+      "city": "City",
+      "country": "Country",
+      "contactName": "Name",
+      "contactPhone": "Phone",
+      "relationship": "Relationship",
+      "emergency": "Emergency contact",
+      "employment": "Employment",
+      "employer": "Employer",
+      "employerName": "Employer",
+      "jobTitle": "Job title",
+      "employerContact": "Employer contact name",
+      "employerPhone": "Employer contact phone",
+      "income": "Monthly income",
+      "yearsEmployed": "Years with this employer",
+      "incomeVerified": "Income checked by the agency",
+      "referenceName": "Name",
+      "yearsKnown": "Years known",
+      "consent": "The applicant agrees to a credit check"
+    },
+    "idTypes": {
+      "national_id": "National ID card",
+      "passport": "Passport",
+      "driver_license": "Driving licence"
+    },
+    "maritalStatuses": {
+      "single": "Single",
+      "married": "Married",
+      "divorced": "Divorced",
+      "widowed": "Widowed"
+    },
+    "employmentStatuses": {
+      "employed": "Employed",
+      "self_employed": "Self-employed",
+      "unemployed": "Not working",
+      "student": "Student",
+      "retired": "Retired"
+    },
+    "relationships": {
+      "former_landlord": "Former landlord",
+      "employer": "Employer",
+      "colleague": "Colleague",
+      "friend": "Friend",
+      "family": "Family",
+      "other": "Other"
+    }
+  },
+  "lease": {
+    "pageTitle": "Lease offer",
+    "title": "Lease offer",
+    "description": "The terms offered to {name}. Send them, record the answer, and create the lease once agreed.",
+    "propertyDescription": "One of the prospect's properties that the agency rents out.",
+    "notApproved": "A lease can be offered once the prospect is approved."
+  },
+  "proforma": {
+    "title": "Proforma",
+    "version": "Proforma v{n}",
+    "statuses": {
+      "draft": "Draft",
+      "issued": "Sent",
+      "pending_approval": "Waiting for approval",
+      "agreed": "Agreed",
+      "superseded": "Replaced",
+      "expired": "Expired",
+      "withdrawn": "Withdrawn"
+    },
+    "hints": {
+      "none": "Set the terms, save them as a draft, then send them to the prospect. A sent offer stays valid for {days} days.",
+      "draft": "Not sent yet. Save your changes, then send the terms to the prospect. They stay valid for {days} days.",
+      "issued": "Sent to the prospect. Record their acceptance, extend the offer, or revise the terms.",
+      "pending_approval": "Accepted by the prospect. The terms differ from the agency's, so the agency owner must approve them.",
+      "agreed": "Agreed. You can now create the lease.",
+      "superseded": "Replaced by a newer version. Save the terms to start the next one.",
+      "expired": "This offer expired. Save the terms to start a new version.",
+      "withdrawn": "This offer was withdrawn. Save the terms to start again."
+    },
+    "fields": {
+      "issuedAt": "Sent on",
+      "validUntil": "Valid until",
+      "agreedAt": "Agreed on",
+      "total": "First payment",
+      "justification": "Justification",
+      "justificationHint": "Why these terms differ from the agency's. The agency owner reads this before approving.",
+      "note": "Note",
+      "reason": "Reason"
+    },
+    "needsApproval": "These terms differ from the agency's. Once the prospect accepts, the agency owner must approve them.",
+    "diffTitle": "Differences from the agency's terms",
+    "diff": {
+      "line": "Line",
+      "default": "Agency",
+      "proposed": "Offered"
+    },
+    "history": "{n} earlier version | {n} earlier versions",
+    "saved": "The terms were saved.",
+    "locked": "The terms are locked while the offer is out. Revise it to change them.",
+    "actions": {
+      "save": "Save draft",
+      "send": "Save and send",
+      "accept": "Prospect accepted",
+      "extend": "Extend",
+      "revise": "Revise",
+      "withdraw": "Withdraw",
+      "approve": "Approve",
+      "reject": "Reject",
+      "create_lease": "Create the lease"
+    },
+    "steps": {
+      "accept": {
+        "title": "Record the prospect's acceptance?",
+        "description": "The terms are agreed and the lease can be created.",
+        "confirm": "Record acceptance"
+      },
+      "acceptApproval": {
+        "title": "Send for approval",
+        "description": "The prospect accepted, but the terms differ from the agency's. Explain why for the agency owner.",
+        "confirm": "Send for approval"
+      },
+      "extend": {
+        "title": "Extend the offer",
+        "description": "The prospect gets more time to answer. The terms stay the same.",
+        "confirm": "Extend"
+      },
+      "revise": {
+        "title": "Revise the terms?",
+        "description": "This offer is replaced and the terms can be changed again. You'll need to send the new version.",
+        "confirm": "Revise"
+      },
+      "withdraw": {
+        "title": "Withdraw the offer?",
+        "description": "The negotiation ends and the unit is released. You can start again later.",
+        "confirm": "Withdraw"
+      },
+      "approve": {
+        "title": "Approve these terms?",
+        "description": "The offer becomes agreed and the lease can be created.",
+        "confirm": "Approve"
+      },
+      "reject": {
+        "title": "Reject these terms?",
+        "description": "The offer goes back to the agent to revise. Say what needs to change.",
+        "confirm": "Reject"
+      },
+      "create_lease": {
+        "title": "Create the lease?",
+        "description": "The agreed terms become the prospect's lease, ready to be signed.",
+        "confirm": "Create the lease"
+      }
+    }
+  }
+}
