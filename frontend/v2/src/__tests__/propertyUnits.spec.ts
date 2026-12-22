@@ -124,6 +124,12 @@ function signedIn(extra: Handlers = {}) {
   }
   return mockApi({
     'POST /auth/refresh': () => ok(authResponse('agency_dashboard', { primary_role: role })),
+    'GET /tenants/current': ok({
+      id: 'tenant-1',
+      name: 'KCRA Homes',
+      currency: 'XOF',
+      country: 'CI',
+    }),
     'GET /owners': page([OWNER]),
     'GET /owners/owner-1': ok(OWNER),
     'GET /properties': page<ApiProperty>([]),

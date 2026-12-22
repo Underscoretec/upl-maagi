@@ -215,6 +215,26 @@
       "openProperty": "Ouvrir le bien"
     }
   },
+  "leases": {
+    "title": "Baux",
+    "lease": "Bail",
+    "renter": "Locataire",
+    "rent": "Loyer",
+    "period": "Période",
+    "status": "Statut",
+    "empty": "Aucun bail n’a encore été signé sous ce mandat.",
+    "error": "Les baux n’ont pas pu être chargés.",
+    "more": "et {n} autre bail | et {n} autre bail | et {n} autres baux",
+    "statuses": {
+      "draft": "Brouillon",
+      "pending": "En attente",
+      "active": "Actif",
+      "expired": "Expiré",
+      "terminated": "Résilié",
+      "renewed": "Renouvelé",
+      "cancelled": "Annulé"
+    }
+  },
   "detail": {
     "pageTitle": "Mandat",
     "edit": "Modifier",

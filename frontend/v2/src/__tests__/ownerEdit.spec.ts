@@ -125,6 +125,19 @@ describe('owner edit payload', () => {
     })
   })
 
+  it('keeps an address that has only a postal code and a country (backend 4.3)', () => {
+    const partial = {
+      ...COMPANY,
+      address: { street: '', city: '', postal_code: '01 BP 1234', country: 'CI' },
+    }
+    const values = ownerFormSchema.parse(ownerToFormValues(partial))
+    expect(values).toMatchObject({ postal_code: '01 BP 1234', country: 'CI' })
+    // Saving without touching the address sends it back whole: nothing is erased.
+    expect(toUpdateOwnerPayload(values, partial)).toMatchObject({
+      address: { street: '', city: '', postal_code: '01 BP 1234', country: 'CI' },
+    })
+  })
+
   it('clears an emptied address and sends a status only when it changes to one the API applies', () => {
     const values = ownerFormSchema.parse({
       ...ownerToFormValues(COMPANY),

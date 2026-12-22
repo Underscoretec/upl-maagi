@@ -13,6 +13,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: 'on-first-retry',
+    // PW_SLOWMO=800 slows every browser action (ms) so a headed run can be followed by eye.
+    launchOptions: { slowMo: Number(process.env.PW_SLOWMO ?? 0) || 0 },
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {

@@ -18,8 +18,9 @@ import { useAuthStore } from '@/features/auth/store'
 import { listOwners, ownerKeys } from '@/features/owners/api'
 import OwnerQuickCreateDialog from '@/features/owners/components/OwnerQuickCreateDialog.vue'
 import OwnerSummaryCard from '@/features/owners/components/OwnerSummaryCard.vue'
+import PropertyManagerField from './PropertyManagerField.vue'
 import { ownerDisplayName, statusVariant } from '@/features/owners/display'
-import type { ApiOwner } from '@/features/owners/types'
+import { invitationOutcome, type ApiOwner, type CreatedOwner } from '@/features/owners/types'
 import { Card } from '@/components/ui/card'
 import { Empty, EmptyDescription, EmptyMedia } from '@/components/ui/empty'
 
@@ -33,7 +34,11 @@ const owner = defineModel<ApiOwner | null>('owner', { required: true })
  * Editing a saved property: its owner, shown but not changeable (PUT cannot
  * change it; a transfer is its own flow). null while it loads.
  */
-const props = defineProps<{ lockedOwner?: ApiOwner | null }>()
+const props = defineProps<{
+  lockedOwner?: ApiOwner | null
+  /** The manager saved on the property, when editing. */
+  savedManagerId?: string | null
+}>()
 const locked = computed(() => props.lockedOwner !== undefined)
 
 const { t, te } = useI18n()
@@ -60,9 +65,12 @@ function choose(id: string) {
 }
 
 const creating = ref(false)
-function onCreated(created: ApiOwner) {
+/** The owner just created here, when its portal invitation could not be sent. */
+const invitationFailed = ref<ApiOwner | null>(null)
+function onCreated(created: CreatedOwner) {
   owner.value = created
   setOwnerId(created.id)
+  invitationFailed.value = invitationOutcome(created) === 'failed' ? created : null
 }
 
 const label = (group: string, value: string) =>
@@ -74,6 +82,7 @@ const label = (group: string, value: string) =>
     <Card class="grid gap-2 p-4 sm:p-6">
       <h2 class="text-base font-medium">{{ t('properties.create.owner.title') }}</h2>
       <p class="text-sm text-muted-foreground">{{ t('properties.edit.ownerLocked') }}</p>
+      <PropertyManagerField :saved-manager-id="savedManagerId" />
     </Card>
     <OwnerSummaryCard v-if="props.lockedOwner" :owner="props.lockedOwner" />
     <div v-else class="grid gap-4">
@@ -174,8 +183,22 @@ const label = (group: string, value: string) =>
           <FormMessage />
         </FormItem>
       </FormField>
+
+      <PropertyManagerField :saved-manager-id="savedManagerId" />
     </Card>
 
+    <Alert
+      v-if="invitationFailed && owner?.id === invitationFailed.id"
+      role="status"
+      class="lg:col-span-2"
+      data-testid="owner-invitation-failed"
+    >
+      <CircleAlert class="text-warning" />
+      <AlertDescription>
+        {{ t('owners.created.invitationFailed') }}
+        {{ t('owners.created.inviteLater') }}
+      </AlertDescription>
+    </Alert>
     <OwnerSummaryCard v-if="owner" :owner="owner" />
     <Empty v-else class="hidden border lg:flex"
       ><EmptyDescription>{{ t('properties.create.owner.pick') }}</EmptyDescription></Empty

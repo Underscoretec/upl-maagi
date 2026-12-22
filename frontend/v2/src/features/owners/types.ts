@@ -42,6 +42,9 @@ export interface ApiOwner {
   id_verification_status: string
   properties_count: number
   address?: OwnerAddress | null
+  /** Title code (mr, mrs, miss, dr, me, pr); null or absent when none. */
+  salutation?: string | null
+  manager_salutation?: string | null
 }
 
 /** The backend stores street, city, postal code and country (it ignores region). */
@@ -56,6 +59,8 @@ export interface OwnerAddress {
 export interface OwnerListFilters {
   page: number
   status?: OwnerStatus
+  /** Only owners of this type (400 for any other value, so only OWNER_TYPES are sent). */
+  ownerType?: OwnerType
   search?: string
 }
 
@@ -763,4 +768,24 @@ export interface CreateRecoveryPlanPayload {
   instalments: { dueOn: string; amount: number }[]
   /** For the minor-unit conversion. */
   currency: string
+}
+
+/**
+ * POST /owners → the new owner, plus the outcome of the portal invitation when
+ * `send_invitation` was set: `pending` (sent) or `failed` (not sent; never
+ * stored, the owner stays `none` and can be invited again). `invitation_error`
+ * is the backend's English reason: for logs only, never shown.
+ */
+export type CreatedOwner = ApiOwner & {
+  invitation_status?: string
+  invitation_error?: string
+}
+
+/** What the screens say about the invitation after creating an owner. */
+export type InvitationOutcome = 'sent' | 'failed'
+
+export function invitationOutcome(owner: CreatedOwner): InvitationOutcome | null {
+  if (owner.invitation_status === 'failed') return 'failed'
+  if (owner.invitation_status === 'pending') return 'sent'
+  return null
 }

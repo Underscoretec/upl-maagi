@@ -753,6 +753,78 @@ describe('engagement page', () => {
     )
   })
 
+  it('lists the leases signed under a rental engagement', async () => {
+    const lease = (n: number, status: string) => ({
+      id: `lease-${n}`,
+      lease_number: `BAIL-000${n}`,
+      unit_id: null,
+      renter_name: `Aya Traoré ${n}`,
+      monthly_rent: { amount: 250_000, currency: 'XOF' },
+      start_date: '2026-03-01T00:00:00Z',
+      end_date: '2027-02-28T00:00:00Z',
+      status,
+    })
+    const api = signedIn({
+      'GET /engagements/eng-1': ok(engagement(1)),
+      'GET /leases': ok({
+        items: [lease(1, 'active'), lease(2, 'expired')],
+        total: 52,
+        page: 1,
+        page_size: 50,
+        total_pages: 2,
+        has_next: true,
+        has_previous: false,
+      }),
+    })
+    const { wrapper } = await mountAt('/en/agency/engagements/eng-1')
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('[data-testid="engagement-lease-row"]')).toHaveLength(2),
+    )
+    const [first] = wrapper.findAll('[data-testid="engagement-lease-row"]')
+    expect(first!.text()).toContain('BAIL-0001')
+    expect(first!.text()).toContain('Aya Traoré 1')
+    expect(first!.text()).toContain('250,000')
+    expect(first!.text()).toContain('Active')
+    // 52 in all, 2 shown here.
+    expect(wrapper.get('[data-testid="engagement-leases-more"]').text()).toBe('and 50 more leases')
+    expect(calls(api, 'GET /leases')[0]?.query).toMatchObject({ engagement_id: 'eng-1' })
+  })
+
+  it('says so when no lease was signed under the engagement', async () => {
+    signedIn({ 'GET /engagements/eng-1': ok(engagement(1)), 'GET /leases': page([]) })
+    const { wrapper } = await mountAt('/en/agency/engagements/eng-1')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="engagement-leases"]').text()).toContain(
+        'No lease has been signed under this engagement yet.',
+      ),
+    )
+  })
+
+  it('keeps the page and offers a retry when the leases cannot be loaded', async () => {
+    signedIn({
+      'GET /engagements/eng-1': ok(engagement(1)),
+      // e.g. a user who may see engagements but not leases.
+      'GET /leases': fail(403, 'forbidden'),
+    })
+    const { wrapper } = await mountAt('/en/agency/engagements/eng-1')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="engagement-leases"]').text()).toContain(
+        'The leases could not be loaded.',
+      ),
+    )
+    expect(wrapper.find('[data-testid="engagement-detail-header"]').exists()).toBe(true)
+  })
+
+  it('has no leases card for a sales engagement', async () => {
+    const api = signedIn({
+      'GET /engagements/eng-1': ok(engagement(1, { engagement_type: 'sales' })),
+    })
+    const { wrapper } = await mountAt('/en/agency/engagements/eng-1')
+    await vi.waitFor(() => wrapper.get('[data-testid="engagement-detail-header"]'))
+    expect(wrapper.find('[data-testid="engagement-leases"]').exists()).toBe(false)
+    expect(calls(api, 'GET /leases')).toHaveLength(0)
+  })
+
   it('changes the status from the page and confirms it', async () => {
     const api = signedIn({
       'GET /engagements/eng-1': ok(engagement(1)),

@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { FALLBACK_CURRENCY } from '@/features/agency/useAgencyCurrency'
+
 import { isEmail, isPhoneNumber } from '@/features/auth/schemas'
 import {
   ADVANCE_FUNDING_SOURCES,
@@ -194,7 +196,7 @@ export const expenseFormSchema = z.object({
 export type ExpenseFormInput = z.input<typeof expenseFormSchema>
 export type ExpenseFormValues = z.output<typeof expenseFormSchema>
 
-export const emptyExpense = (currency = 'XOF'): ExpenseFormInput => ({
+export const emptyExpense = (currency = FALLBACK_CURRENCY): ExpenseFormInput => ({
   category: 'maintenance',
   description: '',
   amount: '',
@@ -262,7 +264,7 @@ export const advanceFormSchema = z
 export type AdvanceFormInput = z.input<typeof advanceFormSchema>
 export type AdvanceFormValues = z.output<typeof advanceFormSchema>
 
-export const emptyAdvance = (currency = 'XOF'): AdvanceFormInput => ({
+export const emptyAdvance = (currency = FALLBACK_CURRENCY): AdvanceFormInput => ({
   amount: '',
   currency,
   fee: '',

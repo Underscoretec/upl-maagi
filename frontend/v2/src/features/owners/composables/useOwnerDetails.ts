@@ -46,7 +46,6 @@ import {
 import { ownerDisplayName } from '../display'
 import {
   ADVANCE_STATUSES,
-  DISBURSEMENT_STATUSES,
   OWNER_DOCUMENT_TYPES,
   EXPENSE_BEARER_TYPES,
   EXPENSE_CATEGORIES,
@@ -152,7 +151,9 @@ export function ownerErrorKind(error: unknown, context: ErrorContext = 'default'
   if (code === 'file_too_large' || status === 413) return 'file_too_large'
   if (code === 'file_empty') return 'file_empty'
   if (code === 'invalid_document_type') return 'file_type'
-  // An id that cannot exist is the same as one that does not.
+  // An id that cannot exist is the same as one that does not. GET and PUT
+  // /owners/{id} answer 404 for a missing owner; DELETE and send-invitation
+  // still answer 500 with "owner not found" in `details`, hence the text check.
   if (code === 'invalid_id' || status === 404 || details.includes('owner not found')) {
     return 'not_found'
   }

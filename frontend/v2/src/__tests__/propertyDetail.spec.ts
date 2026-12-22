@@ -4,6 +4,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { REFRESH_TOKEN_KEY } from '../features/auth/store'
 import type { ApiOwner } from '../features/owners/types'
 import type { ApiEngagement, ApiLease } from '../features/properties/detail/api'
+import { safeExternalUrl } from '../features/properties/display'
 import type { ApiProperty, ApiUnit } from '../features/properties/types'
 import { applyBrand } from '../lib/brand'
 import { authResponse, fail, mockApi, mountAt, ok, router, setBrowserLanguages } from './helpers'
@@ -99,6 +100,17 @@ const UNITS: ApiUnit[] = [
     bedrooms: 2,
     bathrooms: 1,
     status: 'rented',
+    current_lease: {
+      lease_id: 'lease-1',
+      status: 'active',
+      renter_name: 'Aya Traoré',
+      start_date: '2026-01-01T00:00:00Z',
+      end_date: '2026-12-31T00:00:00Z',
+      move_in_date: '2025-12-20T00:00:00Z',
+      monthly_rent: 250_000,
+      balance: 0,
+      currency: 'XOF',
+    },
   },
   {
     id: 'u3',
@@ -219,6 +231,42 @@ describe('property detail page', () => {
     expect(owner.text()).toContain('mory@example.com')
     expect(wrapper.get('[data-testid="property-manager"]').text()).toContain('Koffi Yao')
     expect(document.title).toBe('Property · MAAGI')
+  })
+
+  it('shows the landmark and a virtual tour link that opens in a new tab', async () => {
+    signedIn({
+      'GET /properties/property-1': ok({
+        property: {
+          ...PROPERTY,
+          landmark: 'Behind the Cocody market',
+          virtual_tour_url: 'https://tour.example.com/villa',
+        },
+      }),
+    })
+    const { wrapper } = await openDetail()
+    expect(wrapper.get('[data-testid="property-landmark"]').text()).toBe(
+      'Near Behind the Cocody market',
+    )
+    expect(wrapper.get('[data-testid="property-tour-link"]').attributes()).toMatchObject({
+      href: 'https://tour.example.com/villa',
+      target: '_blank',
+      rel: 'noopener noreferrer',
+    })
+  })
+
+  it('never makes a link of a tour address that is not https', async () => {
+    signedIn({
+      'GET /properties/property-1': ok({
+        property: { ...PROPERTY, landmark: '  ', virtual_tour_url: 'javascript:alert(1)' },
+      }),
+    })
+    const { wrapper } = await openDetail()
+    expect(wrapper.find('[data-testid="property-tour-link"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="property-landmark"]').exists()).toBe(false)
+    for (const bad of ['http://tour.example.com', 'data:text/html,x', 'ftp://x', 'tour', '']) {
+      expect(safeExternalUrl(bad)).toBeNull()
+    }
+    expect(safeExternalUrl(' https://tour.example.com/a b ')).toBe('https://tour.example.com/a%20b')
   })
 
   it('shows the figures, characteristics, description and features it has', async () => {
@@ -521,22 +569,122 @@ describe('property documents', () => {
   })
 })
 
+describe('occupancy card', () => {
+  const stats = (extra: Record<string, unknown> = {}) =>
+    ok({
+      property_id: 'property-1',
+      total_units: 4,
+      available_units: 1,
+      rented_units: 3,
+      owner_occupied_units: 0,
+      maintenance_units: 0,
+      renovation_units: 0,
+      reserved_units: 0,
+      inactive_units: 0,
+      occupancy_rate: 75,
+      ...extra,
+    })
+  const occupancy = (wrapper: VueWrapper) => wrapper.get('[data-testid="kpi-occupancy"]')
+
+  it('asks the API for the property’s unit statistics and shows its figure', async () => {
+    const api = signedIn({ 'GET /properties/property-1/units/stats': stats() })
+    const { wrapper } = await openDetail()
+    await vi.waitFor(() => expect(occupancy(wrapper).text()).toContain('75%'))
+    expect(occupancy(wrapper).get('[data-testid="kpi-occupancy-hint"]').text()).toBe(
+      '3 of 4 units let',
+    )
+    expect(api.filter((c) => c.route === 'GET /properties/property-1/units/stats')).toHaveLength(1)
+  })
+
+  it('falls back on the property status when the statistics fail, without an error banner', async () => {
+    signedIn({
+      'GET /properties/property-1/units/stats': fail(500, 'server_error'),
+      'GET /properties/property-1': ok({
+        property: { ...PROPERTY, property_status: 'fully_rented' },
+      }),
+    })
+    const { wrapper } = await openDetail()
+    await vi.waitFor(() => expect(occupancy(wrapper).text()).toContain('100%'), { timeout: 8000 })
+    expect(occupancy(wrapper).find('[data-testid="kpi-occupancy-hint"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="property-error"]').exists()).toBe(false)
+  })
+
+  it('falls back quietly when the user may not read the statistics (403)', async () => {
+    signedIn({ 'GET /properties/property-1/units/stats': fail(403, 'forbidden') })
+    const { wrapper } = await openDetail()
+    await vi.waitFor(() => expect(occupancy(wrapper).text()).toMatch(/\d+%/))
+    expect(wrapper.find('[data-testid="property-detail"]').exists()).toBe(true)
+  })
+
+  it('ignores an answer it cannot trust', async () => {
+    signedIn({
+      'GET /properties/property-1/units/stats': stats({ total_units: -3, rented_units: 'many' }),
+      'GET /properties/property-1': ok({
+        property: { ...PROPERTY, property_status: 'fully_rented' },
+      }),
+    })
+    const { wrapper } = await openDetail()
+    await vi.waitFor(() => expect(occupancy(wrapper).text()).toContain('100%'))
+  })
+
+  it('shows a dash and “No unit to let” when every unit is lived in by the owner', async () => {
+    signedIn({
+      'GET /properties/property-1/units/stats': stats({
+        total_units: 2,
+        rented_units: 0,
+        available_units: 0,
+        owner_occupied_units: 2,
+        occupancy_rate: 0,
+      }),
+    })
+    const { wrapper } = await openDetail()
+    await vi.waitFor(() =>
+      expect(occupancy(wrapper).get('[data-testid="kpi-occupancy-hint"]').text()).toBe(
+        'No unit to let',
+      ),
+    )
+    expect(occupancy(wrapper).text()).toContain('—')
+  })
+
+  it('says the figure in French', async () => {
+    signedIn({ 'GET /properties/property-1/units/stats': stats() })
+    const { wrapper } = await openDetail('/fr/agency/properties/property-1')
+    await vi.waitFor(() =>
+      expect(occupancy(wrapper).get('[data-testid="kpi-occupancy-hint"]').text()).toBe(
+        '3 lots loués sur 4',
+      ),
+    )
+  })
+})
+
+describe('rental tab renters', () => {
+  it('shows the renter name the leases list sends, when there is no renter object', async () => {
+    signedIn({
+      'GET /leases': page([
+        {
+          ...LEASE,
+          id: 'lease-9',
+          lease_number: 'BAIL-0009',
+          renter: null,
+          renter_name: 'Aya Traoré',
+        },
+      ]),
+    })
+    const { wrapper } = await openDetail('/en/agency/properties/property-1?tab=rental')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="lease-row"]').text()).toContain('Aya Traoré'),
+    )
+  })
+})
+
 describe('units table', () => {
   const MULTI = { ...PROPERTY, is_multi_unit: true, total_units: 4 }
-  const TENANT_LEASE: ApiLease = {
-    ...LEASE,
-    unit_id: 'u2',
-    renter: null,
-    renter_name: 'Aya Traoré',
-    move_in_date: '2025-12-20T00:00:00Z',
-  }
 
   async function openUnits(extra: Handlers = {}, permissions = ['*:*']) {
     const api = signedIn(
       {
         'GET /properties/property-1': ok({ property: MULTI }),
         'GET /properties/property-1/units': ok({ units: UNITS }),
-        'GET /leases': page([TENANT_LEASE]),
         ...extra,
       },
       permissions,
@@ -561,6 +709,9 @@ describe('units table', () => {
     expect(row).toContain('Dec 20, 2025')
     expect(row).toContain('Jan 1, 2026')
     expect(row).toContain('Dec 31, 2026')
+    // Nothing owed is shown as zero, not as a dash.
+    expect(wrapper.get('[data-testid="unit-due-102"]').text()).toContain('0')
+    expect(wrapper.get('[data-testid="unit-due-101"]').text()).toBe('—')
   })
 
   it('selects rows by click, a range with Shift+Click, all, or none', async () => {

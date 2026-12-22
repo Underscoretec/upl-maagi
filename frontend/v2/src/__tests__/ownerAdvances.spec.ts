@@ -157,18 +157,16 @@ describe('advance form rules', () => {
   }
 
   it('accepts a complete advance and builds the payload', () => {
-    const r = advanceFormSchema.safeParse(
+    // parse() throws on an invalid advance, so the payload is only built from a valid one.
+    const data = advanceFormSchema.parse(
       valid({ recoupment_mode: 'fixed_amount', recoupment_fixed: '50,5' }),
     )
-    expect(r.success).toBe(true)
-    if (r.success) {
-      expect(toCreateAdvancePayload(r.data)).toMatchObject({
-        amount: 385000,
-        recoupmentMode: 'fixed_amount',
-        recoupmentFixed: 50.5,
-        recoupmentRate: undefined,
-      })
-    }
+    expect(toCreateAdvancePayload(data)).toMatchObject({
+      amount: 385000,
+      recoupmentMode: 'fixed_amount',
+      recoupmentFixed: 50.5,
+      recoupmentRate: undefined,
+    })
   })
 
   it('checks the amount, the reason and the terms of the mode', () => {

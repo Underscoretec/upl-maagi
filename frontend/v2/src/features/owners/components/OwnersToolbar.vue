@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { ChevronDown, Download, Plus } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
@@ -13,16 +13,21 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useAuthStore } from '@/features/auth/store'
-import { OWNER_STATUSES, type OwnerStatus } from '../types'
+import { OWNER_STATUSES, OWNER_TYPES, type OwnerStatus, type OwnerType } from '../types'
 
 /** Filters on the left; bulk actions and "Add owner" on the right. */
 const status = defineModel<OwnerStatus | null>('status', { default: null })
+const ownerType = defineModel<OwnerType | null>('ownerType', { default: null })
 
 const { t } = useI18n()
 const auth = useAuthStore()
 
 const statusOptions = computed(() =>
   OWNER_STATUSES.map((value) => ({ value, label: t(`owners.statuses.${value}`) })),
+)
+
+const typeOptions = computed(() =>
+  OWNER_TYPES.map((value) => ({ value, label: t(`owners.types.${value}`) })),
 )
 </script>
 
@@ -34,6 +39,13 @@ const statusOptions = computed(() =>
       :options="statusOptions"
       data-testid="status-filter"
       @update:model-value="status = $event as OwnerStatus | null"
+    />
+    <FilterPill
+      :model-value="ownerType"
+      :label="t('owners.filters.type')"
+      :options="typeOptions"
+      data-testid="type-filter"
+      @update:model-value="ownerType = $event as OwnerType | null"
     />
 
     <div class="ml-auto flex flex-wrap items-center justify-end gap-2">

@@ -201,6 +201,15 @@ describe('owners list', () => {
     expect(wrapper.get('[data-testid="pagination-summary"]').text()).toBe('1–1 sur 1')
   })
 
+  it('filters by owner type in the URL, and ignores a type the API does not know', async () => {
+    expect(filtersFromQuery({ type: 'company' })).toEqual({ page: 1, ownerType: 'company' })
+    expect(filtersFromQuery({ type: 'alien' })).toEqual({ page: 1 })
+    const calls = signedIn(page([owner(1)]))
+    await mountAt('/en/agency/owners?type=company&status=active')
+    await vi.waitFor(() => expect(ownerCalls(calls)).toHaveLength(1))
+    expect(ownerCalls(calls)[0]?.query).toMatchObject({ owner_type: 'company', status: 'active' })
+  })
+
   it('filters by the status in the URL', async () => {
     const calls = signedIn(page([owner(1)]))
     await mountAt('/en/agency/owners?status=active')

@@ -215,6 +215,26 @@
       "openProperty": "Open the property"
     }
   },
+  "leases": {
+    "title": "Leases",
+    "lease": "Lease",
+    "renter": "Renter",
+    "rent": "Rent",
+    "period": "Period",
+    "status": "Status",
+    "empty": "No lease has been signed under this engagement yet.",
+    "error": "The leases could not be loaded.",
+    "more": "and {n} more lease | and {n} more lease | and {n} more leases",
+    "statuses": {
+      "draft": "Draft",
+      "pending": "Pending",
+      "active": "Active",
+      "expired": "Expired",
+      "terminated": "Terminated",
+      "renewed": "Renewed",
+      "cancelled": "Cancelled"
+    }
+  },
   "detail": {
     "pageTitle": "Engagement",
     "edit": "Edit",

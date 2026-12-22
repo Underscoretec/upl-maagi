@@ -1,64 +1,49 @@
 import type { BadgeVariants } from '@/components/ui/badge'
 import type { Money } from '@/lib/format'
-import type { ApiLease } from './detail/api'
-import type { ApiUnit } from './types'
+import type { ApiUnit, ApiUnitLease } from './types'
 
 /**
- * A unit with what the units table shows from its current lease: the tenant,
- * the dates and the rent. "Notice" is a rented unit whose lease has an early
- * end date (termination_date): the tenant is leaving.
+ * A unit with what the units table shows from its current lease (the unit's
+ * `current_lease`, sent with it): the tenant, the dates, the rent and what is
+ * due. "Notice" is a rented unit whose lease has an early end date
+ * (termination_date): the tenant is leaving.
  */
 export interface UnitRow {
   unit: ApiUnit
-  lease: ApiLease | null
+  lease: ApiUnitLease | null
   /** A unit status, or "notice". */
   status: string
   tenant: string | null
   /** The lease's rent when there is one, else the unit's asking rent. */
   rent: Money | null
-}
-
-/** Leases that still hold a unit, the most binding first. */
-const LIVE_LEASES = ['active', 'pending', 'draft']
-
-function currentLease(unitId: string, leases: readonly ApiLease[]): ApiLease | null {
-  let best: ApiLease | null = null
-  for (const lease of leases) {
-    if (lease.unit_id !== unitId) continue
-    const rank = LIVE_LEASES.indexOf(lease.status)
-    if (rank < 0) continue
-    const bestRank = best ? LIVE_LEASES.indexOf(best.status) : Infinity
-    if (rank < bestRank || (rank === bestRank && best && lease.start_date > best.start_date)) {
-      best = lease
-    }
-  }
-  return best
-}
-
-function renterName(lease: ApiLease | null): string | null {
-  if (!lease) return null
-  const r = lease.renter
-  const name =
-    lease.renter_name?.trim() ||
-    r?.full_name?.trim() ||
-    [r?.first_name, r?.last_name].filter(Boolean).join(' ').trim() ||
-    r?.company_name?.trim()
-  return name || null
+  /** What the renter owes now; null without a lease or when the API sent no balance. */
+  due: Money | null
 }
 
 const OCCUPIED = new Set(['rented', 'owner_occupied'])
 
-export function unitRows(units: readonly ApiUnit[], leases: readonly ApiLease[]): UnitRow[] {
+const isAmount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value)
+
+/**
+ * The rows of the units table. `fallbackCurrency` (the agency's) applies to a
+ * lease that came without its currency, never to the unit's own asking rent.
+ */
+export function unitRows(units: readonly ApiUnit[], fallbackCurrency: string): UnitRow[] {
   return units.map((unit) => {
-    const lease = currentLease(unit.id, leases)
+    const lease = unit.current_lease ?? null
+    const currency = lease?.currency || unit.market_rent?.currency || fallbackCurrency
     const notice =
       OCCUPIED.has(unit.status) && lease?.status === 'active' && !!lease.termination_date
     return {
       unit,
       lease,
       status: notice ? 'notice' : unit.status,
-      tenant: renterName(lease),
-      rent: lease?.monthly_rent ?? unit.market_rent ?? null,
+      tenant: lease?.renter_name?.trim() || null,
+      rent: isAmount(lease?.monthly_rent)
+        ? { amount: lease.monthly_rent, currency }
+        : (unit.market_rent ?? null),
+      due: lease && isAmount(lease.balance) ? { amount: lease.balance, currency } : null,
     }
   })
 }

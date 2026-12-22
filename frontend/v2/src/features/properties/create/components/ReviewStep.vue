@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/form'
 import OwnerSummaryCard from '@/features/owners/components/OwnerSummaryCard.vue'
 import type { ApiOwner } from '@/features/owners/types'
+import { FALLBACK_CURRENCY } from '@/features/agency/useAgencyCurrency'
 import { formatMoney, formatNumber } from '@/lib/format'
 import type { PickedPhoto } from '../photos'
 import { usePropertyFormValues, type Step } from '../schema'
@@ -48,7 +49,7 @@ const unitTypes = computed(() => {
   return [...counts].map(([type, count]) => ({ type, count }))
 })
 const unitRent = computed(() => {
-  const currency = props.currency ?? 'XOF'
+  const currency = props.currency ?? FALLBACK_CURRENCY
   const total = (props.units ?? []).reduce(
     (sum, unit) => sum + (toMinorUnits(unit.rent, currency) || 0),
     0,

@@ -4,12 +4,13 @@ import { ArrowUpRight } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 
+import { useAgencyCurrency } from '@/features/agency/useAgencyCurrency'
+
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { engagementKeys, listEngagementsOfProperty } from '../api'
 import {
   commissionSummary,
-  DEFAULT_CURRENCY,
   engagementPeriod,
   engagementReference,
   enumLabel,
@@ -25,6 +26,7 @@ import { Card } from '@/components/ui/card'
 const props = defineProps<{ propertyId: string; currentId?: string }>()
 
 const { t, te, locale } = useI18n()
+const { currency: agencyCurrency } = useAgencyCurrency()
 
 const { data, isPending, isError } = useQuery({
   queryKey: computed(() => engagementKeys.ofProperty(props.propertyId)),
@@ -86,7 +88,7 @@ const engagements = computed(() =>
           {{ engagementPeriod(e, t, locale) }}
         </span>
         <span class="text-xs text-muted-foreground">
-          {{ commissionSummary(e, t, locale, DEFAULT_CURRENCY) }}
+          {{ commissionSummary(e, t, locale, agencyCurrency) }}
         </span>
         <span v-if="e.id === currentId" class="text-xs font-medium text-primary">
           {{ t('engagements.form.existing.thisOne') }}

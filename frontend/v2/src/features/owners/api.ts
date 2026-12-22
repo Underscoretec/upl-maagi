@@ -5,6 +5,7 @@ import {
   type FilterStatus,
   type PropertyType,
 } from '@/features/properties/types'
+import { FALLBACK_CURRENCY } from '@/features/agency/useAgencyCurrency'
 import { api, ApiError, toPaginated, type ApiPaginatedData, type Paginated } from '@/lib/api'
 
 import {
@@ -38,6 +39,7 @@ import {
   type CreateOwnerBankAccountPayload,
   type CreateOwnerExpensePayload,
   type CreateOwnerPayload,
+  type CreatedOwner,
   type ExpenseActionInput,
   type OwnerAction,
   type OwnerAnalytics,
@@ -118,7 +120,8 @@ export const OWNER_DIRECTORY_SIZE = 100
 
 /**
  * GET /owners → data: the standard page (SendPaginatedResponse).
- * Query: page, page_size, search (name, company, email, owner code), status.
+ * Query: page, page_size, search (name, company, email, owner code), status,
+ * owner_type (individual, company, trust, partnership, joint_tenancy).
  */
 export async function listOwners(filters: OwnerListFilters, signal?: AbortSignal) {
   const data = await api.get<ApiPaginatedData<ApiOwner>>('/owners', {
@@ -126,6 +129,7 @@ export async function listOwners(filters: OwnerListFilters, signal?: AbortSignal
       page: filters.page,
       page_size: OWNERS_PAGE_SIZE,
       status: filters.status,
+      owner_type: filters.ownerType,
       search: filters.search,
     },
     signal,
@@ -250,7 +254,7 @@ export function getOwnerStats(signal?: AbortSignal) {
  * a 500 whose `details` says so.
  */
 export function createOwner(payload: CreateOwnerPayload) {
-  return api.post<ApiOwner>('/owners', payload)
+  return api.post<CreatedOwner>('/owners', payload)
 }
 
 /**
@@ -652,7 +656,7 @@ interface ApiExpenseStatistics {
   /** Raw status names: draft, pending_approval, approved, rejected, paid, voided. */
   count_by_status: Record<string, number> | null
   pending_approval_count: number
-  /** Minor units; the currency is always XOF on the backend today. */
+  /** Minor units, in the currency below. */
   pending_approval_amount: { amount: number; currency: string }
 }
 
@@ -960,7 +964,7 @@ export function getAdvanceLedger(ownerId: string, advanceId: string, signal?: Ab
 export function checkAdvanceFunds(
   ownerId: string,
   amount: number,
-  currency = 'XOF',
+  currency = FALLBACK_CURRENCY,
   signal?: AbortSignal,
 ) {
   if (!Number.isFinite(amount) || amount <= 0) {
@@ -1047,7 +1051,7 @@ export async function getOwnerAdvanceExposure(ownerId: string, signal?: AbortSig
   const rows = pages.flatMap((p) => p.items)
   return {
     amount: rows.reduce((sum, a) => sum + a.outstanding_amount.amount, 0),
-    currency: rows[0]?.currency ?? 'XOF',
+    currency: rows[0]?.currency ?? FALLBACK_CURRENCY,
   }
 }
 

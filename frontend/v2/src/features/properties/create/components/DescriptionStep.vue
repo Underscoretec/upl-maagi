@@ -311,7 +311,7 @@ const cadastralOpen = ref(
       </header>
 
       <div class="grid items-start gap-4 sm:grid-cols-3">
-        <!-- PLACEHOLDER: the agency's country is not in the API yet; DEFAULT_COUNTRY stands in. -->
+        <!-- The agency's country (GET /tenants/current): read-only; a saved property keeps its own. -->
         <div class="grid content-start gap-2">
           <Label for="property-country">
             {{ t('properties.create.fields.country') }}<span class="text-destructive">*</span>

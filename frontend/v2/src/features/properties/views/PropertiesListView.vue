@@ -29,7 +29,19 @@ import {
 /** Portfolio → Properties: KPIs, filters and the paginated list of the agency's properties. */
 const { t } = useI18n()
 const router = useRouter()
-const { filters, query, setStatus, setOwner, setPage } = usePropertyList()
+const {
+  filters,
+  query,
+  setStatus,
+  setOwner,
+  setType,
+  setValueRange,
+  setBedrooms,
+  setAreaRange,
+  setCity,
+  setSort,
+  setPage,
+} = usePropertyList()
 const { data, isPending, isFetching, isError, error, refetch } = query
 
 const queryClient = useQueryClient()
@@ -44,8 +56,12 @@ const notice = ref(takePropertyNotice())
 
 const owners = useOwnerNames(() => (data.value?.items ?? []).map((p) => p.owner_id))
 
-const hasFilters = computed(
-  () => !!(filters.value.status || filters.value.ownerId || filters.value.search),
+/** Anything but the page and the order narrows the list. */
+const NOT_FILTERS = new Set(['page', 'sort'])
+const hasFilters = computed(() =>
+  Object.entries(filters.value).some(
+    ([key, value]) => !NOT_FILTERS.has(key) && value !== undefined,
+  ),
 )
 const errorKey = computed(() =>
   isApiError(error.value) && error.value.status === 403
@@ -90,9 +106,16 @@ function clearFilters() {
       :status="filters.status ?? null"
       :owner="filters.ownerId ?? null"
       :owners="owners.options.value"
+      :filters="filters"
       :refreshing="isFetching && !isPending"
       @update:status="setStatus"
       @update:owner="setOwner"
+      @update:type="setType"
+      @update:value-range="setValueRange"
+      @update:bedrooms="setBedrooms"
+      @update:area-range="setAreaRange"
+      @update:city="setCity"
+      @update:sort="setSort"
       @refresh="refresh"
     />
 

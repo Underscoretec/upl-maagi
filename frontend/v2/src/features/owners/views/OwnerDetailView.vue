@@ -2,6 +2,8 @@
 import { computed, nextTick, ref } from 'vue'
 import { ArrowLeft, CircleAlert, CircleCheck, Mail } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
+
+import { useAgencyCurrency } from '@/features/agency/useAgencyCurrency'
 import { useRouter } from 'vue-router'
 
 import ComingSoonButton from '@/components/ComingSoonButton.vue'
@@ -45,6 +47,7 @@ import type { ApiExpense, CreateOwnerExpensePayload, OwnerAction } from '../type
 const props = defineProps<{ id: string }>()
 
 const { t } = useI18n()
+const { currency: agencyCurrency } = useAgencyCurrency()
 const router = useRouter()
 const auth = useAuthStore()
 
@@ -530,7 +533,7 @@ function selectTab(tab: OwnerDetailTab) {
       :pending="disbursements.proposePlan.isPending.value"
       :error-key="disbursements.proposeErrorKey.value"
       :owed="disbursements.owed.value"
-      :currency="disbursements.funds.data.value?.summary.currency ?? 'XOF'"
+      :currency="disbursements.funds.data.value?.summary.currency ?? agencyCurrency"
       @submit="proposePlan"
     />
     <OwnerAdvanceDialog

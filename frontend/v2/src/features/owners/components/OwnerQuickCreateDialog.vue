@@ -37,7 +37,7 @@ import { toTypedSchema } from '@/lib/zodSchema'
 import { createOwner, ownerKeys } from '../api'
 import { ownerErrorTarget, toCreateOwnerPayload } from '../payload'
 import { EMPTY_OWNER, ownerFormSchema, type OwnerFormInput } from '../schemas'
-import { OWNER_TYPES, type ApiOwner } from '../types'
+import { OWNER_TYPES, type CreatedOwner } from '../types'
 import { Spinner } from '@/components/ui/spinner'
 
 /**
@@ -46,7 +46,8 @@ import { Spinner } from '@/components/ui/spinner'
  * full form, plus a phone number (the design asks for one here).
  */
 const open = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<{ created: [owner: ApiOwner] }>()
+/** The new owner, with the invitation's outcome (CreatedOwner). */
+const emit = defineEmits<{ created: [owner: CreatedOwner] }>()
 
 const { t } = useI18n()
 const queryClient = useQueryClient()

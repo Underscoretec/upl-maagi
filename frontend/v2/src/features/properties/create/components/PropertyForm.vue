@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { ChevronLeft, ChevronRight, CircleAlert, FilePen } from '@lucide/vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
@@ -50,7 +50,6 @@ import {
 } from '../schema'
 import {
   chunk,
-  DEFAULT_CURRENCY,
   defaultUnitType,
   rowChanges,
   rowToPayload,
@@ -58,6 +57,7 @@ import {
   UNIT_FIELDS,
   type UnitRow,
 } from '../units'
+import { ensureAgencyFigures, useAgencyCurrency } from '@/features/agency/useAgencyCurrency'
 import CreateStepper from './CreateStepper.vue'
 import DescriptionStep from './DescriptionStep.vue'
 import FeaturesStep from './FeaturesStep.vue'
@@ -71,7 +71,8 @@ import { Spinner } from '@/components/ui/spinner'
  * for a multi-unit property), review.
  * - New (no `property`): POST /properties, then the photos (one POST each)
  *   and the units (POST .../units/bulk, 100 at a time). "Save as draft" sends
- *   what is there with status "draft" (not in the API yet).
+ *   what is there with status "draft" (no owner or city needed yet; both are
+ *   needed to leave draft: 400 property_draft_incomplete).
  * - Edit: PUT /properties/{id}, then the photo changes and the unit changes
  *   (PUT or DELETE /units/{id} for saved units, bulk for new ones). The type,
  *   the units setting and the owner cannot change through PUT: shown locked.
@@ -89,9 +90,10 @@ const router = useRouter()
 const queryClient = useQueryClient()
 const auth = useAuthStore()
 
-// The agency's currency is not in the API yet: the saved units' one, else the default.
-const currency =
-  props.units?.find((unit) => unit.market_rent)?.market_rent?.currency ?? DEFAULT_CURRENCY
+// The units' money: the saved units' currency, else the agency's (GET /tenants/current).
+const agency = useAgencyCurrency()
+const savedCurrency = props.units?.find((unit) => unit.market_rent)?.market_rent?.currency
+const currency = computed(() => savedCurrency ?? agency.currency.value)
 
 const {
   handleSubmit,
@@ -103,13 +105,21 @@ const {
   setFieldError,
   setFieldValue,
 } = useForm({
-  validationSchema: toTypedSchema(makePropertyFormSchema(currency)),
+  // Rebuilt when the agency's currency arrives: the rent's decimals depend on it.
+  validationSchema: computed(() => toTypedSchema(makePropertyFormSchema(currency.value))),
   initialValues: {
-    ...(props.property ? propertyToFormValues(props.property) : EMPTY_PROPERTY),
+    ...(props.property
+      ? propertyToFormValues(props.property)
+      : { ...EMPTY_PROPERTY, country: agency.country.value }),
     units: (props.units ?? []).map(unitToRow),
   },
   // Each step unmounts the others' fields: keep what was entered in them.
   keepValuesOnUnmount: true,
+})
+
+// A new property is in the agency's country, read-only: follow it once it loads.
+watch(agency.country, (country) => {
+  if (!props.property && !saved.value) setFieldValue('country', country)
 })
 
 /** The property as saved: given when editing, set once a new one is created. */
@@ -266,7 +276,7 @@ const reason = (err: unknown) =>
  * the changed ones, create the new ones in batches. Each failure is put on its
  * row (a removed unit that could not be deleted comes back). Returns how many failed.
  */
-async function syncUnits(propertyId: string): Promise<number> {
+async function syncUnits(propertyId: string, money: string): Promise<number> {
   if (!multiUnit.value) return 0
   let failed = 0
   // The form's values are read-only: work on copies, then put them back in the form.
@@ -284,7 +294,7 @@ async function syncUnits(propertyId: string): Promise<number> {
   }
   for (const row of rows) {
     const before = row.id ? savedUnits.get(row.id) : undefined
-    const changes = before && rowChanges(row, before, currency)
+    const changes = before && rowChanges(row, before, money)
     if (!row.id || !changes) continue
     try {
       await updateUnit(row.id, changes)
@@ -299,7 +309,7 @@ async function syncUnits(propertyId: string): Promise<number> {
     try {
       const result = await createUnitsBulk(
         propertyId,
-        batch.map((row) => rowToPayload(row, currency)),
+        batch.map((row) => rowToPayload(row, money)),
       )
       const failures = new Map((result.failed ?? []).map((item) => [item.index, item.error]))
       batch.forEach((row, index) => {
@@ -325,6 +335,25 @@ async function syncUnits(propertyId: string): Promise<number> {
 
 async function save(draft: boolean) {
   error.value = null
+  // Rents become minor units with the currency's decimals, and a new property takes
+  // the agency's country: never guess them. Wait for the agency's own values
+  // (usually already loaded), or stop. Editing a property without unit rents needs none.
+  let money = currency.value
+  const needsAgency =
+    (!saved.value && !props.property) ||
+    (!savedCurrency && multiUnit.value && unitRows.value.length > 0)
+  if (needsAgency) {
+    try {
+      const figures = await ensureAgencyFigures()
+      money = savedCurrency ?? figures.currency
+      // A new property is in the agency's country (the field is read-only).
+      if (!saved.value && !props.property) setFieldValue('country', figures.country)
+      await nextTick()
+    } catch {
+      error.value = { key: 'properties.create.errors.agencyUnavailable' }
+      return
+    }
+  }
   if (!(await checkUnits())) {
     await goTo('units')
     error.value = { key: 'properties.units.errors.fixRows' }
@@ -337,7 +366,7 @@ async function save(draft: boolean) {
       : await createProperty(toCreatePropertyPayload(values, { draft }))
     saved.value = property
     const failedPhotos = await syncPhotos(property.id)
-    const failedUnits = await syncUnits(property.id)
+    const failedUnits = await syncUnits(property.id, money)
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: propertyKeys.all }),
       // A new property changes its owner's count.
@@ -470,6 +499,7 @@ const submitKey = computed(() => {
         v-else-if="step === 'owner'"
         v-model:owner="owner"
         :locked-owner="editing ? shownOwner : undefined"
+        :saved-manager-id="saved?.manager_id"
       />
       <FeaturesStep v-else-if="step === 'features'" v-model:photos="photos" />
       <UnitsStep

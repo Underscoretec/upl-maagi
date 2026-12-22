@@ -3,9 +3,6 @@ import { formatDate, formatMoney, formatNumber } from '@/lib/format'
 import { currencyDigits } from '@/features/properties/create/units'
 import type { ApiEngagement, EngagementStatus } from './types'
 
-/** PLACEHOLDER: the agency's currency is not in the API yet (CI → XOF), as for properties. */
-export { DEFAULT_CURRENCY } from '@/features/properties/create/units'
-
 type Translate = (key: string, params?: Record<string, unknown>) => string
 
 // --- Calendar days -------------------------------------------------------------

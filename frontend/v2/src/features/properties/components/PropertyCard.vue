@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuthStore } from '@/features/auth/store'
 import { initials } from '@/features/owners/display'
-import { formatMoney, formatNumber, formatRelativeTime } from '@/lib/format'
+import { formatNumber, formatRelativeTime } from '@/lib/format'
 import {
   propertyAddress,
   statusVariant,

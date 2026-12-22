@@ -165,7 +165,7 @@ describe('owner properties filters', () => {
       propertyType: undefined,
       listingType: 'x' as never,
     })
-    const query = (request.mock.calls[0]?.[1] as { query: Record<string, unknown> }).query
+    const query = (request.mock.calls[0]![1] as { query: Record<string, unknown> }).query
     expect(query.status).toBeUndefined()
     expect(query.property_type).toBeUndefined()
     expect(query.listing_type).toBeUndefined()
@@ -223,7 +223,7 @@ describe('expenses', () => {
       incurredFrom: '2026-02-31',
       incurredTo: 'tomorrow',
     })
-    const query = (request.mock.calls[0]?.[1] as { query: Record<string, unknown> }).query
+    const query = (request.mock.calls[0]![1] as { query: Record<string, unknown> }).query
     expect(query).toMatchObject({ page: 1, limit: 20 })
     for (const key of ['status', 'category', 'incurred_from', 'incurred_to', 'search']) {
       expect(query[key]).toBeUndefined()

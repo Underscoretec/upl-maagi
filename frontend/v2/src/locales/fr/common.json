@@ -16,7 +16,19 @@
   "retry": "Réessayer",
   "filter": {
     "all": "Tous",
-    "summary": "{label} : {value}"
+    "summary": "{label} : {value}",
+    "apply": "Appliquer",
+    "clear": "Effacer",
+    "range": {
+      "from": "De",
+      "to": "À",
+      "invalid": "Saisissez un nombre, 0 ou plus.",
+      "decimals": "Trop de décimales.",
+      "order": "« À » ne peut pas être inférieur à « De »."
+    },
+    "text": {
+      "tooLong": "C’est trop long."
+    }
   },
   "copy": {
     "label": "Copier {value}",

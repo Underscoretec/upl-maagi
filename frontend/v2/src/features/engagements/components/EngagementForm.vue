@@ -4,6 +4,8 @@ import { ArrowLeft, CircleAlert, House, Landmark, Lock, Tag } from '@lucide/vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
+
+import { useAgencyCurrency } from '@/features/agency/useAgencyCurrency'
 import { useRouter } from 'vue-router'
 
 import ConfirmLeaveDialog from '@/components/ConfirmLeaveDialog.vue'
@@ -31,7 +33,6 @@ import { createEngagement, engagementErrorKey, engagementKeys, updateEngagement 
 import { useEngagementActions } from '../composables/useEngagementActions'
 import { engagementNotice, type EngagementNotice } from '../created'
 import {
-  DEFAULT_CURRENCY,
   engagementLocation,
   engagementReference,
   enumLabel,
@@ -72,6 +73,7 @@ const props = defineProps<{
 }>()
 
 const { t, te } = useI18n()
+const { currency: agencyCurrency } = useAgencyCurrency()
 const router = useRouter()
 const queryClient = useQueryClient()
 
@@ -337,7 +339,7 @@ const saveKey = computed(() =>
             :description="t('engagements.form.commissionDescription')"
           >
             <EngagementCommissionFields
-              :currency="DEFAULT_CURRENCY"
+              :currency="agencyCurrency"
               :saved-type="savedCommissionType"
             />
             <FormField v-if="showEffectiveFrom" v-slot="{ componentField }" name="effective_from">

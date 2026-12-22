@@ -15,6 +15,7 @@ import { toTypedSchema } from '@/lib/zodSchema'
 import { createOwner, ownerKeys } from '../api'
 import OwnerFormFields from '../components/OwnerFormFields.vue'
 import { ownerNotice } from '../created'
+import { invitationOutcome } from '../types'
 import { ownerErrorTarget, toCreateOwnerPayload } from '../payload'
 import { EMPTY_OWNER, ownerFormSchema, type OwnerFormInput } from '../schemas'
 import { Spinner } from '@/components/ui/spinner'
@@ -39,7 +40,7 @@ const onSubmit = handleSubmit(async (formValues) => {
   try {
     const owner = await createOwner(toCreateOwnerPayload(formValues))
     guard.release()
-    ownerNotice.value = { action: 'created', owner }
+    ownerNotice.value = { action: 'created', owner, invitation: invitationOutcome(owner) }
     await queryClient.invalidateQueries({ queryKey: ownerKeys.all })
     await router.push({ name: 'agency.owners' })
   } catch (error) {

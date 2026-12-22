@@ -72,6 +72,7 @@ export function toCreatePropertyPayload(
     description: filled(values.description),
     property_type: values.property_type as PropertyType,
     owner_id: filled(values.owner_id),
+    ...(values.manager_id ? { manager_id: values.manager_id } : {}),
     is_multi_unit: values.unit_configuration === 'multiple',
     ...(options.draft ? { status: 'draft' as const } : {}),
     address: { street: values.street.trim(), city, country: values.country },
@@ -152,6 +153,7 @@ export function propertyToFormValues(property: ApiProperty): PropertyFormInput {
     block: property.block ?? '',
     parcel: property.parcel ?? '',
     owner_id: property.owner_id ?? '',
+    manager_id: property.manager_id ?? '',
     features,
     virtual_tour_url: property.virtual_tour_url ?? '',
   }
@@ -183,6 +185,10 @@ export function toUpdatePropertyPayload(
     : 'unfurnished'
 
   return {
+    // The API assigns or changes a manager; it cannot remove one (an empty value is ignored).
+    ...(values.manager_id && values.manager_id !== (property.manager_id ?? '')
+      ? { manager_id: values.manager_id }
+      : {}),
     title: values.title.trim(),
     description: values.description.trim(),
     address: { street: values.street.trim(), city, country: values.country },

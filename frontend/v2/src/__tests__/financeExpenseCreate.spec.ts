@@ -51,18 +51,16 @@ describe('new expense form rules', () => {
     expect(issues(valid({ bearer_type: 'passthrough', owner_id: '' }))).toContain(
       'owner_id:finance.validation.ownerRequired',
     )
-    const agency = createExpenseSchema.safeParse(
+    // parse() throws when the agency expense is not valid.
+    const agency = createExpenseSchema.parse(
       valid({ bearer_type: 'agency', owner_id: '', purpose: 'agency_cost' }),
     )
-    expect(agency.success).toBe(true)
-    if (agency.success) {
-      expect(toCreateExpensePayload(agency.data)).toMatchObject({
-        bearerId: undefined,
-        propertyId: undefined,
-        fundedBy: undefined,
-        purpose: 'agency_cost',
-      })
-    }
+    expect(toCreateExpensePayload(agency)).toMatchObject({
+      bearerId: undefined,
+      propertyId: undefined,
+      fundedBy: undefined,
+      purpose: 'agency_cost',
+    })
   })
 
   it('refuses a purpose or funding source that does not fit the bearer', () => {

@@ -50,6 +50,12 @@ const stats = computed(() => {
         : t('properties.detail.stats.no'),
     },
     { id: 'units', value: props.property.is_multi_unit ? count(props.property.total_units) : null },
+    {
+      id: 'ownershipModel',
+      value: props.property.is_multi_unit
+        ? enumLabel('ownershipModels', props.property.ownership_model ?? undefined)
+        : null,
+    },
     { id: 'furnishing', value: enumLabel('furnishing', c?.furnishing) },
     { id: 'condition', value: enumLabel('condition', c?.condition) },
   ]

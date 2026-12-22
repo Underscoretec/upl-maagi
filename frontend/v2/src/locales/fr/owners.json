@@ -14,6 +14,7 @@
   },
   "filters": {
     "status": "Statut",
+    "type": "Type de propriétaire",
     "contactPerson": "Personne de contact"
   },
   "actions": {
@@ -40,6 +41,14 @@
     "actions": "Actions",
     "edit": "Modifier {name}",
     "view": "Voir {name}"
+  },
+  "salutations": {
+    "mr": "M.",
+    "mrs": "Mme",
+    "miss": "Mlle",
+    "dr": "Dr",
+    "me": "Me",
+    "pr": "Pr"
   },
   "types": {
     "individual": "Particulier",
@@ -166,7 +175,11 @@
     "withCode": "{name} a été ajouté avec l'ID {code}.",
     "plain": "{name} a été ajouté.",
     "dismiss": "Fermer",
-    "updated": "{name} a été mis à jour."
+    "updated": "{name} a été mis à jour.",
+    "invitationSent": "L’invitation au portail a été envoyée.",
+    "invitationFailed": "L’invitation au portail n’a pas pu être envoyée.",
+    "inviteAgain": "Ouvrez la fiche du propriétaire pour la renvoyer.",
+    "inviteLater": "Vous pourrez la renvoyer depuis la fiche du propriétaire."
   },
   "verification": {
     "verified": "Vérifié",
@@ -175,6 +188,7 @@
     "unverified": "Non vérifié"
   },
   "summary": {
+    "salutation": "Civilité",
     "title": "Résumé du propriétaire",
     "type": "Type de propriétaire",
     "status": "Statut",

@@ -4,6 +4,8 @@ import { CircleAlert, LoaderCircle } from '@lucide/vue'
 import { useFieldValue, useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 
+import { useAgencyCurrency } from '@/features/agency/useAgencyCurrency'
+
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -45,10 +47,11 @@ const props = defineProps<{ pending: boolean; errorKey: string | null }>()
 const emit = defineEmits<{ submit: [payload: CreateOwnerAdvancePayload] }>()
 
 const { t } = useI18n()
+const { currency: agencyCurrency } = useAgencyCurrency()
 
 const { handleSubmit, resetForm, submitCount } = useForm({
   validationSchema: toTypedSchema(advanceFormSchema),
-  initialValues: emptyAdvance(),
+  initialValues: emptyAdvance(agencyCurrency.value),
   // Changing the mode hides the other mode's field: keep what was typed in it.
   keepValuesOnUnmount: true,
 })
@@ -56,7 +59,7 @@ const mode = useFieldValue<string>('recoupment_mode')
 
 // A fresh form each time it opens.
 watch(open, (isOpen) => {
-  if (isOpen) resetForm({ values: emptyAdvance() })
+  if (isOpen) resetForm({ values: emptyAdvance(agencyCurrency.value) })
 })
 
 const onSubmit = handleSubmit((values) => {

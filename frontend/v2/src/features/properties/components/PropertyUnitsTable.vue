@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { Archive, ArrowBigUp, ChevronDown, Ellipsis, Trash2 } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
@@ -31,11 +31,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useAgencyCurrency } from '@/features/agency/useAgencyCurrency'
 import { useAuthStore } from '@/features/auth/store'
 import { initials } from '@/features/owners/display'
 import { formatDate, formatMoney } from '@/lib/format'
 import { deleteUnit, propertyKeys, setUnitStatus } from '../api'
-import { listPropertyLeases, propertyDetailKeys } from '../detail/api'
 import type { ApiUnit } from '../types'
 import {
   canRemoveUnit,
@@ -53,7 +53,7 @@ import { Separator } from '@/components/ui/separator'
  * A property's units with their current tenant and lease, on the list (a
  * property expanded) and on the detail page's Units tab. Rows are selected
  * with a click (Shift+Click for a range) to archive or delete them together.
- * PLACEHOLDER: "Due" waits for a per-lease balance in GET /leases.
+ * The lease details come with each unit (`current_lease`): no request per lease.
  */
 const props = defineProps<{
   propertyId: string
@@ -65,17 +65,10 @@ const auth = useAuthStore()
 const queryClient = useQueryClient()
 const canEdit = computed(() => auth.can('properties:update'))
 
-// The same query (and cache) as the Rental tab's leases.
-const leasesQuery = useQuery({
-  queryKey: computed(() => propertyDetailKeys.leases(props.propertyId)),
-  queryFn: ({ signal }) => listPropertyLeases(props.propertyId, signal),
-  staleTime: 60_000,
-  retry: false,
-})
-const leases = computed(() => leasesQuery.data.value?.items ?? [])
+const { currency: agencyCurrency } = useAgencyCurrency()
 
 const sort = ref<UnitSort>({ key: 'number', dir: 'asc' })
-const rows = computed(() => sortUnitRows(unitRows(props.units, leases.value), sort.value))
+const rows = computed(() => sortUnitRows(unitRows(props.units, agencyCurrency.value), sort.value))
 const order = computed(() => rows.value.map((row) => row.unit.id))
 
 function sortBy(key: UnitSortKey) {
@@ -190,7 +183,16 @@ const statusLabel = (status: string) => {
 }
 const date = (iso: string | null | undefined) => (iso ? formatDate(iso, locale.value) : '—')
 
-const COLUMNS = ['status', 'rent', 'tenant', 'moveIn', 'due', 'leaseStart', 'leaseEnd'] as const
+const COLUMNS = [
+  'floor',
+  'status',
+  'rent',
+  'tenant',
+  'moveIn',
+  'due',
+  'leaseStart',
+  'leaseEnd',
+] as const
 const SORTABLE: readonly string[] = ['status', 'tenant', 'moveIn'] satisfies UnitSortKey[]
 /** The column's sort key, or null when it does not sort. */
 const sortKey = (column: string) => (SORTABLE.includes(column) ? (column as UnitSortKey) : null)
@@ -268,9 +270,6 @@ const sortKey = (column: string) => (SORTABLE.includes(column) ? (column as Unit
         {{ t('properties.unitTable.done.rentedKept', notice.kept) }}
       </template>
     </p>
-    <p v-if="leasesQuery.isError.value" class="text-sm text-muted-foreground" role="status">
-      {{ t('properties.unitTable.leasesError') }}
-    </p>
 
     <div class="overflow-hidden rounded-xl border bg-background dark:bg-input/10">
       <Table class="min-w-[60rem]">
@@ -334,6 +333,12 @@ const sortKey = (column: string) => (SORTABLE.includes(column) ? (column as Unit
               />
               {{ row.unit.unit_number }}
             </TableCell>
+            <TableCell
+              class="px-4 tabular-nums"
+              :data-testid="`unit-floor-${row.unit.unit_number}`"
+            >
+              {{ row.unit.floor_number ?? '—' }}
+            </TableCell>
             <TableCell class="px-4">
               <Badge
                 :variant="rowStatusVariant(row.status)"
@@ -358,8 +363,13 @@ const sortKey = (column: string) => (SORTABLE.includes(column) ? (column as Unit
               <span v-else class="text-muted-foreground">—</span>
             </TableCell>
             <TableCell class="px-4">{{ date(row.lease?.move_in_date) }}</TableCell>
-            <!-- PLACEHOLDER: no balance per lease in GET /leases. -->
-            <TableCell class="px-4 text-muted-foreground">—</TableCell>
+            <TableCell
+              class="px-4 tabular-nums"
+              :class="row.due && row.due.amount > 0 && 'text-warning'"
+              :data-testid="`unit-due-${row.unit.unit_number}`"
+            >
+              {{ row.due ? formatMoney(row.due, locale) : '—' }}
+            </TableCell>
             <TableCell class="px-4">{{ date(row.lease?.start_date) }}</TableCell>
             <TableCell class="px-4">{{ date(row.lease?.end_date) }}</TableCell>
             <TableCell v-if="canEdit" class="px-2">

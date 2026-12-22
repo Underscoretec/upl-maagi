@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Money } from '@/lib/format'
 import type { ApiOwner } from '@/features/owners/types'
-import type { ApiProperty, ApiUnit } from '../../types'
+import type { ApiProperty } from '../../types'
+import type { OccupancyView } from '../occupancy'
 import type { ApiEngagement } from '../api'
 import type { ShownPhoto } from '../usePropertyPhotos'
 import EngagementBanner from './EngagementBanner.vue'
@@ -18,7 +19,7 @@ import PropertyStatsStrip from './PropertyStatsStrip.vue'
  */
 defineProps<{
   property: ApiProperty
-  units?: ApiUnit[]
+  occupancy: OccupancyView
   engagements?: ApiEngagement[]
   owner: ApiOwner | null
   ownerLoading: boolean
@@ -33,7 +34,7 @@ const emit = defineEmits<{ viewAllPhotos: [] }>()
 <template>
   <div class="grid gap-6 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:items-start">
     <div class="grid min-w-0 grid-cols-1 gap-4">
-      <PropertyKpiRow :property="property" :units="units" :maintenance="maintenance" />
+      <PropertyKpiRow :property="property" :occupancy="occupancy" :maintenance="maintenance" />
       <EngagementBanner v-if="engagements" :property-id="property.id" :engagements="engagements" />
       <PropertyOwnerCard :owner="owner" :loading="ownerLoading" :manager-name="managerName" />
       <PropertyStatsStrip :property="property" />

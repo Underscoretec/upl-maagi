@@ -15,11 +15,20 @@
   "filters": {
     "type": "Property type",
     "status": "Status",
-    "rent": "Rent",
+    "value": "Value",
     "bedrooms": "Bedrooms",
+    "bedroomsAtLeast": "{n}+ bedrooms",
     "city": "City",
     "owner": "Owner",
-    "area": "Area (m²)"
+    "area": "Area (m²)",
+    "sort": "Sort"
+  },
+  "sort": {
+    "newest": "Newest first",
+    "oldest": "Oldest first",
+    "title": "Title A–Z",
+    "area": "Largest area",
+    "value": "Highest value"
   },
   "actions": {
     "refresh": "Refresh",
@@ -95,7 +104,7 @@
     "title": "No properties yet",
     "description": "Properties you add will appear here.",
     "filteredTitle": "No properties match these filters",
-    "filteredDescription": "Try another status or owner, or clear the filters to see every property.",
+    "filteredDescription": "Try other filters, or clear them to see every property.",
     "clearFilters": "Clear filters"
   },
   "errors": {
@@ -179,6 +188,14 @@
       "locate": "At least one is required: street address, cadastral reference, GPS coordinates or location description.",
       "virtualTour": "A link to a virtual tour (e.g. Matterport, YouTube).",
       "locked": "The type and the unit configuration cannot be changed after creation."
+    },
+    "manager": {
+      "label": "Property manager",
+      "none": "No manager",
+      "current": "Current manager",
+      "cannotRemove": "The manager can be changed, but not removed.",
+      "incomplete": "Only the first 100 people of the agency are listed.",
+      "loadError": "The agency's staff could not be loaded: the manager cannot be changed now."
     },
     "owner": {
       "title": "Owner",
@@ -293,7 +310,8 @@
       "network": "The server could not be reached. Check your connection and try again.",
       "generic": "The property could not be saved. Try again.",
       "invalid": "The property could not be saved: some information is not valid. Check it and try again.",
-      "draftIncomplete": "This draft needs an owner and a city before it can be published."
+      "draftIncomplete": "This draft needs an owner and a city before it can be published.",
+      "agencyUnavailable": "The agency's currency could not be loaded, so nothing was saved. Check your connection and try again."
     }
   },
   "notice": {
@@ -397,6 +415,9 @@
       "load": "The property could not be loaded."
     },
     "header": {
+      "landmark": "Near {landmark}",
+      "virtualTour": "Virtual tour",
+      "tourLabel": "Open the virtual tour of {name} (new tab)",
       "seeOnMap": "See on map",
       "mapLabel": "See {name} on a map (opens in a new tab)",
       "bedrooms": "{count} BHK",
@@ -416,7 +437,9 @@
       "occupancy": "Occupancy Rate",
       "lastInspection": "Last Inspection",
       "never": "Never",
-      "maintenance": "Maintenance"
+      "maintenance": "Maintenance",
+      "occupancyHint": "{rented} of {lettable} units let",
+      "occupancyNone": "No unit to let"
     },
     "engagement": {
       "title": "Add Another Engagement",
@@ -434,8 +457,20 @@
       "since": "Joined",
       "manager": "Manager:"
     },
+    "lease": {
+      "deposit": "Deposit",
+      "depositOf": "Deposit {amount}",
+      "contractColumn": "Contract",
+      "contract": "Contract",
+      "signedContract": "Signed contract",
+      "onFile": "On file",
+      "dueDay": "Rent due on day {day}",
+      "grace": "no grace period | {n} day's grace | {n} days' grace",
+      "lateFee": "{rate}% late fee"
+    },
     "stats": {
       "label": "Characteristics",
+      "ownershipModel": "Ownership",
       "more": "Show more characteristics",
       "bedrooms": "Bed",
       "bathrooms": "Bath",
@@ -453,6 +488,11 @@
       "yes": "Yes",
       "no": "No",
       "previous": "Show previous characteristics"
+    },
+    "ownershipModels": {
+      "single_owner": "Single owner",
+      "co_ownership": "Co-ownership",
+      "unit_ownership": "Unit ownership"
     },
     "furnishing": {
       "unfurnished": "Unfurnished",
@@ -594,6 +634,7 @@
   "unitTable": {
     "caption": "Units of this property",
     "columns": {
+      "floor": "Floor",
       "number": "Unit number",
       "status": "Status",
       "rent": "Rent",
@@ -627,7 +668,6 @@
       "delete": "No unit deleted. | 1 unit deleted. | {n} units deleted.",
       "failed": "1 unit could not be changed. | {n} units could not be changed.",
       "rentedKept": "1 rented unit was kept. | {n} rented units were kept."
-    },
-    "leasesError": "The leases could not be loaded: tenants and lease dates are missing."
+    }
   }
 }

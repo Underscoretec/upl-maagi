@@ -13,6 +13,8 @@ import {
 } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
+import { useAgencyCurrency } from '@/features/agency/useAgencyCurrency'
+
 import FilterPill from '@/components/FilterPill.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import StatCard from '@/components/StatCard.vue'
@@ -50,13 +52,14 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
+const { currency: agencyCurrency } = useAgencyCurrency()
 
 const num = (value: number | undefined) =>
   value === undefined ? '—' : formatNumber(value, locale.value)
 const money = (amount: number | undefined) =>
   props.stats && amount !== undefined
     ? formatMoney(
-        { amount: Math.round(amount), currency: props.stats.currency || 'XOF' },
+        { amount: Math.round(amount), currency: props.stats.currency || agencyCurrency.value },
         locale.value,
       )
     : '—'

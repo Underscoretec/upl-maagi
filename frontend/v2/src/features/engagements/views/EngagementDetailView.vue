@@ -18,6 +18,8 @@ import {
 import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 
+import { useAgencyCurrency } from '@/features/agency/useAgencyCurrency'
+
 import CopyButton from '@/components/CopyButton.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -37,6 +39,8 @@ import { isApiError } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { engagementKeys, getEngagement } from '../api'
 import CloseEngagementDialog from '../components/CloseEngagementDialog.vue'
+import EngagementLeasesCard from '../components/EngagementLeasesCard.vue'
+import { salutationCode } from '@/features/owners/display'
 import PropertyEngagementsCard from '../components/PropertyEngagementsCard.vue'
 import ReplaceActiveDialog from '../components/ReplaceActiveDialog.vue'
 import { useEngagementActions } from '../composables/useEngagementActions'
@@ -44,7 +48,6 @@ import { takeEngagementNotice } from '../created'
 import {
   allowedActions,
   commissionSummary,
-  DEFAULT_CURRENCY,
   engagementLocation,
   engagementReference,
   enumLabel,
@@ -64,6 +67,7 @@ import {
 const props = defineProps<{ id: string }>()
 
 const { t, te, locale } = useI18n()
+const { currency: agencyCurrency } = useAgencyCurrency()
 
 const {
   data: engagement,
@@ -151,13 +155,18 @@ const commissionType = computed(() => {
   const type = engagement.value?.commission_type
   return type === 'fixed' || type === 'tiered' ? type : 'percent'
 })
+/** "Mrs" before a person owner's name; nothing for a company or an unknown code. */
+const ownerTitle = computed(() => {
+  const code = salutationCode(engagement.value?.owner_salutation)
+  return code ? t(`owners.salutations.${code}`) : ''
+})
 const day = (value?: string | null) => (value ? formatDate(value, locale.value) : '')
 /** "7.5%" / "7,5 %": a rate as given (not rounded), in the reader's format. */
 const percent = (value: number) =>
   new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 2 }).format(
     value / 100,
   )
-const money = (value: number) => formatMajor(value, DEFAULT_CURRENCY, locale.value)
+const money = (value: number) => formatMajor(value, agencyCurrency.value, locale.value)
 
 /** The tiered commission's bands: "Up to 500,000 F CFA · 8%", "Above 500,000 F CFA · 6%". */
 const bands = computed(() => {
@@ -335,7 +344,7 @@ const bands = computed(() => {
             </CardHeader>
             <CardContent class="grid gap-4 px-4 sm:px-6">
               <p class="text-lg font-semibold" data-testid="engagement-commission-summary">
-                {{ commissionSummary(engagement, t, locale, DEFAULT_CURRENCY) }}
+                {{ commissionSummary(engagement, t, locale, agencyCurrency) }}
               </p>
               <dl class="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
                 <div class="grid gap-1">
@@ -409,6 +418,12 @@ const bands = computed(() => {
             </CardContent>
           </Card>
 
+          <!-- Leases exist only under a rental engagement. -->
+          <EngagementLeasesCard
+            v-if="engagement.engagement_type === 'rental'"
+            :engagement-id="engagement.id"
+          />
+
           <Card class="py-4 sm:py-6" data-testid="engagement-notes-card">
             <CardHeader class="px-4 sm:px-6">
               <CardTitle>
@@ -454,7 +469,7 @@ const bands = computed(() => {
               <div class="grid gap-0.5">
                 <dt class="text-muted-foreground">{{ t('engagements.form.owner') }}</dt>
                 <dd class="font-medium" data-testid="engagement-owner">
-                  {{ engagement.owner_name || '—' }}
+                  {{ ownerTitle ? `${ownerTitle} ` : '' }}{{ engagement.owner_name || '—' }}
                 </dd>
               </div>
             </dl>

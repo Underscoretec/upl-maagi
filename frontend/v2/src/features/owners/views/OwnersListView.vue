@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { CircleAlert, CircleCheck, UsersRound, X } from '@lucide/vue'
+import { CircleAlert, CircleCheck, TriangleAlert, UsersRound, X } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -28,7 +28,7 @@ import {
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const { filters, query, setStatus, setPage } = useOwnerList()
+const { filters, query, setStatus, setOwnerType, setPage } = useOwnerList()
 const { data, isPending, isFetching, isError, error, refetch } = query
 
 // The tab is in the URL too, so "Owner groups" can be linked to.
@@ -55,7 +55,9 @@ const noticeText = computed(() => {
 const selected = ref<string[]>([])
 watch(filters, () => (selected.value = []))
 
-const hasFilters = computed(() => !!(filters.value.status || filters.value.search))
+const hasFilters = computed(
+  () => !!(filters.value.status || filters.value.ownerType || filters.value.search),
+)
 const errorKey = computed(() =>
   isApiError(error.value) && error.value.status === 403
     ? 'owners.errors.forbidden'
@@ -80,9 +82,25 @@ function clearFilters() {
 
       <TabsContent value="owners" class="mt-4 grid min-w-0 grid-cols-1 gap-5">
         <Alert v-if="notice" role="status" data-testid="owner-notice">
-          <CircleCheck class="text-success" />
+          <TriangleAlert v-if="notice.invitation === 'failed'" class="text-warning" />
+          <CircleCheck v-else class="text-success" />
           <AlertDescription class="flex items-center justify-between gap-3">
-            <span>{{ noticeText }}</span>
+            <span>
+              {{ noticeText }}
+              <template v-if="notice.invitation === 'sent'">
+                {{ t('owners.created.invitationSent') }}
+              </template>
+              <template v-else-if="notice.invitation === 'failed'">
+                {{ t('owners.created.invitationFailed') }}
+                <RouterLink
+                  :to="{ name: 'agency.owners.detail', params: { id: notice.owner.id } }"
+                  class="rounded-sm font-medium underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  data-testid="owner-notice-invite"
+                >
+                  {{ t('owners.created.inviteAgain') }}
+                </RouterLink>
+              </template>
+            </span>
             <Button
               variant="ghost"
               size="icon-sm"
@@ -95,7 +113,12 @@ function clearFilters() {
         </Alert>
         <OwnerKpiCards />
 
-        <OwnersToolbar :status="filters.status ?? null" @update:status="setStatus" />
+        <OwnersToolbar
+          :status="filters.status ?? null"
+          :owner-type="filters.ownerType ?? null"
+          @update:status="setStatus"
+          @update:owner-type="setOwnerType"
+        />
 
         <Alert
           v-if="isError && !data"

@@ -4,6 +4,8 @@ import { ArrowLeft, CircleAlert, LoaderCircle } from '@lucide/vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
+
+import { useAgencyCurrency } from '@/features/agency/useAgencyCurrency'
 import { useRoute, useRouter } from 'vue-router'
 
 import ConfirmLeaveDialog from '@/components/ConfirmLeaveDialog.vue'
@@ -24,6 +26,7 @@ import { createExpenseSchema, emptyCreateExpense } from '../schemas'
  * where it can be submitted and approved.
  */
 const { t } = useI18n()
+const { currency: agencyCurrency } = useAgencyCurrency()
 const router = useRouter()
 const route = useRoute()
 const queryClient = useQueryClient()
@@ -36,7 +39,7 @@ function presetOwner() {
 
 const { handleSubmit, isSubmitting, meta } = useForm({
   validationSchema: toTypedSchema(createExpenseSchema),
-  initialValues: { ...emptyCreateExpense(), owner_id: presetOwner() },
+  initialValues: { ...emptyCreateExpense(agencyCurrency.value), owner_id: presetOwner() },
   // Switching the bearer hides fields: keep what was typed in them.
   keepValuesOnUnmount: true,
 })

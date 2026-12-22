@@ -4,6 +4,8 @@ import { CircleAlert, LoaderCircle } from '@lucide/vue'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 
+import { useAgencyCurrency } from '@/features/agency/useAgencyCurrency'
+
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -45,13 +47,14 @@ const props = defineProps<{
 const emit = defineEmits<{ submit: [payload: CreateOwnerExpensePayload] }>()
 
 const { t } = useI18n()
+const { currency: agencyCurrency } = useAgencyCurrency()
 
 const editing = computed(() => !!props.expense)
 
 /** The form's values: empty, or this expense's own (amount in major units). */
 function initial(): ExpenseFormInput {
   const e = props.expense
-  if (!e) return emptyExpense()
+  if (!e) return emptyExpense(agencyCurrency.value)
   return {
     category: e.category as ExpenseFormInput['category'],
     description: e.description,

@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { FALLBACK_CURRENCY } from '@/features/agency/useAgencyCurrency'
+
 import { EXPENSE_CATEGORIES } from '@/features/owners/types'
 import {
   AGENCY_PURPOSES,
@@ -90,7 +92,7 @@ export const createExpenseSchema = z
 export type CreateExpenseInput = z.input<typeof createExpenseSchema>
 export type CreateExpenseValues = z.output<typeof createExpenseSchema>
 
-export const emptyCreateExpense = (currency = 'XOF'): CreateExpenseInput => ({
+export const emptyCreateExpense = (currency = FALLBACK_CURRENCY): CreateExpenseInput => ({
   bearer_type: 'owner',
   owner_id: '',
   property_id: '',

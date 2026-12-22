@@ -4,7 +4,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { REFRESH_TOKEN_KEY } from '../features/auth/store'
 import { ownerErrorTarget, toCreateOwnerPayload } from '../features/owners/payload'
 import { EMPTY_OWNER } from '../features/owners/schemas'
-import type { ApiOwner } from '../features/owners/types'
+import { invitationOutcome, type ApiOwner } from '../features/owners/types'
 import { applyBrand } from '../lib/brand'
 import {
   authResponse,
@@ -268,6 +268,54 @@ describe('new owner page', () => {
     )
     // The list is fetched again so the new owner shows up.
     expect(calls.filter((c) => c.route === 'GET /owners').length).toBeGreaterThan(0)
+  })
+
+  it('reads the invitation outcome of a new owner, never its error text', () => {
+    expect(invitationOutcome({ ...CREATED, invitation_status: 'pending' })).toBe('sent')
+    expect(
+      invitationOutcome({ ...CREATED, invitation_status: 'failed', invitation_error: 'smtp: 550' }),
+    ).toBe('failed')
+    expect(invitationOutcome({ ...CREATED, invitation_status: 'none' })).toBeNull()
+    expect(invitationOutcome(CREATED)).toBeNull()
+  })
+
+  it('says on the list when the portal invitation could not be sent, with a way to resend', async () => {
+    signedIn({
+      'POST /owners': ok({
+        ...CREATED,
+        invitation_status: 'failed',
+        invitation_error: 'dial tcp 10.0.0.5:587: connection refused',
+      }),
+    })
+    const { wrapper } = await mountAt('/en/agency/owners/new')
+    await chooseType(wrapper, 'company')
+    await type(wrapper, 'company_name', 'Baobab Immobilier')
+    await type(wrapper, 'manager_name', 'Yao Kouadio')
+    await type(wrapper, 'email', 'contact@baobab.example')
+    await submit(wrapper)
+
+    expect(router.currentRoute.value.name).toBe('agency.owners')
+    const notice = wrapper.get('[data-testid="owner-notice"]').text()
+    expect(notice).toContain('Baobab Immobilier was added with ID P-00042.')
+    expect(notice).toContain('The portal invitation could not be sent.')
+    // The backend's own reason stays out of the page.
+    expect(notice).not.toContain('connection refused')
+    expect(wrapper.get('[data-testid="owner-notice-invite"]').attributes('href')).toBe(
+      `/en/agency/owners/${CREATED.id}`,
+    )
+  })
+
+  it('confirms a sent invitation', async () => {
+    signedIn({ 'POST /owners': ok({ ...CREATED, invitation_status: 'pending' }) })
+    const { wrapper } = await mountAt('/en/agency/owners/new')
+    await chooseType(wrapper, 'company')
+    await type(wrapper, 'company_name', 'Baobab Immobilier')
+    await type(wrapper, 'manager_name', 'Yao Kouadio')
+    await type(wrapper, 'email', 'contact@baobab.example')
+    await submit(wrapper)
+    expect(wrapper.get('[data-testid="owner-notice"]').text()).toContain(
+      'The portal invitation was sent.',
+    )
   })
 
   it('shows a duplicate on the email field', async () => {

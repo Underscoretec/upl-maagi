@@ -16,7 +16,19 @@
   "retry": "Try again",
   "filter": {
     "all": "All",
-    "summary": "{label}: {value}"
+    "summary": "{label}: {value}",
+    "apply": "Apply",
+    "clear": "Clear",
+    "range": {
+      "from": "From",
+      "to": "To",
+      "invalid": "Enter a number, 0 or more.",
+      "decimals": "Too many decimals.",
+      "order": "“To” must not be below “From”."
+    },
+    "text": {
+      "tooLong": "This is too long."
+    }
   },
   "copy": {
     "label": "Copy {value}",

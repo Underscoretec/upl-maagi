@@ -43,3 +43,6 @@ __screenshots__/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Changed-screens gallery (npm: SCREENSHOTS=1 npx playwright test e2e/screens.spec.ts)
+/screenshots/

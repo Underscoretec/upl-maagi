@@ -284,6 +284,19 @@ describe('owner details page', () => {
     expect(wrapper.get('[data-testid="owner-load-error"]').text()).not.toContain('Try again')
   })
 
+  it('offers a retry, not "not found", when the owner fails to load for another reason', async () => {
+    // Backend 5.2: a database error is a 500, no longer a 404.
+    signedIn({ 'GET /owners/owner-1': fail(500, 'server_error') })
+    const { wrapper } = await mountAt('/en/agency/owners/owner-1')
+    await vi.waitFor(
+      () => expect(wrapper.find('[data-testid="owner-load-error"]').exists()).toBe(true),
+      { timeout: 6000 },
+    )
+    const text = wrapper.get('[data-testid="owner-load-error"]').text()
+    expect(text).not.toContain('could not be found')
+    expect(text).toContain('Try again')
+  })
+
   it('shows an empty state for no bank account and keeps the page working if the list fails', async () => {
     signedIn({ 'GET /owners/owner-1/bank-accounts': fail(500, 'server_error') })
     const { wrapper } = await open()

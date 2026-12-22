@@ -88,7 +88,20 @@ export interface ApiCall {
  * Stub fetch with handlers keyed by "METHOD /path" (after /api/v1). Unknown
  * routes answer 404. Returns the list of calls made, for assertions.
  */
-export function mockApi(handlers: Record<string, Handler | Reply>) {
+/** What every test agency answers unless a test says otherwise (GET /tenants/current). */
+const DEFAULT_HANDLERS: Record<string, Handler | Reply> = {
+  'GET /tenants/current': [
+    200,
+    {
+      success: true,
+      message: 'OK',
+      data: { id: 'tenant-1', name: 'KCRA Homes', currency: 'XOF', country: 'CI' },
+    },
+  ],
+}
+
+export function mockApi(overrides: Record<string, Handler | Reply>) {
+  const handlers = { ...DEFAULT_HANDLERS, ...overrides }
   const calls: ApiCall[] = []
   const fetchMock = vi.fn<typeof fetch>(async (input, init = {}) => {
     const url = new URL(String(input), 'http://localhost')
