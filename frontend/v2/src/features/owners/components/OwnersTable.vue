@@ -20,7 +20,6 @@ import { useAuthStore } from '@/features/auth/store'
 import { formatNumber } from '@/lib/format'
 import { OWNER_COLUMNS } from '../columns'
 import { initials, ownerDisplayName, statusVariant, typeVariant } from '../display'
-import { placeholderAssignment } from '../placeholders'
 import type { ApiOwner } from '../types'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 
@@ -41,7 +40,6 @@ const rows = computed(() =>
   props.owners.map((owner) => ({
     owner,
     name: ownerDisplayName(owner),
-    ...placeholderAssignment(owner.id),
   })),
 )
 
@@ -150,8 +148,6 @@ const label = (group: 'types' | 'statuses', value: string) =>
             <span v-else-if="column === 'phone'" class="whitespace-nowrap tabular-nums">
               {{ row.owner.phone || '—' }}
             </span>
-            <span v-else-if="column === 'contact'">{{ row.contact }}</span>
-            <span v-else-if="column === 'manager'">{{ row.manager }}</span>
             <span v-else-if="column === 'properties'" class="tabular-nums">
               {{ formatNumber(row.owner.properties_count ?? 0, locale) }}
             </span>

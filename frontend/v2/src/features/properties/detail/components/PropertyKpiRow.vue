@@ -5,7 +5,6 @@ import { useI18n } from 'vue-i18n'
 
 import { formatDate, formatMoney, formatPercent, type Money } from '@/lib/format'
 import { unitSummary } from '../../display'
-import { placeholderActivity } from '../../placeholders'
 import type { ApiProperty, ApiUnit } from '../../types'
 import { Card } from '@/components/ui/card'
 
@@ -15,9 +14,8 @@ import { Card } from '@/components/ui/card'
  * - Maintenance: the property's maintenance and repair expenses (the page
  *   loads them); "—" for a user who cannot see expenses.
  * - Last inspection: the property's date, or "Never".
- * PLACEHOLDER: rent collected has no per-property endpoint; it shows the same
- * invented figure as the list row (placeholders.ts). No card shows a change
- * vs last month: the API keeps no history.
+ * Rent collected is not here: there is no per-property figure in the API yet.
+ * No card shows a change vs last month: the API keeps no history.
  */
 const props = defineProps<{
   property: ApiProperty
@@ -40,10 +38,6 @@ const occupancy = computed(() => {
 
 const cards = computed(() => [
   {
-    id: 'rentCollected',
-    value: formatMoney(placeholderActivity(props.property.id).rentCollected, locale.value),
-  },
-  {
     id: 'occupancy',
     value: occupancy.value === null ? '—' : formatPercent(occupancy.value, locale.value),
   },
@@ -62,7 +56,7 @@ const cards = computed(() => [
 
 <template>
   <section
-    class="grid grid-cols-2 gap-3 md:grid-cols-4"
+    class="grid grid-cols-2 gap-3 md:grid-cols-3"
     :aria-label="t('properties.detail.kpi.label')"
     data-testid="property-kpis"
   >

@@ -69,6 +69,8 @@ export const ownerKeys = {
   lists: () => [...ownerKeys.all, 'list'] as const,
   list: (filters: OwnerListFilters) => [...ownerKeys.lists(), filters] as const,
   directory: () => [...ownerKeys.all, 'directory'] as const,
+  /** GET /owners/stats: the list's summary cards. */
+  stats: () => [...ownerKeys.all, 'stats'] as const,
   detail: (id: string) => [...ownerKeys.all, 'detail', id] as const,
   /**
    * Clear-text identity numbers. Read it with gcTime: 0 so the numbers do not
@@ -212,6 +214,31 @@ export function runOwnerAction(id: string, action: OwnerAction) {
     throw new ApiError(400, 'invalid_action', 'Unknown owner action')
   }
   return api.patch<ApiOwner>(ownerPath(id), { action })
+}
+
+/** One count of GET /owners/stats, with last month's for the change. */
+export interface OwnerStatCount {
+  count: number
+  /** Owners that already existed before the start of this month. */
+  previous_month: number
+  change: number
+  /** Absent when `previous_month` is 0. */
+  change_percent?: number
+}
+
+export interface OwnerStatistics {
+  total: OwnerStatCount
+  by_status: Partial<Record<string, OwnerStatCount>>
+  by_owner_type: Partial<Record<string, OwnerStatCount>>
+}
+
+/**
+ * GET /owners/stats → the counts behind the owners list's summary cards: all
+ * owners and the count per status and per owner type, each with the change
+ * since the start of the month. Independent of the list's filters.
+ */
+export function getOwnerStats(signal?: AbortSignal) {
+  return api.get<OwnerStatistics>('/owners/stats', { signal })
 }
 
 /**

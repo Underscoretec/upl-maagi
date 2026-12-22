@@ -4,6 +4,7 @@ import { flushPromises } from '@vue/test-utils'
 import { REFRESH_TOKEN_KEY } from '../features/auth/store'
 import { filtersFromQuery } from '../features/owners/composables/useOwnerList'
 import { initials, ownerDisplayName } from '../features/owners/display'
+import { ownerKpis } from '../features/owners/stats'
 import type { ApiOwner } from '../features/owners/types'
 import { applyBrand } from '../lib/brand'
 import { authResponse, fail, mockApi, mountAt, ok, router, setBrowserLanguages } from './helpers'
@@ -54,7 +55,20 @@ function page(items: ApiOwner[], total = items.length, pageNumber = 1) {
 }
 
 /** A returning agency user; GET /owners answers with `owners`. */
-function signedIn(owners: Parameters<typeof mockApi>[0][string]) {
+const STATS = {
+  total: { count: 13, previous_month: 10, change: 3, change_percent: 30 },
+  by_status: { active: { count: 12, previous_month: 10, change: 2, change_percent: 20 } },
+  by_owner_type: {
+    individual: { count: 9, previous_month: 8, change: 1, change_percent: 12.5 },
+    company: { count: 3, previous_month: 2, change: 1, change_percent: 50 },
+    trust: { count: 1, previous_month: 0, change: 1 },
+  },
+}
+
+function signedIn(
+  owners: Parameters<typeof mockApi>[0][string],
+  stats: Parameters<typeof mockApi>[0][string] = () => ok(STATS),
+) {
   localStorage.setItem(REFRESH_TOKEN_KEY, 'stored-refresh')
   const role = {
     name: 'Agency Administrator',
@@ -65,6 +79,7 @@ function signedIn(owners: Parameters<typeof mockApi>[0][string]) {
   return mockApi({
     'POST /auth/refresh': () => ok(authResponse('agency_dashboard', { primary_role: role })),
     'GET /owners': owners,
+    'GET /owners/stats': stats,
   })
 }
 
@@ -88,6 +103,28 @@ describe('owner display', () => {
       status: 'pending',
     })
     expect(filtersFromQuery({ page: '-2', status: 'deleted', search: '  ' })).toEqual({ page: 1 })
+  })
+})
+
+describe('owner statistics', () => {
+  it('adds up every type but individual as corporate, with a change only when last month had owners', () => {
+    const kpis = ownerKpis(STATS)
+    expect(kpis.total).toMatchObject({ value: 13, change: 30 })
+    expect(kpis.active.value).toBe(12)
+    expect(kpis.individual).toMatchObject({ value: 9, change: 12.5 })
+    // company 3 + trust 1 = 4, against 2 + 0 last month: +100 %.
+    expect(kpis.corporate).toMatchObject({ value: 4, change: 100 })
+  })
+
+  it('gives zero and no change for what the server does not count, never a made-up number', () => {
+    const kpis = ownerKpis({
+      total: { count: 0, previous_month: 0, change: 0 },
+      by_status: {},
+      by_owner_type: {},
+    })
+    expect(kpis.active).toEqual({ id: 'active', value: 0, change: null })
+    expect(kpis.corporate).toEqual({ id: 'corporate', value: 0, change: null })
+    expect(kpis.total.change).toBeNull()
   })
 })
 
@@ -117,9 +154,37 @@ describe('owners list', () => {
     expect(second!.text()).toContain('Joint tenancy')
     expect(second!.text()).toContain('Pending')
 
-    // Placeholder KPIs until the statistics endpoint exists.
-    expect(wrapper.findAll('[data-testid="stat-card"]')).toHaveLength(4)
+    // The cards come from GET /owners/stats, not from the loaded page.
+    expect(wrapper.findAll('[data-testid^="owner-kpi-"]')).toHaveLength(4)
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="owner-kpi-total"]').text()).toContain('13'),
+    )
+    expect(wrapper.get('[data-testid="owner-kpi-active"]').text()).toContain('12')
+    expect(wrapper.get('[data-testid="owner-kpi-individual"]').text()).toContain('9')
+    // Corporate adds every type but individual: 3 + 1.
+    expect(wrapper.get('[data-testid="owner-kpi-corporate"]').text()).toContain('4')
+    // The list's own requests never carry the stats.
+    expect(ownerCalls(calls)).toHaveLength(1)
     expect(document.title).toBe('Owners · MAAGI')
+  })
+
+  it('shows "—" and no change when the statistics cannot be loaded', async () => {
+    signedIn(page([owner(1)]), () => fail(500, 'server_error'))
+    const { wrapper } = await mountAt('/en/agency/owners')
+    await vi.waitFor(() => expect(wrapper.find('[data-testid="owner-row"]').exists()).toBe(true))
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="owner-kpi-total"]').text()).toContain('—'),
+    )
+    // The list itself still works, and no invented figure appears.
+    expect(wrapper.get('[data-testid="owner-kpi-total"]').text()).not.toContain('%')
+  })
+
+  it('has no contact person or manager column: the API has no staff assignment yet', async () => {
+    signedIn(page([owner(1)]))
+    const { wrapper } = await mountAt('/en/agency/owners')
+    await vi.waitFor(() => expect(wrapper.find('[data-testid="owner-row"]').exists()).toBe(true))
+    expect(wrapper.text()).not.toContain('Contact person')
+    expect(wrapper.text()).not.toContain('Fatou Dosso')
   })
 
   it('renders in French', async () => {

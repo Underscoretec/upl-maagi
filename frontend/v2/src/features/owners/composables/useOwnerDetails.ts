@@ -349,6 +349,7 @@ export function useOwnerActions(id: MaybeRefOrGetter<string>) {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ownerKeys.detail(ownerId()) }),
       queryClient.invalidateQueries({ queryKey: ownerKeys.lists() }),
+      queryClient.invalidateQueries({ queryKey: ownerKeys.stats() }),
     ])
 
   const invite = useMutation({
@@ -381,6 +382,7 @@ export function useOwnerActions(id: MaybeRefOrGetter<string>) {
       }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ownerKeys.lists() }),
+        queryClient.invalidateQueries({ queryKey: ownerKeys.stats() }),
         queryClient.invalidateQueries({ queryKey: ownerKeys.directory() }),
       ])
     },

@@ -28,7 +28,6 @@ import {
   unitSummary,
   type UnitSummary,
 } from '../display'
-import { placeholderActivity } from '../placeholders'
 import type { ApiProperty } from '../types'
 import PropertyUnitsTable from './PropertyUnitsTable.vue'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -95,8 +94,6 @@ const facts = computed(() => {
   ].filter((fact) => !!fact)
 })
 
-// PLACEHOLDER: rent collected and open repairs (placeholders.ts).
-const activity = computed(() => placeholderActivity(props.property.id))
 const inspected = computed(() =>
   props.property.last_inspection_at
     ? formatRelativeTime(props.property.last_inspection_at, locale.value)
@@ -190,22 +187,6 @@ const inspected = computed(() =>
     </ul>
 
     <dl class="grid content-start gap-2 text-sm" :aria-label="t('properties.card.activity')">
-      <div class="flex flex-wrap items-center gap-x-2">
-        <dt class="inline-flex items-center gap-2 text-muted-foreground">
-          <Check class="size-4 text-success" aria-hidden="true" />
-          {{ t('properties.card.rentCollected') }}
-        </dt>
-        <dd class="font-medium tabular-nums">{{ formatMoney(activity.rentCollected, locale) }}</dd>
-      </div>
-      <div class="flex flex-wrap items-center gap-x-2">
-        <dt class="inline-flex items-center gap-2 text-muted-foreground">
-          <Check class="size-4 text-success" aria-hidden="true" />
-          {{ t('properties.card.openRepairs') }}
-        </dt>
-        <dd class="font-medium tabular-nums" :class="activity.openRepairs > 0 && 'text-warning'">
-          {{ formatNumber(activity.openRepairs, locale) }}
-        </dd>
-      </div>
       <div class="flex flex-wrap items-center gap-x-2">
         <dt class="inline-flex items-center gap-2 text-muted-foreground">
           <Check class="size-4 text-success" aria-hidden="true" />

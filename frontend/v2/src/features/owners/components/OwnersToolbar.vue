@@ -13,7 +13,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useAuthStore } from '@/features/auth/store'
-import { PLACEHOLDER_STAFF } from '../placeholders'
 import { OWNER_STATUSES, type OwnerStatus } from '../types'
 
 /** Filters on the left; bulk actions and "Add owner" on the right. */
@@ -25,10 +24,6 @@ const auth = useAuthStore()
 const statusOptions = computed(() =>
   OWNER_STATUSES.map((value) => ({ value, label: t(`owners.statuses.${value}`) })),
 )
-
-// PLACEHOLDER: GET /owners cannot filter by contact person yet; choosing one changes nothing.
-const contactPerson = ref<string | null>(null)
-const contactOptions = PLACEHOLDER_STAFF.map((name) => ({ value: name, label: name }))
 </script>
 
 <template>
@@ -39,11 +34,6 @@ const contactOptions = PLACEHOLDER_STAFF.map((name) => ({ value: name, label: na
       :options="statusOptions"
       data-testid="status-filter"
       @update:model-value="status = $event as OwnerStatus | null"
-    />
-    <FilterPill
-      v-model="contactPerson"
-      :label="t('owners.filters.contactPerson')"
-      :options="contactOptions"
     />
 
     <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
