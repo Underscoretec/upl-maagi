@@ -192,6 +192,7 @@
     "serviceLocked": "Le service d’un mandat ne peut pas changer.",
     "startDate": "Date de début",
     "startsLater": "Il commence plus tard : l’activer le planifie pour ce jour-là.",
+    "startLocked": "La date de début ne peut plus changer une fois le mandat actif ou en pause.",
     "endDate": "Fin",
     "openEnded": "Durée indéterminée",
     "endsOn": "À une date",
@@ -269,7 +270,10 @@
       "ENGAGEMENT_COMMISSION_TIER_RATE_INVALID": "Le taux de chaque tranche doit être entre 0 et 100.",
       "ENGAGEMENT_COMMISSION_TIER_MODE_INVALID": "Choisissez comment s’appliquent les tranches.",
       "ENGAGEMENT_PROPERTY_REQUIRED": "Choisissez un bien.",
-      "ENGAGEMENT_OWNER_REQUIRED": "Ce bien n’a pas de propriétaire. Attribuez-lui d’abord un propriétaire."
+      "ENGAGEMENT_OWNER_REQUIRED": "Ce bien n’a pas de propriétaire. Attribuez-lui d’abord un propriétaire.",
+      "ENGAGEMENT_START_DATE_LOCKED": "La date de début ne peut plus changer une fois le mandat actif ou en pause.",
+      "ENGAGEMENT_PROPERTY_NOT_FOUND": "Ce bien est introuvable.",
+      "ENGAGEMENT_PROPERTY_HAS_NO_OWNER": "Ce bien n’a pas de propriétaire. Attribuez-en un au bien d’abord."
     }
   }
 }

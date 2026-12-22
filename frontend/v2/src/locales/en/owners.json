@@ -127,6 +127,8 @@
       "forbidden": "You do not have permission to change owners.",
       "network": "The server could not be reached. Check your connection and try again.",
       "duplicate": "An owner with this email and name already exists.",
+      "nameRequired": "Enter the owner's name.",
+      "invalidType": "Choose a valid owner type.",
       "generic": "The owner could not be saved. Try again.",
       "notFound": "This owner no longer exists. It may have been deleted.",
       "encryption": "The identity documents could not be stored: the server cannot encrypt them right now. Remove the national ID, passport and tax ID to create the owner without them, and add them later."

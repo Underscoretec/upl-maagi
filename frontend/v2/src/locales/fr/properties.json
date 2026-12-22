@@ -291,7 +291,9 @@
       "quota": "La limite de biens de votre forfait est atteinte. Passez à un forfait supérieur pour en ajouter.",
       "forbidden": "Vous n'avez pas le droit d'ajouter des biens.",
       "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
-      "generic": "Le bien n'a pas pu être enregistré. Réessayez."
+      "generic": "Le bien n'a pas pu être enregistré. Réessayez.",
+      "invalid": "Le bien n’a pas pu être enregistré : certaines informations ne sont pas valides. Vérifiez-les et réessayez.",
+      "draftIncomplete": "Ce brouillon doit avoir un propriétaire et une ville avant d’être publié."
     }
   },
   "notice": {
@@ -318,6 +320,7 @@
       "saving": "Publication…",
       "needsApproval": "Ce bien est un brouillon. Seule une personne autorisée à approuver les biens peut le publier.",
       "failed": "Vos modifications de {title} sont enregistrées, mais le bien n’a pas pu être publié. Réessayez.",
+      "incomplete": "Vos modifications de {title} sont enregistrées, mais il faut un propriétaire et une ville pour le publier.",
       "forbidden": "Vos modifications de {title} sont enregistrées, mais vous n’êtes pas autorisé à le publier."
     }
   },

@@ -511,4 +511,25 @@ describe('new property page', () => {
       wrapper.get<HTMLInputElement>('[data-testid="property-country"]').element.value,
     ).toContain('Ivoire')
   })
+
+  it('maps the 400 rule codes to a field or a message, never the backend text', () => {
+    expect(propertyErrorTarget(400, 'validation.title', 'x')).toMatchObject({
+      field: 'title',
+      key: 'properties.create.validation.titleRequired',
+    })
+    expect(propertyErrorTarget(400, 'validation.owner_id', undefined)).toMatchObject({
+      field: 'owner_id',
+      key: 'properties.create.validation.ownerRequired',
+    })
+    expect(propertyErrorTarget(400, 'property_draft_incomplete', undefined)).toEqual({
+      key: 'properties.create.errors.draftIncomplete',
+    })
+    // A field the form does not know, and a code on the wrong status.
+    expect(propertyErrorTarget(400, 'validation.price_range', undefined)).toEqual({
+      key: 'properties.create.errors.invalid',
+    })
+    expect(propertyErrorTarget(500, 'validation.title', undefined)).toEqual({
+      key: 'properties.create.errors.generic',
+    })
+  })
 })

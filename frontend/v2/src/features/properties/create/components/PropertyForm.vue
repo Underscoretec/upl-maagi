@@ -360,10 +360,13 @@ async function save(draft: boolean) {
         published = true
       } catch (err) {
         error.value = {
-          key:
-            isApiError(err) && err.status === 403
+          key: !isApiError(err)
+            ? 'properties.edit.publish.failed'
+            : err.status === 403
               ? 'properties.edit.publish.forbidden'
-              : 'properties.edit.publish.failed',
+              : err.code === 'property_draft_incomplete'
+                ? 'properties.edit.publish.incomplete'
+                : 'properties.edit.publish.failed',
           params: { title: property.title },
         }
         return

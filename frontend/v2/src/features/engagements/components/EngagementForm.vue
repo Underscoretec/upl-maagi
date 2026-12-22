@@ -275,10 +275,14 @@ const saveKey = computed(() =>
                     <DatePicker
                       aria-required="true"
                       data-testid="engagement-start"
+                      :disabled="running"
                       v-bind="componentField"
                     />
                   </FormControl>
-                  <FormDescription v-if="startsLater && canActivate">
+                  <FormDescription v-if="running">
+                    {{ t('engagements.form.startLocked') }}
+                  </FormDescription>
+                  <FormDescription v-else-if="startsLater && canActivate">
                     {{ t('engagements.form.startsLater') }}
                   </FormDescription>
                   <FormMessage />

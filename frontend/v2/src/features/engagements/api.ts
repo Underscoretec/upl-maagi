@@ -9,8 +9,9 @@ import type {
 
 /**
  * The engagement endpoints (engagement/presentation/handlers/engagement_handler.go).
- * None checks a permission: any signed-in agency user may read and change
- * engagements, so the screens offer them to every agency user.
+ * Permissions: the backend does not enforce `engagements:*` yet (it is on the
+ * backend team's list), so the screens offer engagements to every agency user.
+ * The backend stays the security boundary.
  */
 
 /** Rows per page of the list. The backend default is 20, its maximum 100. */
@@ -126,6 +127,9 @@ const KNOWN_CODES = new Set([
   'ENGAGEMENT_COMMISSION_TIER_MODE_INVALID',
   'ENGAGEMENT_PROPERTY_REQUIRED',
   'ENGAGEMENT_OWNER_REQUIRED',
+  'ENGAGEMENT_START_DATE_LOCKED',
+  'ENGAGEMENT_PROPERTY_NOT_FOUND',
+  'ENGAGEMENT_PROPERTY_HAS_NO_OWNER',
 ])
 
 /**

@@ -217,8 +217,10 @@ export function runOwnerAction(id: string, action: OwnerAction) {
 /**
  * POST /owners (needs owners:create) → the new owner, with its generated code.
  * Errors: 409 entitlement.quota_exceeded when the plan's owner limit is
- * reached; a broken business rule (e.g. same email and name as an existing
- * owner) comes back as a 500 whose `details` says which.
+ * reached; a broken rule answers 400 with a code (NAME_REQUIRED, INVALID_PHONE,
+ * INVALID_EMAIL, EMAIL_REQUIRED, INVALID_OWNER_TYPE, MANAGER_NAME_REQUIRED),
+ * see ownerErrorTarget. A duplicate (same email and name) still comes back as
+ * a 500 whose `details` says so.
  */
 export function createOwner(payload: CreateOwnerPayload) {
   return api.post<ApiOwner>('/owners', payload)
@@ -227,8 +229,9 @@ export function createOwner(payload: CreateOwnerPayload) {
 /**
  * PUT /owners/{id} → the updated owner. The route has no permission check of
  * its own; the app offers it to users with owners:write. A broken business
- * rule (e.g. same email and name as another owner) comes back as a 500 whose
- * `details` says which; an unknown id as a 500 too ("owner not found").
+ * rule answers 400 with a code (see createOwner); a duplicate (same email and
+ * name as another owner) is still a 500 whose `details` says so; an unknown id
+ * is a 404.
  */
 export function updateOwner(id: string, payload: UpdateOwnerPayload) {
   return api.put<ApiOwner>(ownerPath(id), payload)

@@ -69,8 +69,8 @@ export async function listProperties(filters: PropertyListFilters, signal?: Abor
  * POST /properties → { property }. No permission check of its own; the app
  * offers it to users with properties:create. Errors: 409
  * entitlement.quota_exceeded when the plan's property limit is reached; a
- * broken rule (e.g. "owner ID is required") comes back as a 500 whose
- * `details` says which.
+ * broken rule answers 400 with a code: `validation.<field>` (e.g.
+ * validation.title) or `property_draft_incomplete` (see propertyErrorTarget).
  */
 export async function createProperty(payload: CreatePropertyPayload) {
   const data = await api.post<{ property: ApiProperty }>('/properties', payload)

@@ -311,7 +311,7 @@ describe('engagement helpers', () => {
       notes: 'Renegotiated',
     })
     expect(toUpdatePayload(unchanged, saved)).toEqual({
-      start_date: '2026-03-01T00:00:00Z',
+      // The start date of an active engagement is locked: not sent when unchanged.
       // Removing the end date sends null: the engagement becomes open-ended.
       end_date: null,
       notes: 'Renegotiated',
@@ -326,6 +326,32 @@ describe('engagement helpers', () => {
       commission_rate: 10,
       commission_effective_from: '2026-06-01T00:00:00Z',
     })
+  })
+
+  it('sends a start date only while the engagement is not running, or when it was edited', () => {
+    const active = engagement(1)
+    const values = engagementFormSchema.parse(engagementToFormValues(active, '2026-06-01'))
+    expect(toUpdatePayload(values, active)).not.toHaveProperty('start_date')
+    // A draft may still move its start date.
+    const draft = engagement(2, { status: 'draft' })
+    expect(
+      toUpdatePayload(
+        engagementFormSchema.parse(engagementToFormValues(draft, '2026-06-01')),
+        draft,
+      ),
+    ).toHaveProperty('start_date', '2026-03-01T00:00:00Z')
+  })
+
+  it('words the new engagement error codes', () => {
+    for (const code of [
+      'ENGAGEMENT_START_DATE_LOCKED',
+      'ENGAGEMENT_PROPERTY_NOT_FOUND',
+      'ENGAGEMENT_PROPERTY_HAS_NO_OWNER',
+    ]) {
+      expect(engagementErrorKey(new ApiError(400, code, 'x'))).toBe(
+        `engagements.errors.codes.${code}`,
+      )
+    }
   })
 
   it('explains a refused change in the user’s words, never the backend’s', () => {
@@ -643,8 +669,8 @@ describe('editing an engagement', () => {
     await vi.waitFor(() =>
       expect(router.currentRoute.value.fullPath).toBe('/en/agency/engagements/eng-1'),
     )
+    // The engagement is active: its start date is locked, so it is not sent.
     expect(lastCall(calls(api, 'PATCH /engagements/eng-1'))?.body).toEqual({
-      start_date: '2026-03-01T00:00:00Z',
       notes: 'Keys at the agency',
     })
     await vi.waitFor(() =>

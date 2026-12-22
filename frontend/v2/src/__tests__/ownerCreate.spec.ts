@@ -344,4 +344,33 @@ describe('new owner page', () => {
     await submit(wrapper)
     expect(wrapper.text()).toContain('Saisissez le prénom.')
   })
+
+  it('puts a 400 rule code on its field, whatever the case, and never uses the backend text', () => {
+    expect(ownerErrorTarget(400, 'INVALID_PHONE', 'bad phone')).toEqual({
+      field: 'phone',
+      key: 'owners.validation.phoneInvalid',
+    })
+    expect(ownerErrorTarget(400, 'invalid_email', undefined)).toEqual({
+      field: 'email',
+      key: 'owners.validation.emailInvalid',
+    })
+    expect(ownerErrorTarget(400, 'EMAIL_REQUIRED', undefined)).toEqual({
+      field: 'email',
+      key: 'owners.validation.emailRequired',
+    })
+    expect(ownerErrorTarget(400, 'MANAGER_NAME_REQUIRED', undefined)).toEqual({
+      field: 'manager_name',
+      key: 'owners.validation.representativeRequired',
+    })
+    expect(ownerErrorTarget(400, 'NAME_REQUIRED', undefined)).toEqual({
+      key: 'owners.form.errors.nameRequired',
+    })
+    expect(ownerErrorTarget(400, 'INVALID_OWNER_TYPE', undefined)).toEqual({
+      key: 'owners.form.errors.invalidType',
+    })
+    // The same code on another status is not a field rule.
+    expect(ownerErrorTarget(500, 'INVALID_PHONE', undefined)).toEqual({
+      key: 'owners.form.errors.generic',
+    })
+  })
 })

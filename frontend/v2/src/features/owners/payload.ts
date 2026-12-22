@@ -107,9 +107,24 @@ export function toUpdateOwnerPayload(values: OwnerFormValues, owner: ApiOwner): 
 }
 
 /**
- * Where a failed POST or PUT /owners belongs. The backend sends business-rule
- * failures as a 500 whose `details` is the domain error text, so known texts
- * are matched to fields; anything else is a message for the whole form.
+ * Business-rule codes the backend sends with a 400 (matched upper-cased: the
+ * owner module sends them in capitals, shared validators in lower case).
+ * `field` is set when the rule belongs to one input.
+ */
+const OWNER_RULE_CODES: Record<string, { field?: string; key: string }> = {
+  NAME_REQUIRED: { key: 'owners.form.errors.nameRequired' },
+  MANAGER_NAME_REQUIRED: { field: 'manager_name', key: 'owners.validation.representativeRequired' },
+  EMAIL_REQUIRED: { field: 'email', key: 'owners.validation.emailRequired' },
+  INVALID_EMAIL: { field: 'email', key: 'owners.validation.emailInvalid' },
+  INVALID_PHONE: { field: 'phone', key: 'owners.validation.phoneInvalid' },
+  INVALID_OWNER_TYPE: { key: 'owners.form.errors.invalidType' },
+}
+
+/**
+ * Where a failed POST or PUT /owners belongs. A known 400 code goes to its
+ * field; older business-rule failures came as a 500 whose `details` is the
+ * domain error text, matched below as a fallback. Anything else is a message
+ * for the whole form. The backend's own text is never shown.
  */
 export function ownerErrorTarget(
   status: number,
@@ -119,6 +134,9 @@ export function ownerErrorTarget(
   if (code === 'entitlement.quota_exceeded') return { key: 'owners.form.errors.quota' }
   if (status === 403) return { key: 'owners.form.errors.forbidden' }
   if (code === 'network_error') return { key: 'owners.form.errors.network' }
+
+  const rule = status === 400 ? OWNER_RULE_CODES[code.toUpperCase()] : undefined
+  if (rule) return rule.field ? { field: rule.field, key: rule.key } : { key: rule.key }
 
   const text = typeof details === 'string' ? details.toLowerCase() : ''
   // The server cannot encrypt identity documents (its encryption key is missing).

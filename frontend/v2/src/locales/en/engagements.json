@@ -192,6 +192,7 @@
     "serviceLocked": "The service of an engagement can't change.",
     "startDate": "Start date",
     "startsLater": "It starts later: activating it schedules it to start on that day.",
+    "startLocked": "The start date can't change once the engagement is active or paused.",
     "endDate": "End",
     "openEnded": "Open-ended",
     "endsOn": "On a date",
@@ -269,7 +270,10 @@
       "ENGAGEMENT_COMMISSION_TIER_RATE_INVALID": "Each band's rate must be between 0 and 100.",
       "ENGAGEMENT_COMMISSION_TIER_MODE_INVALID": "Choose how the bands apply.",
       "ENGAGEMENT_PROPERTY_REQUIRED": "Choose a property.",
-      "ENGAGEMENT_OWNER_REQUIRED": "This property has no owner. Assign one to the property first."
+      "ENGAGEMENT_OWNER_REQUIRED": "This property has no owner. Assign one to the property first.",
+      "ENGAGEMENT_START_DATE_LOCKED": "The start date can't change once the engagement is active or paused.",
+      "ENGAGEMENT_PROPERTY_NOT_FOUND": "This property could not be found.",
+      "ENGAGEMENT_PROPERTY_HAS_NO_OWNER": "This property has no owner. Assign one to the property first."
     }
   }
 }

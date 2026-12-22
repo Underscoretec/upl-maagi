@@ -127,6 +127,8 @@
       "forbidden": "Vous n'avez pas le droit de modifier les propriétaires.",
       "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
       "duplicate": "Un propriétaire avec cet e-mail et ce nom existe déjà.",
+      "nameRequired": "Saisissez le nom du propriétaire.",
+      "invalidType": "Choisissez un type de propriétaire valide.",
       "generic": "Le propriétaire n'a pas pu être enregistré. Réessayez.",
       "notFound": "Ce propriétaire n'existe plus. Il a peut-être été supprimé.",
       "encryption": "Les pièces d'identité n'ont pas pu être enregistrées : le serveur ne peut pas les chiffrer pour l'instant. Retirez le numéro d'identité, le passeport et l'identifiant fiscal pour créer le propriétaire sans eux, et ajoutez-les plus tard."

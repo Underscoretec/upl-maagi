@@ -291,7 +291,9 @@
       "quota": "Your plan's property limit is reached. Upgrade the plan to add more properties.",
       "forbidden": "You do not have permission to add properties.",
       "network": "The server could not be reached. Check your connection and try again.",
-      "generic": "The property could not be saved. Try again."
+      "generic": "The property could not be saved. Try again.",
+      "invalid": "The property could not be saved: some information is not valid. Check it and try again.",
+      "draftIncomplete": "This draft needs an owner and a city before it can be published."
     }
   },
   "notice": {
@@ -318,6 +320,7 @@
       "saving": "Publishing…",
       "needsApproval": "This property is a draft. Only someone allowed to approve properties can publish it.",
       "failed": "Your changes to {title} were saved, but it could not be published. Try again.",
+      "incomplete": "Your changes to {title} were saved, but it needs an owner and a city before it can be published.",
       "forbidden": "Your changes to {title} were saved, but you are not allowed to publish it."
     }
   },
