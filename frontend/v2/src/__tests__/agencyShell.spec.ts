@@ -32,7 +32,12 @@ function agencyUser(permissions: string[], extra: Record<string, unknown> = {}) 
     'POST /auth/refresh': () =>
       ok(authResponse('agency_dashboard', { tenant_name: undefined, primary_role: role })),
     'GET /settings/brand': ok({ primary_color: '#7c3aed' }),
-    'GET /tenants/current': ok({ id: 'tenant-1', name: 'KCRA Homes' }),
+    'GET /tenants/current': ok({
+      id: 'tenant-1',
+      name: 'KCRA Homes',
+      currency: 'XOF',
+      country: 'CI',
+    }),
     ...extra,
   })
 }

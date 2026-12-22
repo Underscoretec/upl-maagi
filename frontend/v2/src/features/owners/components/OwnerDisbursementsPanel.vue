@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ArrowLeftRight, Banknote, CircleCheck, Send } from '@lucide/vue'
+import { ArrowLeftRight, Banknote, ChevronRight, CircleCheck, Send } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
 import ListPagination from '@/components/ListPagination.vue'
@@ -20,18 +20,25 @@ import {
 import type { Paginated } from '@/lib/api'
 import { formatDate, formatMoney, formatNumber } from '@/lib/format'
 import { disbursementStatusVariant, recoveryPlanStatusVariant } from '../display'
-import type { ApiDisbursement, ApiRecoveryPlan, OwnerFundsSummary } from '../types'
+import type {
+  ApiDisbursement,
+  ApiRecoveryPlan,
+  OwnerFundsSummary,
+  RecoveryPlanAction,
+} from '../types'
 
 /**
  * The "Disbursements" tab: four figures (available now, in progress, paid,
  * advance to recover), the recovery plan, and the payouts to this owner.
  * Figures that cannot be read (no permission, or their call failed) show "—"
- * and leave the others alone. The table is read-only: preparing a payout is a
- * Finance (Payment Center) job.
+ * and leave the others alone. A row opens the payout (detail, next steps,
+ * partial payments); preparing a payout stays a Finance (Payment Center) job.
  */
 const props = defineProps<{
   funds: OwnerFundsSummary | undefined
   fundsErrorKey: string | null
+  /** The owner has no account yet (GET /accounts/owners/funds answered 404). */
+  fundsNoAccount?: boolean
   /** Paid so far, minor units; undefined while unknown or not permitted. */
   paid: { amount: number; currency: string } | undefined
   paidCount: number | undefined
@@ -47,8 +54,19 @@ const props = defineProps<{
   /** What the owner owes the agency, minor units. */
   owed: number
   hasOpenPlan: boolean
+  /** financial:advance_approve: approve or reject a plan waiting for approval. */
+  canApprovePlan?: boolean
+  /** financial:update: cancel a plan (the backend checks who may). */
+  canCancelPlan?: boolean
 }>()
-const emit = defineEmits<{ 'update:page': [page: number]; plan: []; retry: [] }>()
+const emit = defineEmits<{
+  'update:page': [page: number]
+  plan: []
+  retry: []
+  /** Open one payout. */
+  open: [disbursementId: string]
+  planAction: [plan: ApiRecoveryPlan, action: RecoveryPlanAction]
+}>()
 
 const { t, te, locale } = useI18n()
 
@@ -104,6 +122,18 @@ const plan = computed(
     props.plans?.[0],
 )
 const showCreate = computed(() => props.canPrepare && props.owed > 0 && !props.hasOpenPlan)
+/** What may be decided on the shown plan, with the user's permissions. */
+const planActions = computed<RecoveryPlanAction[]>(() => {
+  const p = plan.value
+  if (!p) return []
+  if (p.status === 'requested') {
+    return [
+      ...(props.canApprovePlan ? (['approve', 'reject'] as const) : []),
+      ...(props.canCancelPlan ? (['cancel'] as const) : []),
+    ]
+  }
+  return p.status === 'approved' && props.canCancelPlan ? ['cancel'] : []
+})
 const reference = (d: ApiDisbursement) =>
   d.confirmation_reference || d.deposit_reference || d.reference || ''
 </script>
@@ -131,7 +161,14 @@ const reference = (d: ApiDisbursement) =>
         </template>
       </StatCard>
     </section>
-    <p v-if="fundsErrorKey" class="text-xs text-destructive" role="alert">
+    <p
+      v-if="fundsNoAccount"
+      class="text-xs text-muted-foreground"
+      data-testid="owner-disbursement-no-account"
+    >
+      {{ t('owners.disbursements.noAccount') }}
+    </p>
+    <p v-else-if="fundsErrorKey" class="text-xs text-destructive" role="alert">
       {{ t(fundsErrorKey) }}
     </p>
 
@@ -191,6 +228,23 @@ const reference = (d: ApiDisbursement) =>
         <p v-if="plan.agreement_ref" class="text-xs text-muted-foreground">
           {{ t('owners.disbursements.plan.reference', { ref: plan.agreement_ref }) }}
         </p>
+        <div
+          v-if="planActions.length > 0"
+          class="flex flex-wrap gap-2"
+          data-testid="owner-plan-actions"
+        >
+          <Button
+            v-for="action in planActions"
+            :key="action"
+            size="sm"
+            class="rounded-full"
+            :variant="action === 'approve' ? 'default' : 'outline-destructive'"
+            :data-testid="`owner-plan-${action}`"
+            @click="emit('planAction', plan, action)"
+          >
+            {{ t(`owners.disbursements.plan.actions.${action}`) }}
+          </Button>
+        </div>
       </div>
     </section>
 
@@ -239,13 +293,22 @@ const reference = (d: ApiDisbursement) =>
                 <TableHead class="hidden text-muted-foreground uppercase md:table-cell">{{
                   t('owners.disbursements.columns.reference')
                 }}</TableHead>
-                <TableHead class="pr-4 text-muted-foreground uppercase">{{
+                <TableHead class="text-muted-foreground uppercase">{{
                   t('owners.disbursements.columns.status')
                 }}</TableHead>
+                <TableHead class="w-10 pr-4"
+                  ><span class="sr-only">{{ t('owners.payout.open') }}</span></TableHead
+                >
               </TableRow>
             </TableHeader>
             <TableBody>
-              <TableRow v-for="d in page.items" :key="d.id" data-testid="owner-disbursement-row">
+              <TableRow
+                v-for="d in page.items"
+                :key="d.id"
+                class="cursor-pointer"
+                data-testid="owner-disbursement-row"
+                @click="emit('open', d.id)"
+              >
                 <TableCell class="pl-4 whitespace-nowrap">
                   {{ formatDate(d.created_at, locale) || dash }}
                 </TableCell>
@@ -261,10 +324,27 @@ const reference = (d: ApiDisbursement) =>
                 </TableCell>
                 <TableCell>{{ label('methods', d.method) }}</TableCell>
                 <TableCell class="hidden md:table-cell">{{ reference(d) || dash }}</TableCell>
-                <TableCell class="pr-4">
+                <TableCell>
                   <Badge :variant="disbursementStatusVariant(d.status)">
                     {{ label('statuses', d.status) }}
                   </Badge>
+                </TableCell>
+                <TableCell class="pr-4">
+                  <!-- The keyboard way in: the row click is a shortcut for the mouse. -->
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    :aria-label="
+                      t('owners.payout.openOne', {
+                        amount: money(d.amount),
+                        date: formatDate(d.created_at, locale),
+                      })
+                    "
+                    data-testid="owner-disbursement-open"
+                    @click.stop="emit('open', d.id)"
+                  >
+                    <ChevronRight />
+                  </Button>
                 </TableCell>
               </TableRow>
             </TableBody>

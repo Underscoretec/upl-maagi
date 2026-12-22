@@ -157,18 +157,16 @@ describe('advance form rules', () => {
   }
 
   it('accepts a complete advance and builds the payload', () => {
-    const r = advanceFormSchema.safeParse(
+    // parse() throws on an invalid advance, so the payload is only built from a valid one.
+    const data = advanceFormSchema.parse(
       valid({ recoupment_mode: 'fixed_amount', recoupment_fixed: '50,5' }),
     )
-    expect(r.success).toBe(true)
-    if (r.success) {
-      expect(toCreateAdvancePayload(r.data)).toMatchObject({
-        amount: 385000,
-        recoupmentMode: 'fixed_amount',
-        recoupmentFixed: 50.5,
-        recoupmentRate: undefined,
-      })
-    }
+    expect(toCreateAdvancePayload(data)).toMatchObject({
+      amount: 385000,
+      recoupmentMode: 'fixed_amount',
+      recoupmentFixed: 50.5,
+      recoupmentRate: undefined,
+    })
   })
 
   it('checks the amount, the reason and the terms of the mode', () => {
@@ -274,13 +272,12 @@ describe('owner Advances tab', () => {
     })
   })
 
-  it('shows the search and the checkboxes as coming soon, not as working controls', async () => {
+  it('has no search box (the API cannot search advances) and shows the checkboxes as coming soon', async () => {
     signedIn({ 'GET /owners/advances': list([ADVANCE]) })
     const { wrapper } = await open()
     await vi.waitFor(() => expect(byId(wrapper, 'owner-advances-table').exists()).toBe(true))
-    expect(
-      byId(wrapper, 'owner-advance-search-soon').find('input').attributes('disabled'),
-    ).toBeDefined()
+    expect(byId(wrapper, 'owner-advance-search-soon').exists()).toBe(false)
+    expect(byId(wrapper, 'owner-advances').find('input[type="search"]').exists()).toBe(false)
     for (const box of wrapper.findAll('[data-slot="checkbox"]')) {
       expect(box.attributes('disabled')).toBeDefined()
     }

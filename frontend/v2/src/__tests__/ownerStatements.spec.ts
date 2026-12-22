@@ -81,12 +81,9 @@ async function open(path: string, testid: string) {
 }
 
 describe('owner Statements tab', () => {
-  it("opens from View statements as the Statements tab and lists the owner's statements", async () => {
+  it("opens as the Statements tab and lists the owner's statements", async () => {
     const calls = signedIn()
-    const { wrapper } = await open('/en/agency/owners/owner-1', 'owner-detail')
-    const link = wrapper.find('[data-testid="owner-statements"]')
-    expect(link.attributes('href')).toContain('tab=statements')
-    await link.trigger('click')
+    const { wrapper } = await open('/en/agency/owners/owner-1?tab=statements', 'owner-detail')
     await vi.waitFor(() =>
       expect(wrapper.findAll('[data-testid="owner-statement-row"]')).toHaveLength(1),
     )
@@ -99,10 +96,11 @@ describe('owner Statements tab', () => {
     expect(call?.query).toMatchObject({ page: '1', limit: '20' })
   })
 
-  it('offers the button only with agency_financials:view', async () => {
-    signedIn({}, ['owners:read'])
+  it('has no View statements button: the Statements tab is the way in', async () => {
+    signedIn()
     const { wrapper } = await open('/en/agency/owners/owner-1', 'owner-detail')
     expect(wrapper.find('[data-testid="owner-statements"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('View statements')
   })
 
   it('says so, and sends nothing, without the permission', async () => {

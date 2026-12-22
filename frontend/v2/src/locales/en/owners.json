@@ -14,7 +14,10 @@
   },
   "filters": {
     "status": "Status",
-    "contactPerson": "Contact person"
+    "type": "Owner type",
+    "contactPerson": "Contact person",
+    "search": "Search owners",
+    "searchPlaceholder": "Name, email or owner ID"
   },
   "actions": {
     "bulk": "Bulk options",
@@ -41,6 +44,14 @@
     "edit": "Edit {name}",
     "view": "View {name}"
   },
+  "salutations": {
+    "mr": "Mr",
+    "mrs": "Mrs",
+    "miss": "Miss",
+    "dr": "Dr",
+    "me": "Maître",
+    "pr": "Prof."
+  },
   "types": {
     "individual": "Individual",
     "company": "Company",
@@ -57,7 +68,7 @@
     "title": "No owners yet",
     "description": "Owners you add will appear here.",
     "filteredTitle": "No owners match these filters",
-    "filteredDescription": "Try another status, or clear the filters to see every owner.",
+    "filteredDescription": "Try another search or status, or clear the filters to see every owner.",
     "clearFilters": "Clear filters"
   },
   "errors": {
@@ -127,6 +138,8 @@
       "forbidden": "You do not have permission to change owners.",
       "network": "The server could not be reached. Check your connection and try again.",
       "duplicate": "An owner with this email and name already exists.",
+      "nameRequired": "Enter the owner's name.",
+      "invalidType": "Choose a valid owner type.",
       "generic": "The owner could not be saved. Try again.",
       "notFound": "This owner no longer exists. It may have been deleted.",
       "encryption": "The identity documents could not be stored: the server cannot encrypt them right now. Remove the national ID, passport and tax ID to create the owner without them, and add them later."
@@ -160,11 +173,123 @@
     "representativeRequired": "Enter the representative's name.",
     "phoneRequired": "Enter a phone number."
   },
+  "import": {
+    "title": "Import owners",
+    "description": "Create several owners at once from a CSV file.",
+    "noPermission": "Not allowed",
+    "template": "Download the template",
+    "templateHint": "Start from the template: one row per owner. Email is required, with a name for a person or a company name for an organisation.",
+    "submit": "Import",
+    "importing": "Importing…",
+    "another": "Import another file",
+    "done": "Done",
+    "file": {
+      "label": "CSV file",
+      "hint": "A .csv file up to {mb} MB and {rows} owners. Commas or semicolons both work.",
+      "reading": "Reading the file…",
+      "notCsv": "Choose a file that ends in .csv.",
+      "empty": "This file is empty.",
+      "tooLarge": "This file is too large: {mb} MB at most.",
+      "unreadable": "This file could not be read.",
+      "noRows": "This file has no owner rows under its header line.",
+      "notText": "This is not a text CSV file. Save your spreadsheet as “CSV”, then choose it again.",
+      "tooManyRows": "This file has more than {rows} owners. Split it into smaller files.",
+      "oneFile": "Drop one file at a time."
+    },
+    "preview": {
+      "rows": "No owner found | {n} owner found ({kb} KB) | {n} owners found ({kb} KB)",
+      "noEmail": "No email column was found: the import needs an email for every owner.",
+      "unread": "These columns may not be read: {columns}. Use the template’s column names.",
+      "title": "Review before you import",
+      "row": "Row",
+      "missing": "missing",
+      "unreadMark": "may be ignored",
+      "removeFile": "Remove file",
+      "tableLabel": "First rows of the file",
+      "showing": "Showing the first {shown} of {total}. The Row numbers are the ones used in the report afterwards.",
+      "moreColumns": "{n} more column is not shown. | {n} more columns are not shown."
+    },
+    "result": {
+      "none": "No owner was created.",
+      "created": "{n} owner was created. | {n} owners were created.",
+      "createdLabel": "Created",
+      "skippedLabel": "Skipped",
+      "failedLabel": "Not imported",
+      "warned": "{n} row was imported with a remark, for example a title that was not recognised. | {n} rows were imported with remarks, for example a title that was not recognised.",
+      "failedRows": "Rows that were not imported (1 is the first owner under the header):",
+      "andMore": "and {n} more | and {n} more",
+      "fixHint": "Fix those rows, for example a missing email or an owner that already exists, and import them again."
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "forbidden": "You do not have permission to import owners.",
+      "network": "The server could not be reached. Check your connection and try again.",
+      "tooLarge": "This file is too large for the server.",
+      "unreadable": "The server could not read this file as a list of owners. Check it against the template.",
+      "failed": "The import could not be completed. Nothing is known to have been created: check the owners list before trying again.",
+      "notCsv": "Choose a file that ends in .csv.",
+      "empty": "This file is empty."
+    },
+    "steps": {
+      "template": "Get the template",
+      "file": "Choose your file"
+    },
+    "drop": {
+      "title": "Drop your CSV file here",
+      "release": "Release to choose this file",
+      "or": "or",
+      "browse": "browse your computer"
+    },
+    "ready": "No owner ready | {n} owner ready to import | {n} owners ready to import",
+    "notReady": "Choose a file to continue",
+    "submitN": "Import {n} owner | Import {n} owners"
+  },
+  "bulk": {
+    "exporting": "Preparing the file…",
+    "exported": "The owners were exported to a CSV file.",
+    "selected": "No owner ticked | {n} owner ticked | {n} owners ticked",
+    "selectHint": "Tick owners in the table to change their status",
+    "activate": "Activate selected",
+    "deactivate": "Deactivate selected",
+    "noPermission": "You need permission to approve owners to change their status.",
+    "done": {
+      "active": "{n} owner was activated. | {n} owners were activated.",
+      "inactive": "{n} owner was deactivated. | {n} owners were deactivated."
+    },
+    "already": {
+      "active": "The ticked owner is already active. | The {n} ticked owners are already active.",
+      "inactive": "The ticked owner is already inactive. | The {n} ticked owners are already inactive."
+    },
+    "partial": "{done} updated, {failed} could not be updated. | {done} updated, {failed} could not be updated. They stay ticked so you can try again.",
+    "dialog": {
+      "activeTitle": "Activate {n} owner? | Activate {n} owners?",
+      "inactiveTitle": "Deactivate {n} owner? | Deactivate {n} owners?",
+      "activeDescription": "The owner will be marked active. | The {n} owners will be marked active.",
+      "inactiveDescription": "The owner will be marked inactive. Their properties and records are kept. | The {n} owners will be marked inactive. Their properties and records are kept.",
+      "activeConfirm": "Activate",
+      "inactiveConfirm": "Deactivate",
+      "reason": "Reason (optional, kept in the audit trail)",
+      "reasonTooLong": "The reason is too long: 200 characters at most."
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "forbidden": "You do not have permission to do this.",
+      "network": "The server could not be reached. Check your connection and try again.",
+      "exportFailed": "The export could not be created. Try again.",
+      "exportInvalid": "The server did not send a valid file. Try again.",
+      "statusFailed": "The status could not be changed. Try again.",
+      "allFailed": "None of the owners could be updated. Try again."
+    }
+  },
   "created": {
     "withCode": "{name} was added with ID {code}.",
     "plain": "{name} was added.",
     "dismiss": "Dismiss",
-    "updated": "{name} was updated."
+    "updated": "{name} was updated.",
+    "invitationSent": "The portal invitation was sent.",
+    "invitationFailed": "The portal invitation could not be sent.",
+    "inviteAgain": "Open the owner to send it again.",
+    "inviteLater": "You can send it again from the owner's page."
   },
   "verification": {
     "verified": "Verified",
@@ -173,6 +298,7 @@
     "unverified": "Not verified"
   },
   "summary": {
+    "salutation": "Title",
     "title": "Owner summary",
     "type": "Owner type",
     "status": "Status",
@@ -215,7 +341,14 @@
       "plan_exceeds_debt": "The instalments add up to more than the owner owes.",
       "plan_approver": "Only the agency owner can approve a recovery plan.",
       "advance_locked": "This advance can no longer take this decision: its status has changed. Reload to see the current status.",
-      "advance_not_found": "This advance could not be found."
+      "advance_not_found": "This advance could not be found.",
+      "bank_not_found": "This bank account no longer exists. It may have been deleted. Reload to see the current accounts.",
+      "bank_duplicate": "This owner already has this account.",
+      "payout_not_found": "This payout could not be found.",
+      "payout_locked": "This step is no longer possible: the payout's status has changed. The current status is now shown.",
+      "payment_exceeds": "This payment is more than what remains to pay.",
+      "payment_funds": "There are not enough cleared funds for this payment yet.",
+      "plan_locked": "This plan can no longer take this decision: its status has changed."
     }
   },
   "detail": {
@@ -311,7 +444,10 @@
       "identityVerified": "The identity was approved.",
       "identityRejected": "The identity was rejected.",
       "bankAdded": "The bank account was added.",
-      "documentAdded": "The document was added."
+      "documentAdded": "The document was added.",
+      "bankUpdated": "The bank account was updated.",
+      "bankDeleted": "The bank account was deleted.",
+      "bankVerified": "The bank account was marked as verified."
     }
   },
   "bank": {
@@ -328,7 +464,11 @@
       "iban": "IBAN",
       "currency": "Currency",
       "currencyPlaceholder": "e.g. XOF",
-      "primary": "Primary account"
+      "primary": "Primary account",
+      "swift": "SWIFT / BIC",
+      "bankPick": "Choose the bank",
+      "bankOther": "Other bank (type its name)",
+      "bankTyped": "Bank name"
     },
     "types": {
       "bank": "Bank",
@@ -340,7 +480,87 @@
       "holderRequired": "Enter the account holder.",
       "bankRequired": "Enter the bank.",
       "numberRequired": "Enter the account number.",
-      "currencyInvalid": "Use a 3-letter currency code, e.g. XOF."
+      "currencyInvalid": "Use a 3-letter currency code, e.g. XOF.",
+      "swiftInvalid": "Use a SWIFT/BIC code of 8 or 11 letters and digits, e.g. SGCICIAB.",
+      "numberInvalid": "This number contains characters that are not allowed."
+    },
+    "verified": "Verified",
+    "numberChanged": "Number changed",
+    "numberChangedOn": "The account number was changed on {date}. Check it before paying into it.",
+    "revealedEmpty": "This account has no number to show.",
+    "revealedHint": "Shown for {seconds} seconds. This view is recorded in the account's history.",
+    "revealed": {
+      "account_number": "Account number",
+      "iban": "IBAN",
+      "swift_code": "SWIFT / BIC",
+      "bank_code": "Bank code",
+      "routing_number": "Routing number",
+      "branch_code": "Branch code",
+      "rib_key": "RIB key",
+      "phone": "Phone"
+    },
+    "actions": {
+      "menu": "Actions for {name}",
+      "reveal": "Show full numbers",
+      "hide": "Hide numbers",
+      "history": "Change history",
+      "edit": "Edit",
+      "verify": "Mark as verified",
+      "delete": "Delete"
+    },
+    "edit": {
+      "title": "Edit bank account",
+      "description": "Numbers are never shown here. Leave a number blank to keep it.",
+      "submit": "Save changes",
+      "keep": "•••• {last4} (leave blank to keep)",
+      "keepEmpty": "Leave blank to keep",
+      "nothing": "Nothing has changed.",
+      "typeFixed": "The type of an existing account cannot change.",
+      "primaryFixed": "This is the primary account. To change it, make another account primary."
+    },
+    "delete": {
+      "title": "Delete this bank account?",
+      "description": "{name} will no longer receive payments. Past payouts keep their record.",
+      "primary": "This is the primary account. Make another account primary so payouts still have a destination."
+    },
+    "verify": {
+      "title": "Mark this account as verified?",
+      "description": "Confirm that you checked the details of {name} with the owner (for example on a bank document)."
+    },
+    "history": {
+      "title": "Change history",
+      "description": "Who changed {name}, and when. Numbers stay masked.",
+      "empty": "No change recorded yet.",
+      "someone": "Unknown user",
+      "yes": "Yes",
+      "no": "No",
+      "actions": {
+        "created": "Created",
+        "updated": "Updated",
+        "verified": "Verified",
+        "removed": "Deleted",
+        "viewed": "Full numbers viewed"
+      },
+      "fields": {
+        "label": "Label",
+        "is_primary": "Primary",
+        "currency": "Currency",
+        "notes": "Notes",
+        "bank_name": "Bank",
+        "account_name": "Account holder",
+        "account_number": "Account number",
+        "iban": "IBAN",
+        "swift_code": "SWIFT / BIC",
+        "routing_number": "Routing number",
+        "bank_code": "Bank code",
+        "rib_key": "RIB key",
+        "phone": "Phone",
+        "provider": "Provider",
+        "purposes": "Purposes",
+        "show_on_documents": "Shown on documents",
+        "bank_id": "Bank",
+        "sort_order": "Order"
+      }
     }
   },
   "documents": {
@@ -555,7 +775,6 @@
   },
   "advances": {
     "noAccess": "You do not have access to advances.",
-    "searchPlaceholder": "Search owners by name, email or phone…",
     "record": "Record an advance",
     "done": "The advance was recorded as a request.",
     "empty": "No advance has been recorded for this owner yet.",
@@ -734,8 +953,139 @@
         "instalmentsRequired": "Add at least one instalment.",
         "instalmentsMax": "At most 60 instalments.",
         "exceedsDebt": "The instalments add up to more than the owner owes."
+      },
+      "actions": {
+        "approve": "Approve",
+        "reject": "Reject",
+        "cancel": "Cancel plan"
+      },
+      "confirm": {
+        "approveTitle": "Approve this recovery plan?",
+        "rejectTitle": "Reject this recovery plan?",
+        "cancelTitle": "Cancel this recovery plan?",
+        "approve": "The instalments will be taken from the owner's next disbursements.",
+        "reject": "The plan is refused; the owner's debt stays due.",
+        "cancel": "The plan is withdrawn before it starts.",
+        "cancelRunning": "The plan stops and the whole remaining debt becomes due at once.",
+        "reason": "Reason (optional)"
+      },
+      "decided": {
+        "approve": "The recovery plan was approved.",
+        "reject": "The recovery plan was rejected.",
+        "cancel": "The recovery plan was cancelled."
       }
     },
-    "paidCount": "{n} disbursement | {n} disbursements"
+    "paidCount": "{n} disbursement | {n} disbursements",
+    "noAccount": "No account has been opened for this owner yet: nothing has been collected for them, so there is nothing to disburse."
+  },
+  "payout": {
+    "title": "Payout",
+    "description": "Where this payout stands, where the money goes and what proves it.",
+    "open": "Open",
+    "openOne": "Open the payout of {amount} on {date}",
+    "noDestination": "No account chosen yet.",
+    "advancePart": "{amount} advanced by the agency",
+    "sections": {
+      "timeline": "Timeline",
+      "payments": "Payments",
+      "ledger": "Accounting entries"
+    },
+    "timeline": {
+      "created": "Prepared",
+      "signature": "Signature requested",
+      "deposited": "Sent",
+      "confirmed": "Paid",
+      "cancelled": "Cancelled",
+      "failed": "Failed"
+    },
+    "fields": {
+      "destination": "Paid into",
+      "depositReference": "Deposit reference",
+      "confirmationReference": "Confirmation reference",
+      "funding": "Funded by",
+      "statement": "Owner statement",
+      "notes": "Notes",
+      "reference": "Bank reference",
+      "reason": "Reason",
+      "referenceHint": "The reference on the bank's or operator's receipt: it is the proof of this step."
+    },
+    "actions": {
+      "request_signature": "Request signature",
+      "mark_deposited": "Mark as sent",
+      "confirm": "Confirm paid",
+      "cancel": "Cancel payout",
+      "fail": "Mark as failed"
+    },
+    "confirm": {
+      "request_signature": {
+        "title": "Request the signature?",
+        "description": "The payout goes to the signatory for approval before the money is sent."
+      },
+      "mark_deposited": {
+        "title": "Mark the payout as sent?",
+        "description": "Record that the money left the agency's account. A mobile money payout is paid as soon as it is sent."
+      },
+      "confirm": {
+        "title": "Confirm the payout was received?",
+        "description": "The payout becomes Paid, and the owner gets the payout notice."
+      },
+      "cancel": {
+        "title": "Cancel this payout?",
+        "description": "Nothing has been sent yet. The amount becomes available to disburse again."
+      },
+      "fail": {
+        "title": "Mark this payout as failed?",
+        "description": "Use it when the bank or operator rejected the transfer. Say why."
+      }
+    },
+    "done": {
+      "request_signature": "The signature was requested.",
+      "mark_deposited": "The payout was marked as sent.",
+      "confirm": "The payout was confirmed as paid.",
+      "cancel": "The payout was cancelled.",
+      "fail": "The payout was marked as failed.",
+      "payment": "The payment was recorded."
+    },
+    "payments": {
+      "add": "Record a payment",
+      "none": "No payment recorded yet.",
+      "summary": "Paid {paid} · remaining {remaining}",
+      "remaining": "Remaining to pay: {amount}",
+      "amount": "Amount ({currency})",
+      "channel": "Paid by",
+      "paidAt": "Paid on",
+      "reference": "Reference",
+      "submit": "Record payment"
+    },
+    "channels": {
+      "bank_transfer": "Bank transfer",
+      "mobile_money": "Mobile money",
+      "cash": "Cash",
+      "check": "Cheque",
+      "other": "Other"
+    },
+    "kinds": {
+      "bank_transfer": "Bank account",
+      "mobile_money": "Mobile money",
+      "cash_pickup": "Cash pickup",
+      "check_to_payee": "Cheque",
+      "wire_swift": "International transfer",
+      "other": "Other"
+    },
+    "sources": {
+      "owner_funds": "Rent collected for the owner",
+      "agency_funds": "Agency funds",
+      "deposit": "Renter's deposit",
+      "tax_withheld": "Tax withheld"
+    },
+    "validation": {
+      "amountRequired": "Enter the amount.",
+      "amountInvalid": "Enter an amount above zero, e.g. 150000.",
+      "amountDecimals": "Too many decimals for this currency.",
+      "amountTooHigh": "The amount is more than what remains to pay.",
+      "dateInvalid": "Choose a day, today or earlier.",
+      "referenceRequired": "Enter the bank reference.",
+      "reasonRequired": "Say why."
+    }
   }
 }

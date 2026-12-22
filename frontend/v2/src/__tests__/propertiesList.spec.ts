@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
 
 import { REFRESH_TOKEN_KEY } from '../features/auth/store'
 import type { ApiOwner } from '../features/owners/types'
@@ -187,11 +188,229 @@ describe('properties filters in the URL', () => {
     expect(filtersFromQuery({ page: '-1', status: 'inactive' })).toEqual({ page: 1 })
   })
 
-  it('never combines owner and status, which the backend would silently ignore', () => {
+  it('combines owner and status: the backend applies both', () => {
     expect(filtersFromQuery({ owner: 'owner-1', status: 'available' })).toEqual({
       page: 1,
       ownerId: 'owner-1',
+      status: 'available',
     })
+  })
+
+  it('reads draft, type, value, bedrooms, area, city and sort', () => {
+    expect(
+      filtersFromQuery({
+        status: 'draft',
+        type: 'villa',
+        value_min: '1000000',
+        value_max: '5000000',
+        bedrooms: '3',
+        area_min: '50.5',
+        area_max: '200',
+        city: '  Abidjan ',
+        sort: 'value',
+      }),
+    ).toEqual({
+      page: 1,
+      status: 'draft',
+      type: 'villa',
+      minValue: 1_000_000,
+      maxValue: 5_000_000,
+      minBedrooms: 3,
+      minArea: 50.5,
+      maxArea: 200,
+      city: 'Abidjan',
+      sort: 'value',
+    })
+  })
+
+  it('drops what the API would refuse instead of sending it', () => {
+    expect(
+      filtersFromQuery({
+        type: 'castle',
+        value_min: '-5',
+        value_max: '1e9',
+        bedrooms: '2.5',
+        area_min: 'abc',
+        city: '   ',
+        // The default order, and anything that is not one of ours.
+        sort: 'newest',
+      }),
+    ).toEqual({ page: 1 })
+    expect(filtersFromQuery({ sort: 'constructor' })).toEqual({ page: 1 })
+    expect(filtersFromQuery({ sort: '__proto__' })).toEqual({ page: 1 })
+    // Upside down: the "to" end is dropped, the "from" end kept.
+    expect(filtersFromQuery({ value_min: '500', value_max: '100' })).toEqual({
+      page: 1,
+      minValue: 500,
+    })
+    expect(filtersFromQuery({ city: 'x'.repeat(150) }).city).toHaveLength(100)
+  })
+})
+
+describe('properties search', () => {
+  it('searches on the server after a pause, keeping the other filters, from page 1', async () => {
+    const calls = signedIn(page([property(1)], 45))
+    const { wrapper } = await mountAt('/en/agency/properties?page=2&type=villa')
+    await vi.waitFor(() => expect(propertyCalls(calls)).toHaveLength(1))
+    await wrapper.get('[data-testid="properties-search"] input').setValue('cocody')
+    expect(propertyCalls(calls)).toHaveLength(1)
+    await vi.waitFor(() => expect(router.currentRoute.value.query.search).toBe('cocody'), {
+      timeout: 2000,
+    })
+    expect(router.currentRoute.value.query.page).toBeUndefined()
+    await vi.waitFor(() =>
+      expect(lastCall(propertyCalls(calls))?.query).toMatchObject({
+        search: 'cocody',
+        type: 'villa',
+        include: 'units',
+      }),
+    )
+  })
+
+  it('searches at once on Enter, and shows the empty state that offers to clear', async () => {
+    const calls = signedIn((_body, _init, query) => (query.search ? page([]) : page([property(1)])))
+    const { wrapper } = await mountAt('/en/agency/properties')
+    await vi.waitFor(() => expect(propertyCalls(calls)).toHaveLength(1))
+    const input = wrapper.get('[data-testid="properties-search"] input')
+    await input.setValue('nowhere')
+    await input.trigger('keydown', { key: 'Enter' })
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="properties-empty"]').text()).toContain(
+        'No properties match these filters',
+      ),
+    )
+  })
+})
+
+describe('properties filters sent to the API', () => {
+  it('sends every filter in the URL, with the sort column and order', async () => {
+    const calls = signedIn(page([property(1)]))
+    await mountAt(
+      '/en/agency/properties?status=available&owner=owner-1&type=villa&value_min=1000&value_max=9000&bedrooms=2&area_min=40&city=Abidjan&sort=area',
+    )
+    await vi.waitFor(() => expect(propertyCalls(calls)).toHaveLength(1))
+    expect(propertyCalls(calls)[0]?.query).toMatchObject({
+      status: 'available',
+      owner_id: 'owner-1',
+      type: 'villa',
+      min_price: '1000',
+      max_price: '9000',
+      min_bedrooms: '2',
+      min_area: '40',
+      city: 'Abidjan',
+      sortBy: 'total_area',
+      sortOrder: 'desc',
+    })
+    // Nothing that was not asked for.
+    expect(propertyCalls(calls)[0]?.query).not.toHaveProperty('max_area')
+  })
+
+  it('sends no sort for the default order', async () => {
+    const calls = signedIn(page([property(1)]))
+    await mountAt('/en/agency/properties')
+    await vi.waitFor(() => expect(propertyCalls(calls)).toHaveLength(1))
+    expect(propertyCalls(calls)[0]?.query).not.toHaveProperty('sortBy')
+  })
+
+  it('shows “Clear filters” in the toolbar only while a filter applies, and clears them all', async () => {
+    const calls = signedIn(page([property(1)]))
+    const { wrapper } = await mountAt('/en/agency/properties?sort=area')
+    await vi.waitFor(() => expect(propertyCalls(calls)).toHaveLength(1))
+    // The order alone is not a filter.
+    expect(wrapper.find('[data-testid="clear-filters"]').exists()).toBe(false)
+
+    await router.replace('/en/agency/properties?type=villa&bedrooms=2&city=Abidjan&search=cocody')
+    const clear = await vi.waitFor(() => wrapper.get('[data-testid="clear-filters"]'))
+    await clear.trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({}))
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="clear-filters"]').exists()).toBe(false),
+    )
+  })
+
+  it('applies a type from the toolbar, from page 1', async () => {
+    const calls = signedIn(page([property(1)], 45))
+    const { wrapper } = await mountAt('/en/agency/properties?page=2')
+    await vi.waitFor(() => expect(propertyCalls(calls)).toHaveLength(1))
+    await wrapper.get('[data-testid="type-filter"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const item = [...document.querySelectorAll('[role="menuitemradio"]')].find(
+      (el) => el.textContent?.trim() === 'Villa',
+    )
+    item!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await vi.waitFor(() => expect(router.currentRoute.value.query.type).toBe('villa'))
+    expect(router.currentRoute.value.query.page).toBeUndefined()
+    await vi.waitFor(() =>
+      expect(lastCall(propertyCalls(calls))?.query).toMatchObject({ type: 'villa' }),
+    )
+  })
+})
+
+/** Open a filter's popover, type in its fields (by label), and apply. */
+async function fillRange(
+  wrapper: Awaited<ReturnType<typeof mountAt>>['wrapper'],
+  testid: string,
+  from: string,
+  to: string,
+) {
+  await wrapper.get(`[data-testid="${testid}"]`).trigger('click')
+  await flushPromises()
+  const inputs = [
+    ...document.querySelectorAll<HTMLInputElement>('[data-slot="popover-content"] input'),
+  ]
+  expect(inputs).toHaveLength(2)
+  for (const [input, value] of [
+    [inputs[0]!, from],
+    [inputs[1]!, to],
+  ] as const) {
+    input.value = value
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+  await flushPromises()
+  document.querySelector<HTMLFormElement>('[data-slot="popover-content"] form')!.requestSubmit()
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  await flushPromises()
+}
+
+describe('range filters', () => {
+  it('sends the value range in minor units of the agency currency (EUR: two decimals)', async () => {
+    const calls = signedIn(page([property(1)]), {
+      'GET /tenants/current': ok({ id: 't', name: 'A', currency: 'EUR', country: 'FR' }),
+    })
+    const { wrapper } = await mountAt('/en/agency/properties')
+    await vi.waitFor(() => expect(propertyCalls(calls)).toHaveLength(1))
+    await fillRange(wrapper, 'value-filter', '1500,50', '2000')
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.query).toMatchObject({
+        value_min: '150050',
+        value_max: '200000',
+      }),
+    )
+    await vi.waitFor(() =>
+      expect(lastCall(propertyCalls(calls))?.query).toMatchObject({
+        min_price: '150050',
+        max_price: '200000',
+      }),
+    )
+  })
+
+  it('refuses a range upside down, and sends nothing', async () => {
+    const calls = signedIn(page([property(1)]))
+    const { wrapper } = await mountAt('/en/agency/properties')
+    await vi.waitFor(() => expect(propertyCalls(calls)).toHaveLength(1))
+    await fillRange(wrapper, 'area-filter', '200', '50')
+    expect(document.body.textContent).toContain('“To” must not be below “From”.')
+    expect(router.currentRoute.value.query.area_min).toBeUndefined()
+    expect(propertyCalls(calls)).toHaveLength(1)
+  })
+
+  it('refuses decimals the currency does not have (XOF has none)', async () => {
+    const calls = signedIn(page([property(1)]))
+    const { wrapper } = await mountAt('/en/agency/properties')
+    await vi.waitFor(() => expect(propertyCalls(calls)).toHaveLength(1))
+    await fillRange(wrapper, 'value-filter', '1000,5', '')
+    expect(document.body.textContent).toContain('Too many decimals.')
+    expect(router.currentRoute.value.query.value_min).toBeUndefined()
   })
 })
 
@@ -255,30 +474,35 @@ describe('properties list', () => {
     )
   })
 
-  it('expands the units of a property into a table with their tenants', async () => {
-    const calls = signedIn(page([property(1)]), {
-      'GET /leases': page([
-        {
-          id: 'lease-1',
-          lease_number: 'BAIL-0001',
-          unit_id: 'unit-1',
-          renter_name: 'Aya Traoré',
-          monthly_rent: { amount: 250_000, currency: 'XOF' },
-          start_date: '2026-01-01T00:00:00Z',
-          end_date: '2026-12-31T00:00:00Z',
-          move_in_date: '2025-12-20T00:00:00Z',
-          // Notice given: the tenant is leaving early.
-          termination_date: '2026-06-30T00:00:00Z',
-          status: 'active',
-        },
-      ]),
+  it('expands the units of a property into a table with their tenants, from the units alone', async () => {
+    const leased = property(1, {
+      units: [
+        unit(1, 'rented', {
+          current_lease: {
+            lease_id: 'lease-1',
+            lease_number: 'BAIL-0001',
+            status: 'active',
+            renter_name: 'Aya Traoré',
+            start_date: '2026-01-01T00:00:00Z',
+            end_date: '2026-12-31T00:00:00Z',
+            move_in_date: '2025-12-20T00:00:00Z',
+            monthly_rent: 250_000,
+            balance: 75_000,
+            currency: 'XOF',
+          },
+        }),
+        unit(2, 'rented'),
+        unit(3, 'owner_occupied'),
+        unit(4, 'rented', { market_rent: { amount: 150_000, currency: 'XOF' } }),
+        unit(5, 'renovation'),
+      ],
     })
+    const calls = signedIn(page([leased]))
     const { wrapper } = await mountAt('/en/agency/properties')
     await vi.waitFor(() =>
       expect(wrapper.find('[data-testid="property-units-toggle"]').exists()).toBe(true),
     )
     expect(wrapper.find('[data-testid="property-units"]').exists()).toBe(false)
-    expect(calls.some((call) => call.route === 'GET /leases')).toBe(false)
 
     await wrapper.get('[data-testid="property-units-toggle"]').trigger('click')
     await vi.waitFor(() =>
@@ -287,16 +511,18 @@ describe('properties list', () => {
     const rows = wrapper.findAll('[data-testid="unit-row"]')
     expect(rows).toHaveLength(5)
     expect(rows[0]!.text()).toContain('A1')
-    expect(rows[0]!.text()).toContain('Notice')
+    expect(rows[0]!.text()).toContain('Occupied')
     expect(rows[0]!.text()).toContain('250,000')
     expect(rows[0]!.text()).toContain('Dec 20, 2025')
     expect(rows[0]!.text()).toContain('Dec 31, 2026')
-    expect(rows[1]!.text()).toContain('Occupied')
+    // What the renter owes now.
+    expect(wrapper.get('[data-testid="unit-due-A1"]').text()).toContain('75,000')
+    // No lease: no tenant and nothing due, the asking rent when there is one.
+    expect(wrapper.get('[data-testid="unit-due-A2"]').text()).toBe('—')
     expect(rows[3]!.text()).toContain('150,000')
     expect(rows[4]!.text()).toContain('Renovation')
-    expect(lastCall(calls.filter((call) => call.route === 'GET /leases'))?.query).toMatchObject({
-      property_id: 'property-1',
-    })
+    // The lease details come with the units: no request per lease.
+    expect(calls.some((call) => call.route === 'GET /leases')).toBe(false)
   })
 
   it('shows the unit count without breakdown when the backend sends no units (search)', async () => {

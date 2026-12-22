@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import ToolbarButton from '@/components/ToolbarButton.vue'
 import { computed } from 'vue'
-import { Eye, Plus, Search } from '@lucide/vue'
+import { Eye, Plus } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
 import FilterPill from '@/components/FilterPill.vue'
@@ -9,7 +10,6 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -19,7 +19,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { formatDateTime, formatMoney, formatMonth } from '@/lib/format'
 import { advanceStatusVariant } from '../display'
 import { ADVANCE_STATUSES, type ApiAdvance, type OwnerAdvanceFilters } from '../types'
@@ -28,9 +27,10 @@ import type { Paginated } from '@/lib/api'
 /**
  * The "Advances" tab: the owner's advances (money the agency paid the owner
  * before rent was collected), the status filter (applied by the SERVER) and
- * "Record an advance". What the API cannot do yet is shown but disabled with
- * "Coming soon": the search (no search parameter), the sort arrows (no sort
- * parameter) and the row checkboxes (no bulk action).
+ * "Record an advance". There is no search box: the API has no search
+ * parameter for advances. What the API cannot do yet is shown but disabled
+ * with "Coming soon": the sort arrows (no sort parameter) and the row
+ * checkboxes (no bulk action).
  */
 defineProps<{
   ownerId: string
@@ -79,40 +79,15 @@ function recovery(advance: ApiAdvance): string {
         data-testid="owner-advance-filter-status"
         @update:model-value="emit('update:filter', 'status', $event)"
       />
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger as-child>
-            <span
-              class="relative inline-flex w-full max-w-72 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-              tabindex="0"
-              :aria-label="t('common.comingSoon')"
-              data-testid="owner-advance-search-soon"
-            >
-              <Search
-                class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <Input
-                type="search"
-                class="h-9 rounded-full pl-9"
-                :placeholder="t('owners.advances.searchPlaceholder')"
-                disabled
-                aria-disabled="true"
-              />
-            </span>
-          </TooltipTrigger>
-          <TooltipContent>{{ t('common.comingSoon') }}</TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-      <Button
+      <ToolbarButton
         v-if="canRecord"
-        size="lg"
-        class="rounded-full px-3 sm:ml-auto"
+        variant="default"
+        class="sm:ml-auto"
         data-testid="owner-advance-record"
         @click="emit('record')"
       >
         <Plus aria-hidden="true" />{{ t('owners.advances.record') }}
-      </Button>
+      </ToolbarButton>
     </div>
 
     <Alert v-if="errorKey" variant="destructive" role="alert" data-testid="owner-advances-error">

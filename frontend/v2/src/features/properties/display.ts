@@ -82,3 +82,18 @@ export function typeVariant(type: string): BadgeVariants['variant'] {
   if (LAND.has(type)) return 'violet'
   return type === 'unknown' ? 'muted' : 'success'
 }
+
+/**
+ * A link the page may open: only https://, so an API value such as
+ * "javascript:…" or "data:…" can never become a clickable link. null otherwise.
+ */
+export function safeExternalUrl(value: string | null | undefined): string | null {
+  const text = value?.trim()
+  if (!text) return null
+  try {
+    const url = new URL(text)
+    return url.protocol === 'https:' && url.hostname ? url.href : null
+  } catch {
+    return null
+  }
+}

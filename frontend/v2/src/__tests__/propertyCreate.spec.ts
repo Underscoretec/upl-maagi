@@ -95,6 +95,12 @@ function signedIn(extra: Handlers = {}, permissions = ['*:*']) {
   }
   return mockApi({
     'POST /auth/refresh': () => ok(authResponse('agency_dashboard', { primary_role: role })),
+    'GET /tenants/current': ok({
+      id: 'tenant-1',
+      name: 'KCRA Homes',
+      currency: 'XOF',
+      country: 'CI',
+    }),
     'GET /owners': page([OWNER]),
     'GET /properties': page<ApiProperty>([]),
     ...extra,
@@ -166,6 +172,14 @@ const photo = (name: string, size = 1000, mime = 'image/jpeg') =>
   new File([new Uint8Array(size)], name, { type: mime })
 
 describe('new property payload', () => {
+  it('sends the manager only when one was chosen', () => {
+    const base = { ...EMPTY_PROPERTY, property_type: 'land', title: 'Terrain' }
+    expect(toCreatePropertyPayload(base)).not.toHaveProperty('manager_id')
+    expect(toCreatePropertyPayload({ ...base, manager_id: 'user-9' })).toMatchObject({
+      manager_id: 'user-9',
+    })
+  })
+
   it('sends the API fields, numbers as numbers, and features by name', () => {
     const payload = toCreatePropertyPayload({
       ...EMPTY_PROPERTY,
@@ -454,6 +468,46 @@ describe('new property page', () => {
     expect(wrapper.get('[data-testid="property-notice"]').text()).toContain('was saved as a draft.')
   })
 
+  it("puts a new property in the agency's own country, from GET /tenants/current", async () => {
+    const all = signedIn({
+      'GET /tenants/current': ok({
+        id: 'tenant-1',
+        name: 'Teranga',
+        currency: 'XOF',
+        country: 'sn',
+      }),
+      'POST /properties': ok({ property: CREATED }),
+    })
+    const { wrapper } = await mountAt('/en/agency/properties/new')
+
+    await chooseType(wrapper, 'land')
+    await type(wrapper, 'input[name="title"]', 'Terrain Test')
+    await wrapper.get('[data-testid="property-draft"]').trigger('click')
+
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('agency.properties'))
+    // Lower case from the API is normalised: the country is a two-letter capital code.
+    expect(lastCall(calls(all, 'POST /properties'))?.body).toMatchObject({ country: 'SN' })
+  })
+
+  it('saves nothing, and says why, when the agency cannot be loaded', async () => {
+    const all = signedIn({
+      'GET /tenants/current': fail(500, 'server_error'),
+      'POST /properties': ok({ property: CREATED }),
+    })
+    const { wrapper } = await mountAt('/en/agency/properties/new')
+
+    await chooseType(wrapper, 'land')
+    await type(wrapper, 'input[name="title"]', 'Terrain Test')
+    await wrapper.get('[data-testid="property-draft"]').trigger('click')
+    await settle()
+
+    await vi.waitFor(() =>
+      expect(wrapper.text()).toContain("agency's currency could not be loaded"),
+    )
+    expect(calls(all, 'POST /properties')).toHaveLength(0)
+    expect(router.currentRoute.value.name).toBe('agency.properties.new')
+  })
+
   it('creates an owner on the spot and picks it', async () => {
     const created = {
       ...OWNER,
@@ -501,6 +555,43 @@ describe('new property page', () => {
     expect(currentStep(wrapper)).toBe('step-features')
   })
 
+  it('picks an owner created on the spot even when its invitation failed, and says so', async () => {
+    const created = {
+      ...OWNER,
+      id: 'owner-2',
+      company_name: 'Baobab Immobilier',
+      owner_type: 'company',
+      invitation_status: 'failed',
+      invitation_error: 'smtp timeout',
+    }
+    signedIn({ 'POST /owners': ok(created) })
+    const { wrapper } = await mountAt('/en/agency/properties/new')
+
+    await fillDescription(wrapper)
+    await next(wrapper)
+    await wrapper.get('[data-testid="new-owner"]').trigger('click')
+    await flushPromises()
+    const dialog = () => document.querySelector<HTMLElement>('[data-testid="owner-quick-create"]')!
+    const set = async (name: string, value: string) => {
+      const input = dialog().querySelector<HTMLInputElement>(`input[name="${name}"]`)!
+      input.value = value
+      input.dispatchEvent(new Event('input'))
+      await settle()
+    }
+    await set('first_name', 'Awa')
+    await set('last_name', 'Koné')
+    await set('email', 'awa@example.com')
+    await set('phone', '+225 07 00 00 00 00')
+    dialog().querySelector<HTMLElement>('[data-testid="quick-owner-submit"]')!.click()
+
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="owner-summary"]').text()).toContain('Baobab Immobilier'),
+    )
+    const warning = wrapper.get('[data-testid="owner-invitation-failed"]').text()
+    expect(warning).toContain('The portal invitation could not be sent.')
+    expect(warning).not.toContain('smtp')
+  })
+
   it('speaks French', async () => {
     signedIn()
     const { wrapper } = await mountAt('/fr/agency/properties/new')
@@ -510,5 +601,26 @@ describe('new property page', () => {
     expect(
       wrapper.get<HTMLInputElement>('[data-testid="property-country"]').element.value,
     ).toContain('Ivoire')
+  })
+
+  it('maps the 400 rule codes to a field or a message, never the backend text', () => {
+    expect(propertyErrorTarget(400, 'validation.title', 'x')).toMatchObject({
+      field: 'title',
+      key: 'properties.create.validation.titleRequired',
+    })
+    expect(propertyErrorTarget(400, 'validation.owner_id', undefined)).toMatchObject({
+      field: 'owner_id',
+      key: 'properties.create.validation.ownerRequired',
+    })
+    expect(propertyErrorTarget(400, 'property_draft_incomplete', undefined)).toEqual({
+      key: 'properties.create.errors.draftIncomplete',
+    })
+    // A field the form does not know, and a code on the wrong status.
+    expect(propertyErrorTarget(400, 'validation.price_range', undefined)).toEqual({
+      key: 'properties.create.errors.invalid',
+    })
+    expect(propertyErrorTarget(500, 'validation.title', undefined)).toEqual({
+      key: 'properties.create.errors.generic',
+    })
   })
 })

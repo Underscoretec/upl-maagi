@@ -3,6 +3,7 @@ import { useFormValues } from 'vee-validate'
 import { z } from 'zod'
 
 import { PROPERTY_TYPES } from '../types'
+import { FALLBACK_COUNTRY } from '@/features/agency/useAgencyCurrency'
 import { DEFAULT_CURRENCY, validateUnits, type UnitRow } from './units'
 
 // Messages are i18n keys; FormMessage translates them.
@@ -134,6 +135,8 @@ export const makePropertyFormSchema = (currency: string) =>
       parcel: text(50),
       // Step 2: owner
       owner_id: z.string().min(1, { error: `${V}.ownerRequired` }),
+      // '' for none. Only ids the picker offers (the agency's staff) can be set.
+      manager_id: z.string().max(64),
       // Step 3: features and photos (the photos themselves live outside the form)
       features: z.array(z.string()),
       virtual_tour_url: text(500).refine((v) => !v || isUrl(v), { error: `${V}.url` }),
@@ -184,8 +187,8 @@ export type PropertyFormInput = z.input<typeof propertyFormSchema>
 export type PropertyFormValues = z.output<typeof propertyFormSchema>
 export type PropertyFormField = keyof PropertyFormInput
 
-/** The PLACEHOLDER country until the API says which country the agency works in. */
-export const DEFAULT_COUNTRY = 'CI'
+/** Country of a form before the agency's own is known (PropertyForm sets it from GET /tenants/current). */
+export const DEFAULT_COUNTRY = FALLBACK_COUNTRY
 
 export const EMPTY_PROPERTY: PropertyFormInput = {
   property_type: '',
@@ -209,6 +212,7 @@ export const EMPTY_PROPERTY: PropertyFormInput = {
   block: '',
   parcel: '',
   owner_id: '',
+  manager_id: '',
   features: [],
   virtual_tour_url: '',
   units: [],
@@ -242,7 +246,7 @@ export const STEP_FIELDS: Record<Step, PropertyFormField[]> = {
     'block',
     'parcel',
   ],
-  owner: ['owner_id'],
+  owner: ['owner_id', 'manager_id'],
   features: ['virtual_tour_url'],
   // The rows' cells are checked one by one (unitFields), not as one field.
   units: [],

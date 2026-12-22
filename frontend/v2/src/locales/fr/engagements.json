@@ -192,6 +192,7 @@
     "serviceLocked": "Le service d’un mandat ne peut pas changer.",
     "startDate": "Date de début",
     "startsLater": "Il commence plus tard : l’activer le planifie pour ce jour-là.",
+    "startLocked": "La date de début ne peut plus changer une fois le mandat actif ou en pause.",
     "endDate": "Fin",
     "openEnded": "Durée indéterminée",
     "endsOn": "À une date",
@@ -212,6 +213,26 @@
       "none": "Ce bien n’a pas encore de mandat.",
       "thisOne": "Ce mandat",
       "openProperty": "Ouvrir le bien"
+    }
+  },
+  "leases": {
+    "title": "Baux",
+    "lease": "Bail",
+    "renter": "Locataire",
+    "rent": "Loyer",
+    "period": "Période",
+    "status": "Statut",
+    "empty": "Aucun bail n’a encore été signé sous ce mandat.",
+    "error": "Les baux n’ont pas pu être chargés.",
+    "more": "et {n} autre bail | et {n} autre bail | et {n} autres baux",
+    "statuses": {
+      "draft": "Brouillon",
+      "pending": "En attente",
+      "active": "Actif",
+      "expired": "Expiré",
+      "terminated": "Résilié",
+      "renewed": "Renouvelé",
+      "cancelled": "Annulé"
     }
   },
   "detail": {
@@ -269,7 +290,10 @@
       "ENGAGEMENT_COMMISSION_TIER_RATE_INVALID": "Le taux de chaque tranche doit être entre 0 et 100.",
       "ENGAGEMENT_COMMISSION_TIER_MODE_INVALID": "Choisissez comment s’appliquent les tranches.",
       "ENGAGEMENT_PROPERTY_REQUIRED": "Choisissez un bien.",
-      "ENGAGEMENT_OWNER_REQUIRED": "Ce bien n’a pas de propriétaire. Attribuez-lui d’abord un propriétaire."
+      "ENGAGEMENT_OWNER_REQUIRED": "Ce bien n’a pas de propriétaire. Attribuez-lui d’abord un propriétaire.",
+      "ENGAGEMENT_START_DATE_LOCKED": "La date de début ne peut plus changer une fois le mandat actif ou en pause.",
+      "ENGAGEMENT_PROPERTY_NOT_FOUND": "Ce bien est introuvable.",
+      "ENGAGEMENT_PROPERTY_HAS_NO_OWNER": "Ce bien n’a pas de propriétaire. Attribuez-en un au bien d’abord."
     }
   }
 }

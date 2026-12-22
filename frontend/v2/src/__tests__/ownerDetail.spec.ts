@@ -171,10 +171,21 @@ describe('owner details page', () => {
     for (const label of ['Deactivate', 'Request documents', 'Validate full paperwork']) {
       expect(disabled.some((text) => text.includes(label))).toBe(true)
     }
-    // View statements links to the Statements tab.
-    expect(byId(wrapper, 'owner-statements').attributes('href')).toContain('tab=statements')
-    // The bank row and the document row each have a disabled Approve / Reject.
-    expect(disabled.filter((text) => text === 'Approve').length).toBeGreaterThanOrEqual(2)
+    // No View statements button: the Statements tab is the way in.
+    expect(wrapper.find('[data-testid="owner-statements"]').exists()).toBe(false)
+    // Only the document row keeps a disabled Approve / Reject (no API per document).
+    // Bank accounts have real actions in their menu instead (verify, delete…).
+    expect(disabled.filter((text) => text === 'Approve').length).toBeGreaterThanOrEqual(1)
+    expect(wrapper.findAll('[data-testid="owner-bank-row"] button[disabled]')).toHaveLength(0)
+  })
+
+  it('shows the manager without an Email button: the API has no manager email', async () => {
+    signedIn()
+    const { wrapper } = await open()
+    const name = wrapper.get('[data-testid="owner-manager-name"]')
+    expect(name.text()).toContain('Jocelyne Kouame Daba')
+    // Only the owner's own Email link is left; nothing disabled says "Email".
+    expect(wrapper.findAll('button[disabled]').some((b) => b.text().includes('Email'))).toBe(false)
   })
 
   it('does not offer invitation until the identity is verified', async () => {
@@ -252,7 +263,10 @@ describe('owner details page', () => {
     reason.dispatchEvent(new Event('input', { bubbles: true }))
     await settle()
     body().querySelector<HTMLButtonElement>('[data-testid="confirm-action-confirm"]')!.click()
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('agency.owners'))
+    // The first visit compiles the lazy list page: slow when the whole suite runs at once.
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('agency.owners'), {
+      timeout: 5000,
+    })
     expect(calls.find((c) => c.route === 'DELETE /owners/owner-1')?.query.reason).toBe(
       'moved abroad',
     )
@@ -282,6 +296,19 @@ describe('owner details page', () => {
     )
     expect(wrapper.get('[data-testid="owner-load-error"]').text()).toContain('could not be found')
     expect(wrapper.get('[data-testid="owner-load-error"]').text()).not.toContain('Try again')
+  })
+
+  it('offers a retry, not "not found", when the owner fails to load for another reason', async () => {
+    // Backend 5.2: a database error is a 500, no longer a 404.
+    signedIn({ 'GET /owners/owner-1': fail(500, 'server_error') })
+    const { wrapper } = await mountAt('/en/agency/owners/owner-1')
+    await vi.waitFor(
+      () => expect(wrapper.find('[data-testid="owner-load-error"]').exists()).toBe(true),
+      { timeout: 6000 },
+    )
+    const text = wrapper.get('[data-testid="owner-load-error"]').text()
+    expect(text).not.toContain('could not be found')
+    expect(text).toContain('Try again')
   })
 
   it('shows an empty state for no bank account and keeps the page working if the list fails', async () => {

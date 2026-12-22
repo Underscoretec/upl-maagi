@@ -68,15 +68,19 @@ const groupTitle = (id: GroupId) =>
 
     <template v-if="groups.length > 0">
       <Tabs v-model="tab">
-        <TabsList variant="line" class="w-full justify-start overflow-x-auto border-b">
-          <TabsTrigger value="all" class="flex-none text-xs">
+        <!-- Scroll sideways only; the underline sits on the bottom border so it is not clipped. -->
+        <TabsList
+          variant="line"
+          class="h-auto! w-full justify-start overflow-x-auto overflow-y-hidden border-b p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          <TabsTrigger value="all" class="flex-none pb-2 text-xs after:bottom-0!">
             {{ t('common.filter.all') }}
           </TabsTrigger>
           <TabsTrigger
             v-for="group in groups"
             :key="group.id"
             :value="group.id"
-            class="flex-none text-xs"
+            class="flex-none pb-2 text-xs after:bottom-0!"
           >
             {{ groupTitle(group.id) }}
           </TabsTrigger>

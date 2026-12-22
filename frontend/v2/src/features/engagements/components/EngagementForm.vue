@@ -4,6 +4,8 @@ import { ArrowLeft, CircleAlert, House, Landmark, Lock, Tag } from '@lucide/vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
+
+import { useAgencyCurrency } from '@/features/agency/useAgencyCurrency'
 import { useRouter } from 'vue-router'
 
 import ConfirmLeaveDialog from '@/components/ConfirmLeaveDialog.vue'
@@ -31,7 +33,6 @@ import { createEngagement, engagementErrorKey, engagementKeys, updateEngagement 
 import { useEngagementActions } from '../composables/useEngagementActions'
 import { engagementNotice, type EngagementNotice } from '../created'
 import {
-  DEFAULT_CURRENCY,
   engagementLocation,
   engagementReference,
   enumLabel,
@@ -72,6 +73,7 @@ const props = defineProps<{
 }>()
 
 const { t, te } = useI18n()
+const { currency: agencyCurrency } = useAgencyCurrency()
 const router = useRouter()
 const queryClient = useQueryClient()
 
@@ -268,17 +270,21 @@ const saveKey = computed(() =>
             <div class="grid gap-4 sm:grid-cols-2">
               <FormField v-slot="{ componentField }" name="start_date">
                 <FormItem>
-                  <FormLabel>
+                  <FormLabel class="min-h-5">
                     {{ t('engagements.form.startDate') }}<span class="text-destructive">*</span>
                   </FormLabel>
                   <FormControl>
                     <DatePicker
                       aria-required="true"
                       data-testid="engagement-start"
+                      :disabled="running"
                       v-bind="componentField"
                     />
                   </FormControl>
-                  <FormDescription v-if="startsLater && canActivate">
+                  <FormDescription v-if="running">
+                    {{ t('engagements.form.startLocked') }}
+                  </FormDescription>
+                  <FormDescription v-else-if="startsLater && canActivate">
                     {{ t('engagements.form.startsLater') }}
                   </FormDescription>
                   <FormMessage />
@@ -287,12 +293,15 @@ const saveKey = computed(() =>
 
               <div class="grid content-start gap-2">
                 <FormField v-slot="{ componentField }" name="end_mode">
-                  <FormItem>
+                  <!-- Label and choice share one row so both date pickers line up. -->
+                  <FormItem
+                    class="flex min-h-5 flex-wrap items-center justify-between gap-x-4 gap-y-2"
+                  >
                     <FormLabel>{{ t('engagements.form.endDate') }}</FormLabel>
                     <FormControl>
                       <RadioGroup
                         v-bind="componentField"
-                        class="flex flex-wrap gap-4"
+                        class="flex w-auto flex-wrap gap-4"
                         data-testid="engagement-end-mode"
                       >
                         <Label class="flex cursor-pointer items-center gap-2 font-normal">
@@ -333,7 +342,7 @@ const saveKey = computed(() =>
             :description="t('engagements.form.commissionDescription')"
           >
             <EngagementCommissionFields
-              :currency="DEFAULT_CURRENCY"
+              :currency="agencyCurrency"
               :saved-type="savedCommissionType"
             />
             <FormField v-if="showEffectiveFrom" v-slot="{ componentField }" name="effective_from">

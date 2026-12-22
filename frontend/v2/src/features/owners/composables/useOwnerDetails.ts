@@ -46,7 +46,6 @@ import {
 import { ownerDisplayName } from '../display'
 import {
   ADVANCE_STATUSES,
-  DISBURSEMENT_STATUSES,
   OWNER_DOCUMENT_TYPES,
   EXPENSE_BEARER_TYPES,
   EXPENSE_CATEGORIES,
@@ -104,6 +103,13 @@ export type OwnerErrorKind =
   | 'validation'
   | 'rate_limited'
   | 'expense_locked'
+  | 'bank_not_found'
+  | 'payout_not_found'
+  | 'payout_locked'
+  | 'payment_exceeds'
+  | 'payment_funds'
+  | 'plan_locked'
+  | 'bank_duplicate'
   | 'expense_not_found'
   | 'advance_trust'
   | 'plan_exists'
@@ -116,7 +122,7 @@ export type OwnerErrorKind =
   | 'generic'
 
 /** Where an error comes from: the same status can mean different things. */
-type ErrorContext = 'default' | 'delete' | 'expense' | 'advance' | 'plan'
+type ErrorContext = 'default' | 'delete' | 'expense' | 'advance' | 'plan' | 'bank' | 'payout'
 
 /**
  * Sort any thrown value into a kind the screen can word. 401 is not handled
@@ -137,7 +143,26 @@ export function ownerErrorKind(error: unknown, context: ErrorContext = 'default'
     }
     if (status === 404 || code === 'expense_not_found') return 'expense_not_found'
   }
+  if (context === 'bank') {
+    // The account was deleted meanwhile (or is not this agency's): same answer.
+    if (status === 404 || code === 'payment_destination_not_found') return 'bank_not_found'
+    if (status === 409 || code === 'payment_destination_duplicate') return 'bank_duplicate'
+  }
+  if (context === 'payout') {
+    // Codes arrive in upper case from this module: compare without case.
+    const c = code.toLowerCase()
+    if (c === 'payment_exceeds_remaining') return 'payment_exceeds'
+    if (c === 'insufficient_cleared_funds') return 'payment_funds'
+    if (
+      ['invalid_transition', 'disbursement_not_payable', 'edit_not_allowed_after_draft'].includes(c)
+    ) {
+      return 'payout_locked'
+    }
+    if (status === 404 || c === 'disbursement_not_found') return 'payout_not_found'
+  }
   if (context === 'plan') {
+    const c = code.toLowerCase()
+    if (c === 'recovery_plan_not_pending' || c === 'recovery_plan_closed') return 'plan_locked'
     if (code === 'recovery_plan_exists') return 'plan_exists'
     if (code === 'recovery_plan_nothing_owed') return 'plan_nothing_owed'
     if (code === 'recovery_plan_exceeds_debt') return 'plan_exceeds_debt'
@@ -152,7 +177,9 @@ export function ownerErrorKind(error: unknown, context: ErrorContext = 'default'
   if (code === 'file_too_large' || status === 413) return 'file_too_large'
   if (code === 'file_empty') return 'file_empty'
   if (code === 'invalid_document_type') return 'file_type'
-  // An id that cannot exist is the same as one that does not.
+  // An id that cannot exist is the same as one that does not. GET and PUT
+  // /owners/{id} answer 404 for a missing owner; DELETE and send-invitation
+  // still answer 500 with "owner not found" in `details`, hence the text check.
   if (code === 'invalid_id' || status === 404 || details.includes('owner not found')) {
     return 'not_found'
   }
@@ -256,6 +283,19 @@ export function useOwnerAccess() {
     canPrepareDisbursement: computed(() => auth.can('disbursements:prepare')),
     canDeleteExpense: computed(() => auth.can('financial:delete')),
     canReveal: computed(() => FULL_ACCESS_ROLES.includes(auth.user?.role?.slug ?? '')),
+    /**
+     * Bank accounts through /payment-destinations: the verified badges and the
+     * history (financial:read); the numbers in clear and "Mark verified"
+     * (financial:update). The backend checks each call again.
+     */
+    canViewBankStatus: computed(() => auth.can('financial:read')),
+    canRevealBankNumbers: computed(() => auth.can('financial:update')),
+    canVerifyBank: computed(() => auth.can('financial:update')),
+    /** Payout transitions and partial payments (PATCH / POST /disbursements/{id}…). */
+    canUpdateDisbursement: computed(() => auth.can('financial:update')),
+    /** Recovery plans: approve and reject need financial:advance_approve; cancel financial:update. */
+    canApprovePlan: computed(() => auth.can('financial:advance_approve')),
+    canCancelPlan: computed(() => auth.can('financial:update')),
   }
 }
 
@@ -349,6 +389,7 @@ export function useOwnerActions(id: MaybeRefOrGetter<string>) {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ownerKeys.detail(ownerId()) }),
       queryClient.invalidateQueries({ queryKey: ownerKeys.lists() }),
+      queryClient.invalidateQueries({ queryKey: ownerKeys.stats() }),
     ])
 
   const invite = useMutation({
@@ -381,6 +422,7 @@ export function useOwnerActions(id: MaybeRefOrGetter<string>) {
       }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ownerKeys.lists() }),
+        queryClient.invalidateQueries({ queryKey: ownerKeys.stats() }),
         queryClient.invalidateQueries({ queryKey: ownerKeys.directory() }),
       ])
     },
@@ -822,7 +864,19 @@ export function useOwnerDisbursements(
     owed,
     hasOpenPlan,
     proposePlan,
-    fundsErrorKey: computed(() => (funds.isError.value ? ownerErrorKey(funds.error.value) : null)),
+    /**
+     * 404 owner_account_not_found: the owner exists but no account was opened
+     * for them yet (nothing collected). Not an error: the tab says so plainly.
+     */
+    fundsNoAccount: computed(
+      () =>
+        funds.isError.value && isApiError(funds.error.value) && funds.error.value.status === 404,
+    ),
+    fundsErrorKey: computed(() =>
+      funds.isError.value && !(isApiError(funds.error.value) && funds.error.value.status === 404)
+        ? ownerErrorKey(funds.error.value)
+        : null,
+    ),
     listErrorKey: computed(() => (list.isError.value ? ownerErrorKey(list.error.value) : null)),
     plansErrorKey: computed(() => (plans.isError.value ? ownerErrorKey(plans.error.value) : null)),
     proposeErrorKey: computed(() =>
@@ -1092,7 +1146,7 @@ export function useOwnerBankAccounts(
     /** The last write's failure, as an i18n key. */
     writeErrorKey: computed(() => {
       const error = create.error.value ?? update.error.value ?? remove.error.value
-      return error ? ownerErrorKey(error) : null
+      return error ? ownerErrorKey(error, 'bank') : null
     }),
   }
 }

@@ -311,7 +311,7 @@ describe('engagement helpers', () => {
       notes: 'Renegotiated',
     })
     expect(toUpdatePayload(unchanged, saved)).toEqual({
-      start_date: '2026-03-01T00:00:00Z',
+      // The start date of an active engagement is locked: not sent when unchanged.
       // Removing the end date sends null: the engagement becomes open-ended.
       end_date: null,
       notes: 'Renegotiated',
@@ -326,6 +326,32 @@ describe('engagement helpers', () => {
       commission_rate: 10,
       commission_effective_from: '2026-06-01T00:00:00Z',
     })
+  })
+
+  it('sends a start date only while the engagement is not running, or when it was edited', () => {
+    const active = engagement(1)
+    const values = engagementFormSchema.parse(engagementToFormValues(active, '2026-06-01'))
+    expect(toUpdatePayload(values, active)).not.toHaveProperty('start_date')
+    // A draft may still move its start date.
+    const draft = engagement(2, { status: 'draft' })
+    expect(
+      toUpdatePayload(
+        engagementFormSchema.parse(engagementToFormValues(draft, '2026-06-01')),
+        draft,
+      ),
+    ).toHaveProperty('start_date', '2026-03-01T00:00:00Z')
+  })
+
+  it('words the new engagement error codes', () => {
+    for (const code of [
+      'ENGAGEMENT_START_DATE_LOCKED',
+      'ENGAGEMENT_PROPERTY_NOT_FOUND',
+      'ENGAGEMENT_PROPERTY_HAS_NO_OWNER',
+    ]) {
+      expect(engagementErrorKey(new ApiError(400, code, 'x'))).toBe(
+        `engagements.errors.codes.${code}`,
+      )
+    }
   })
 
   it('explains a refused change in the user’s words, never the backend’s', () => {
@@ -442,6 +468,18 @@ describe('engagements list', () => {
     expect(wrapper.text()).toContain('No engagement matches')
     await wrapper.get('[data-testid="engagements-empty"] button').trigger('click')
     await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({}))
+  })
+
+  it('shows “Clear filters” in the toolbar only while a filter applies, and clears them all', async () => {
+    signedIn({ 'GET /engagements': page([engagement(1)]) })
+    const { wrapper } = await mountAt('/en/agency/engagements?type=rental&expiring=1&search=abc')
+    const clear = await vi.waitFor(() => wrapper.get('[data-testid="clear-filters"]'))
+    expect(clear.text()).toBe('Clear filters')
+    await clear.trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({}))
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="clear-filters"]').exists()).toBe(false),
+    )
   })
 
   it('pauses an engagement from its menu and confirms it', async () => {
@@ -643,8 +681,8 @@ describe('editing an engagement', () => {
     await vi.waitFor(() =>
       expect(router.currentRoute.value.fullPath).toBe('/en/agency/engagements/eng-1'),
     )
+    // The engagement is active: its start date is locked, so it is not sent.
     expect(lastCall(calls(api, 'PATCH /engagements/eng-1'))?.body).toEqual({
-      start_date: '2026-03-01T00:00:00Z',
       notes: 'Keys at the agency',
     })
     await vi.waitFor(() =>
@@ -725,6 +763,78 @@ describe('engagement page', () => {
     await vi.waitFor(() =>
       expect(router.currentRoute.value.fullPath).toBe('/en/agency/engagements/eng-1/edit'),
     )
+  })
+
+  it('lists the leases signed under a rental engagement', async () => {
+    const lease = (n: number, status: string) => ({
+      id: `lease-${n}`,
+      lease_number: `BAIL-000${n}`,
+      unit_id: null,
+      renter_name: `Aya Traoré ${n}`,
+      monthly_rent: { amount: 250_000, currency: 'XOF' },
+      start_date: '2026-03-01T00:00:00Z',
+      end_date: '2027-02-28T00:00:00Z',
+      status,
+    })
+    const api = signedIn({
+      'GET /engagements/eng-1': ok(engagement(1)),
+      'GET /leases': ok({
+        items: [lease(1, 'active'), lease(2, 'expired')],
+        total: 52,
+        page: 1,
+        page_size: 50,
+        total_pages: 2,
+        has_next: true,
+        has_previous: false,
+      }),
+    })
+    const { wrapper } = await mountAt('/en/agency/engagements/eng-1')
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('[data-testid="engagement-lease-row"]')).toHaveLength(2),
+    )
+    const [first] = wrapper.findAll('[data-testid="engagement-lease-row"]')
+    expect(first!.text()).toContain('BAIL-0001')
+    expect(first!.text()).toContain('Aya Traoré 1')
+    expect(first!.text()).toContain('250,000')
+    expect(first!.text()).toContain('Active')
+    // 52 in all, 2 shown here.
+    expect(wrapper.get('[data-testid="engagement-leases-more"]').text()).toBe('and 50 more leases')
+    expect(calls(api, 'GET /leases')[0]?.query).toMatchObject({ engagement_id: 'eng-1' })
+  })
+
+  it('says so when no lease was signed under the engagement', async () => {
+    signedIn({ 'GET /engagements/eng-1': ok(engagement(1)), 'GET /leases': page([]) })
+    const { wrapper } = await mountAt('/en/agency/engagements/eng-1')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="engagement-leases"]').text()).toContain(
+        'No lease has been signed under this engagement yet.',
+      ),
+    )
+  })
+
+  it('keeps the page and offers a retry when the leases cannot be loaded', async () => {
+    signedIn({
+      'GET /engagements/eng-1': ok(engagement(1)),
+      // e.g. a user who may see engagements but not leases.
+      'GET /leases': fail(403, 'forbidden'),
+    })
+    const { wrapper } = await mountAt('/en/agency/engagements/eng-1')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="engagement-leases"]').text()).toContain(
+        'The leases could not be loaded.',
+      ),
+    )
+    expect(wrapper.find('[data-testid="engagement-detail-header"]').exists()).toBe(true)
+  })
+
+  it('has no leases card for a sales engagement', async () => {
+    const api = signedIn({
+      'GET /engagements/eng-1': ok(engagement(1, { engagement_type: 'sales' })),
+    })
+    const { wrapper } = await mountAt('/en/agency/engagements/eng-1')
+    await vi.waitFor(() => wrapper.get('[data-testid="engagement-detail-header"]'))
+    expect(wrapper.find('[data-testid="engagement-leases"]').exists()).toBe(false)
+    expect(calls(api, 'GET /leases')).toHaveLength(0)
   })
 
   it('changes the status from the page and confirms it', async () => {

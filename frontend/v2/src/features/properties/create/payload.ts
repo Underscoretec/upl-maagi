@@ -72,6 +72,7 @@ export function toCreatePropertyPayload(
     description: filled(values.description),
     property_type: values.property_type as PropertyType,
     owner_id: filled(values.owner_id),
+    ...(values.manager_id ? { manager_id: values.manager_id } : {}),
     is_multi_unit: values.unit_configuration === 'multiple',
     ...(options.draft ? { status: 'draft' as const } : {}),
     address: { street: values.street.trim(), city, country: values.country },
@@ -152,6 +153,7 @@ export function propertyToFormValues(property: ApiProperty): PropertyFormInput {
     block: property.block ?? '',
     parcel: property.parcel ?? '',
     owner_id: property.owner_id ?? '',
+    manager_id: property.manager_id ?? '',
     features,
     virtual_tour_url: property.virtual_tour_url ?? '',
   }
@@ -183,6 +185,10 @@ export function toUpdatePropertyPayload(
     : 'unfurnished'
 
   return {
+    // The API assigns or changes a manager; it cannot remove one (an empty value is ignored).
+    ...(values.manager_id && values.manager_id !== (property.manager_id ?? '')
+      ? { manager_id: values.manager_id }
+      : {}),
     title: values.title.trim(),
     description: values.description.trim(),
     address: { street: values.street.trim(), city, country: values.country },
@@ -226,10 +232,22 @@ export interface PropertyErrorTarget {
   step?: Step
 }
 
+/** Fields a `validation.<field>` code (400) can name, with their message. */
+const VALIDATION_FIELDS: Record<string, { field: string; key: string }> = {
+  title: { field: 'title', key: 'properties.create.validation.titleRequired' },
+  property_type: { field: 'property_type', key: 'properties.create.validation.typeRequired' },
+  owner_id: { field: 'owner_id', key: 'properties.create.validation.ownerRequired' },
+  total_area: { field: 'total_area', key: 'properties.create.validation.areaRequired' },
+  latitude: { field: 'latitude', key: 'properties.create.validation.latitude' },
+  longitude: { field: 'longitude', key: 'properties.create.validation.longitude' },
+}
+
 /**
- * Where a failed POST /properties belongs. The backend sends broken rules as a
- * 500 whose `details` is the domain error text, so known texts go to their
- * field (and step); anything else is a message for the whole form.
+ * Where a failed POST or PUT /properties belongs. A `validation.<field>` code
+ * (400) goes to its field (and step); `property_draft_incomplete` is a message
+ * for the whole form. Older rule failures came as a 500 whose `details` is the
+ * domain error text, matched below as a fallback. The backend's own text is
+ * never shown.
  */
 export function propertyErrorTarget(
   status: number,
@@ -240,6 +258,15 @@ export function propertyErrorTarget(
   if (status === 403) return { key: 'properties.create.errors.forbidden' }
   if (code === 'network_error') return { key: 'properties.create.errors.network' }
   if (status === 404) return { key: 'properties.edit.errors.notFound' }
+
+  if (status === 400 && code === 'property_draft_incomplete') {
+    return { key: 'properties.create.errors.draftIncomplete' }
+  }
+  if (status === 400 && code.startsWith('validation.')) {
+    const known = VALIDATION_FIELDS[code.slice('validation.'.length)]
+    if (known) return { ...known, step: stepOf(known.field) }
+    return { key: 'properties.create.errors.invalid' }
+  }
 
   const text = typeof details === 'string' ? details.toLowerCase() : ''
   const V = 'properties.create.validation'

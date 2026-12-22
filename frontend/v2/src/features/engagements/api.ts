@@ -1,3 +1,4 @@
+import type { ApiLease } from '@/features/properties/detail/api'
 import { api, isApiError, toPaginated, type ApiPaginatedData } from '@/lib/api'
 import type {
   ApiEngagement,
@@ -9,8 +10,9 @@ import type {
 
 /**
  * The engagement endpoints (engagement/presentation/handlers/engagement_handler.go).
- * None checks a permission: any signed-in agency user may read and change
- * engagements, so the screens offer them to every agency user.
+ * Permissions: the backend does not enforce `engagements:*` yet (it is on the
+ * backend team's list), so the screens offer engagements to every agency user.
+ * The backend stays the security boundary.
  */
 
 /** Rows per page of the list. The backend default is 20, its maximum 100. */
@@ -23,11 +25,13 @@ export const engagementKeys = {
   statistics: () => [...engagementKeys.all, 'statistics'] as const,
   detail: (id: string) => [...engagementKeys.all, 'detail', id] as const,
   ofProperty: (propertyId: string) => [...engagementKeys.all, 'property', propertyId] as const,
+  /** Under `all`: a handover (which moves leases) refreshes it too. */
+  leases: (id: string) => [...engagementKeys.all, 'leases', id] as const,
 }
 
 /**
- * GET /engagements → data: the standard page (SendPaginatedResponse), whatever
- * the OpenAPI file says (it documents offset/limit and an `engagements` key).
+ * GET /engagements → data: the standard page (SendPaginatedResponse: `items`,
+ * paged with page and page_size, as the OpenAPI file now documents).
  * Query: page, page_size, type, status, q (property title, owner name or
  * reference), expiring=true (active, ending within 30 days).
  */
@@ -126,6 +130,9 @@ const KNOWN_CODES = new Set([
   'ENGAGEMENT_COMMISSION_TIER_MODE_INVALID',
   'ENGAGEMENT_PROPERTY_REQUIRED',
   'ENGAGEMENT_OWNER_REQUIRED',
+  'ENGAGEMENT_START_DATE_LOCKED',
+  'ENGAGEMENT_PROPERTY_NOT_FOUND',
+  'ENGAGEMENT_PROPERTY_HAS_NO_OWNER',
 ])
 
 /**
@@ -138,4 +145,20 @@ export function engagementErrorKey(error: unknown): string {
   if (error.status === 403) return 'engagements.errors.forbidden'
   if (error.code === 'network_error') return 'engagements.errors.network'
   return 'engagements.errors.generic'
+}
+
+/** Leases one request shows on the engagement's page; `total` tells when there are more. */
+export const ENGAGEMENT_LEASES_PAGE_SIZE = 50
+
+/**
+ * GET /leases?engagement_id= → data: the standard page (`items`; the OpenAPI
+ * file says `leases`, the handler sends `items`). The leases signed under this
+ * engagement, scoped to the agency by the backend.
+ */
+export async function listEngagementLeases(engagementId: string, signal?: AbortSignal) {
+  const data = await api.get<ApiPaginatedData<ApiLease>>('/leases', {
+    query: { engagement_id: engagementId, page: 1, page_size: ENGAGEMENT_LEASES_PAGE_SIZE },
+    signal,
+  })
+  return toPaginated(data)
 }

@@ -7,6 +7,7 @@ import {
   propertyToFormValues,
   toUpdatePropertyPayload,
 } from '../features/properties/create/payload'
+import { toPropertyManagers } from '../features/properties/staff'
 import type { ApiProperty } from '../features/properties/types'
 import { applyBrand } from '../lib/brand'
 import {
@@ -110,6 +111,12 @@ function signedIn(extra: Handlers = {}, permissions = ['*:*']) {
   }
   return mockApi({
     'POST /auth/refresh': () => ok(authResponse('agency_dashboard', { primary_role: role })),
+    'GET /tenants/current': ok({
+      id: 'tenant-1',
+      name: 'KCRA Homes',
+      currency: 'XOF',
+      country: 'CI',
+    }),
     'GET /properties': page([PROPERTY]),
     'GET /properties/property-1': ok({ property: PROPERTY }),
     'GET /owners': page([OWNER]),
@@ -198,6 +205,53 @@ describe('property edit payload', () => {
   })
 })
 
+describe('property manager', () => {
+  it('offers only the active staff of the agency, by name', () => {
+    const managers = toPropertyManagers([
+      {
+        id: 'u1',
+        first_name: 'Koffi',
+        last_name: 'Yao',
+        ui_profile: 'property_dashboard',
+        status: 'active',
+      },
+      { id: 'u2', first_name: 'Awa', last_name: 'Koné', ui_profile: 'AGENCY_DASHBOARD' },
+      // Accounts the agency also holds, never managers:
+      {
+        id: 'u3',
+        first_name: 'Mory',
+        last_name: 'Diaby',
+        ui_profile: 'owner_portal',
+        status: 'active',
+      },
+      { id: 'u4', first_name: 'Aya', ui_profile: 'renter_portal', status: 'active' },
+      { id: 'u5', first_name: 'Ibrahim', ui_profile: 'vendor_portal', status: 'active' },
+      // Not working at the agency any more, or not yet.
+      { id: 'u6', first_name: 'Jean', ui_profile: 'agency_dashboard', status: 'suspended' },
+      { id: 'u7', first_name: 'Marie', ui_profile: 'agency_dashboard', status: 'pending' },
+      // No name at all: nothing to show.
+      { id: 'u8', ui_profile: 'agency_dashboard', status: 'active' },
+    ])
+    expect(managers).toEqual([
+      { id: 'u2', name: 'Awa Koné' },
+      { id: 'u1', name: 'Koffi Yao' },
+    ])
+  })
+
+  it('assigns or changes the manager, and never sends one that did not change', () => {
+    const values = propertyToFormValues(PROPERTY)
+    expect(values.manager_id).toBe(PROPERTY.manager_id ?? '')
+    expect(toUpdatePropertyPayload(values, PROPERTY)).not.toHaveProperty('manager_id')
+    expect(toUpdatePropertyPayload({ ...values, manager_id: 'user-7' }, PROPERTY)).toMatchObject({
+      manager_id: 'user-7',
+    })
+    // The API cannot remove a manager: an empty choice sends nothing.
+    expect(toUpdatePropertyPayload({ ...values, manager_id: '' }, PROPERTY)).not.toHaveProperty(
+      'manager_id',
+    )
+  })
+})
+
 describe('edit property page', () => {
   it('opens from the pencil on the property card', async () => {
     signedIn()
@@ -241,6 +295,47 @@ describe('edit property page', () => {
       expect(wrapper.get('[data-testid="owner-locked"]').text()).toContain('Awa Koné'),
     )
     expect(wrapper.find('[data-testid="owner-search"]').exists()).toBe(false)
+  })
+
+  it("shows the property's manager on the owner step, and says it cannot be removed", async () => {
+    signedIn({
+      'GET /properties/property-1': ok({ property: { ...PROPERTY, manager_id: 'user-9' } }),
+      'GET /users': ok({
+        items: [
+          {
+            id: 'user-1',
+            first_name: 'Awa',
+            last_name: 'Traoré',
+            ui_profile: 'agency_dashboard',
+            status: 'active',
+          },
+          {
+            id: 'user-5',
+            first_name: 'Mory',
+            last_name: 'Diaby',
+            ui_profile: 'owner_portal',
+            status: 'active',
+          },
+        ],
+        total: 2,
+        page: 1,
+        page_size: 100,
+        total_pages: 1,
+        has_next: false,
+        has_previous: false,
+      }),
+      // Not in the list (e.g. left the agency): found by id for the name.
+      'GET /users/user-9': ok({ id: 'user-9', first_name: 'Koffi', last_name: 'Yao' }),
+    })
+    const { wrapper } = await openEdit()
+    await next(wrapper)
+    expect(currentStep(wrapper)).toBe('step-owner')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="property-manager-select"]').text()).toContain('Koffi Yao'),
+    )
+    expect(wrapper.get('[data-testid="owner-locked"]').text()).toContain(
+      'The manager can be changed, but not removed.',
+    )
   })
 
   it('saves the changes and the photo changes, then confirms', async () => {

@@ -13,6 +13,8 @@ import {
   type LucideIcon,
 } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
+
+import { useAgencyCurrency } from '@/features/agency/useAgencyCurrency'
 import { useRouter } from 'vue-router'
 
 import { Badge } from '@/components/ui/badge'
@@ -36,7 +38,6 @@ import {
 import {
   allowedActions,
   commissionSummary,
-  DEFAULT_CURRENCY,
   engagementLocation,
   engagementPeriod,
   engagementReference,
@@ -61,6 +62,7 @@ defineProps<{
 const emit = defineEmits<{ action: [engagement: ApiEngagement, action: EngagementActionId] }>()
 
 const { t, te, locale } = useI18n()
+const { currency: agencyCurrency } = useAgencyCurrency()
 const router = useRouter()
 
 /**
@@ -181,7 +183,7 @@ const actionsOf = computed(
             {{ engagementPeriod(e, t, locale) }}
           </TableCell>
           <TableCell class="min-w-44 text-muted-foreground">
-            {{ commissionSummary(e, t, locale, DEFAULT_CURRENCY) }}
+            {{ commissionSummary(e, t, locale, agencyCurrency) }}
           </TableCell>
           <TableCell>
             <Badge :variant="statusVariant(e.status)" :data-testid="`engagement-status-${e.id}`">

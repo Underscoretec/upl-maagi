@@ -20,7 +20,6 @@ import { useAuthStore } from '@/features/auth/store'
 import { formatNumber } from '@/lib/format'
 import { OWNER_COLUMNS } from '../columns'
 import { initials, ownerDisplayName, statusVariant, typeVariant } from '../display'
-import { placeholderAssignment } from '../placeholders'
 import type { ApiOwner } from '../types'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 
@@ -41,7 +40,6 @@ const rows = computed(() =>
   props.owners.map((owner) => ({
     owner,
     name: ownerDisplayName(owner),
-    ...placeholderAssignment(owner.id),
   })),
 )
 
@@ -131,7 +129,14 @@ const label = (group: 'types' | 'statuses', value: string) =>
                 ></Avatar
               >
               <div class="grid min-w-0">
-                <span class="max-w-52 truncate font-medium" :title="row.name">{{ row.name }}</span>
+                <!-- The name opens the owner, like the reference of an engagement. -->
+                <RouterLink
+                  :to="{ name: 'agency.owners.detail', params: { id: row.owner.id } }"
+                  class="max-w-52 truncate rounded-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  :title="row.name"
+                  data-testid="owner-name-link"
+                  >{{ row.name }}</RouterLink
+                >
                 <span
                   class="max-w-52 truncate text-xs text-muted-foreground"
                   :title="row.owner.email"
@@ -150,8 +155,6 @@ const label = (group: 'types' | 'statuses', value: string) =>
             <span v-else-if="column === 'phone'" class="whitespace-nowrap tabular-nums">
               {{ row.owner.phone || '—' }}
             </span>
-            <span v-else-if="column === 'contact'">{{ row.contact }}</span>
-            <span v-else-if="column === 'manager'">{{ row.manager }}</span>
             <span v-else-if="column === 'properties'" class="tabular-nums">
               {{ formatNumber(row.owner.properties_count ?? 0, locale) }}
             </span>

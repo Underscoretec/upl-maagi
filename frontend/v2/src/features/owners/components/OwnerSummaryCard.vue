@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { formatDate } from '@/lib/format'
 import {
   detailTypeVariant,
+  salutationCode,
   detailVerificationVariant,
   initials,
   ownerDisplayName,
@@ -32,6 +33,17 @@ const props = defineProps<{
 const { t, te, locale } = useI18n()
 
 const name = computed(() => ownerDisplayName(props.owner))
+const title = computed(() => salutationCode(props.owner.salutation))
+const managerTitle = computed(() => salutationCode(props.owner.manager_salutation))
+/** "Mrs Yao Kouadio": the title, when there is one, then the name. */
+const managerLabel = computed(() =>
+  [
+    managerTitle.value ? t(`owners.salutations.${managerTitle.value}`) : '',
+    props.owner.manager_name,
+  ]
+    .filter(Boolean)
+    .join(' '),
+)
 const label = (group: string, value: string) =>
   te(`owners.${group}.${value}`) ? t(`owners.${group}.${value}`) : value
 </script>
@@ -89,6 +101,12 @@ const label = (group: string, value: string) =>
             </Badge>
           </dd>
         </div>
+        <div v-if="title" class="grid gap-1">
+          <dt class="text-xs text-muted-foreground uppercase">
+            {{ t('owners.summary.salutation') }}
+          </dt>
+          <dd data-testid="owner-salutation">{{ t(`owners.salutations.${title}`) }}</dd>
+        </div>
         <div class="grid gap-1">
           <dt class="text-xs text-muted-foreground uppercase">{{ t('owners.summary.code') }}</dt>
           <dd>{{ owner.owner_code || '—' }}</dd>
@@ -131,7 +149,9 @@ const label = (group: string, value: string) =>
               >{{ initials(owner.manager_name) }}</AvatarFallback
             ></Avatar
           >
-          <span class="min-w-0 font-medium wrap-break-word">{{ owner.manager_name }}</span>
+          <span class="min-w-0 font-medium wrap-break-word" data-testid="owner-manager-name">{{
+            managerLabel
+          }}</span>
           <span class="text-xs text-muted-foreground uppercase">
             {{ t('owners.summary.managerHint') }}
           </span>

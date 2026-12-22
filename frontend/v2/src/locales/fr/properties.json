@@ -15,11 +15,22 @@
   "filters": {
     "type": "Type de bien",
     "status": "Statut",
-    "rent": "Loyer",
+    "value": "Valeur",
     "bedrooms": "Chambres",
+    "bedroomsAtLeast": "{n}+ chambres",
     "city": "Ville",
     "owner": "Propriétaire",
-    "area": "Surface (m²)"
+    "area": "Surface (m²)",
+    "sort": "Tri",
+    "search": "Rechercher des biens",
+    "searchPlaceholder": "Titre, code, ville, quartier ou propriétaire"
+  },
+  "sort": {
+    "newest": "Plus récents",
+    "oldest": "Plus anciens",
+    "title": "Titre A–Z",
+    "area": "Plus grande surface",
+    "value": "Valeur la plus élevée"
   },
   "actions": {
     "refresh": "Actualiser",
@@ -95,7 +106,7 @@
     "title": "Aucun bien pour l’instant",
     "description": "Les biens que vous ajoutez apparaîtront ici.",
     "filteredTitle": "Aucun bien ne correspond à ces filtres",
-    "filteredDescription": "Essayez un autre statut ou propriétaire, ou effacez les filtres pour voir tous les biens.",
+    "filteredDescription": "Essayez d’autres filtres, ou effacez-les pour voir tous les biens.",
     "clearFilters": "Effacer les filtres"
   },
   "errors": {
@@ -179,6 +190,14 @@
       "locate": "Au moins un est requis : adresse, référence cadastrale, coordonnées GPS ou description de l'emplacement.",
       "virtualTour": "Un lien vers une visite virtuelle (ex. Matterport, YouTube).",
       "locked": "Le type et la configuration des lots ne peuvent plus être modifiés après la création."
+    },
+    "manager": {
+      "label": "Gestionnaire du bien",
+      "none": "Aucun gestionnaire",
+      "current": "Gestionnaire actuel",
+      "cannotRemove": "Le gestionnaire peut être changé, mais pas retiré.",
+      "incomplete": "Seules les 100 premières personnes de l’agence sont listées.",
+      "loadError": "Le personnel de l’agence n’a pas pu être chargé : le gestionnaire ne peut pas être changé pour le moment."
     },
     "owner": {
       "title": "Propriétaire",
@@ -291,7 +310,10 @@
       "quota": "La limite de biens de votre forfait est atteinte. Passez à un forfait supérieur pour en ajouter.",
       "forbidden": "Vous n'avez pas le droit d'ajouter des biens.",
       "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
-      "generic": "Le bien n'a pas pu être enregistré. Réessayez."
+      "generic": "Le bien n'a pas pu être enregistré. Réessayez.",
+      "invalid": "Le bien n’a pas pu être enregistré : certaines informations ne sont pas valides. Vérifiez-les et réessayez.",
+      "draftIncomplete": "Ce brouillon doit avoir un propriétaire et une ville avant d’être publié.",
+      "agencyUnavailable": "La devise de l’agence n’a pas pu être chargée : rien n’a été enregistré. Vérifiez votre connexion et réessayez."
     }
   },
   "notice": {
@@ -318,6 +340,7 @@
       "saving": "Publication…",
       "needsApproval": "Ce bien est un brouillon. Seule une personne autorisée à approuver les biens peut le publier.",
       "failed": "Vos modifications de {title} sont enregistrées, mais le bien n’a pas pu être publié. Réessayez.",
+      "incomplete": "Vos modifications de {title} sont enregistrées, mais il faut un propriétaire et une ville pour le publier.",
       "forbidden": "Vos modifications de {title} sont enregistrées, mais vous n’êtes pas autorisé à le publier."
     }
   },
@@ -394,6 +417,9 @@
       "load": "Le bien n’a pas pu être chargé."
     },
     "header": {
+      "landmark": "Près de {landmark}",
+      "virtualTour": "Visite virtuelle",
+      "tourLabel": "Ouvrir la visite virtuelle de {name} (nouvel onglet)",
       "seeOnMap": "Voir sur la carte",
       "mapLabel": "Voir {name} sur une carte (s’ouvre dans un nouvel onglet)",
       "bedrooms": "{count} ch.",
@@ -413,7 +439,9 @@
       "occupancy": "Taux d’occupation",
       "lastInspection": "Dernière inspection",
       "never": "Jamais",
-      "maintenance": "Maintenance"
+      "maintenance": "Maintenance",
+      "occupancyHint": "{rented} lots loués sur {lettable}",
+      "occupancyNone": "Aucun lot à louer"
     },
     "engagement": {
       "title": "Ajouter un autre mandat",
@@ -431,8 +459,20 @@
       "since": "Depuis le",
       "manager": "Gestionnaire :"
     },
+    "lease": {
+      "deposit": "Dépôt de garantie",
+      "depositOf": "Dépôt {amount}",
+      "contractColumn": "Contrat",
+      "contract": "Contrat",
+      "signedContract": "Contrat signé",
+      "onFile": "Au dossier",
+      "dueDay": "Loyer dû le {day}",
+      "grace": "aucun délai | {n} jour de grâce | {n} jours de grâce",
+      "lateFee": "{rate} % de pénalité"
+    },
     "stats": {
       "label": "Caractéristiques",
+      "ownershipModel": "Propriété",
       "more": "Voir plus de caractéristiques",
       "bedrooms": "Ch.",
       "bathrooms": "SdB",
@@ -450,6 +490,11 @@
       "yes": "Oui",
       "no": "Non",
       "previous": "Voir les caractéristiques précédentes"
+    },
+    "ownershipModels": {
+      "single_owner": "Propriétaire unique",
+      "co_ownership": "Copropriété",
+      "unit_ownership": "Propriété par lot"
     },
     "furnishing": {
       "unfurnished": "Non meublé",
@@ -591,6 +636,7 @@
   "unitTable": {
     "caption": "Lots de ce bien",
     "columns": {
+      "floor": "Étage",
       "number": "N° de lot",
       "status": "Statut",
       "rent": "Loyer",
@@ -624,7 +670,22 @@
       "delete": "Aucun lot supprimé. | 1 lot supprimé. | {n} lots supprimés.",
       "failed": "1 lot n'a pas pu être modifié. | {n} lots n'ont pas pu être modifiés.",
       "rentedKept": "1 lot loué a été conservé. | {n} lots loués ont été conservés."
-    },
-    "leasesError": "Les baux n'ont pas pu être chargés : locataires et dates de bail manquants."
+    }
+  },
+  "export": {
+    "exporting": "Préparation…",
+    "scope": "Exporte tous les biens de l’agence, pas seulement ceux de cette page ou correspondant aux filtres.",
+    "includeAll": "Inclure les biens vendus, résiliés et inactifs",
+    "done": "{n} bien a été exporté dans un fichier CSV. | {n} biens ont été exportés dans un fichier CSV.",
+    "none": "Il n’y a aucun bien à exporter.",
+    "noneHint": "Il n’y a aucun bien à exporter. Les biens vendus, résiliés et inactifs sont exclus, sauf si vous cochez « Inclure les biens vendus, résiliés et inactifs ».",
+    "truncated": "Le fichier ne contient que les {n} premiers biens : l’export s’arrête là, il peut donc en manquer.",
+    "errors": {
+      "generic": "Une erreur est survenue. Veuillez réessayer.",
+      "forbidden": "Vous n’avez pas le droit d’exporter les biens.",
+      "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
+      "invalid": "Le serveur n’a pas envoyé de fichier valide. Réessayez.",
+      "failed": "L’export n’a pas pu être créé. Réessayez."
+    }
   }
 }

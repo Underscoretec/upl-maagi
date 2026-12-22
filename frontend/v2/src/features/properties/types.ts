@@ -27,6 +27,7 @@ export type PropertyType = (typeof PROPERTY_TYPES)[number]
 
 /** Every status the backend accepts (handlers/property_handler.go, getValidPropertyStatusList). */
 export const PROPERTY_STATUSES = [
+  'draft',
   'available',
   'partially_rented',
   'fully_rented',
@@ -41,6 +42,7 @@ export type PropertyStatus = (typeof PROPERTY_STATUSES)[number]
 
 /** Offered in the status filter: `rented` is a legacy value, `inactive` means deleted. */
 export const FILTER_STATUSES = [
+  'draft',
   'available',
   'partially_rented',
   'fully_rented',
@@ -74,6 +76,30 @@ export interface ApiUnit {
   floor_number?: number | null
   status: UnitStatus | string
   market_rent?: Money | null
+  /**
+   * The lease occupying the unit (UnitLeaseSummary): sent with the unit only
+   * while it has a current lease. Amounts are minor units of `currency`.
+   */
+  current_lease?: ApiUnitLease | null
+}
+
+/** UnitLeaseSummary: what a units table shows without a request per lease. */
+export interface ApiUnitLease {
+  lease_id: string
+  lease_number?: string
+  status?: string
+  renter_id?: string
+  renter_name?: string
+  start_date?: string | null
+  end_date?: string | null
+  move_in_date?: string | null
+  /** Minor units. */
+  monthly_rent?: number | null
+  /** What the renter owes now (invoices due and unpaid), minor units. */
+  balance?: number | null
+  currency?: string | null
+  /** Not sent yet: when the backend adds it, a leaving tenant shows as "Notice". */
+  termination_date?: string | null
 }
 
 export interface ApiProperty {
@@ -109,6 +135,8 @@ export interface ApiProperty {
   /** The agency employee who manages the property (GET /users/{id}). */
   manager_id?: string | null
   is_multi_unit: boolean
+  /** How a multi-unit property is owned: one owner, co-owners, or each unit its own owner. */
+  ownership_model?: 'single_owner' | 'co_ownership' | 'unit_ownership' | string | null
   total_units?: number | null
   last_inspection_at?: string | null
   /** With include=units. The search path of the backend never sends them. */
@@ -122,9 +150,9 @@ export interface ApiProperty {
   block?: string
   parcel?: string
   address_description?: string
-  /** Not in the API yet. */
+  /** A well-known place nearby ("behind the Cocody market"). */
   landmark?: string
-  /** Not in the API yet. */
+  /** A link to a 3D or video tour; shown only when it is an https:// link. */
   virtual_tour_url?: string
   images?: ApiPropertyImage[] | null
   /** Uploaded documents (POST /properties/{id}/documents); GET /properties/{id} sends them. */
@@ -170,12 +198,40 @@ export interface ApiPropertyImage {
   is_active?: boolean
 }
 
-/** GET /properties filters the list screen uses. */
+/**
+ * How the list can be ordered: the `sortBy` column and `sortOrder` the API
+ * takes (its allowed columns include these). "newest" is the API's default.
+ */
+export const PROPERTY_SORTS = {
+  newest: { sortBy: 'created_at', sortOrder: 'desc' },
+  oldest: { sortBy: 'created_at', sortOrder: 'asc' },
+  title: { sortBy: 'title', sortOrder: 'asc' },
+  area: { sortBy: 'total_area', sortOrder: 'desc' },
+  value: { sortBy: 'current_value', sortOrder: 'desc' },
+} as const
+export type PropertySort = keyof typeof PROPERTY_SORTS
+export const DEFAULT_PROPERTY_SORT: PropertySort = 'newest'
+
+/**
+ * GET /properties filters the list screen uses. Every filter combines with
+ * the others, `search` and the owner included.
+ */
 export interface PropertyListFilters {
   page: number
   status?: FilterStatus
   ownerId?: string
   search?: string
+  type?: PropertyType
+  /** Current value of the property, in minor units (min_price / max_price). */
+  minValue?: number
+  maxValue?: number
+  minBedrooms?: number
+  /** Total area in m². */
+  minArea?: number
+  maxArea?: number
+  city?: string
+  /** Absent for the default order (newest first). */
+  sort?: PropertySort
 }
 
 /** PropertyCondition in property.go. */
@@ -215,18 +271,18 @@ export interface PropertyUtilitiesPayload {
  * POST /properties body: CreatePropertyRequest in
  * property/application/services/property_service.go (the OpenAPI schema for it
  * is out of date). The backend requires title, property_type, city and
- * country, and an owner unless the ownership model is unit_ownership.
- *
- * Fields marked "not in the API yet" are sent for the backend to pick up; it
- * ignores them today.
+ * country, and an owner unless the ownership model is unit_ownership; a draft
+ * needs neither the owner nor the city.
  */
 export interface CreatePropertyPayload {
   title: string
   description?: string
   property_type: PropertyType
   owner_id?: string
+  /** The agency user who manages the property. */
+  manager_id?: string
   is_multi_unit: boolean
-  /** Not in the API yet: "draft" is not a property status the backend knows. */
+  /** Save as draft: the owner and the city can come later. */
   status?: 'draft'
   address: { street: string; city: string; country: string }
   city: string
@@ -252,19 +308,21 @@ export interface CreatePropertyPayload {
     features: PropertyFeaturesPayload
     utilities: PropertyUtilitiesPayload
   }
-  /** Not in the API yet. */
+  /** A well-known place nearby. */
   landmark?: string
-  /** Not in the API yet. */
+  /** https:// link to a 3D or video tour. */
   virtual_tour_url?: string
 }
 
 /**
  * PUT /properties/{id} body (UpdatePropertyRequest in property_service.go):
- * only the fields sent change. It cannot change the type, the owner (a
+ * only the fields sent change, and the address is merged field by field. It cannot change the type, the owner (a
  * transfer is PATCH /properties/{id}/transfer), the units or the status.
  * GPS can be set but not cleared (a missing gps means "unchanged").
  */
 export interface UpdatePropertyPayload {
+  /** Sent only to assign or change the manager: the API cannot remove one. */
+  manager_id?: string
   title: string
   description: string
   address: { street: string; city: string; country: string }
@@ -278,9 +336,9 @@ export interface UpdatePropertyPayload {
   parcel: string
   gps?: { latitude: number; longitude: number }
   characteristics: ApiProperty['characteristics']
-  /** Not in the API yet. */
+  /** An empty string clears it. */
   landmark?: string
-  /** Not in the API yet. */
+  /** An empty string clears it. */
   virtual_tour_url?: string
 }
 

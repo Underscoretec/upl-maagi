@@ -1,14 +1,17 @@
-import { api, toPaginated, type ApiPaginatedData } from '@/lib/api'
-import type {
-  ApiProperty,
-  ApiUnit,
-  BulkUnitsResult,
-  CreatePropertyPayload,
-  CreateUnitPayload,
-  PropertyListFilters,
-  UpdatePropertyPayload,
-  UnitStatus,
-  UpdateUnitPayload,
+import { api, ApiError, toPaginated, type ApiPaginatedData } from '@/lib/api'
+import { neutralizeCsvColumns, parseCsv } from '@/lib/csv'
+import { readBlobText } from '@/lib/download'
+import {
+  PROPERTY_SORTS,
+  type ApiProperty,
+  type ApiUnit,
+  type BulkUnitsResult,
+  type CreatePropertyPayload,
+  type CreateUnitPayload,
+  type PropertyListFilters,
+  type UpdatePropertyPayload,
+  type UnitStatus,
+  type UpdateUnitPayload,
 } from './types'
 
 /** Properties per page. The backend default is 20, its maximum 100. */
@@ -20,6 +23,8 @@ export const propertyKeys = {
   list: (filters: PropertyListFilters) => [...propertyKeys.lists(), filters] as const,
   detail: (id: string) => [...propertyKeys.all, 'detail', id] as const,
   units: (id: string) => [...propertyKeys.all, 'units', id] as const,
+  /** Under `all`: any change to the properties or their units refreshes it. */
+  unitStats: (id: string) => [...propertyKeys.all, 'unit-stats', id] as const,
   stats: () => [...propertyKeys.all, 'stats'] as const,
 }
 
@@ -41,14 +46,84 @@ export function getPropertyStats(signal?: AbortSignal) {
 }
 
 /**
+ * What GET /properties/export holds at most: the server reads 10,000 properties
+ * and stops there, without saying so. A file with this many rows may be cut.
+ */
+export const PROPERTY_EXPORT_LIMIT = 10_000
+
+/** Columns of the export that hold text typed by people: made safe to open in a spreadsheet. */
+export const PROPERTY_CSV_TEXT_COLUMNS = [
+  'title',
+  'address',
+  'district',
+  'estate',
+  'lot_number',
+  'block',
+  'parcel',
+  'city',
+  'neighborhood',
+  'region',
+  'country',
+  'owner_name',
+  'legacy_property_id',
+  'legacy_owner_id',
+] as const
+
+export interface PropertyExportFile {
+  file: Blob
+  /** Properties in the file. */
+  rows: number
+  /** The file reached the server's limit, so properties may be missing from it. */
+  truncated: boolean
+}
+
+/**
+ * GET /properties/export → every property of the agency as a CSV file. Not the
+ * list's filters: it takes none. By default the server leaves out inactive,
+ * terminated and sold properties; `includeAll` asks for them too
+ * (include_all_statuses=true). Before it is offered for download the text columns
+ * are made safe to open in a spreadsheet (a title that starts with "=" would run
+ * as a formula) and a UTF-8 mark is added so Excel reads the accents. An answer
+ * that is not a CSV file is refused with `export_invalid`.
+ */
+export async function exportPropertiesCsv(
+  options: { includeAll?: boolean } = {},
+  signal?: AbortSignal,
+): Promise<PropertyExportFile> {
+  const blob = await api.blob('/properties/export', {
+    query: { include_all_statuses: options.includeAll ? 'true' : undefined },
+    signal,
+  })
+  if (blob.type && !/csv|text\/plain/i.test(blob.type)) {
+    throw new ApiError(502, 'export_invalid', 'The answer is not a CSV file')
+  }
+  const text = await readBlobText(blob)
+  const header = text.split('\n', 1)[0] ?? ''
+  if (!text.trim() || !header.includes(',')) {
+    throw new ApiError(502, 'export_invalid', 'The answer is not a CSV file')
+  }
+  const rows = Math.max(0, parseCsv(text).filter((row) => row.some((c) => c !== '')).length - 1)
+  const safe = neutralizeCsvColumns(text, PROPERTY_CSV_TEXT_COLUMNS)
+  return {
+    file: new Blob(['\uFEFF', safe], { type: 'text/csv;charset=utf-8' }),
+    rows,
+    truncated: rows >= PROPERTY_EXPORT_LIMIT,
+  }
+}
+
+/**
  * GET /properties → data: the standard page (SendPaginatedResponse).
  *
- * What the handler (property_handler_crud.go, ListProperties) really does,
- * whatever the OpenAPI file says:
- * - Query: page, page_size, status, owner_id, search (title, description,
- *   code, city, neighbourhood), include=units. It ignores property_type and city.
- * - With owner_id (and no search) it ignores status: useProperties never sends both.
- * - With search it never returns units.
+ * Query: page, page_size, include=units, status (incl. draft), owner_id,
+ * search (title, description, code, city, neighbourhood, owner name), type,
+ * min_price / max_price (the property's current value, minor units),
+ * min_bedrooms, min_area / max_area (m²), city, sortBy / sortOrder. Every
+ * filter combines with the others, and without `status` the deleted, sold and
+ * terminated properties are left out, for `search` and `owner_id` too. A bad
+ * number answers 400, so the list screen only sends valid ones.
+ * Search ignores accents, case, apostrophes and hyphens ("kouame" finds
+ * "Kouamé"); its text is sent as typed (the server escapes it). Units come
+ * with include=units whether or not there is a search.
  */
 export async function listProperties(filters: PropertyListFilters, signal?: AbortSignal) {
   const data = await api.get<ApiPaginatedData<ApiProperty>>('/properties', {
@@ -59,6 +134,15 @@ export async function listProperties(filters: PropertyListFilters, signal?: Abor
       status: filters.status,
       owner_id: filters.ownerId,
       search: filters.search,
+      type: filters.type,
+      min_price: filters.minValue,
+      max_price: filters.maxValue,
+      min_bedrooms: filters.minBedrooms,
+      min_area: filters.minArea,
+      max_area: filters.maxArea,
+      city: filters.city,
+      sortBy: filters.sort ? PROPERTY_SORTS[filters.sort].sortBy : undefined,
+      sortOrder: filters.sort ? PROPERTY_SORTS[filters.sort].sortOrder : undefined,
     },
     signal,
   })
@@ -69,8 +153,8 @@ export async function listProperties(filters: PropertyListFilters, signal?: Abor
  * POST /properties → { property }. No permission check of its own; the app
  * offers it to users with properties:create. Errors: 409
  * entitlement.quota_exceeded when the plan's property limit is reached; a
- * broken rule (e.g. "owner ID is required") comes back as a 500 whose
- * `details` says which.
+ * broken rule answers 400 with a code: `validation.<field>` (e.g.
+ * validation.title) or `property_draft_incomplete` (see propertyErrorTarget).
  */
 export async function createProperty(payload: CreatePropertyPayload) {
   const data = await api.post<{ property: ApiProperty }>('/properties', payload)
@@ -96,7 +180,11 @@ export async function getProperty(id: string, signal?: AbortSignal) {
   return data.property
 }
 
-/** PUT /properties/{id} → { property }. Broken rules come back as a 500 with `details`. */
+/**
+ * PUT /properties/{id} → { property }. Only the fields sent change (the
+ * address is merged). A broken rule answers 400 with a code (see
+ * propertyErrorTarget).
+ */
 export async function updateProperty(id: string, payload: UpdatePropertyPayload) {
   const data = await api.put<{ property: ApiProperty }>(
     `/properties/${encodeURIComponent(id)}`,
@@ -156,6 +244,74 @@ export async function listPropertyUnits(propertyId: string, signal?: AbortSignal
     { signal },
   )
   return data.units ?? []
+}
+
+/**
+ * GET /properties/{id}/units/stats (UnitStatisticsResponse): how many units a
+ * property has by status, and its occupancy rate. The backend counts the units
+ * of any property (the docs say "multi-unit", it does not check), and
+ * `occupancy_rate` is rented units out of the units that can be let (not
+ * inactive, not owner-occupied), as a percent.
+ */
+export interface UnitStatistics {
+  property_id?: string
+  total_units: number
+  available_units: number
+  rented_units: number
+  owner_occupied_units: number
+  maintenance_units: number
+  renovation_units: number
+  reserved_units: number
+  inactive_units: number
+  /** Percent from 0 to 100; null when the API sent anything else. */
+  occupancy_rate: number | null
+}
+
+const COUNT_FIELDS = [
+  'available_units',
+  'rented_units',
+  'owner_occupied_units',
+  'maintenance_units',
+  'renovation_units',
+  'reserved_units',
+  'inactive_units',
+] as const
+
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 1_000_000
+
+/**
+ * The statistics from an API answer, or null when it is not usable: not an
+ * object, no valid total, or a count that is negative, fractional or not a
+ * number. A missing count is 0. The screen then falls back on what it knows.
+ */
+export function parseUnitStatistics(raw: unknown): UnitStatistics | null {
+  if (typeof raw !== 'object' || raw === null) return null
+  const data = raw as Record<string, unknown>
+  if (!isCount(data.total_units)) return null
+  const counts: Record<string, number> = {}
+  for (const field of COUNT_FIELDS) {
+    const value = data[field]
+    if (value === undefined || value === null) counts[field] = 0
+    else if (isCount(value)) counts[field] = value
+    else return null
+  }
+  const rate = data.occupancy_rate
+  return {
+    ...(typeof data.property_id === 'string' ? { property_id: data.property_id } : {}),
+    total_units: data.total_units,
+    ...(counts as Pick<UnitStatistics, (typeof COUNT_FIELDS)[number]>),
+    occupancy_rate:
+      typeof rate === 'number' && Number.isFinite(rate) && rate >= 0 && rate <= 100 ? rate : null,
+  }
+}
+
+/** GET /properties/{id}/units/stats → the statistics, or null when the answer is not usable. */
+export async function getPropertyUnitStats(propertyId: string, signal?: AbortSignal) {
+  const data = await api.get<unknown>(`/properties/${encodeURIComponent(propertyId)}/units/stats`, {
+    signal,
+  })
+  return parseUnitStatistics(data)
 }
 
 /**

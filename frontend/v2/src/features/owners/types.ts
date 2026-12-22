@@ -42,6 +42,9 @@ export interface ApiOwner {
   id_verification_status: string
   properties_count: number
   address?: OwnerAddress | null
+  /** Title code (mr, mrs, miss, dr, me, pr); null or absent when none. */
+  salutation?: string | null
+  manager_salutation?: string | null
 }
 
 /** The backend stores street, city, postal code and country (it ignores region). */
@@ -56,6 +59,8 @@ export interface OwnerAddress {
 export interface OwnerListFilters {
   page: number
   status?: OwnerStatus
+  /** Only owners of this type (400 for any other value, so only OWNER_TYPES are sent). */
+  ownerType?: OwnerType
   search?: string
 }
 
@@ -291,6 +296,54 @@ export interface OwnerBankAccount {
   notes?: string
   created_at: string
   updated_at: string
+}
+
+/**
+ * An owner's bank account is also a "payment destination" (the financial
+ * module's party accounts, holder_type owner): the same id works on
+ * /payment-destinations/{id}. These are what the bank card reads from there.
+ */
+
+/** One item of GET /payment-destinations?payee_type=owner&payee_id= (PartyAccountResponse). */
+export interface OwnerPaymentDestination {
+  id: string
+  payee_type: string
+  payee_id: string
+  active: boolean
+  verified: boolean
+  verified_at?: string
+  verification_method?: string
+  /** When the account number, IBAN… changed after creation. */
+  number_changed_at?: string
+}
+
+/** GET /payment-destinations/{id}/details: the numbers in clear (financial:update, audit-logged). */
+export interface BankAccountDetails {
+  id: string
+  details: Record<string, unknown>
+}
+
+/** The actions an account's history records (PartyAccountChangeResponse.action). */
+export const BANK_HISTORY_ACTIONS = ['created', 'updated', 'verified', 'removed', 'viewed'] as const
+
+/** One entry of GET /payment-destinations/{id}/history, newest first. Numbers are masked by the server. */
+export interface BankAccountHistoryEntry {
+  id: string
+  action: string
+  changed_by?: string
+  changed_by_name?: string
+  changed_at: string
+  changes: Record<string, { from: unknown; to: unknown }>
+}
+
+/** One bank of GET /banks (BankCatalogEntry): the agency's country only. */
+export interface BankCatalogEntry {
+  id: string
+  country: string
+  short_name: string
+  full_name: string
+  swift_code?: string
+  active: boolean
 }
 
 /* Documents tab ----------------------------------------------------- */
@@ -716,6 +769,102 @@ export interface ApiDisbursement {
   funding?: { source: string; advance: number; advance_status?: string } | null
 }
 
+/* Payout detail (GET /disbursements/{id}) -------------------------- */
+
+/** A ledger leg the payout (and its partial payments) posted. Amount in minor units. */
+export interface DisbursementLedgerEntry {
+  account_type: string
+  entry_type: string
+  category: string
+  agency_bucket?: string
+  amount: number
+  currency: string
+  occurred_at: string
+}
+
+/** The owner's statement whose period holds the day the money left. */
+export interface DisbursementOwnerStatement {
+  id: string
+  statement_number: string
+  period_start?: string | null
+  period_end?: string | null
+  status: string
+}
+
+/** One payout as GET /disbursements/{id} returns it (DisbursementResponse). */
+export interface ApiDisbursementDetail extends ApiDisbursement {
+  /** Only `label`, `kind`, `currency`, `number_tail` are read: never a full number. */
+  destination_snapshot?: Record<string, unknown> | null
+  signature_requested_at?: string
+  deposited_at?: string
+  validated_at?: string
+  cancelled_at?: string
+  cancellation_reason?: string
+  failed_at?: string
+  failure_reason?: string
+  notes?: string
+  funding?: {
+    source: string
+    advance: number
+    advance_status?: string
+    batch_reference?: string
+  } | null
+  ledger_entries?: DisbursementLedgerEntry[] | null
+  owner_statement?: DisbursementOwnerStatement | null
+}
+
+/** The transitions of PATCH /disbursements/{id}. */
+export const DISBURSEMENT_ACTIONS = [
+  'request_signature',
+  'mark_deposited',
+  'confirm',
+  'cancel',
+  'fail',
+] as const
+export type DisbursementAction = (typeof DISBURSEMENT_ACTIONS)[number]
+
+/** What each action needs: a bank reference (deposit, confirm) or a reason (cancel, fail). */
+export type DisbursementActionInput =
+  | { action: 'request_signature' }
+  | { action: 'mark_deposited' | 'confirm'; reference: string }
+  | { action: 'cancel' | 'fail'; reason: string }
+
+/** One payment of GET /disbursements/{id}/payments. */
+export interface DisbursementPayment {
+  id: string
+  disbursement_id: string
+  amount: ExpenseMoney
+  channel: string
+  channel_detail?: string
+  recipient_type: string
+  recipient_name?: string
+  paid_at: string
+  reference?: string
+  created_at: string
+}
+
+export interface DisbursementPayments {
+  payments: DisbursementPayment[]
+  paid: ExpenseMoney
+  remaining: ExpenseMoney
+}
+
+/** How a partial payment was made (POST /disbursements/{id}/payments `channel`). */
+export const PAYMENT_CHANNELS = ['bank_transfer', 'mobile_money', 'cash', 'check', 'other'] as const
+
+/** POST /disbursements/{id}/payments, amount in MAJOR units (the API converts). */
+export interface CreateDisbursementPaymentPayload {
+  amount: number
+  currency: string
+  channel: (typeof PAYMENT_CHANNELS)[number]
+  paidAt?: string
+  reference?: string
+}
+
+/** PATCH /owner-recovery-plans/{id}. */
+export const RECOVERY_PLAN_ACTIONS = ['approve', 'reject', 'cancel'] as const
+export type RecoveryPlanAction = (typeof RECOVERY_PLAN_ACTIONS)[number]
+
 export interface OwnerDisbursementFilters {
   page: number
   pageSize?: number
@@ -763,4 +912,24 @@ export interface CreateRecoveryPlanPayload {
   instalments: { dueOn: string; amount: number }[]
   /** For the minor-unit conversion. */
   currency: string
+}
+
+/**
+ * POST /owners → the new owner, plus the outcome of the portal invitation when
+ * `send_invitation` was set: `pending` (sent) or `failed` (not sent; never
+ * stored, the owner stays `none` and can be invited again). `invitation_error`
+ * is the backend's English reason: for logs only, never shown.
+ */
+export type CreatedOwner = ApiOwner & {
+  invitation_status?: string
+  invitation_error?: string
+}
+
+/** What the screens say about the invitation after creating an owner. */
+export type InvitationOutcome = 'sent' | 'failed'
+
+export function invitationOutcome(owner: CreatedOwner): InvitationOutcome | null {
+  if (owner.invitation_status === 'failed') return 'failed'
+  if (owner.invitation_status === 'pending') return 'sent'
+  return null
 }

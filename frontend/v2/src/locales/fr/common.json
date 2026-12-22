@@ -15,9 +15,21 @@
   "comingSoon": "Bientôt disponible",
   "retry": "Réessayer",
   "filter": {
-    "clear": "Effacer les filtres",
     "all": "Tous",
-    "summary": "{label} : {value}"
+    "summary": "{label} : {value}",
+    "apply": "Appliquer",
+    "clear": "Effacer",
+    "clearAll": "Effacer les filtres",
+    "range": {
+      "from": "De",
+      "to": "À",
+      "invalid": "Saisissez un nombre, 0 ou plus.",
+      "decimals": "Trop de décimales.",
+      "order": "« À » ne peut pas être inférieur à « De »."
+    },
+    "text": {
+      "tooLong": "C’est trop long."
+    }
   },
   "copy": {
     "label": "Copier {value}",
@@ -54,5 +66,8 @@
       "tooLong": "Ce numéro est trop long.",
       "invalid": "Ce numéro de téléphone n'est pas valide."
     }
+  },
+  "search": {
+    "clear": "Effacer la recherche"
   }
 }

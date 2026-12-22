@@ -15,9 +15,21 @@
   "comingSoon": "Coming soon",
   "retry": "Try again",
   "filter": {
-    "clear": "Clear filters",
     "all": "All",
-    "summary": "{label}: {value}"
+    "summary": "{label}: {value}",
+    "apply": "Apply",
+    "clear": "Clear",
+    "clearAll": "Clear filters",
+    "range": {
+      "from": "From",
+      "to": "To",
+      "invalid": "Enter a number, 0 or more.",
+      "decimals": "Too many decimals.",
+      "order": "“To” must not be below “From”."
+    },
+    "text": {
+      "tooLong": "This is too long."
+    }
   },
   "copy": {
     "label": "Copy {value}",
@@ -54,5 +66,8 @@
       "tooLong": "This number is too long.",
       "invalid": "This is not a valid phone number."
     }
+  },
+  "search": {
+    "clear": "Clear the search"
   }
 }

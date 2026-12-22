@@ -1,6 +1,8 @@
 import {
+  BANK_ACCOUNT_TYPES,
   EMPTY_OWNER,
   type AdvanceFormValues,
+  type BankAccountFormInput,
   type BankAccountFormValues,
   type RecoveryPlanFormValues,
   type ExpenseFormValues,
@@ -17,8 +19,10 @@ import {
   type CreateOwnerExpensePayload,
   type CreateOwnerPayload,
   type OwnerAddress,
+  type OwnerBankAccountMasked,
   type OwnerStatus,
   type OwnerType,
+  type UpdateOwnerBankAccountPayload,
   type UpdateOwnerPayload,
 } from './types'
 
@@ -107,9 +111,24 @@ export function toUpdateOwnerPayload(values: OwnerFormValues, owner: ApiOwner): 
 }
 
 /**
- * Where a failed POST or PUT /owners belongs. The backend sends business-rule
- * failures as a 500 whose `details` is the domain error text, so known texts
- * are matched to fields; anything else is a message for the whole form.
+ * Business-rule codes the backend sends with a 400 (matched upper-cased: the
+ * owner module sends them in capitals, shared validators in lower case).
+ * `field` is set when the rule belongs to one input.
+ */
+const OWNER_RULE_CODES: Record<string, { field?: string; key: string }> = {
+  NAME_REQUIRED: { key: 'owners.form.errors.nameRequired' },
+  MANAGER_NAME_REQUIRED: { field: 'manager_name', key: 'owners.validation.representativeRequired' },
+  EMAIL_REQUIRED: { field: 'email', key: 'owners.validation.emailRequired' },
+  INVALID_EMAIL: { field: 'email', key: 'owners.validation.emailInvalid' },
+  INVALID_PHONE: { field: 'phone', key: 'owners.validation.phoneInvalid' },
+  INVALID_OWNER_TYPE: { key: 'owners.form.errors.invalidType' },
+}
+
+/**
+ * Where a failed POST or PUT /owners belongs. A known 400 code goes to its
+ * field; older business-rule failures came as a 500 whose `details` is the
+ * domain error text, matched below as a fallback. Anything else is a message
+ * for the whole form. The backend's own text is never shown.
  */
 export function ownerErrorTarget(
   status: number,
@@ -119,6 +138,9 @@ export function ownerErrorTarget(
   if (code === 'entitlement.quota_exceeded') return { key: 'owners.form.errors.quota' }
   if (status === 403) return { key: 'owners.form.errors.forbidden' }
   if (code === 'network_error') return { key: 'owners.form.errors.network' }
+
+  const rule = status === 400 ? OWNER_RULE_CODES[code.toUpperCase()] : undefined
+  if (rule) return rule.field ? { field: rule.field, key: rule.key } : { key: rule.key }
 
   const text = typeof details === 'string' ? details.toLowerCase() : ''
   // The server cannot encrypt identity documents (its encryption key is missing).
@@ -152,8 +174,51 @@ export function toCreateBankAccountPayload(
     account_number: values.account_number,
     account_type: values.account_type,
     iban: filled(values.iban),
+    swift: filled(values.swift.toUpperCase()),
     currency: filled(values.currency.toUpperCase()),
     is_primary: values.is_primary,
+  }
+}
+
+/**
+ * The PATCH body of an edited account: only what changed. The numbers are
+ * never shown in clear in the form, so a blank number keeps the stored one.
+ * `is_primary` is only ever sent as true: the backend cannot unset it (making
+ * another account primary does). The account type cannot change (the backend
+ * ignores it), so it is never sent.
+ */
+export function toUpdateBankAccountPayload(
+  values: BankAccountFormValues,
+  current: OwnerBankAccountMasked,
+): UpdateOwnerBankAccountPayload {
+  const patch: UpdateOwnerBankAccountPayload = {}
+  if (values.account_holder_name !== current.account_name) {
+    patch.account_holder_name = values.account_holder_name
+  }
+  if (values.bank_name !== (current.bank_name ?? '')) patch.bank_name = values.bank_name
+  if (values.account_number) patch.account_number = values.account_number
+  if (values.iban) patch.iban = values.iban
+  if (values.swift) patch.swift = values.swift.toUpperCase()
+  const currency = values.currency.toUpperCase()
+  if (currency && currency !== current.currency) patch.currency = currency
+  if (values.is_primary && !current.is_primary) patch.is_primary = true
+  return patch
+}
+
+/** The edit form's starting values: what the masked account can show, numbers left blank. */
+export function bankAccountFormValues(account: OwnerBankAccountMasked): BankAccountFormInput {
+  const type = (BANK_ACCOUNT_TYPES as readonly string[]).includes(account.account_type)
+    ? (account.account_type as (typeof BANK_ACCOUNT_TYPES)[number])
+    : 'other'
+  return {
+    account_holder_name: account.account_name ?? '',
+    bank_name: account.bank_name ?? '',
+    account_number: '',
+    account_type: type,
+    iban: '',
+    swift: '',
+    currency: account.currency ?? '',
+    is_primary: account.is_primary,
   }
 }
 

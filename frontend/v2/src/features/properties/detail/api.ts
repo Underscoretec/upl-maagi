@@ -73,6 +73,15 @@ export interface ApiLease {
   termination_date?: string | null
   /** draft, pending, active, expired, terminated, renewed, cancelled. */
   status: string
+  /** Minor units of its currency; 0 when none was taken. */
+  security_deposit?: Money | null
+  contract_url?: string | null
+  signed_contract_url?: string | null
+  lease_terms?: {
+    payment_day?: number | null
+    grace_period_days?: number | null
+    late_fee_percentage?: number | null
+  } | null
 }
 
 /** GET /leases?property_id= → data: the standard page (SendPaginatedResponse). */

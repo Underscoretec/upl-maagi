@@ -220,8 +220,12 @@ export function toUpdatePayload(
 ): UpdateEngagementPayload {
   const changed = commissionChanged(values, original)
   const running = original.status === 'active' || original.status === 'paused'
+  // A running engagement's start date is locked (ENGAGEMENT_START_DATE_LOCKED):
+  // send it only when it was edited, never as a copy of the saved one.
+  const startDate = toTimestamp(values.start_date)
+  const startChanged = !original.start_date || toDay(original.start_date) !== values.start_date
   return {
-    start_date: toTimestamp(values.start_date),
+    ...(!running || startChanged ? { start_date: startDate } : {}),
     end_date:
       values.end_mode === 'date'
         ? toTimestamp(values.end_date)

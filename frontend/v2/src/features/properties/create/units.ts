@@ -1,3 +1,4 @@
+import { FALLBACK_CURRENCY } from '@/features/agency/useAgencyCurrency'
 import type { ApiUnit, CreateUnitPayload, UpdateUnitPayload } from '../types'
 
 /** UnitType in property/domain/unit.go. */
@@ -46,8 +47,8 @@ export const BULK_LIMIT = 100
 /** The most rows the table holds (a few bulk requests). */
 export const MAX_UNITS = 500
 
-/** PLACEHOLDER: the agency's currency is not in the API yet (CI → XOF). */
-export const DEFAULT_CURRENCY = 'XOF'
+/** Currency used before the agency's own is known; screens read the real one with useAgencyCurrency(). */
+export const DEFAULT_CURRENCY = FALLBACK_CURRENCY
 
 /**
  * One unit in the table, as typed (numbers stay text until sent). `id` is set

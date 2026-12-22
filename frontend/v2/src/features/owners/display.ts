@@ -139,3 +139,12 @@ export function recoveryPlanStatusVariant(status: string) {
       return 'muted' as const // cancelled
   }
 }
+
+/** The title codes the API knows (language-neutral: the screen words them). */
+export const SALUTATIONS = ['mr', 'mrs', 'miss', 'dr', 'me', 'pr'] as const
+
+/** A known title code in lower case, or null (an unknown code is never shown). */
+export function salutationCode(value: string | null | undefined): string | null {
+  const code = value?.trim().toLowerCase()
+  return code && (SALUTATIONS as readonly string[]).includes(code) ? code : null
+}

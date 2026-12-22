@@ -14,6 +14,8 @@ import {
 } from '@/components/ui/table'
 import { formatDate, formatMoney, formatNumber } from '@/lib/format'
 import { listPropertyLeases, propertyDetailKeys, type ApiEngagement, type ApiLease } from '../api'
+import { leaseDeposit, leasePaymentTerms } from '../lease'
+import LeaseContractLink from './LeaseContractLink.vue'
 import TabDataState from './TabDataState.vue'
 
 /**
@@ -53,14 +55,35 @@ const STATUS_VARIANT: Record<string, BadgeVariants['variant']> = {
 const statusVariant = (status: string) => STATUS_VARIANT[status] ?? 'muted'
 
 const date = (value?: string | null) => (value ? formatDate(value, locale.value) : '—')
-const period = (start?: string | null, end?: string | null) =>
-  start || end ? `${date(start)} – ${date(end)}` : '—'
+/** "Dec 22, 2026 – Open-ended": a missing end means no end date, not unknown. */
+const period = (start?: string | null, end?: string | null) => {
+  if (!start && !end) return '—'
+  const from = start ? date(start) : t('engagements.period.noStart')
+  const to = end ? date(end) : t('engagements.period.openEnded')
+  return `${from} – ${to}`
+}
 
+/** "Rent due on day 1 · 5 days' grace · 2% late fee", only what the lease sets. */
+function terms(lease: ApiLease): string {
+  const { day, grace, lateFee } = leasePaymentTerms(lease)
+  return [
+    day !== null ? t('properties.detail.lease.dueDay', { day }) : '',
+    grace !== null ? t('properties.detail.lease.grace', { n: grace }, grace) : '',
+    lateFee !== null
+      ? t('properties.detail.lease.lateFee', { rate: formatNumber(lateFee, locale.value) })
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+/** The list sends `renter_name`; a single lease may carry the renter's own names. */
 function renterName(lease: ApiLease): string {
   const r = lease.renter
-  if (!r) return '—'
-  const person = [r.first_name, r.last_name].filter(Boolean).join(' ')
-  return r.full_name?.trim() || person || r.company_name || '—'
+  const person = [r?.first_name, r?.last_name].filter(Boolean).join(' ').trim()
+  return (
+    lease.renter_name?.trim() || r?.full_name?.trim() || person || r?.company_name?.trim() || '—'
+  )
 }
 </script>
 
@@ -122,7 +145,9 @@ function renterName(lease: ApiLease): string {
               <TableHead>{{ t('properties.detail.rental.lease') }}</TableHead>
               <TableHead>{{ t('properties.detail.rental.renter') }}</TableHead>
               <TableHead class="text-right">{{ t('properties.detail.rental.rent') }}</TableHead>
+              <TableHead class="text-right">{{ t('properties.detail.lease.deposit') }}</TableHead>
               <TableHead>{{ t('properties.detail.rental.period') }}</TableHead>
+              <TableHead>{{ t('properties.detail.lease.contractColumn') }}</TableHead>
               <TableHead>{{ t('properties.detail.rental.status') }}</TableHead>
             </TableRow>
           </TableHeader>
@@ -133,9 +158,20 @@ function renterName(lease: ApiLease): string {
               <TableCell class="text-right tabular-nums">
                 {{ formatMoney(lease.monthly_rent, locale) }}
               </TableCell>
+              <TableCell class="text-right tabular-nums" data-testid="lease-deposit">
+                {{ leaseDeposit(lease) ? formatMoney(leaseDeposit(lease)!, locale) : '—' }}
+              </TableCell>
               <TableCell class="whitespace-nowrap">
                 {{ period(lease.start_date, lease.end_date) }}
+                <span
+                  v-if="terms(lease)"
+                  class="block max-w-44 text-xs whitespace-normal text-muted-foreground"
+                  data-testid="lease-terms"
+                >
+                  {{ terms(lease) }}
+                </span>
               </TableCell>
+              <TableCell><LeaseContractLink :lease="lease" /></TableCell>
               <TableCell>
                 <Badge :variant="statusVariant(lease.status)">
                   {{ label('properties.detail.rental.leaseStatuses', lease.status) }}

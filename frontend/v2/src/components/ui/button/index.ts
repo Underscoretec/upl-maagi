@@ -39,6 +39,9 @@ export const buttonVariants = cva(
         'icon-sm':
           'size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg',
         'icon-lg': 'size-9',
+        // MAAGI change: the compact pill of list toolbars (filters, sort, refresh, export, add).
+        toolbar:
+          'h-8 gap-1.5 rounded-full px-3 text-[0.8125rem] font-normal [&_svg:not([class*=size-])]:size-3.5',
       },
     },
     defaultVariants: {

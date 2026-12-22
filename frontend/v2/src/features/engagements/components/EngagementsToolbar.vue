@@ -4,8 +4,9 @@ import { Hourglass, Plus, Search } from '@lucide/vue'
 import { watchDebounced } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 
+import ClearFiltersButton from '@/components/ClearFiltersButton.vue'
 import FilterPill from '@/components/FilterPill.vue'
-import { Button } from '@/components/ui/button'
+import ToolbarButton from '@/components/ToolbarButton.vue'
 import { Toggle } from '@/components/ui/toggle'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import {
@@ -21,12 +22,15 @@ const props = defineProps<{
   status: EngagementStatus | null
   expiring: boolean
   search: string
+  /** A filter or search applies: "Clear filters" shows. */
+  hasFilters?: boolean
 }>()
 const emit = defineEmits<{
   'update:type': [EngagementType | null]
   'update:status': [EngagementStatus | null]
   'update:expiring': [boolean]
   'update:search': [string]
+  clear: []
 }>()
 
 const { t } = useI18n()
@@ -57,7 +61,7 @@ watchDebounced(
 
 <template>
   <div class="flex flex-wrap items-center gap-2">
-    <InputGroup class="h-9 w-full rounded-full sm:w-72">
+    <InputGroup class="h-8 w-full rounded-full sm:w-72">
       <InputGroupAddon>
         <Search aria-hidden="true" />
       </InputGroupAddon>
@@ -86,8 +90,7 @@ watchDebounced(
     <!-- An on/off filter: the shadcn Toggle, styled like the filter pills. -->
     <Toggle
       variant="outline"
-      size="lg"
-      class="rounded-full bg-background px-3 font-light dark:bg-input/30 data-[state=on]:border-primary data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:ring-1 data-[state=on]:ring-primary dark:data-[state=on]:bg-input/30"
+      class="h-8 rounded-full bg-background px-3 text-[0.8125rem] font-normal [&_svg:not([class*=size-])]:size-3.5 dark:bg-input/30 data-[state=on]:border-primary data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:ring-1 data-[state=on]:ring-primary dark:data-[state=on]:bg-input/30"
       :model-value="expiring"
       data-testid="expiring-filter"
       @update:model-value="emit('update:expiring', $event)"
@@ -95,12 +98,13 @@ watchDebounced(
       <Hourglass />
       {{ t('engagements.filters.expiring') }}
     </Toggle>
+    <ClearFiltersButton v-if="hasFilters" data-testid="clear-filters" @click="emit('clear')" />
 
-    <Button size="lg" class="ml-auto rounded-full px-3" as-child>
+    <ToolbarButton variant="default" class="ml-auto" as-child>
       <RouterLink :to="{ name: 'agency.engagements.new' }" data-testid="new-engagement">
         <Plus />
         {{ t('engagements.actions.new') }}
       </RouterLink>
-    </Button>
+    </ToolbarButton>
   </div>
 </template>

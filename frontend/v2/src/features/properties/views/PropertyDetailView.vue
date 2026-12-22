@@ -3,6 +3,8 @@ import { computed, ref } from 'vue'
 import { ArrowLeft, CircleAlert, Send, SquarePen } from '@lucide/vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
+
+import { useAgencyCurrency } from '@/features/agency/useAgencyCurrency'
 import { useRoute, useRouter } from 'vue-router'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -27,6 +29,7 @@ import PropertyPhotosDialog from '../detail/components/PropertyPhotosDialog.vue'
 import PropertyRentalTab from '../detail/components/PropertyRentalTab.vue'
 import PropertyUnitsTab from '../detail/components/PropertyUnitsTab.vue'
 import { maintenanceTotal } from '../detail/maintenance'
+import { usePropertyOccupancy } from '../detail/usePropertyOccupancy'
 import { usePropertyPhotos } from '../detail/usePropertyPhotos'
 import { Spinner } from '@/components/ui/spinner'
 
@@ -38,6 +41,7 @@ import { Spinner } from '@/components/ui/spinner'
 const props = defineProps<{ id: string }>()
 
 const { t } = useI18n()
+const { currency: agencyCurrency } = useAgencyCurrency()
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
@@ -88,6 +92,11 @@ const managerName = computed(() => {
   return [user.first_name, user.last_name].filter(Boolean).join(' ') || user.email || null
 })
 
+const { occupancy } = usePropertyOccupancy(
+  () => props.id,
+  () => property.value,
+  () => unitsQuery.data.value,
+)
 const { photos } = usePropertyPhotos(property)
 const photosOpen = ref(false)
 
@@ -102,7 +111,7 @@ const expensesQuery = useQuery({
 const maintenance = computed(() => {
   if (!canSeeExpenses.value || expensesQuery.isError.value) return null
   const page = expensesQuery.data.value
-  return page ? maintenanceTotal(page.items) : undefined
+  return page ? maintenanceTotal(page.items, agencyCurrency.value) : undefined
 })
 
 // --- Publishing a draft ------------------------------------------------------
@@ -209,7 +218,7 @@ const errorKey = computed(() => {
     <Tabs v-model="tab" class="gap-4">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
         <TabsList
-          class="h-auto! max-w-full justify-start overflow-x-auto rounded-full p-1"
+          class="h-auto! max-w-full justify-start overflow-x-auto overflow-y-hidden rounded-full p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           :aria-label="t('properties.detail.tabs.label')"
         >
           <TabsTrigger
@@ -259,7 +268,7 @@ const errorKey = computed(() => {
       <TabsContent value="overview">
         <PropertyOverviewTab
           :property="property"
-          :units="unitsQuery.data.value"
+          :occupancy="occupancy"
           :engagements="engagementsQuery.data.value"
           :owner="ownerQuery.data.value ?? null"
           :owner-loading="ownerQuery.isPending.value && !!ownerId"

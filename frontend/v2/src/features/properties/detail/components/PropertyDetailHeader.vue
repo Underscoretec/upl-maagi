@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 
 import CopyChip from '@/components/CopyChip.vue'
 import { Badge } from '@/components/ui/badge'
-import { propertyAddress, statusVariant, typeVariant } from '../../display'
+import { propertyAddress, safeExternalUrl, statusVariant, typeVariant } from '../../display'
 import type { ApiProperty } from '../../types'
 import { Separator } from '@/components/ui/separator'
 
@@ -26,6 +26,8 @@ const label = (group: 'types' | 'statuses', value: string) =>
   te(`properties.${group}.${value}`) ? t(`properties.${group}.${value}`) : value
 
 const address = computed(() => propertyAddress(props.property))
+const landmark = computed(() => props.property.landmark?.trim() ?? '')
+const tourUrl = computed(() => safeExternalUrl(props.property.virtual_tour_url))
 const bedrooms = computed(() => props.property.characteristics?.bedrooms ?? 0)
 
 /** Out of the portfolio (sold, ended, removed) or not published yet (draft): not active. */
@@ -76,6 +78,9 @@ const mapUrl = computed(() => {
             <MapPin class="size-3.5 shrink-0" aria-hidden="true" />
             <span>{{ address }}</span>
           </span>
+          <span v-if="landmark" data-testid="property-landmark">
+            {{ t('properties.detail.header.landmark', { landmark }) }}
+          </span>
           <template v-if="bedrooms > 0">
             <Separator v-if="address" orientation="vertical" class="h-3.5" />
             <span>{{ t('properties.detail.header.bedrooms', { count: bedrooms }) }}</span>
@@ -90,6 +95,17 @@ const mapUrl = computed(() => {
             data-testid="property-map-link"
           >
             {{ t('properties.detail.header.seeOnMap') }}
+          </a>
+          <a
+            v-if="tourUrl"
+            :href="tourUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="rounded-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            :aria-label="t('properties.detail.header.tourLabel', { name: property.title })"
+            data-testid="property-tour-link"
+          >
+            {{ t('properties.detail.header.virtualTour') }}
           </a>
         </p>
       </div>

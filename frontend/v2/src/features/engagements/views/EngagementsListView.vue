@@ -100,10 +100,12 @@ function clearFilters() {
       :status="filters.status ?? null"
       :expiring="!!filters.expiring"
       :search="filters.search ?? ''"
+      :has-filters="hasFilters"
       @update:type="setType"
       @update:status="setStatus"
       @update:expiring="setExpiring"
       @update:search="setSearch"
+      @clear="clearFilters"
     />
 
     <Alert

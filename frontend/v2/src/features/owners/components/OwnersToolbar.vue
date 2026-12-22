@@ -1,23 +1,52 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { ChevronDown, Download, Plus } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
+import ClearFiltersButton from '@/components/ClearFiltersButton.vue'
 import FilterPill from '@/components/FilterPill.vue'
-import { Button } from '@/components/ui/button'
+import ListSearch from '@/components/ListSearch.vue'
+import ToolbarButton from '@/components/ToolbarButton.vue'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useAuthStore } from '@/features/auth/store'
-import { PLACEHOLDER_STAFF } from '../placeholders'
-import { OWNER_STATUSES, type OwnerStatus } from '../types'
+import type { BulkOwnerStatus } from '../api'
+import { OWNER_STATUSES, OWNER_TYPES, type OwnerStatus, type OwnerType } from '../types'
 
-/** Filters on the left; bulk actions and "Add owner" on the right. */
+/** Filters on the left; bulk options and "Add owner" on the right. */
+defineProps<{
+  /** Owners ticked in the table. */
+  selectedCount: number
+  /** An export is under way. */
+  exporting?: boolean
+  /** There are owners to export (the filtered list is not empty). */
+  canExport: boolean
+  /** The user may change statuses (owners:approve). */
+  canChangeStatus: boolean
+  /** The user may import owners from a file (tenant:bulk_import). */
+  canImport: boolean
+  /** The search the list applies (from the URL). */
+  search: string
+  /** The list is loading. */
+  searching?: boolean
+  /** A filter or search applies: "Clear filters" shows. */
+  hasFilters?: boolean
+}>()
+const emit = defineEmits<{
+  export: []
+  bulkStatus: [status: BulkOwnerStatus]
+  import: []
+  'update:search': [search: string]
+  clear: []
+}>()
 const status = defineModel<OwnerStatus | null>('status', { default: null })
+const ownerType = defineModel<OwnerType | null>('ownerType', { default: null })
 
 const { t } = useI18n()
 const auth = useAuthStore()
@@ -26,13 +55,21 @@ const statusOptions = computed(() =>
   OWNER_STATUSES.map((value) => ({ value, label: t(`owners.statuses.${value}`) })),
 )
 
-// PLACEHOLDER: GET /owners cannot filter by contact person yet; choosing one changes nothing.
-const contactPerson = ref<string | null>(null)
-const contactOptions = PLACEHOLDER_STAFF.map((name) => ({ value: name, label: name }))
+const typeOptions = computed(() =>
+  OWNER_TYPES.map((value) => ({ value, label: t(`owners.types.${value}`) })),
+)
 </script>
 
 <template>
   <div class="flex flex-wrap items-center gap-2">
+    <ListSearch
+      :model-value="search"
+      :label="t('owners.filters.search')"
+      :placeholder="t('owners.filters.searchPlaceholder')"
+      :busy="searching"
+      data-testid="owners-search"
+      @update:model-value="emit('update:search', $event)"
+    />
     <FilterPill
       :model-value="status"
       :label="t('owners.filters.status')"
@@ -41,36 +78,75 @@ const contactOptions = PLACEHOLDER_STAFF.map((name) => ({ value: name, label: na
       @update:model-value="status = $event as OwnerStatus | null"
     />
     <FilterPill
-      v-model="contactPerson"
-      :label="t('owners.filters.contactPerson')"
-      :options="contactOptions"
+      :model-value="ownerType"
+      :label="t('owners.filters.type')"
+      :options="typeOptions"
+      data-testid="type-filter"
+      @update:model-value="ownerType = $event as OwnerType | null"
     />
+    <ClearFiltersButton v-if="hasFilters" data-testid="clear-filters" @click="emit('clear')" />
 
     <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
-      <!-- PLACEHOLDER: bulk actions are not built yet. -->
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
-          <Button variant="outline" size="lg" class="rounded-full px-3">
+          <ToolbarButton :disabled="exporting" data-testid="bulk-options">
             <Download />
             {{ t('owners.actions.bulk') }}
-          </Button>
+          </ToolbarButton>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" class="min-w-48">
-          <DropdownMenuLabel class="text-xs font-normal text-muted-foreground">
-            {{ t('common.comingSoon') }}
+        <DropdownMenuContent align="end" class="min-w-56">
+          <DropdownMenuItem
+            :disabled="exporting || !canExport"
+            data-testid="owners-export"
+            @select="emit('export')"
+          >
+            {{ exporting ? t('owners.bulk.exporting') : t('owners.actions.export') }}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel class="pb-0 text-sm font-medium" data-testid="owners-bulk-heading">
+            {{ t('owners.actions.changeStatus') }}
           </DropdownMenuLabel>
-          <DropdownMenuItem disabled>{{ t('owners.actions.export') }}</DropdownMenuItem>
-          <DropdownMenuItem disabled>{{ t('owners.actions.changeStatus') }}</DropdownMenuItem>
+          <DropdownMenuLabel
+            class="pt-0.5 text-xs font-normal text-muted-foreground"
+            data-testid="owners-bulk-hint"
+          >
+            {{
+              selectedCount > 0
+                ? t('owners.bulk.selected', { n: selectedCount }, selectedCount)
+                : t('owners.bulk.selectHint')
+            }}
+          </DropdownMenuLabel>
+          <DropdownMenuItem
+            :disabled="!canChangeStatus || selectedCount === 0"
+            data-testid="owners-bulk-activate"
+            @select="emit('bulkStatus', 'active')"
+          >
+            {{ t('owners.bulk.activate') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            :disabled="!canChangeStatus || selectedCount === 0"
+            data-testid="owners-bulk-deactivate"
+            @select="emit('bulkStatus', 'inactive')"
+          >
+            {{ t('owners.bulk.deactivate') }}
+          </DropdownMenuItem>
+          <DropdownMenuLabel
+            v-if="!canChangeStatus"
+            class="text-xs font-normal text-muted-foreground"
+            data-testid="owners-bulk-nopermission"
+          >
+            {{ t('owners.bulk.noPermission') }}
+          </DropdownMenuLabel>
         </DropdownMenuContent>
       </DropdownMenu>
 
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
-          <Button size="lg" class="rounded-full px-3" data-testid="add-owner">
+          <ToolbarButton variant="default" data-testid="add-owner">
             <Plus />
             {{ t('owners.actions.add') }}
             <ChevronDown />
-          </Button>
+          </ToolbarButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" class="w-auto min-w-56">
           <DropdownMenuItem v-if="auth.can('owners:create')" as-child>
@@ -78,10 +154,16 @@ const contactOptions = PLACEHOLDER_STAFF.map((name) => ({ value: name, label: na
               {{ t('owners.actions.addOne') }}
             </RouterLink>
           </DropdownMenuItem>
-          <!-- PLACEHOLDER: importing owners is not built yet. -->
-          <DropdownMenuItem disabled class="justify-between gap-4 whitespace-nowrap">
+          <DropdownMenuItem
+            :disabled="!canImport"
+            class="justify-between gap-4 whitespace-nowrap"
+            data-testid="owners-import"
+            @select="emit('import')"
+          >
             {{ t('owners.actions.import') }}
-            <span class="text-xs text-muted-foreground">{{ t('common.comingSoon') }}</span>
+            <span v-if="!canImport" class="text-xs text-muted-foreground">
+              {{ t('owners.import.noPermission') }}
+            </span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

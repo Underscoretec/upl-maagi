@@ -5,7 +5,18 @@ import {
   type FilterStatus,
   type PropertyType,
 } from '@/features/properties/types'
-import { api, ApiError, toPaginated, type ApiPaginatedData, type Paginated } from '@/lib/api'
+import { FALLBACK_CURRENCY } from '@/features/agency/useAgencyCurrency'
+import {
+  api,
+  ApiError,
+  isApiError,
+  toPaginated,
+  type ApiPaginatedData,
+  type Paginated,
+} from '@/lib/api'
+import { neutralizeCsvColumns } from '@/lib/csv'
+import { readBlobText } from '@/lib/download'
+import { checkImportFile, readImportResult, type ImportResult } from './importFile'
 
 import {
   OWNER_ACTIONS,
@@ -22,6 +33,11 @@ import {
   OWNER_LISTING_TYPES,
   type AdvanceActionInput,
   type ApiDisbursement,
+  type ApiDisbursementDetail,
+  type CreateDisbursementPaymentPayload,
+  type DisbursementActionInput,
+  type DisbursementPayments,
+  type RecoveryPlanAction,
   type ApiRecoveryPlan,
   type CreateRecoveryPlanPayload,
   type OwnerClearedFunds,
@@ -38,12 +54,17 @@ import {
   type CreateOwnerBankAccountPayload,
   type CreateOwnerExpensePayload,
   type CreateOwnerPayload,
+  type CreatedOwner,
   type ExpenseActionInput,
   type OwnerAction,
   type OwnerAnalytics,
   type OwnerBankAccount,
   type OwnerBankAccountFull,
   type OwnerBankAccountMasked,
+  type OwnerPaymentDestination,
+  type BankAccountDetails,
+  type BankAccountHistoryEntry,
+  type BankCatalogEntry,
   type OwnerDocument,
   type OwnerDocumentFilters,
   type OwnerDocumentType,
@@ -69,6 +90,8 @@ export const ownerKeys = {
   lists: () => [...ownerKeys.all, 'list'] as const,
   list: (filters: OwnerListFilters) => [...ownerKeys.lists(), filters] as const,
   directory: () => [...ownerKeys.all, 'directory'] as const,
+  /** GET /owners/stats: the list's summary cards. */
+  stats: () => [...ownerKeys.all, 'stats'] as const,
   detail: (id: string) => [...ownerKeys.all, 'detail', id] as const,
   /**
    * Clear-text identity numbers. Read it with gcTime: 0 so the numbers do not
@@ -80,6 +103,11 @@ export const ownerKeys = {
   /** Owner sub-resources: bank accounts, documents, properties (their own api files). */
   bankAccounts: (id: string) => [...ownerKeys.all, 'bank-accounts', id] as const,
   bankAccountsFull: (id: string) => [...ownerKeys.all, 'bank-accounts-full', id] as const,
+  /** Verified status of the accounts (/payment-destinations of this owner). */
+  bankDestinations: (id: string) => [...ownerKeys.all, 'bank-destinations', id] as const,
+  /** One account's numbers in clear: read with gcTime 0, never kept. */
+  bankDetails: (accountId: string) => [...ownerKeys.all, 'bank-details', accountId] as const,
+  bankHistory: (accountId: string) => [...ownerKeys.all, 'bank-history', accountId] as const,
   documents: (id: string) => [...ownerKeys.all, 'documents', id] as const,
   documentList: (id: string, filters: unknown) => [...ownerKeys.documents(id), filters] as const,
   properties: (id: string) => [...ownerKeys.all, 'properties', id] as const,
@@ -100,6 +128,11 @@ export const ownerKeys = {
   paidCount: (id: string) => [...ownerKeys.disbursements(id), 'paid-count'] as const,
   advanceExposure: (id: string) => [...ownerKeys.disbursements(id), 'advance-exposure'] as const,
   recoveryPlans: (id: string) => [...ownerKeys.disbursements(id), 'plans'] as const,
+  /** One payout, and its partial payments. */
+  disbursement: (id: string, disbursementId: string) =>
+    [...ownerKeys.disbursements(id), 'detail', disbursementId] as const,
+  disbursementPayments: (id: string, disbursementId: string) =>
+    [...ownerKeys.disbursements(id), 'payments', disbursementId] as const,
   advances: (id: string) => [...ownerKeys.all, 'advances', id] as const,
   advanceList: (id: string, filters: OwnerAdvanceFilters) =>
     [...ownerKeys.advances(id), 'list', filters] as const,
@@ -116,7 +149,8 @@ export const OWNER_DIRECTORY_SIZE = 100
 
 /**
  * GET /owners → data: the standard page (SendPaginatedResponse).
- * Query: page, page_size, search (name, company, email, owner code), status.
+ * Query: page, page_size, search (name, company, email, owner code), status,
+ * owner_type (individual, company, trust, partnership, joint_tenancy).
  */
 export async function listOwners(filters: OwnerListFilters, signal?: AbortSignal) {
   const data = await api.get<ApiPaginatedData<ApiOwner>>('/owners', {
@@ -124,11 +158,157 @@ export async function listOwners(filters: OwnerListFilters, signal?: AbortSignal
       page: filters.page,
       page_size: OWNERS_PAGE_SIZE,
       status: filters.status,
+      owner_type: filters.ownerType,
       search: filters.search,
     },
     signal,
   })
   return toPaginated(data)
+}
+
+/* ---------------- bulk options ---------------- */
+
+/** The file GET /owners?format=csv builds: its columns, and which ones hold free text. */
+export const OWNER_CSV_TEXT_COLUMNS = ['owner_name', 'email', 'legacy_owner_id'] as const
+
+/**
+ * GET /owners?format=csv → the owners that match the filters (not just one
+ * page: the server reads them all), as a file. It takes the list's filters
+ * (status, owner_type, search). Before it is offered for download the text
+ * columns are made safe to open in a spreadsheet (a name that starts with "="
+ * would run as a formula), and a UTF-8 mark is added so Excel reads accents.
+ * An answer that is not a CSV file (a login page from a proxy, an empty body)
+ * is refused with `export_invalid`.
+ */
+export async function exportOwnersCsv(
+  filters: Pick<OwnerListFilters, 'status' | 'ownerType' | 'search'>,
+  signal?: AbortSignal,
+): Promise<Blob> {
+  const blob = await api.blob('/owners', {
+    query: {
+      format: 'csv',
+      status: filters.status,
+      owner_type: filters.ownerType,
+      search: filters.search,
+    },
+    signal,
+  })
+  if (blob.type && !/csv|text\/plain/i.test(blob.type)) {
+    throw new ApiError(502, 'export_invalid', 'The answer is not a CSV file')
+  }
+  const text = await readBlobText(blob)
+  if (!text.trim() || !text.split('\n', 1)[0]!.includes(',')) {
+    throw new ApiError(502, 'export_invalid', 'The answer is not a CSV file')
+  }
+  const safe = neutralizeCsvColumns(text, OWNER_CSV_TEXT_COLUMNS)
+  return new Blob(['\uFEFF', safe], { type: 'text/csv;charset=utf-8' })
+}
+
+/**
+ * POST /imports/owners (needs tenant:bulk_import): create owners from a CSV
+ * file, in one request. The file goes as the multipart field `file`. The
+ * answer is read down to counts and row numbers (importFile.ts): the server's
+ * per-row wording is never passed on. A file that cannot work (not .csv,
+ * empty, over the size limit) is refused here, before it is sent.
+ */
+export async function importOwnersCsv(file: File, signal?: AbortSignal): Promise<ImportResult> {
+  const problem = checkImportFile(file)
+  if (problem) throw new ApiError(400, `import_${problem}`, 'The file cannot be imported')
+  const form = new FormData()
+  form.append('file', file)
+  const data = await api.post<unknown>('/imports/owners', form, { signal })
+  return readImportResult(data)
+}
+
+/** The most owners one PATCH /owners/bulk-status takes. */
+export const BULK_STATUS_LIMIT = 100
+/** The only statuses the bulk route accepts (`pending` is not one). */
+export const BULK_STATUSES = ['active', 'inactive'] as const
+export type BulkOwnerStatus = (typeof BULK_STATUSES)[number]
+
+export interface BulkStatusOutcome {
+  /** Owners changed. */
+  processed: number
+  /** Owners the server could not change. */
+  failed: number
+  /** Their ids, to leave them selected. */
+  failedIds: string[]
+}
+
+/** The server's per-owner answer, read defensively: only what is well formed counts. */
+function readBulkAnswer(data: unknown, ids: readonly string[]): BulkStatusOutcome {
+  const results =
+    typeof data === 'object' &&
+    data !== null &&
+    Array.isArray((data as { results?: unknown }).results)
+      ? ((data as { results: unknown[] }).results as unknown[])
+      : []
+  const asked = new Set(ids)
+  const failedIds = new Set<string>()
+  const done = new Set<string>()
+  for (const item of results) {
+    if (typeof item !== 'object' || item === null) continue
+    const { owner_id: id, status } = item as { owner_id?: unknown; status?: unknown }
+    // Only owners we asked about: nothing else from the answer reaches the screen.
+    if (typeof id !== 'string' || !asked.has(id)) continue
+    if (status === 'failed') failedIds.add(id)
+    else if (status === 'success') done.add(id)
+  }
+  // An owner the answer does not mention did not change: count it as failed.
+  for (const id of ids) if (!done.has(id)) failedIds.add(id)
+  return {
+    processed: ids.length - failedIds.size,
+    failed: failedIds.size,
+    failedIds: [...failedIds],
+  }
+}
+
+/**
+ * PATCH /owners/bulk-status (needs owners:approve): set the status of up to
+ * 100 owners at once, with an optional reason for the audit trail. More are
+ * sent in several requests. The server answers per owner: 200 all changed,
+ * 207 some failed, 400 OWNER_BULK_ALL_FAILED none changed (counted, not thrown).
+ * Any other failure (403, 5xx, offline) throws, unless an earlier request
+ * already changed some owners: then the rest count as failed.
+ */
+export async function bulkUpdateOwnerStatus(
+  ownerIds: readonly string[],
+  status: BulkOwnerStatus,
+  reason?: string,
+): Promise<BulkStatusOutcome> {
+  if (!(BULK_STATUSES as readonly string[]).includes(status)) {
+    throw new ApiError(400, 'invalid_status', 'Status must be active or inactive')
+  }
+  const ids = [...new Set(ownerIds)]
+  if (ids.length === 0 || !ids.every((id) => SAFE_ID.test(id))) throw invalidId('owner')
+  const note = reason?.trim().slice(0, 200)
+
+  const total: BulkStatusOutcome = { processed: 0, failed: 0, failedIds: [] }
+  for (let start = 0; start < ids.length; start += BULK_STATUS_LIMIT) {
+    const batch = ids.slice(start, start + BULK_STATUS_LIMIT)
+    let outcome: BulkStatusOutcome
+    try {
+      const data = await api.patch<unknown>('/owners/bulk-status', {
+        owner_ids: batch,
+        status,
+        ...(note ? { reason: note } : {}),
+      })
+      outcome = readBulkAnswer(data, batch)
+    } catch (error) {
+      if (isApiError(error) && error.code === 'OWNER_BULK_ALL_FAILED') {
+        outcome = { processed: 0, failed: batch.length, failedIds: [...batch] }
+      } else if (total.processed > 0) {
+        // Some owners already changed: say so instead of hiding it behind an error.
+        outcome = { processed: 0, failed: batch.length, failedIds: [...batch] }
+      } else {
+        throw error
+      }
+    }
+    total.processed += outcome.processed
+    total.failed += outcome.failed
+    total.failedIds.push(...outcome.failedIds)
+  }
+  return total
 }
 
 /**
@@ -214,21 +394,49 @@ export function runOwnerAction(id: string, action: OwnerAction) {
   return api.patch<ApiOwner>(ownerPath(id), { action })
 }
 
+/** One count of GET /owners/stats, with last month's for the change. */
+export interface OwnerStatCount {
+  count: number
+  /** Owners that already existed before the start of this month. */
+  previous_month: number
+  change: number
+  /** Absent when `previous_month` is 0. */
+  change_percent?: number
+}
+
+export interface OwnerStatistics {
+  total: OwnerStatCount
+  by_status: Partial<Record<string, OwnerStatCount>>
+  by_owner_type: Partial<Record<string, OwnerStatCount>>
+}
+
+/**
+ * GET /owners/stats → the counts behind the owners list's summary cards: all
+ * owners and the count per status and per owner type, each with the change
+ * since the start of the month. Independent of the list's filters.
+ */
+export function getOwnerStats(signal?: AbortSignal) {
+  return api.get<OwnerStatistics>('/owners/stats', { signal })
+}
+
 /**
  * POST /owners (needs owners:create) → the new owner, with its generated code.
  * Errors: 409 entitlement.quota_exceeded when the plan's owner limit is
- * reached; a broken business rule (e.g. same email and name as an existing
- * owner) comes back as a 500 whose `details` says which.
+ * reached; a broken rule answers 400 with a code (NAME_REQUIRED, INVALID_PHONE,
+ * INVALID_EMAIL, EMAIL_REQUIRED, INVALID_OWNER_TYPE, MANAGER_NAME_REQUIRED),
+ * see ownerErrorTarget. A duplicate (same email and name) still comes back as
+ * a 500 whose `details` says so.
  */
 export function createOwner(payload: CreateOwnerPayload) {
-  return api.post<ApiOwner>('/owners', payload)
+  return api.post<CreatedOwner>('/owners', payload)
 }
 
 /**
  * PUT /owners/{id} → the updated owner. The route has no permission check of
  * its own; the app offers it to users with owners:write. A broken business
- * rule (e.g. same email and name as another owner) comes back as a 500 whose
- * `details` says which; an unknown id as a 500 too ("owner not found").
+ * rule answers 400 with a code (see createOwner); a duplicate (same email and
+ * name as another owner) is still a 500 whose `details` says so; an unknown id
+ * is a 404.
  */
 export function updateOwner(id: string, payload: UpdateOwnerPayload) {
   return api.put<ApiOwner>(ownerPath(id), payload)
@@ -354,6 +562,71 @@ export function updateOwnerBankAccount(
  */
 export function deleteOwnerBankAccount(ownerId: string, accountId: string) {
   return api.delete<void>(bankAccountPath(ownerId, accountId))
+}
+
+/*
+ * The same accounts seen as payment destinations (spec tag "Payment
+ * Destinations"). Callers pass only ids of accounts listed for the owner on
+ * screen; the backend checks the agency again on every call.
+ */
+
+/** `/payment-destinations/{id}` + `suffix`, after checking the id. */
+function destinationPath(accountId: string, suffix = ''): string {
+  if (!SAFE_ID.test(accountId)) throw invalidId('bank account')
+  return `/payment-destinations/${accountId}${suffix}`
+}
+
+/** GET /payment-destinations?payee_type=owner&payee_id= (financial:read): verified status, number changes. */
+export async function listOwnerPaymentDestinations(ownerId: string, signal?: AbortSignal) {
+  if (!SAFE_ID.test(ownerId)) throw invalidId('owner')
+  const data = await api.get<{ items: OwnerPaymentDestination[] | null } | null>(
+    '/payment-destinations',
+    { query: { payee_type: 'owner', payee_id: ownerId }, signal },
+  )
+  return data?.items ?? []
+}
+
+/**
+ * GET /payment-destinations/{id}/details (financial:update): the account's
+ * numbers in clear. The server records the view in the account's history.
+ * Only text values are kept: nothing else is shown.
+ */
+export async function getBankAccountDetails(accountId: string, signal?: AbortSignal) {
+  const data = await api.get<BankAccountDetails | null>(destinationPath(accountId, '/details'), {
+    signal,
+  })
+  const details: Record<string, string> = {}
+  for (const [key, value] of Object.entries(data?.details ?? {})) {
+    if (typeof value === 'string' && value.trim() !== '') details[key] = value
+  }
+  return details
+}
+
+/** GET /payment-destinations/{id}/history (financial:read): who changed what, newest first. */
+export async function getBankAccountHistory(accountId: string, signal?: AbortSignal) {
+  const data = await api.get<BankAccountHistoryEntry[] | null>(
+    destinationPath(accountId, '/history'),
+    { signal },
+  )
+  return data ?? []
+}
+
+/**
+ * PATCH /payment-destinations/{id} {action: verify, method: manual_review}
+ * (financial:update): marks the account verified. Idempotent. There is no
+ * "reject": removing the account is the way to refuse it.
+ */
+export function verifyBankAccount(accountId: string) {
+  return api.patch<unknown>(destinationPath(accountId), {
+    action: 'verify',
+    method: 'manual_review',
+  })
+}
+
+/** GET /banks: the bank catalog of the agency's country (empty when the agency has none). */
+export async function listBanks(signal?: AbortSignal) {
+  const data = await api.get<ApiPaginatedData<BankCatalogEntry> | null>('/banks', { signal })
+  return (data?.items ?? []).filter((bank) => bank.active !== false && bank.short_name)
 }
 
 /* ---------------- documents ---------------- */
@@ -622,7 +895,7 @@ interface ApiExpenseStatistics {
   /** Raw status names: draft, pending_approval, approved, rejected, paid, voided. */
   count_by_status: Record<string, number> | null
   pending_approval_count: number
-  /** Minor units; the currency is always XOF on the backend today. */
+  /** Minor units, in the currency below. */
   pending_approval_amount: { amount: number; currency: string }
 }
 
@@ -930,7 +1203,7 @@ export function getAdvanceLedger(ownerId: string, advanceId: string, signal?: Ab
 export function checkAdvanceFunds(
   ownerId: string,
   amount: number,
-  currency = 'XOF',
+  currency = FALLBACK_CURRENCY,
   signal?: AbortSignal,
 ) {
   if (!Number.isFinite(amount) || amount <= 0) {
@@ -1017,8 +1290,110 @@ export async function getOwnerAdvanceExposure(ownerId: string, signal?: AbortSig
   const rows = pages.flatMap((p) => p.items)
   return {
     amount: rows.reduce((sum, a) => sum + a.outstanding_amount.amount, 0),
-    currency: rows[0]?.currency ?? 'XOF',
+    currency: rows[0]?.currency ?? FALLBACK_CURRENCY,
   }
+}
+
+/* ---------------- one payout ---------------- */
+
+/** `/disbursements/{id}` + `suffix`, after checking the id. */
+function disbursementPath(disbursementId: string, suffix = ''): string {
+  if (!SAFE_ID.test(disbursementId)) throw invalidId('disbursement')
+  return `/disbursements/${disbursementId}${suffix}`
+}
+
+/**
+ * GET /disbursements/{id} (financial:read): the payout with its timeline,
+ * funding, ledger legs and statement. It must be a payout to `ownerId`: one to
+ * anybody else is answered as not found, so a hand-made link shows nothing.
+ */
+export async function getOwnerDisbursement(
+  ownerId: string,
+  disbursementId: string,
+  signal?: AbortSignal,
+) {
+  const data = await api.get<ApiDisbursementDetail>(disbursementPath(disbursementId), { signal })
+  if (!data || data.payee_type !== 'owner' || data.payee_id !== ownerId) {
+    throw new ApiError(404, 'disbursement_not_found', 'Disbursement not found')
+  }
+  return data
+}
+
+/**
+ * PATCH /disbursements/{id} with an action (financial:update). Deposit and
+ * confirmation need a bank reference, cancel and fail a reason: checked here
+ * too so an incomplete request is never sent. 409 INVALID_TRANSITION when the
+ * status changed meanwhile.
+ */
+export function runDisbursementAction(disbursementId: string, input: DisbursementActionInput) {
+  const path = disbursementPath(disbursementId)
+  const missing = () => {
+    throw new ApiError(400, 'validation_failed', 'Missing reference or reason')
+  }
+  switch (input.action) {
+    case 'request_signature':
+      return api.patch<ApiDisbursementDetail>(path, { action: input.action })
+    case 'mark_deposited': {
+      const reference = input.reference.trim()
+      if (!reference) missing()
+      return api.patch<ApiDisbursementDetail>(path, {
+        action: input.action,
+        deposit_reference: reference,
+      })
+    }
+    case 'confirm': {
+      const reference = input.reference.trim()
+      if (!reference) missing()
+      return api.patch<ApiDisbursementDetail>(path, {
+        action: input.action,
+        confirmation_reference: reference,
+      })
+    }
+    case 'cancel':
+    case 'fail': {
+      const reason = input.reason.trim()
+      if (!reason) missing()
+      return api.patch<ApiDisbursementDetail>(path, { action: input.action, reason })
+    }
+  }
+}
+
+/** GET /disbursements/{id}/payments (financial:read): what was paid so far, and what remains. */
+export function listDisbursementPayments(disbursementId: string, signal?: AbortSignal) {
+  return api.get<DisbursementPayments>(disbursementPath(disbursementId, '/payments'), { signal })
+}
+
+/**
+ * POST /disbursements/{id}/payments (financial:update): one payment of a
+ * signed payout, amount in MAJOR units. 409 PAYMENT_EXCEEDS_REMAINING,
+ * INSUFFICIENT_CLEARED_FUNDS or DISBURSEMENT_NOT_PAYABLE.
+ */
+export function createDisbursementPayment(
+  disbursementId: string,
+  payload: CreateDisbursementPaymentPayload,
+) {
+  if (!(payload.amount > 0) || !Number.isFinite(payload.amount)) {
+    throw new ApiError(400, 'validation_failed', 'The amount must be above zero')
+  }
+  return api.post<unknown>(disbursementPath(disbursementId, '/payments'), {
+    amount: { amount: payload.amount, currency: payload.currency },
+    channel: payload.channel,
+    paid_at: payload.paidAt || undefined,
+    reference: payload.reference?.trim() || undefined,
+  })
+}
+
+/**
+ * PATCH /owner-recovery-plans/{id} {action, reason} (financial:update; approve
+ * and reject also need financial:advance_approve, checked per request). 409
+ * recovery_plan_not_pending / recovery_plan_closed / recovery_plan_exceeds_debt.
+ */
+export function runRecoveryPlanAction(planId: string, action: RecoveryPlanAction, reason = '') {
+  if (!SAFE_ID.test(planId)) throw invalidId('recovery plan')
+  return api.patch<ApiRecoveryPlan>(`/owner-recovery-plans/${planId}`, {
+    action,
+    reason: reason.trim() || undefined,
+  })
 }
 
 /** GET /owner-recovery-plans?owner_id= (financial:read): the owner's plans, newest first. */
