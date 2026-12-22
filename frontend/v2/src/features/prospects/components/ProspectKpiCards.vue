@@ -10,8 +10,8 @@ import { formatNumber } from '@/lib/format'
 import { COUNT_CAP, getProspectStats, prospectKeys } from '../api'
 
 /**
- * Prospects at a glance: how many in all, and how many waiting at each
- * decision stage (application received, in vetting, approved). Counts for
+ * Prospects at a glance, as in the old app: how many in all, how many have
+ * applied and wait for a decision (applied or in vetting), approved, in vetting. Counts for
  * the whole agency, not the page shown. Hidden if they can't be loaded: the
  * list below still works.
  */
@@ -38,20 +38,21 @@ const cards = computed(() => {
     {
       id: 'applicants',
       label: t('prospects.kpis.applicants'),
-      value: count(s.byStatus.applicant),
+      // As in the old app: everyone who applied and is not decided yet.
+      value: count(s.byStatus.applicant + s.byStatus.in_vetting),
       icon: FileText,
-    },
-    {
-      id: 'vetting',
-      label: t('prospects.kpis.vetting'),
-      value: count(s.byStatus.in_vetting),
-      icon: ScanSearch,
     },
     {
       id: 'approved',
       label: t('prospects.kpis.approved'),
       value: count(s.byStatus.approved),
       icon: CircleCheck,
+    },
+    {
+      id: 'vetting',
+      label: t('prospects.kpis.vetting'),
+      value: count(s.byStatus.in_vetting),
+      icon: ScanSearch,
     },
   ]
 })

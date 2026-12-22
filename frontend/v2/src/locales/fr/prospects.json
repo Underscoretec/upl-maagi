@@ -47,17 +47,21 @@
     "searchPlaceholder": "E-mail ou numéro de téléphone"
   },
   "columns": {
-    "prospect": "Prospect",
+    "prospect": "Nom",
+    "email": "E-mail",
     "phone": "Téléphone",
+    "status": "Statut",
     "source": "Source",
-    "moveIn": "Emménagement",
-    "budget": "Budget",
-    "status": "Étape",
-    "added": "Ajouté"
+    "added": "Créé le"
   },
   "table": {
     "budgetFrom": "à partir de {amount}",
-    "budgetUpTo": "jusqu'à {amount}"
+    "budgetUpTo": "jusqu'à {amount}",
+    "actions": "Actions",
+    "view": "Ouvrir {name}",
+    "actionsOf": "Actions pour {name}",
+    "loadingSteps": "Chargement des étapes suivantes…",
+    "stepsError": "Impossible de charger les étapes suivantes. Réessayer"
   },
   "empty": {
     "title": "Aucun prospect",
@@ -84,7 +88,8 @@
     "start_delivery": "Commencer la remise",
     "hand_over_keys": "Remettre les clés",
     "convert_to_renter": "En faire un locataire",
-    "record_payment_stage": "Passer à l’étape suivante"
+    "record_payment_stage": "Passer à l’étape suivante",
+    "edit": "Modifier"
   },
   "confirm": {
     "schedule_visit": {
@@ -286,8 +291,8 @@
   },
   "kpis": {
     "label": "Nombre de prospects",
-    "total": "Tous les prospects",
-    "applicants": "Dossier déposé",
+    "total": "Total des prospects",
+    "applicants": "Candidats",
     "vetting": "En vérification",
     "approved": "Approuvés"
   },
@@ -326,7 +331,8 @@
     "completed": "Terminée le",
     "passed": "Réussie",
     "failed": "Non réussie",
-    "loadError": "Le résultat de la vérification n’a pas pu être chargé."
+    "loadError": "Le résultat de la vérification n’a pas pu être chargé.",
+    "noChecks": "Aucune vérification n’est configurée pour ce dossier. Examinez la candidature vous-même, puis approuvez ou refusez le prospect."
   },
   "convert": {
     "title": "Faire de {name} un locataire",

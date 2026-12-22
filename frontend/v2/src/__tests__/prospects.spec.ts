@@ -391,8 +391,21 @@ describe('prospects list', () => {
     await vi.waitFor(() => wrapper.get('[data-testid="prospect-status-prospect-1"]'))
 
     expect(wrapper.get('[data-testid="prospect-status-prospect-1"]').text()).toBe('New')
-    expect(wrapper.get('[data-testid="prospects-table"]').text()).toContain('Kouassi Yao')
-    expect(wrapper.get('[data-testid="prospects-table"]').text()).toContain('Website')
+    // The old app's columns: name, email, phone, status, source, created, actions.
+    expect(wrapper.findAll('[data-testid="prospects-table"] th').map((th) => th.text())).toEqual([
+      'Name',
+      'Email',
+      'Phone',
+      'Status',
+      'Source',
+      'Created',
+      'Actions',
+    ])
+    const row = wrapper.get('[data-testid="prospect-row"]').text()
+    expect(row).toContain('Kouassi Yao')
+    expect(row).toContain('kouassi@example.com')
+    expect(row).toContain('+225 07 00 00 0000')
+    expect(row).toContain('Website')
     expect(lastCall(listCalls(calls))!.query).toEqual({ page: '1', limit: '20' })
 
     await wrapper.get('[data-testid="prospect-link"]').trigger('click')
@@ -420,8 +433,92 @@ describe('prospects list', () => {
       expect(wrapper.get('[data-testid="prospect-kpi-approved"]').text()).toContain('3'),
     )
     expect(wrapper.get('[data-testid="prospect-kpi-total"]').text()).toContain('140')
-    // A count reaching the largest page is shown as "100+".
+    // Applicants = applied + in vetting (as in the old app); a count reaching the largest page is "100+".
     expect(wrapper.get('[data-testid="prospect-kpi-applicants"]').text()).toContain('100+')
+    expect(wrapper.get('[data-testid="prospect-kpi-vetting"]').text()).toContain('1')
+    // The old app's order.
+    expect(
+      wrapper.findAll('[data-testid^="prospect-kpi-"]').map((c) => c.attributes('data-testid')),
+    ).toEqual([
+      'prospect-kpi-total',
+      'prospect-kpi-applicants',
+      'prospect-kpi-approved',
+      'prospect-kpi-vetting',
+    ])
+  })
+
+  /** Opens a row's menu (Reka opens on Enter; the content is teleported to <body>). */
+  async function openRowMenu(wrapper: Awaited<ReturnType<typeof mountAt>>['wrapper'], id: string) {
+    await vi.waitFor(() => wrapper.get(`[data-testid="prospect-actions-${id}"]`))
+    await wrapper.get(`[data-testid="prospect-actions-${id}"]`).trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    return find('[data-testid="prospect-row-edit"]')
+  }
+
+  it('edits a prospect from its row menu, in the same dialog as its page', async () => {
+    const calls = signedIn({
+      'PUT /prospects/prospect-1': (body) =>
+        ok({ prospect: { ...PROSPECT, ...(body as Partial<ApiProspect>) } }),
+    })
+    const { wrapper } = await mountAt('/en/agency/prospects')
+    const edit = await openRowMenu(wrapper, 'prospect-1')
+    // The next steps come from the workflow, read when the menu opens.
+    await find('[data-testid="prospect-row-step-schedule_visit"]')
+    expect($('[data-testid="prospect-row-reject"]')).not.toBeNull()
+    edit.click()
+    const dialog = await find('[data-testid="prospect-form-dialog"]')
+    const first = dialog.querySelector<HTMLInputElement>('input[name="first_name"]')!
+    await vi.waitFor(() => expect(first.value).toBe('Kouassi'))
+    first.value = 'Kouadio'
+    first.dispatchEvent(new Event('input'))
+    await flushPromises()
+    $('[data-testid="prospect-form-submit"]')!.click()
+    await vi.waitFor(() => expect(callsTo(calls, 'PUT /prospects/prospect-1')).toHaveLength(1))
+    expect(callsTo(calls, 'PUT /prospects/prospect-1')[0]!.body).toMatchObject({
+      first_name: 'Kouadio',
+    })
+    // Stays on the list.
+    expect(router.currentRoute.value.name).toBe('agency.prospects')
+  })
+
+  it('runs a workflow step and rejects from the row menu', async () => {
+    const vetting = { ...PROSPECT, status: 'in_vetting' }
+    const calls = signedIn({
+      'GET /prospects': ok({ prospects: [vetting], total: 1, page: 1, page_size: 20 }),
+      ...at('in_vetting', ['approve', 'rejected', 'closed']),
+      'PATCH /prospects/prospect-1': (body) =>
+        ok({
+          prospect: {
+            ...vetting,
+            status: (body as { action: string }).action === 'reject' ? 'rejected' : 'approved',
+          },
+        }),
+    })
+    const { wrapper } = await mountAt('/en/agency/prospects')
+    await openRowMenu(wrapper, 'prospect-1')
+    ;(await find('[data-testid="prospect-row-step-approve"]')).click()
+    await find('[data-testid="prospect-step-dialog"]')
+    $('[data-testid="prospect-step-confirm"]')!.click()
+    await vi.waitFor(() =>
+      expect(callsTo(calls, 'PATCH /prospects/prospect-1')[0]?.body).toEqual({
+        action: 'approve',
+      }),
+    )
+    await vi.waitFor(() => expect($('[data-testid="prospect-step-dialog"]')).toBeNull())
+
+    await openRowMenu(wrapper, 'prospect-1')
+    ;(await find('[data-testid="prospect-row-reject"]')).click()
+    const reason = await find<HTMLTextAreaElement>('[data-testid="prospect-reject-reason"]')
+    reason.value = 'Revenus insuffisants pour le loyer demandé.'
+    reason.dispatchEvent(new Event('input'))
+    await flushPromises()
+    $('[data-testid="prospect-reject-confirm"]')!.click()
+    await vi.waitFor(() =>
+      expect(callsTo(calls, 'PATCH /prospects/prospect-1')[1]?.body).toEqual({
+        action: 'reject',
+        reason: 'Revenus insuffisants pour le loyer demandé.',
+      }),
+    )
   })
 
   it('searches by email or phone on the server', async () => {
@@ -748,6 +845,29 @@ describe('prospect page', () => {
     )
     expect(wrapper.get('[data-testid="prospect-vetting"]').text()).toContain('62 / 70')
     expect(wrapper.find('[data-testid="prospect-vetting-result"]').exists()).toBe(false)
+  })
+
+  it('says when a vetting has no checks, instead of an empty progress and a 0 score', async () => {
+    signedIn({
+      ...at('in_vetting', ['approve', 'rejected'], {
+        application_submitted_at: '2026-12-21T09:00:00Z',
+        vetting_started_at: '2026-12-21T10:00:00Z',
+      }),
+      'GET /prospects/prospect-1/vetting-status': ok({
+        prospect_id: 'prospect-1',
+        status: 'pending',
+        overall_score: 0,
+        pass_threshold: 60,
+        completed_steps: 0,
+        total_steps: 0,
+        passed: false,
+      }),
+    })
+    const wrapper = await openProspect()
+    await vi.waitFor(() => wrapper.get('[data-testid="prospect-vetting-no-checks"]'))
+    const card = wrapper.get('[data-testid="prospect-vetting"]').text()
+    expect(card).toContain('No checks are set up for this vetting.')
+    expect(card).not.toContain('0 / 60')
   })
 
   it('moves to the next stage after confirming, and offers no close', async () => {

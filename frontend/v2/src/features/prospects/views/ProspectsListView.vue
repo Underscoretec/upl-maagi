@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { ChevronLeft, ChevronRight, CircleAlert, Plus, UserSearch } from '@lucide/vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
@@ -20,6 +20,7 @@ import { useAgencyCurrency } from '@/features/agency/useAgencyCurrency'
 import ImportDialog from '@/features/imports/components/ImportDialog.vue'
 import ProspectFormDialog from '../components/ProspectFormDialog.vue'
 import ProspectKpiCards from '../components/ProspectKpiCards.vue'
+import ProspectStepRunner from '../components/ProspectStepRunner.vue'
 import ProspectsTable from '../components/ProspectsTable.vue'
 import ProspectsToolbar from '../components/ProspectsToolbar.vue'
 import { PROSPECTS_PAGE_SIZE, prospectKeys } from '../api'
@@ -43,6 +44,30 @@ const { data, isPending, isFetching, isError, refetch } = query
 
 const creating = ref(false)
 const importing = ref(false)
+
+/** A row's menu: edit in the dialog, or run a step with the same dialogs as the prospect's page. */
+const editingProspect = ref<ApiProspect | null>(null)
+const editOpen = ref(false)
+function openEdit(prospect: ApiProspect) {
+  editingProspect.value = prospect
+  editOpen.value = true
+}
+const acting = ref<ApiProspect | null>(null)
+const runner = useTemplateRef<InstanceType<typeof ProspectStepRunner>>('runner')
+async function runStep(prospect: ApiProspect, action: string) {
+  acting.value = prospect
+  await nextTick()
+  await runner.value?.start(action)
+}
+async function openReject(prospect: ApiProspect) {
+  acting.value = prospect
+  await nextTick()
+  runner.value?.openReject()
+}
+/** Saved from the list: the row shows the change (as in the old app). */
+function onEdited() {
+  void queryClient.invalidateQueries({ queryKey: prospectKeys.lists() })
+}
 
 const hasFilters = computed(
   () => !!(filters.value.status || filters.value.source || filters.value.search),
@@ -135,12 +160,40 @@ function onImported() {
     </Empty>
 
     <template v-else>
+      <Alert
+        v-if="runner?.visibleError"
+        variant="destructive"
+        role="alert"
+        data-testid="prospect-row-error"
+      >
+        <CircleAlert />
+        <AlertDescription class="grid gap-2">
+          {{ t(runner.visibleError) }}
+          <Button
+            v-if="runner.paymentRecorded"
+            variant="outline"
+            size="sm"
+            class="w-fit"
+            :disabled="runner.busy"
+            @click="runner.afterPayment()"
+          >
+            {{ t('prospects.actions.record_payment_stage') }}
+          </Button>
+        </AlertDescription>
+      </Alert>
       <div
         :aria-busy="isFetching"
         class="transition-opacity"
         :class="isFetching && !isPending && 'opacity-60'"
       >
-        <ProspectsTable :prospects="data?.items ?? []" :loading="isPending" />
+        <ProspectsTable
+          :prospects="data?.items ?? []"
+          :loading="isPending"
+          :busy-id="runner?.busy ? (acting?.id ?? null) : null"
+          @edit="openEdit"
+          @step="runStep"
+          @reject="openReject"
+        />
       </div>
       <nav
         v-if="data && hasFilters && (data.page > 1 || hasNext)"
@@ -181,6 +234,13 @@ function onImported() {
     </template>
 
     <ProspectFormDialog v-model:open="creating" :currency="currency" @saved="onCreated" />
+    <ProspectFormDialog
+      v-model:open="editOpen"
+      :currency="currency"
+      :prospect="editingProspect"
+      @saved="onEdited"
+    />
+    <ProspectStepRunner v-if="acting" ref="runner" :prospect="acting" />
     <ImportDialog
       v-model:open="importing"
       type="prospects"

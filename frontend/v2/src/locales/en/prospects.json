@@ -47,17 +47,21 @@
     "searchPlaceholder": "Email or phone number"
   },
   "columns": {
-    "prospect": "Prospect",
+    "prospect": "Name",
+    "email": "Email",
     "phone": "Phone",
+    "status": "Status",
     "source": "Source",
-    "moveIn": "Move-in",
-    "budget": "Budget",
-    "status": "Stage",
-    "added": "Added"
+    "added": "Created"
   },
   "table": {
     "budgetFrom": "from {amount}",
-    "budgetUpTo": "up to {amount}"
+    "budgetUpTo": "up to {amount}",
+    "actions": "Actions",
+    "view": "Open {name}",
+    "actionsOf": "Actions for {name}",
+    "loadingSteps": "Loading the next steps…",
+    "stepsError": "Could not load the next steps. Try again"
   },
   "empty": {
     "title": "No prospects yet",
@@ -84,7 +88,8 @@
     "start_delivery": "Start the handover",
     "hand_over_keys": "Hand over the keys",
     "convert_to_renter": "Make them a renter",
-    "record_payment_stage": "Move to the next stage"
+    "record_payment_stage": "Move to the next stage",
+    "edit": "Edit"
   },
   "confirm": {
     "schedule_visit": {
@@ -286,8 +291,8 @@
   },
   "kpis": {
     "label": "Prospect counts",
-    "total": "All prospects",
-    "applicants": "Applied",
+    "total": "Total prospects",
+    "applicants": "Applicants",
     "vetting": "In vetting",
     "approved": "Approved"
   },
@@ -326,7 +331,8 @@
     "completed": "Completed",
     "passed": "Passed",
     "failed": "Not passed",
-    "loadError": "The vetting result could not be loaded."
+    "loadError": "The vetting result could not be loaded.",
+    "noChecks": "No checks are set up for this vetting. Review the application yourself, then approve or reject the prospect."
   },
   "convert": {
     "title": "Make {name} a renter",

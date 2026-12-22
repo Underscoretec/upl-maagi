@@ -14,7 +14,9 @@ import { getVettingStatus, prospectKeys } from '../api'
 /**
  * The agency's checks on this applicant (GET /prospects/:id/vetting-status):
  * how far they are, the score against the pass mark, and the reasons when
- * they did not pass. Shown once vetting has started.
+ * they did not pass. Shown once vetting has started. A vetting without
+ * checks (none are set up: backend request #39) says so instead of an empty
+ * progress and a 0 score.
  */
 const props = defineProps<{ prospectId: string }>()
 
@@ -55,6 +57,13 @@ const notFound = computed(
       </template>
       <p v-else-if="vetting.isError.value" class="text-destructive" role="alert">
         {{ t('prospects.vetting.loadError') }}
+      </p>
+      <p
+        v-else-if="v && !v.total_steps"
+        class="text-muted-foreground"
+        data-testid="prospect-vetting-no-checks"
+      >
+        {{ t('prospects.vetting.noChecks') }}
       </p>
       <template v-else-if="v">
         <div class="grid gap-1.5">
