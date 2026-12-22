@@ -41,8 +41,7 @@ import {
 } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
-import { getCurrentAgency } from '@/features/agency/api'
-import { currentAgencyKey } from '@/features/agency/useAgencyCurrency'
+import { useCurrentAgency } from '@/features/agency/useAgencyCurrency'
 import { todayUtc } from '@/features/engagements/display'
 import { currencyDigits } from '@/features/properties/create/units'
 import { formatDate, formatMoney } from '@/lib/format'
@@ -87,11 +86,7 @@ const methods = useQuery({
   staleTime: Infinity,
   enabled: open,
 })
-const agency = useQuery({
-  queryKey: currentAgencyKey,
-  queryFn: () => getCurrentAgency(),
-  staleTime: Infinity,
-})
+const agency = useCurrentAgency()
 const accounts = useQuery({
   queryKey: computed(() => paymentKeys.collectionAccounts(agency.data.value?.id ?? '')),
   queryFn: ({ signal }) => listCollectionAccounts(agency.data.value!.id, signal),

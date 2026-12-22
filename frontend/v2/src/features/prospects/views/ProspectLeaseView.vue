@@ -8,8 +8,7 @@ import { useRouter } from 'vue-router'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { getCurrentAgency } from '@/features/agency/api'
-import { currentAgencyKey } from '@/features/agency/useAgencyCurrency'
+import { useCurrentAgency } from '@/features/agency/useAgencyCurrency'
 import { useAuthStore } from '@/features/auth/store'
 import { engagementKeys, listEngagementsOfProperty } from '@/features/engagements/api'
 import { getProperty, propertyKeys } from '@/features/properties/api'
@@ -42,11 +41,7 @@ const prospect = useQuery({
   queryKey: computed(() => prospectKeys.detail(props.id)),
   queryFn: ({ signal }) => getProspect(props.id, signal),
 })
-const agency = useQuery({
-  queryKey: currentAgencyKey,
-  queryFn: () => getCurrentAgency(),
-  staleTime: Infinity,
-})
+const agency = useCurrentAgency()
 const currency = computed(() => agency.data.value?.currency || null)
 const rulesInput = computed<FirstInvoicePreviewInput>(() => ({
   currency: currency.value ?? '',

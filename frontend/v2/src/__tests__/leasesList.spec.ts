@@ -198,8 +198,8 @@ describe('leases list', () => {
     expect(document.title).toBe('Leases · MAAGI')
   })
 
-  it('shows no rent total while the agency’s currency is unknown', async () => {
-    signedIn({ 'GET /tenants/current': ok({ id: 'tenant-1', name: 'MAAGI Demo Company' }) })
+  it('shows no rent total while the agency’s currency is unknown (not a guessed one)', async () => {
+    signedIn({ 'GET /tenants/current': fail(503, 'server_error') })
     const { wrapper } = await mountAt('/en/agency/leases')
     await vi.waitFor(() =>
       expect(wrapper.get('[data-testid="lease-kpi-total"]').text()).toContain('14'),

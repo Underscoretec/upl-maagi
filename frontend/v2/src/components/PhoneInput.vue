@@ -41,10 +41,11 @@ const defaults = usePhoneDefaults()
  * this field emits.
  */
 const attrs = useAttrs()
-const inputAttrs = computed(() => {
-  const { onInput: _input, onChange: _change, ...rest } = attrs
-  return rest
-})
+const inputAttrs = computed(() =>
+  Object.fromEntries(
+    Object.entries(attrs).filter(([key]) => key !== 'onInput' && key !== 'onChange'),
+  ),
+)
 
 /** "intl" = no country: the number must start with "+". */
 const INTL = 'intl'

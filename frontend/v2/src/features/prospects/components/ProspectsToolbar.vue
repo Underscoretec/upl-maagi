@@ -87,7 +87,7 @@ watchDebounced(
       data-testid="prospect-source-filter"
       @update:model-value="emit('update:source', $event as ProspectSource | null)"
     />
-    <ClearFiltersButton v-if="status || source || search" @clear="emit('clear')" />
+    <ClearFiltersButton v-if="status || source || search" data-testid="clear-filters" @click="emit('clear')" />
     <div class="ml-auto flex items-center gap-2">
       <Button
         variant="outline"

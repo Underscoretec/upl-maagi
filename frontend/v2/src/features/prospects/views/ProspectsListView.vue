@@ -35,7 +35,9 @@ import type { ApiProspect } from '../types'
 const { t } = useI18n()
 const router = useRouter()
 const queryClient = useQueryClient()
-const currency = useAgencyCurrency()
+const { currency: agencyCurrency, loaded: agencyLoaded } = useAgencyCurrency()
+/** The agency's own currency, once loaded (never the fallback: amounts are saved in it). */
+const currency = computed(() => (agencyLoaded.value ? agencyCurrency.value : null))
 const { filters, query, setStatus, setSource, setSearch, setPage } = useProspectList()
 const { data, isPending, isFetching, isError, refetch } = query
 

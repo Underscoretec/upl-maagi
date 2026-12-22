@@ -16,7 +16,9 @@ import { EXPIRING_WITHIN_DAYS, getLeaseStats, leaseKeys } from '../api'
  * month. Pending and cancelled counts are not in the API yet (request #12).
  */
 const { t, locale } = useI18n()
-const currency = useAgencyCurrency()
+const { currency: agencyCurrency, loaded: agencyLoaded } = useAgencyCurrency()
+/** The agency's own currency, once loaded (never the fallback: amounts are saved in it). */
+const currency = computed(() => (agencyLoaded.value ? agencyCurrency.value : null))
 
 const { data, isError } = useQuery({
   queryKey: leaseKeys.stats(),

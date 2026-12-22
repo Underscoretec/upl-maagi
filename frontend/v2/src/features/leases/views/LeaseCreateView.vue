@@ -7,8 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { getCurrentAgency } from '@/features/agency/api'
-import { currentAgencyKey } from '@/features/agency/useAgencyCurrency'
+import { useCurrentAgency } from '@/features/agency/useAgencyCurrency'
 import { leaseKeys, previewFirstInvoice } from '../api'
 import LeaseCreateForm from '../create/components/LeaseCreateForm.vue'
 import type { FirstInvoicePreviewInput } from '../types'
@@ -20,11 +19,7 @@ import type { FirstInvoicePreviewInput } from '../types'
  */
 const { t, locale } = useI18n()
 
-const agency = useQuery({
-  queryKey: currentAgencyKey,
-  queryFn: () => getCurrentAgency(),
-  staleTime: Infinity,
-})
+const agency = useCurrentAgency()
 const currency = computed(() => agency.data.value?.currency || null)
 
 const rulesInput = computed<FirstInvoicePreviewInput>(() => ({

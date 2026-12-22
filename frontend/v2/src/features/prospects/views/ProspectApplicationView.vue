@@ -37,7 +37,7 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
-import { useAgencyCurrency } from '@/features/agency/useAgencyCurrency'
+import { FALLBACK_CURRENCY, useAgencyCurrency } from '@/features/agency/useAgencyCurrency'
 import { todayUtc } from '@/features/engagements/display'
 import { useLeaveGuard } from '@/composables/useLeaveGuard'
 import { isApiError } from '@/lib/api'
@@ -58,7 +58,7 @@ const props = defineProps<{ id: string }>()
 const { t, te } = useI18n()
 const router = useRouter()
 const queryClient = useQueryClient()
-const agencyCurrency = useAgencyCurrency()
+const { currency: agencyCurrency, loaded: agencyLoaded } = useAgencyCurrency()
 const today = todayUtc()
 
 const prospect = useQuery({
@@ -66,7 +66,10 @@ const prospect = useQuery({
   queryFn: ({ signal }) => getProspect(props.id, signal),
 })
 const currency = computed(
-  () => prospect.data.value?.budget_range?.currency || agencyCurrency.value || 'XOF',
+  () =>
+    prospect.data.value?.budget_range?.currency ||
+    (agencyLoaded.value ? agencyCurrency.value : '') ||
+    FALLBACK_CURRENCY,
 )
 const name = computed(() =>
   prospect.data.value ? prospectName(t, te, prospect.data.value, true) : '',

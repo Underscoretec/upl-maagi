@@ -41,7 +41,9 @@ import type { ApiProspect } from '../types'
 const props = defineProps<{ id: string }>()
 
 const { t, te, locale } = useI18n()
-const currency = useAgencyCurrency()
+const { currency: agencyCurrency, loaded: agencyLoaded } = useAgencyCurrency()
+/** The agency's own currency, once loaded (never the fallback: amounts are saved in it). */
+const currency = computed(() => (agencyLoaded.value ? agencyCurrency.value : null))
 const editing = ref(false)
 
 /** Just added or saved by the form: confirmed once. */

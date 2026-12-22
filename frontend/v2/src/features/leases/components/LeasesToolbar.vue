@@ -84,7 +84,7 @@ watchDebounced(
       <Hourglass />
       {{ t('leases.filters.expiring', { days: EXPIRING_WITHIN_DAYS }) }}
     </Toggle>
-    <ClearFiltersButton v-if="hasFilters" @clear="emit('clear')" />
+    <ClearFiltersButton v-if="hasFilters" data-testid="clear-filters" @click="emit('clear')" />
 
     <Button v-if="canCreate" size="lg" class="ml-auto rounded-full px-3" as-child>
       <RouterLink :to="{ name: 'agency.leases.new' }" data-testid="new-lease">
