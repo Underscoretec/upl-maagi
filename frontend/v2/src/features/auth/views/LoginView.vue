@@ -6,10 +6,10 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { isApiError } from '@/lib/api'
 import { safeRedirect } from '@/lib/safeRedirect'
 import * as authApi from '../api'
+import AuthSection from '../components/AuthSection.vue'
 import LoginAgencyStep from '../components/LoginAgencyStep.vue'
 import LoginIdentifierStep from '../components/LoginIdentifierStep.vue'
 import LoginPasswordStep from '../components/LoginPasswordStep.vue'
@@ -35,7 +35,10 @@ const router = useRouter()
 const auth = useAuthStore()
 
 const step = ref<Step>('identifier')
-const identifier = ref('')
+// Pages that send people here (invitation accepted, password changed) pass the
+// email in history state, never in the URL.
+const passedEmail: unknown = history.state?.email
+const identifier = ref(typeof passedEmail === 'string' && isEmail(passedEmail) ? passedEmail : '')
 const agencies = shallowRef<ApiTenantOption[]>([])
 const agency = shallowRef<ApiTenantOption | null>(null)
 /** Kept only while the agency is being chosen after a 409, then dropped. */
@@ -182,14 +185,11 @@ async function onAgency(chosen: ApiTenantOption) {
 </script>
 
 <template>
-  <Card class="w-full max-w-sm">
-    <CardHeader>
-      <CardTitle class="text-xl">
-        {{ t(step === 'agency' ? 'auth.login.agencyTitle' : 'auth.login.title') }}
-      </CardTitle>
-      <CardDescription>{{ t(descriptionKey) }}</CardDescription>
-    </CardHeader>
-    <CardContent class="grid gap-4">
+  <AuthSection
+    :title="t(step === 'agency' ? 'auth.login.agencyTitle' : 'auth.login.title')"
+    :description="t(descriptionKey)"
+  >
+    <div class="grid gap-4">
       <Alert v-if="noticeKey && step === 'identifier' && !errorKey" data-testid="login-notice">
         <Info />
         <AlertDescription>{{ t(noticeKey) }}</AlertDescription>
@@ -233,6 +233,6 @@ async function onAgency(chosen: ApiTenantOption) {
           {{ t('auth.login.back') }}
         </Button>
       </div>
-    </CardContent>
-  </Card>
+    </div>
+  </AuthSection>
 </template>

@@ -19,6 +19,11 @@ import {
  *
  * Permissions follow the old app's menu (StableEnhancedNavigation.vue). They
  * hide what a user can't use; the backend still checks every request.
+ *
+ * Release: an entry marked `released: false` is not part of the current
+ * release. It is left out of the menu, the search and the routes (its URL shows
+ * "page not found"), but stays defined here: switching it on later is removing
+ * that one line.
  */
 
 export interface NavPage {
@@ -27,6 +32,8 @@ export interface NavPage {
   /** Path under /:locale/agency. */
   path: string
   permission?: string
+  /** false: not in this release (hidden and not routed). */
+  released?: false
 }
 
 export interface NavSection {
@@ -34,6 +41,8 @@ export interface NavSection {
   id: string
   icon: Component
   permission?: string
+  /** false: the whole section is not in this release. */
+  released?: false
   /** A single link (Home, Settings…) … */
   page?: NavPage
   /** … or a collapsible group of pages. */
@@ -63,12 +72,14 @@ export const AGENCY_NAV: NavSection[] = [
   {
     id: 'sales',
     icon: Tag,
+    released: false,
     pages: [{ id: 'sales', path: 'sales' }],
   },
   {
     id: 'tax',
     icon: Landmark,
     permission: 'tax:view',
+    released: false,
     pages: [
       { id: 'taxCenter', path: 'tax' },
       { id: 'taxDocuments', path: 'tax/documents' },
@@ -92,22 +103,23 @@ export const AGENCY_NAV: NavSection[] = [
   {
     id: 'documents',
     icon: FolderOpen,
+    released: false,
     pages: [{ id: 'documents', path: 'documents' }],
   },
   {
     id: 'operations',
     icon: SlidersHorizontal,
     pages: [
-      { id: 'maintenance', path: 'operations/maintenance' },
-      { id: 'maintenanceRequests', path: 'operations/maintenance/requests' },
-      { id: 'moves', path: 'operations/moves', permission: 'move:view' },
-      { id: 'vendors', path: 'operations/vendors' },
-      { id: 'communication', path: 'operations/communication' },
+      { id: 'maintenance', path: 'operations/maintenance', released: false },
+      { id: 'maintenanceRequests', path: 'operations/maintenance/requests', released: false },
+      { id: 'moves', path: 'operations/moves', permission: 'move:view', released: false },
+      { id: 'vendors', path: 'operations/vendors', released: false },
+      { id: 'communication', path: 'operations/communication', released: false },
       { id: 'schedules', path: 'operations/schedules' },
       { id: 'calendar', path: 'operations/calendar' },
       { id: 'team', path: 'operations/team' },
-      { id: 'financialReports', path: 'operations/reports/financial' },
-      { id: 'performance', path: 'operations/reports/performance' },
+      { id: 'financialReports', path: 'operations/reports/financial', released: false },
+      { id: 'performance', path: 'operations/reports/performance', released: false },
     ],
   },
 ]
@@ -121,13 +133,16 @@ export const AGENCY_NAV_FOOTER: NavSection[] = [
 /** Route name of an agency page. */
 export const agencyRouteName = (page: NavPage) => `agency.${page.id}`
 
+/** The pages of a section that are in this release. */
 export function sectionPages(section: NavSection): NavPage[] {
-  return section.page ? [section.page] : (section.pages ?? [])
+  if (section.released === false) return []
+  const pages = section.page ? [section.page] : (section.pages ?? [])
+  return pages.filter((page) => page.released !== false)
 }
 
 /**
- * The sections and pages this user may see. A section whose pages are all
- * hidden is hidden too.
+ * The sections and pages this user may see: released, and allowed by their
+ * permissions. A section with no page left is hidden too.
  */
 export function visibleNav(
   sections: readonly NavSection[],
@@ -136,13 +151,13 @@ export function visibleNav(
   const allowed = (permission?: string) => !permission || can(permission)
   return sections.flatMap((section) => {
     if (!allowed(section.permission)) return []
-    if (section.page) return allowed(section.page.permission) ? [section] : []
-    const pages = (section.pages ?? []).filter((page) => allowed(page.permission))
-    return pages.length > 0 ? [{ ...section, pages }] : []
+    const pages = sectionPages(section).filter((page) => allowed(page.permission))
+    if (pages.length === 0) return []
+    return section.page ? [section] : [{ ...section, pages }]
   })
 }
 
-/** Every page of the menu, with the permissions of its section, for routes. */
+/** Every released page of the menu, with the permissions of its section, for routes. */
 export function allAgencyPages(): { page: NavPage; permissions: string[] }[] {
   return [...AGENCY_NAV, ...AGENCY_NAV_FOOTER].flatMap((section) =>
     sectionPages(section).map((page) => ({

@@ -71,8 +71,12 @@ const router = createRouter({
     },
     {
       // A path without a locale (e.g. /properties) gets the detected one: /en/properties.
+      // Emails from the backend have no locale in the path; some carry ?lang= (renter invitations).
       path: '/:pathMatch(.*)*',
-      redirect: (to) => `/${detectLocale()}${to.fullPath}`,
+      redirect: (to) => {
+        const { lang } = to.query
+        return `/${isLocale(lang) ? lang : detectLocale()}${to.fullPath}`
+      },
     },
   ],
 })

@@ -1,0 +1,55 @@
+{
+  "menuItem": "Paramètres du compte",
+  "title": "Paramètres du compte",
+  "description": "Vos informations et l'apparence de MAAGI pour vous.",
+  "tabs": {
+    "profile": "Profil",
+    "account": "Compte",
+    "preferences": "Préférences"
+  },
+  "profile": {
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "phone": "Numéro de téléphone",
+    "phonePlaceholder": "+225 07 12 34 56 78",
+    "email": "Adresse e-mail",
+    "emailHint": "Vous vous connectez avec cette adresse. Demandez à l'administrateur de votre agence de la modifier.",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "discard": "Annuler les modifications",
+    "saved": "Vos modifications ont été enregistrées."
+  },
+  "details": {
+    "email": "E-mail",
+    "role": "Rôle",
+    "agency": "Agence",
+    "lastSignIn": "Dernière connexion",
+    "memberSince": "Membre depuis",
+    "managedBy": "Votre rôle et vos accès sont gérés par l'administrateur de votre agence."
+  },
+  "preferences": {
+    "language": "Langue",
+    "languageHint": "Utilisée sur toutes les pages et enregistrée dans votre compte.",
+    "languageNotSaved": "La langue de la page a changé, mais elle n'a pas pu être enregistrée dans votre compte. Réessayez plus tard.",
+    "theme": "Thème",
+    "themeHint": "Enregistré sur cet appareil uniquement."
+  },
+  "discard": "Abandonner les modifications",
+  "discardDescription": "Les modifications de votre profil n'ont pas été enregistrées et seront perdues.",
+  "signOut": {
+    "title": "Se déconnecter ?",
+    "description": "Vous devrez vous reconnecter pour utiliser MAAGI sur cet appareil."
+  },
+  "errors": {
+    "loadFailed": "Les informations de votre compte n'ont pas pu être chargées.",
+    "saveFailed": "Vos modifications n'ont pas pu être enregistrées. Vérifiez-les, puis réessayez.",
+    "network": "Impossible de joindre MAAGI. Vérifiez votre connexion, puis réessayez."
+  },
+  "validation": {
+    "firstNameRequired": "Saisissez votre prénom.",
+    "lastNameRequired": "Saisissez votre nom.",
+    "nameTooLong": "Utilisez 100 caractères au maximum.",
+    "phoneRequired": "Saisissez un numéro de téléphone. Un numéro enregistré peut être modifié, mais pas supprimé.",
+    "phoneInvalid": "Saisissez un numéro de 10 à 15 chiffres, par ex. +225 07 12 34 56 78."
+  }
+}

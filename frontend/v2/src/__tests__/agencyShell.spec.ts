@@ -58,8 +58,7 @@ describe('agency menu', () => {
       visibleNav(AGENCY_NAV, (p) => hasPermission(perms, p)).map((s) => s.id)
 
     expect(ids([])).not.toContain('finance')
-    expect(ids([])).not.toContain('tax')
-    expect(ids(['*:*'])).toEqual(AGENCY_NAV.map((s) => s.id))
+    expect(ids(['*:*'])).toEqual(['home', 'portfolio', 'leasing', 'finance', 'operations'])
 
     const finance = visibleNav(AGENCY_NAV, (p) => hasPermission(['financial:view'], p)).find(
       (s) => s.id === 'finance',
@@ -71,17 +70,37 @@ describe('agency menu', () => {
     agencyUser(['*:*'])
     const { wrapper } = await mountAt('/en/agency')
     const text = menuText(wrapper)
-    for (const label of [
-      'Home',
-      'Portfolio',
-      'Leasing',
-      'Tax',
-      'Finance',
-      'Operations',
-      'Settings',
-    ]) {
+    for (const label of ['Home', 'Portfolio', 'Leasing', 'Finance', 'Operations', 'Settings']) {
       expect(text).toContain(label)
     }
+  })
+
+  it('leaves out what is not in this release, even for an agency owner', async () => {
+    const pages = (perms: string[]) =>
+      visibleNav(AGENCY_NAV, (p) => hasPermission(perms, p)).flatMap((s) =>
+        (s.pages ?? (s.page ? [s.page] : [])).map((page) => page.id),
+      )
+    const all = pages(['*:*'])
+    for (const id of ['sales', 'taxCenter', 'documents', 'maintenance', 'vendors', 'performance']) {
+      expect(all).not.toContain(id)
+    }
+    expect(all).toEqual(expect.arrayContaining(['prospects', 'leases', 'renters', 'ledger']))
+    const operations = visibleNav(AGENCY_NAV, () => true).find((s) => s.id === 'operations')
+    expect(operations?.pages?.map((p) => p.id)).toEqual(['schedules', 'calendar', 'team'])
+
+    agencyUser(['*:*'])
+    const { wrapper } = await mountAt('/en/agency')
+    const text = menuText(wrapper)
+    for (const label of ['Sales', 'Tax', 'Documents', 'Maintenance', 'Vendors']) {
+      expect(text).not.toContain(label)
+    }
+  })
+
+  it('does not route a page that is not in this release', async () => {
+    agencyUser(['*:*'])
+    const { wrapper } = await mountAt('/en/agency/sales')
+    expect(router.currentRoute.value.name).toBe('not-found')
+    expect(wrapper.text()).toContain('Page not found')
   })
 
   it('shows a property manager only what their permissions allow', async () => {

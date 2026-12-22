@@ -74,3 +74,54 @@ export interface LoginCredentials {
   password: string
   tenant_id?: string
 }
+
+/**
+ * GET /invitations/validate?token= → data
+ * (internal/modules/user/application/services/team_invitation_service.go,
+ * ValidateInvitationTokenResponse). 404 when the token is unknown; 422 when the
+ * invitation expired, was already accepted or was revoked (no error code, only
+ * an English message).
+ */
+export interface ApiInvitationDetails {
+  id: string
+  email: string
+  /** Role slug, and its display name. */
+  role: string
+  role_name: string
+  organization_name: string
+  inviter_name: string
+  expires_at: string
+  status: string
+  /** Pre-filled from the invited owner, when there is one. */
+  first_name?: string
+  last_name?: string
+  /** The email already has an active account (in another agency): accept without a new password. */
+  existing_user: boolean
+  /** That account has no usable password and must sign in another way first. */
+  requires_auth: boolean
+  /** staff | owner | vendor | renter */
+  party_type: string
+}
+
+/** POST /invitations/accept: a new account needs the names and a password; an existing one only the token. */
+export interface AcceptInvitationInput {
+  token: string
+  first_name?: string
+  last_name?: string
+  password?: string
+}
+
+/** POST /invitations/accept → data (no role or profile: the session is completed by a refresh). */
+export interface ApiAcceptInvitationResponse {
+  user: { id: string; email: string; tenant_id: string }
+  access_token: string
+  refresh_token: string
+}
+
+/** GET /auth/reset-password/validate?token= → data (always 200; `valid` says whether it can be used). */
+export interface ApiResetTokenStatus {
+  valid: boolean
+  masked_email?: string
+  expires_in_seconds?: number
+  message?: string
+}

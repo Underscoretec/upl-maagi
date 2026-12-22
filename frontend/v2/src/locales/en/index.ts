@@ -1,3 +1,4 @@
+import account from './account.json'
 import agency from './agency.json'
 import auth from './auth.json'
 import common from './common.json'
@@ -11,6 +12,7 @@ import theme from './theme.json'
 import workspace from './workspace.json'
 
 const en = {
+  account,
   agency,
   auth,
   common,

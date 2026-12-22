@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { LogOut } from '@lucide/vue'
+import { LogOut, UserCog } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
+import ConfirmActionDialog from '@/components/ConfirmActionDialog.vue'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -12,29 +14,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import AccountDialog from '@/features/account/components/AccountDialog.vue'
+import { useSignOut } from '@/features/auth/composables/useSignOut'
 import { useAuthStore } from '@/features/auth/store'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { initialsOf } from '@/lib/initials'
 
 const { t } = useI18n()
 const auth = useAuthStore()
-const signingOut = ref(false)
-
-const initials = () =>
-  (auth.user?.fullName ?? '?')
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join('')
-
-// The session watcher (features/auth/session.ts) sends the user to the login page.
-async function signOut() {
-  signingOut.value = true
-  try {
-    await auth.logout()
-  } finally {
-    signingOut.value = false
-  }
-}
+const signOut = useSignOut()
+const accountOpen = ref(false)
 </script>
 
 <template>
@@ -43,7 +31,7 @@ async function signOut() {
       <Button variant="ghost" size="icon" class="rounded-full" :aria-label="t('workspace.account')">
         <Avatar class="size-8 after:border-0" aria-hidden="true"
           ><AvatarFallback class="bg-primary text-xs font-medium text-primary-foreground">{{
-            initials()
+            initialsOf(auth.user?.fullName)
           }}</AvatarFallback></Avatar
         >
       </Button>
@@ -54,10 +42,26 @@ async function signOut() {
         <span class="truncate text-xs text-muted-foreground">{{ auth.user?.email }}</span>
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
-      <DropdownMenuItem :disabled="signingOut" data-testid="sign-out" @select="signOut">
+      <DropdownMenuItem data-testid="account-settings" @select="accountOpen = true">
+        <UserCog />
+        {{ t('account.menuItem') }}
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem data-testid="sign-out" @select="signOut.ask">
         <LogOut />
-        {{ t(signingOut ? 'workspace.signingOut' : 'workspace.signOut') }}
+        {{ t('workspace.signOut') }}
       </DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>
+
+  <AccountDialog v-model:open="accountOpen" />
+  <ConfirmActionDialog
+    :open="signOut.confirming.value"
+    :title="t('account.signOut.title')"
+    :description="t('account.signOut.description')"
+    :confirm-label="t(signOut.pending.value ? 'workspace.signingOut' : 'workspace.signOut')"
+    :pending="signOut.pending.value"
+    @confirm="signOut.confirm"
+    @cancel="signOut.cancel"
+  />
 </template>

@@ -114,22 +114,54 @@ describe('session', () => {
     expect(router.currentRoute.value.query.reason).toBeUndefined()
   })
 
-  it('signs out from the user menu', async () => {
+  it('signs out from the user menu after a confirmation', async () => {
     const calls = returningUser('agency_dashboard')
-    const { wrapper } = await mountAt('/en/agency')
+    const { wrapper, auth } = await mountAt('/en/agency')
 
-    // Reka opens menus on pointerdown (or Enter); the content is teleported to <body>.
-    await wrapper.get('button[aria-label="Account menu"]').trigger('keydown', { key: 'Enter' })
-    await flushPromises()
-    const item = await vi.waitFor(() => {
-      const el = document.querySelector<HTMLElement>('[data-testid="sign-out"]')
-      if (!el) throw new Error('menu not open')
-      return el
-    })
-    item.click()
+    async function chooseSignOut() {
+      // Reka opens menus on pointerdown (or Enter); the content is teleported to <body>.
+      await wrapper.get('button[aria-label="Account menu"]').trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      const item = await vi.waitFor(() => {
+        const el = document.querySelector<HTMLElement>('[data-testid="sign-out"]')
+        if (!el) throw new Error('menu not open')
+        return el
+      })
+      item.click()
+      return vi.waitFor(() => {
+        const dialog = document.querySelector<HTMLElement>('[data-testid="confirm-action"]')
+        if (!dialog) throw new Error('no confirmation')
+        return dialog
+      })
+    }
 
+    // Cancel: still signed in, nothing sent.
+    const dialog = await chooseSignOut()
+    expect(dialog.textContent).toContain('Sign out?')
+    document.querySelector<HTMLElement>('[data-testid="confirm-action-cancel"]')!.click()
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="confirm-action"]')).toBeNull(),
+    )
+    expect(auth.isAuthenticated).toBe(true)
+    expect(calls.some((c) => c.route === 'POST /auth/logout')).toBe(false)
+
+    // Confirm: signed out.
+    await chooseSignOut()
+    document.querySelector<HTMLElement>('[data-testid="confirm-action-confirm"]')!.click()
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('login'))
     expect(lastCall(calls)?.route).toBe('POST /auth/logout')
+  })
+
+  it('asks before the one-click sign-out too', async () => {
+    const calls = returningUser('agency_dashboard')
+    const { wrapper, auth } = await mountAt('/en/agency')
+
+    await wrapper.get('[data-testid="sign-out-quick"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="confirm-action"]')).not.toBeNull(),
+    )
+    expect(auth.isAuthenticated).toBe(true)
+    expect(calls.some((c) => c.route === 'POST /auth/logout')).toBe(false)
   })
 
   it('sends the user to login with a notice when the session expires', async () => {

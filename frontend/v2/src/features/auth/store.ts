@@ -188,6 +188,26 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  /**
+   * Start a session from tokens another flow returned (accepting an
+   * invitation). That response carries no roles or profile, so the store asks
+   * for a full session with the refresh token. False when that fails: the
+   * account exists, the person signs in normally.
+   */
+  async function startSession(refreshToken: string): Promise<boolean> {
+    try {
+      localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken)
+    } catch {
+      return false
+    }
+    return refresh()
+  }
+
+  /** The person changed their own details (account dialog): show them at once. */
+  function updateUser(patch: Partial<Pick<SessionUser, 'fullName' | 'preferredLanguage'>>) {
+    if (user.value) user.value = { ...user.value, ...patch }
+  }
+
   /** The refresh response has no agency name: the workspace fills it in. */
   function setAgencyName(name: string) {
     if (user.value && name) user.value = { ...user.value, agencyName: name }
@@ -210,7 +230,9 @@ export const useAuthStore = defineStore('auth', () => {
     refresh,
     restore,
     logout,
+    startSession,
     endSession,
     setAgencyName,
+    updateUser,
   }
 })

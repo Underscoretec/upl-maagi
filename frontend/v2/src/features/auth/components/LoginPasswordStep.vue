@@ -1,15 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Eye, EyeOff } from '@lucide/vue'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 
+import PasswordInput from '@/components/PasswordInput.vue'
 import { Button } from '@/components/ui/button'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/spinner'
 import { toTypedSchema } from '@/lib/zodSchema'
 import { passwordSchema } from '../schemas'
-import { Spinner } from '@/components/ui/spinner'
 
 defineProps<{ identifier: string; agencyName?: string; busy: boolean }>()
 const emit = defineEmits<{ submit: [password: string]; back: [] }>()
@@ -21,7 +19,6 @@ const { handleSubmit, submitCount } = useForm({
   initialValues: { password: '' },
 })
 
-const showPassword = ref(false)
 const onSubmit = handleSubmit(({ password }) => emit('submit', password))
 </script>
 
@@ -47,30 +44,21 @@ const onSubmit = handleSubmit(({ password }) => emit('submit', password))
       :validate-on-model-update="submitCount > 0"
     >
       <FormItem>
-        <FormLabel>{{ t('auth.login.password') }}</FormLabel>
-        <div class="relative">
-          <FormControl>
-            <Input
-              :type="showPassword ? 'text' : 'password'"
-              autocomplete="current-password"
-              autofocus
-              class="pr-10"
-              v-bind="componentField"
-            />
-          </FormControl>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            class="absolute inset-y-0 right-0 h-full text-muted-foreground"
-            :aria-label="t(showPassword ? 'auth.login.hidePassword' : 'auth.login.showPassword')"
-            :aria-pressed="showPassword"
-            @click="showPassword = !showPassword"
-          >
-            <EyeOff v-if="showPassword" />
-            <Eye v-else />
+        <div class="flex items-center justify-between gap-2">
+          <FormLabel>{{ t('auth.login.password') }}</FormLabel>
+          <!-- The email rides in history state, not the URL (no PII in links or logs). -->
+          <Button as-child variant="link" size="sm" class="h-auto p-0 text-xs">
+            <RouterLink
+              :to="{ name: 'forgot-password', state: { email: identifier } }"
+              data-testid="forgot-password"
+            >
+              {{ t('auth.login.forgotPassword') }}
+            </RouterLink>
           </Button>
         </div>
+        <FormControl>
+          <PasswordInput autocomplete="current-password" autofocus v-bind="componentField" />
+        </FormControl>
         <FormMessage />
       </FormItem>
     </FormField>

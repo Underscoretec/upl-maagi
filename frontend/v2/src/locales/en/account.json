@@ -1,0 +1,55 @@
+{
+  "menuItem": "Account settings",
+  "title": "Account settings",
+  "description": "Your details and how MAAGI looks for you.",
+  "tabs": {
+    "profile": "Profile",
+    "account": "Account",
+    "preferences": "Preferences"
+  },
+  "profile": {
+    "firstName": "First name",
+    "lastName": "Last name",
+    "phone": "Phone number",
+    "phonePlaceholder": "+225 07 12 34 56 78",
+    "email": "Email address",
+    "emailHint": "You sign in with this address. Ask your agency administrator to change it.",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "discard": "Discard",
+    "saved": "Your changes have been saved."
+  },
+  "details": {
+    "email": "Email",
+    "role": "Role",
+    "agency": "Agency",
+    "lastSignIn": "Last sign-in",
+    "memberSince": "Member since",
+    "managedBy": "Your role and access are managed by your agency administrator."
+  },
+  "preferences": {
+    "language": "Language",
+    "languageHint": "Used on every page, and saved to your account.",
+    "languageNotSaved": "The page language changed, but it could not be saved to your account. Try again later.",
+    "theme": "Theme",
+    "themeHint": "Saved on this device only."
+  },
+  "discard": "Discard changes",
+  "discardDescription": "Your changes to your profile have not been saved and will be lost.",
+  "signOut": {
+    "title": "Sign out?",
+    "description": "You will need to sign in again to use MAAGI on this device."
+  },
+  "errors": {
+    "loadFailed": "Your account details could not be loaded.",
+    "saveFailed": "Your changes could not be saved. Check them and try again.",
+    "network": "Can't reach MAAGI. Check your connection and try again."
+  },
+  "validation": {
+    "firstNameRequired": "Enter your first name.",
+    "lastNameRequired": "Enter your last name.",
+    "nameTooLong": "Use 100 characters or fewer.",
+    "phoneRequired": "Enter a phone number. A saved number can be changed but not removed.",
+    "phoneInvalid": "Enter a phone number of 10 to 15 digits, e.g. +225 07 12 34 56 78."
+  }
+}

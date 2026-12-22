@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { ChevronsUpDown, LogOut } from '@lucide/vue'
+import { ref } from 'vue'
+import { ChevronsUpDown, LogOut, UserCog } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
+import ConfirmActionDialog from '@/components/ConfirmActionDialog.vue'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,32 +19,17 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar'
-import { useAuthStore } from '@/features/auth/store'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import AccountDialog from '@/features/account/components/AccountDialog.vue'
+import { useSignOut } from '@/features/auth/composables/useSignOut'
+import { useAuthStore } from '@/features/auth/store'
+import { initialsOf } from '@/lib/initials'
 
 const { t } = useI18n()
 const auth = useAuthStore()
 const { isMobile } = useSidebar()
-const signingOut = ref(false)
-
-const initials = computed(() =>
-  (auth.user?.fullName ?? '?')
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join(''),
-)
-
-// The session watcher (features/auth/session.ts) then sends the user to login.
-async function signOut() {
-  if (signingOut.value) return
-  signingOut.value = true
-  try {
-    await auth.logout()
-  } finally {
-    signingOut.value = false
-  }
-}
+const signOut = useSignOut()
+const accountOpen = ref(false)
 </script>
 
 <template>
@@ -60,7 +46,7 @@ async function signOut() {
               class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground"
               aria-hidden="true"
             >
-              {{ initials }}
+              {{ initialsOf(auth.user?.fullName) }}
             </span>
             <span class="grid flex-1 text-left leading-tight">
               <span class="truncate font-medium">{{ auth.user?.fullName }}</span>
@@ -87,9 +73,14 @@ async function signOut() {
             </span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem :disabled="signingOut" data-testid="sign-out" @select="signOut">
+          <DropdownMenuItem data-testid="account-settings" @select="accountOpen = true">
+            <UserCog />
+            {{ t('account.menuItem') }}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem data-testid="sign-out" @select="signOut.ask">
             <LogOut />
-            {{ t(signingOut ? 'agency.shell.signingOut' : 'agency.shell.signOut') }}
+            {{ t('agency.shell.signOut') }}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -99,9 +90,8 @@ async function signOut() {
           <SidebarMenuAction
             class="top-1/2! -translate-y-1/2"
             :aria-label="t('agency.shell.signOut')"
-            :disabled="signingOut"
             data-testid="sign-out-quick"
-            @click="signOut"
+            @click="signOut.ask"
           >
             <LogOut />
           </SidebarMenuAction>
@@ -110,4 +100,15 @@ async function signOut() {
       </Tooltip>
     </SidebarMenuItem>
   </SidebarMenu>
+
+  <AccountDialog v-model:open="accountOpen" />
+  <ConfirmActionDialog
+    :open="signOut.confirming.value"
+    :title="t('account.signOut.title')"
+    :description="t('account.signOut.description')"
+    :confirm-label="t(signOut.pending.value ? 'agency.shell.signingOut' : 'agency.shell.signOut')"
+    :pending="signOut.pending.value"
+    @confirm="signOut.confirm"
+    @cancel="signOut.cancel"
+  />
 </template>
