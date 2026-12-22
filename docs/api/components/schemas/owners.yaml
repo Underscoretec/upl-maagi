@@ -76,6 +76,17 @@ Owner:
       - rejected
       - expired
       description: Government ID document verification status set by the agency
+    invitation_status:
+      type: string
+      description: |
+        Owner portal invitation. Stored values are `none`, `pending`, `accepted`
+        and `expired`. On `POST /owners` with `send_invitation`, `failed` is returned
+        when the invitation could not be sent (never stored: the owner stays `none`
+        and the invitation can be sent again).
+      enum: [none, pending, accepted, expired, failed]
+    invitation_error:
+      type: string
+      description: Why the invitation failed. Only on the `POST /owners` response, with `invitation_status` `failed`.
     verified_at:
       type: [string, "null"]
       format: date-time
@@ -86,6 +97,30 @@ Owner:
     updated_at:
       type: string
       format: date-time
+OwnerStatCount:
+  type: object
+  properties:
+    count: {type: integer}
+    previous_month:
+      type: integer
+      description: Owners that already existed before the start of this month.
+    change: {type: integer}
+    change_percent:
+      type: number
+      description: Change relative to previous_month; absent when previous_month is 0.
+OwnerStatistics:
+  type: object
+  properties:
+    total:
+      $ref: '#/OwnerStatCount'
+    by_status:
+      type: object
+      additionalProperties:
+        $ref: '#/OwnerStatCount'
+    by_owner_type:
+      type: object
+      additionalProperties:
+        $ref: '#/OwnerStatCount'
 OwnerAccount:
   type: object
   properties:

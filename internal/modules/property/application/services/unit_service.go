@@ -20,11 +20,64 @@ var (
 
 // UnitService handles business logic for unit operations
 type UnitService struct {
-	unitRepo     propertyDomain.UnitRepository
-	propertyRepo interface {
+	leaseSummaries UnitLeaseSummaryReader // nil: units carry no current_lease summary
+	unitRepo       propertyDomain.UnitRepository
+	propertyRepo   interface {
 		FindByID(ctx context.Context, id domain.ID) (*propertyDomain.Property, error)
 		Update(ctx context.Context, property *propertyDomain.Property) error
 	}
+}
+
+// UnitLeaseSummaryReader reads the summary of leases (renter name, dates, amount
+// due) for the units that are occupied. Consumer-owned port: the adapter lives
+// in bootstrap, so the property module imports nothing from rental or financial.
+// Leases it cannot summarise are left out of the result.
+type UnitLeaseSummaryReader interface {
+	LeaseSummaries(ctx context.Context, tenantID domain.ID, leaseIDs []domain.ID) (map[domain.ID]propertyDomain.UnitLeaseSummary, error)
+}
+
+// WithLeaseSummaries wires the current-lease summary on units.
+func (s *UnitService) WithLeaseSummaries(r UnitLeaseSummaryReader) *UnitService {
+	s.leaseSummaries = r
+	return s
+}
+
+// attachLeaseSummaries fills CurrentLease on every unit with a CurrentLeaseID.
+// Best-effort: a failing reader leaves the units as they are.
+func (s *UnitService) attachLeaseSummaries(ctx context.Context, tenantID domain.ID, units []*propertyDomain.Unit) {
+	if s.leaseSummaries == nil {
+		return
+	}
+	var ids []domain.ID
+	for _, u := range units {
+		if u != nil && u.CurrentLeaseID != nil && !u.CurrentLeaseID.IsEmpty() {
+			ids = append(ids, *u.CurrentLeaseID)
+		}
+	}
+	if len(ids) == 0 {
+		return
+	}
+	found, err := s.leaseSummaries.LeaseSummaries(ctx, tenantID, ids)
+	if err != nil {
+		return
+	}
+	for _, u := range units {
+		if u == nil || u.CurrentLeaseID == nil {
+			continue
+		}
+		if sum, ok := found[*u.CurrentLeaseID]; ok {
+			sum := sum
+			u.CurrentLease = &sum
+		}
+	}
+}
+
+func unitPtrs(units []propertyDomain.Unit) []*propertyDomain.Unit {
+	out := make([]*propertyDomain.Unit, len(units))
+	for i := range units {
+		out[i] = &units[i]
+	}
+	return out
 }
 
 // Request/Response DTOs for Units
@@ -183,6 +236,7 @@ func (s *UnitService) GetUnit(ctx context.Context, unitID, tenantID domain.ID) (
 		return nil, ErrUnauthorizedUnitAccess
 	}
 
+	s.attachLeaseSummaries(ctx, tenantID, []*propertyDomain.Unit{unit})
 	return &UnitResponse{Unit: unit}, nil
 }
 
@@ -202,6 +256,7 @@ func (s *UnitService) GetUnitsByProperty(ctx context.Context, propertyID, tenant
 	if err != nil {
 		return nil, fmt.Errorf("failed to retrieve units: %w", err)
 	}
+	s.attachLeaseSummaries(ctx, tenantID, unitPtrs(units))
 
 	return &UnitsResponse{
 		Units:    units,
@@ -229,6 +284,7 @@ func (s *UnitService) GetUnitsByPropertyAndStatus(ctx context.Context, propertyI
 	if err != nil {
 		return nil, fmt.Errorf("failed to retrieve units by status: %w", err)
 	}
+	s.attachLeaseSummaries(ctx, tenantID, unitPtrs(units))
 
 	return &UnitsResponse{
 		Units:    units,
@@ -257,6 +313,11 @@ func (s *UnitService) GetUnitsByTenantAndStatus(ctx context.Context, tenantID do
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to retrieve tenant units by status: %w", err)
 	}
+	ptrs := make([]*propertyDomain.Unit, len(items))
+	for i := range items {
+		ptrs[i] = &items[i].Unit
+	}
+	s.attachLeaseSummaries(ctx, tenantID, ptrs)
 	return items, total, nil
 }
 

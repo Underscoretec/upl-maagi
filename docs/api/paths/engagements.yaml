@@ -35,8 +35,8 @@
             property_id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
             owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
             engagement_type: rental
-            start_date: '2026-03-01'
-            end_date: '2027-02-28'
+            start_date: '2026-03-01T00:00:00Z'
+            end_date: '2027-02-28T00:00:00Z'
             commission_rate: 5.0
             metadata:
               contract_ref: CTR-2026-001
@@ -59,8 +59,8 @@
                 owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
                 engagement_type: rental
                 status: draft
-                start_date: '2026-03-01'
-                end_date: '2027-02-28'
+                start_date: '2026-03-01T00:00:00Z'
+                end_date: '2027-02-28T00:00:00Z'
                 commission_rate: 5.0
                 metadata:
                   contract_ref: CTR-2026-001
@@ -83,6 +83,14 @@
           - Invalid engagement type (must be rental, sales, or tax)
 
           - An active engagement of the same type already exists for this property
+
+          - ENGAGEMENT_END_BEFORE_START: `end_date` is before `start_date`
+
+          - ENGAGEMENT_PROPERTY_NOT_FOUND: the property does not exist
+
+          - ENGAGEMENT_PROPERTY_HAS_NO_OWNER: `owner_id` was omitted and the property has no owner
+
+          - A commission rule that cannot be saved fails the whole create; nothing is kept
 
           '
         content:
@@ -109,15 +117,15 @@
     security:
     - BearerAuth: []
     parameters:
-    - name: offset
+    - name: page
       in: query
-      description: Number of records to skip (default 0)
+      description: Page number, from 1.
       schema:
         type: integer
-        default: 0
-    - name: limit
+        default: 1
+    - name: page_size
       in: query
-      description: Maximum records to return (default 20, max 100)
+      description: Items per page (default 20, max 100). `offset` and `limit` are not read.
       schema:
         type: integer
         default: 20
@@ -144,7 +152,7 @@
         - closed
     - name: expiring
       in: query
-      description: "true: only active engagements ending within 30 days."
+      description: "true: only active engagements ending from today to 30 days ahead (UTC calendar days; one ending today is included)."
       schema:
         type: boolean
     - name: q
@@ -182,8 +190,8 @@
                   owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
                   engagement_type: rental
                   status: active
-                  start_date: '2026-03-01'
-                  end_date: '2027-02-28'
+                  start_date: '2026-03-01T00:00:00Z'
+                  end_date: '2027-02-28T00:00:00Z'
                   commission_rate: 5.0
                   notes: Exclusive rental mandate for 12 months
                   property_title: Villa duplex
@@ -236,7 +244,7 @@
     parameters:
     - {name: q, in: query, description: "Search the property title, the owner's name or an engagement reference.", schema: {type: string}}
     - {name: property_id, in: query, description: "Only this property.", schema: {type: string, format: uuid}}
-    - {name: expiring, in: query, description: "true: only active engagements ending within 30 days.", schema: {type: boolean}}
+    - {name: expiring, in: query, description: "true: only active engagements ending from today to 30 days ahead (UTC calendar days; one ending today is included).", schema: {type: boolean}}
     - {name: without_active_rental, in: query, description: "true: only properties with no active rental engagement.", schema: {type: boolean}}
     - {name: type, in: query, schema: {type: string, enum: [rental, sales, tax]}}
     - {name: status, in: query, schema: {type: string, enum: [draft, scheduled, active, paused, closed]}}
@@ -380,8 +388,8 @@
                 owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
                 engagement_type: rental
                 status: active
-                start_date: '2026-03-01'
-                end_date: '2027-02-28'
+                start_date: '2026-03-01T00:00:00Z'
+                end_date: '2027-02-28T00:00:00Z'
                 commission_rate: 5.0
                 metadata:
                   contract_ref: CTR-2026-001
@@ -420,12 +428,19 @@
       item 6 — supersedes the POST /engagements/{id}/{activate,pause,close} verbs).
       Omit `action` for a partial field update.
 
+      **Dates**: `start_date` cannot be changed once the engagement is `active` or
+      `paused` (400 ENGAGEMENT_START_DATE_LOCKED; sending the same date is
+      accepted). `end_date` must not be before `start_date`, on create or update
+      (400 ENGAGEMENT_END_BEFORE_START).
+
       **activate**: an engagement whose start date is still to come becomes
       `scheduled`; the daily handover activates it on that date, ending the
       engagement of the service active on the property the day before and moving
       the property's current leases to it. Starting now while another engagement
       of the service is active is refused (409 ENGAGEMENT_ALREADY_ACTIVE) unless
-      the body has `"replace_active": true`, which runs that handover now. Only one
+      the body has `"replace_active": true`, which runs that handover now. The
+      replaced engagement ends the day before this one starts, but never before its
+      own start date. Only one
       engagement per property and service can be scheduled (409
       ENGAGEMENT_ALREADY_SCHEDULED). **unschedule** returns a scheduled engagement
       to draft.
@@ -457,7 +472,7 @@
             $ref: ../components/schemas/engagements.yaml#/UpdateEngagementRequest
           example:
             commission_rate: 6.5
-            end_date: '2027-06-30'
+            end_date: '2027-06-30T00:00:00Z'
             notes: Updated commission terms after renegotiation
     responses:
       '200':
@@ -476,8 +491,8 @@
                 owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
                 engagement_type: rental
                 status: active
-                start_date: '2026-03-01'
-                end_date: '2027-06-30'
+                start_date: '2026-03-01T00:00:00Z'
+                end_date: '2027-06-30T00:00:00Z'
                 commission_rate: 6.5
                 notes: Updated commission terms after renegotiation
                 property_title: Villa duplex
@@ -490,7 +505,7 @@
                 created_by: d4e5f6a7-b8c9-0123-def0-123456789abc
                 updated_by: d4e5f6a7-b8c9-0123-def0-123456789abc
       '400':
-        description: "Invalid request payload or engagement ID, or a commission refused with its code: ENGAGEMENT_COMMISSION_TYPE_INVALID, ENGAGEMENT_COMMISSION_RATE_INVALID, ENGAGEMENT_COMMISSION_AMOUNT_INVALID, ENGAGEMENT_COMMISSION_TIERS_REQUIRED, ENGAGEMENT_COMMISSION_TIERS_NOT_ASCENDING, ENGAGEMENT_COMMISSION_TIER_OPEN_NOT_LAST, ENGAGEMENT_COMMISSION_TIER_OPEN_REQUIRED, ENGAGEMENT_COMMISSION_TIER_RATE_INVALID, ENGAGEMENT_COMMISSION_TIER_MODE_INVALID; or a transition the status doesn't allow (ENGAGEMENT_CANNOT_ACTIVATE, ENGAGEMENT_CANNOT_SCHEDULE, ENGAGEMENT_NOT_SCHEDULED, ENGAGEMENT_CANNOT_PAUSE, ENGAGEMENT_CANNOT_CLOSE, ENGAGEMENT_START_DATE_REQUIRED); or a close end date refused (ENGAGEMENT_END_BEFORE_START, ENGAGEMENT_CLOSE_DATE_IN_FUTURE, ENGAGEMENT_END_DATE_INVALID)"
+        description: "Invalid request payload or engagement ID, or a commission refused with its code: ENGAGEMENT_COMMISSION_TYPE_INVALID, ENGAGEMENT_COMMISSION_RATE_INVALID, ENGAGEMENT_COMMISSION_AMOUNT_INVALID, ENGAGEMENT_COMMISSION_TIERS_REQUIRED, ENGAGEMENT_COMMISSION_TIERS_NOT_ASCENDING, ENGAGEMENT_COMMISSION_TIER_OPEN_NOT_LAST, ENGAGEMENT_COMMISSION_TIER_OPEN_REQUIRED, ENGAGEMENT_COMMISSION_TIER_RATE_INVALID, ENGAGEMENT_COMMISSION_TIER_MODE_INVALID; or a transition the status doesn't allow (ENGAGEMENT_CANNOT_ACTIVATE, ENGAGEMENT_CANNOT_SCHEDULE, ENGAGEMENT_NOT_SCHEDULED, ENGAGEMENT_CANNOT_PAUSE, ENGAGEMENT_CANNOT_CLOSE, ENGAGEMENT_START_DATE_REQUIRED); or a start date change on an active or paused engagement (ENGAGEMENT_START_DATE_LOCKED); or an end date before the start date (ENGAGEMENT_END_BEFORE_START); or a close end date refused (ENGAGEMENT_END_BEFORE_START, ENGAGEMENT_CLOSE_DATE_IN_FUTURE, ENGAGEMENT_END_DATE_INVALID)"
       '401':
         description: Unauthorized
       '404':
@@ -543,8 +558,8 @@
                 owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
                 engagement_type: rental
                 status: active
-                start_date: '2026-03-01'
-                end_date: '2027-02-28'
+                start_date: '2026-03-01T00:00:00Z'
+                end_date: '2027-02-28T00:00:00Z'
                 commission_rate: 5.0
                 notes: Exclusive rental mandate for 12 months
                 property_title: Villa duplex
@@ -615,8 +630,8 @@
                 owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
                 engagement_type: rental
                 status: paused
-                start_date: '2026-03-01'
-                end_date: '2027-02-28'
+                start_date: '2026-03-01T00:00:00Z'
+                end_date: '2027-02-28T00:00:00Z'
                 commission_rate: 5.0
                 notes: Exclusive rental mandate for 12 months
                 property_title: Villa duplex
@@ -683,8 +698,8 @@
                 owner_id: b2c3d4e5-f6a7-8901-bcde-f12345678901
                 engagement_type: rental
                 status: closed
-                start_date: '2026-03-01'
-                end_date: '2027-02-28'
+                start_date: '2026-03-01T00:00:00Z'
+                end_date: '2027-02-28T00:00:00Z'
                 commission_rate: 5.0
                 notes: Exclusive rental mandate for 12 months
                 property_title: Villa duplex

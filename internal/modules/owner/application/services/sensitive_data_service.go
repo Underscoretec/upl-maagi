@@ -225,6 +225,7 @@ func (s *SensitiveDataService) MaskOwnerResponse(owner *OwnerResponse) *Redacted
 		OwnerCode:          owner.OwnerCode,
 		Status:             owner.Status,
 		VerificationStatus: owner.VerificationStatus,
+		IDVerificationStatus: owner.IDVerificationStatus,
 		InvitationStatus:   owner.InvitationStatus,
 		HasLinkedUser:      owner.HasLinkedUser,
 		PropertiesCount:    owner.PropertiesCount,

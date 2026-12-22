@@ -39,7 +39,11 @@ type TenantDTO struct {
 	// jurisdiction (the country-pack identity). Surfaced from the tenant's
 	// own `country` column; distinct from company_info.address.country, which
 	// is the postal address name.
-	Country         *string                      `json:"country,omitempty"`
+	Country *string `json:"country,omitempty"`
+	// Currency is the agency's ISO 4217 currency, resolved the same way the
+	// rest of the platform does (settings, then localization, then XOF). Only
+	// set on the single-tenant read (GET /tenants/current, GET /tenants/:id).
+	Currency        string                       `json:"currency,omitempty"`
 	Subscription    tenantDomain.Subscription    `json:"subscription"`
 	OnboardingState tenantDomain.OnboardingState `json:"onboarding_state"`
 	Settings        tenantDomain.TenantSettings  `json:"settings"`

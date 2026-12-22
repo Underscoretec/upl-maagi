@@ -427,3 +427,24 @@ func (suite *PropertyTestSuite) TestImageTypes() {
 func TestPropertyTestSuite(t *testing.T) {
 	suite.Run(t, new(PropertyTestSuite))
 }
+func TestDraftCannotLeaveDraftWithoutOwnerAndCity(t *testing.T) {
+	tenantID, userID := domain.NewID(), domain.NewID()
+	p, err := NewDraftProperty("Draft", "", PropertyTypeHouse, domain.Address{Street: "s"}, domain.ID{}, userID, tenantID, false, OwnershipModelSingleOwner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.PropertyStatus != PropertyStatusDraft {
+		t.Fatalf("status = %s, want draft", p.PropertyStatus)
+	}
+	if err := p.ChangeStatus(PropertyStatusAvailable, ""); err == nil {
+		t.Fatal("a draft without owner or city must not become available")
+	}
+	p.OwnerID = domain.NewID()
+	if err := p.ChangeStatus(PropertyStatusAvailable, ""); err == nil {
+		t.Fatal("a draft without a city must not become available")
+	}
+	p.City = "Abidjan"
+	if err := p.ChangeStatus(PropertyStatusAvailable, ""); err != nil {
+		t.Fatalf("complete draft should become available: %v", err)
+	}
+}

@@ -184,19 +184,19 @@ func (rp *Renter) UpdatePersonalInfo(
 	// For individual renters, first_name and last_name are required
 	if rp.RenterType == RenterTypeIndividual || rp.RenterType == "" {
 		if firstName == "" {
-			return fmt.Errorf("first name is required for individual renters")
+			return domain.NewDomainError("NAME_REQUIRED", "first name is required for individual renters")
 		}
 		if lastName == "" {
-			return fmt.Errorf("last name is required for individual renters")
+			return domain.NewDomainError("NAME_REQUIRED", "last name is required for individual renters")
 		}
 	}
 
 	if !isValidEmail(email) {
-		return fmt.Errorf("invalid email format")
+		return domain.NewDomainError("INVALID_EMAIL", "invalid email format")
 	}
 
 	if !isValidPhone(phone) {
-		return fmt.Errorf("invalid phone format")
+		return domain.NewDomainError("INVALID_PHONE", "invalid phone format")
 	}
 
 	if firstName != "" {
@@ -229,19 +229,19 @@ func (rp *Renter) UpdateCompanyInfo(
 ) error {
 
 	if !rp.RenterType.IsCompanyType() {
-		return fmt.Errorf("cannot update company info for individual renters")
+		return domain.NewDomainError("INVALID_RENTER_TYPE", "cannot update company info for individual renters")
 	}
 
 	if companyName == "" {
-		return fmt.Errorf("company name is required")
+		return domain.NewDomainError("NAME_REQUIRED", "company name is required")
 	}
 
 	if !isValidEmail(email) {
-		return fmt.Errorf("invalid email format")
+		return domain.NewDomainError("INVALID_EMAIL", "invalid email format")
 	}
 
 	if !isValidPhone(phone) {
-		return fmt.Errorf("invalid phone format")
+		return domain.NewDomainError("INVALID_PHONE", "invalid phone format")
 	}
 
 	rp.CompanyName = &companyName

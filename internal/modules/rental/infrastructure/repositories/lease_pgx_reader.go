@@ -105,6 +105,9 @@ func buildLeaseWhere(tenantID domain.ID, filters *rentalDomain.LeaseListFilters)
 		if filters.PropertyID != nil {
 			lq.Filters = append(lq.Filters, query.Filter{Column: "rental.leases.property_id", Op: query.OpEq, Value: leasePgUUID(*filters.PropertyID)})
 		}
+		if filters.EngagementID != nil {
+			lq.Filters = append(lq.Filters, query.Filter{Column: "rental.leases.engagement_id", Op: query.OpEq, Value: leasePgUUID(*filters.EngagementID)})
+		}
 		if filters.Search != nil && *filters.Search != "" {
 			lq.Search = *filters.Search
 			lq.SearchColumns = leaseSearchExprs

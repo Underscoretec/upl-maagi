@@ -173,6 +173,15 @@ func (f *OwnerServiceFacade) CreateOwner(ctx context.Context, req CreateOwnerReq
 		return nil, err
 	}
 
+	// The portal invitation outcome, returned to the caller: "pending" when it
+	// was sent, "failed" (with InvitationError) when it could not be, "" when
+	// none was asked for. A failure never fails the create: the owner exists and
+	// the invitation can be sent again.
+	invitationStatus, invitationError := "", ""
+	if req.SendInvitation && f.invitationService == nil {
+		invitationStatus, invitationError = "failed", "invitation service not configured"
+	}
+
 	// Send invitation if requested and invitation service is available
 	if req.SendInvitation {
 		if f.invitationService == nil {
@@ -203,6 +212,7 @@ func (f *OwnerServiceFacade) CreateOwner(ctx context.Context, req CreateOwnerReq
 
 		_, err := f.invitationService.CreateOwnerInvitation(ctx, inviteReq)
 		if err != nil {
+			invitationStatus, invitationError = "failed", err.Error()
 			// Log the error but don't fail the owner creation
 			// The owner is created, invitation can be resent later
 			if f.logger != nil {
@@ -219,6 +229,7 @@ func (f *OwnerServiceFacade) CreateOwner(ctx context.Context, req CreateOwnerReq
 					domain.Field{Key: "email", Value: req.Email},
 				)
 			}
+			invitationStatus = "pending"
 			// Mark the owner as having a pending invitation
 			owner.MarkInvitationPending()
 			// Update the owner to persist the invitation status
@@ -240,7 +251,14 @@ func (f *OwnerServiceFacade) CreateOwner(ctx context.Context, req CreateOwnerReq
 	owner.TaxID = plaintextTaxID
 
 	// Convert to response DTO
-	return f.domainOwnerToResponse(owner), nil
+	resp := f.domainOwnerToResponse(owner)
+	if invitationStatus != "" {
+		// "failed" is never stored (the column only holds none/pending/accepted/
+		// expired): the owner stays "none" until an invitation is sent.
+		resp.InvitationStatus = invitationStatus
+		resp.InvitationError = invitationError
+	}
+	return resp, nil
 }
 
 // GetOwner retrieves an owner by ID
@@ -399,7 +417,13 @@ func (f *OwnerServiceFacade) DeleteOwner(ctx context.Context, ownerID domain.ID,
 
 // ListOwners retrieves a paginated list of owners
 func (f *OwnerServiceFacade) ListOwners(ctx context.Context, tenantID domain.ID, limit, offset int, search, status, verificationStatus, idVerificationStatus string) (*OwnersResponse, error) {
+	return f.ListOwnersByType(ctx, tenantID, limit, offset, search, status, verificationStatus, idVerificationStatus, "")
+}
+
+// ListOwnersByType is ListOwners restricted to one owner type when ownerType is set.
+func (f *OwnerServiceFacade) ListOwnersByType(ctx context.Context, tenantID domain.ID, limit, offset int, search, status, verificationStatus, idVerificationStatus, ownerType string) (*OwnersResponse, error) {
 	filters := ownerDomain.OwnerFilters{
+		OwnerType:            ownerDomain.OwnerType(ownerType),
 		Page:                 (offset / limit) + 1,
 		Limit:                limit,
 		Search:               search,
@@ -591,15 +615,8 @@ func (f *OwnerServiceFacade) domainOwnerToResponse(owner *ownerDomain.Owner) *Ow
 		TaxIDMasked:          owner.GetTaxIDMasked(),
 	}
 
-	// Convert address if present
-	if owner.AddressStreet != "" || owner.AddressCity != "" {
-		response.Address = &AddressResponse{
-			Street:     owner.AddressStreet,
-			City:       owner.AddressCity,
-			PostalCode: owner.AddressPostalCode,
-			Country:    owner.AddressCountry,
-		}
-	}
+	// Convert address if any part of it is set
+	response.Address = addressResponseOf(owner)
 
 	// Set metadata
 	if owner.Metadata != nil {
@@ -607,6 +624,21 @@ func (f *OwnerServiceFacade) domainOwnerToResponse(owner *ownerDomain.Owner) *Ow
 	}
 
 	return response
+}
+
+// addressResponseOf is the owner's address, or nil when no field is set. Any
+// field counts (an owner with only a postal code or a country still has an
+// address): returning nil for those made the next update erase them.
+func addressResponseOf(owner *ownerDomain.Owner) *AddressResponse {
+	if owner.AddressStreet == "" && owner.AddressCity == "" && owner.AddressPostalCode == "" && owner.AddressCountry == "" {
+		return nil
+	}
+	return &AddressResponse{
+		Street:     owner.AddressStreet,
+		City:       owner.AddressCity,
+		PostalCode: owner.AddressPostalCode,
+		Country:    owner.AddressCountry,
+	}
 }
 
 // FindOwnerByCode retrieves an owner by their owner code within a tenant
@@ -730,15 +762,8 @@ func OwnerToResponse(owner *ownerDomain.Owner) *OwnerResponse {
 		TaxIDMasked:          owner.GetTaxIDMasked(),
 	}
 
-	// Convert address if present
-	if owner.AddressStreet != "" || owner.AddressCity != "" {
-		response.Address = &AddressResponse{
-			Street:     owner.AddressStreet,
-			City:       owner.AddressCity,
-			PostalCode: owner.AddressPostalCode,
-			Country:    owner.AddressCountry,
-		}
-	}
+	// Convert address if any part of it is set
+	response.Address = addressResponseOf(owner)
 
 	// Set metadata
 	if owner.Metadata != nil {

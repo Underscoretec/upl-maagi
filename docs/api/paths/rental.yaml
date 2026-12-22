@@ -77,6 +77,12 @@
       schema:
         type: string
         format: uuid
+    - name: engagement_id
+      in: query
+      description: Only the leases signed under this engagement.
+      schema:
+        type: string
+        format: uuid
     responses:
       '200':
         description: Success
@@ -1522,7 +1528,9 @@
             schema:
               $ref: ../components/schemas/rental.yaml#/RenterResponse
       '400':
-        description: Invalid request payload
+        description: |
+          Invalid request payload, or a rule the data breaks. The error `code` says
+          which: `NAME_REQUIRED`, `INVALID_EMAIL`, `INVALID_PHONE`, `INVALID_RENTER_TYPE`.
         content:
           application/json:
             schema:
@@ -1530,7 +1538,7 @@
       '401':
         description: Unauthorized
       '409':
-        description: Conflict - Email, phone, or user already exists
+        description: Conflict - Email or user already exists (a phone number may be shared)
         content:
           application/json:
             schema:
@@ -1539,7 +1547,10 @@
         description: Internal Server Error
   get:
     summary: List renters
-    description: Get a paginated list of renters
+    description: |
+      Get a paginated list of renters, newest first. The list is not sortable.
+      The response carries `renter_profiles` (not `renters`), the paging fields
+      `total`, `page` and `page_size`, and a tenant-wide `summary`.
     operationId: listRenters
     tags:
     - Renters
@@ -1556,9 +1567,25 @@
       in: query
       schema:
         type: integer
-        default: 10
+        default: 20
         maximum: 100
       description: Number of items per page
+    - name: q
+      in: query
+      schema:
+        type: string
+      description: Free text in the name, company, email, phone or renter code (`search` is accepted too).
+    - name: status
+      in: query
+      schema:
+        type: string
+      description: Filter by renter status
+    - name: type
+      in: query
+      schema:
+        type: string
+        enum: [individual, company, association, government]
+      description: Filter by renter type
     - name: verification_status
       in: query
       required: false

@@ -1,5 +1,69 @@
 # MAAGI API Changelog
 
+## 1.66.0 — 2026-12-22 — Error codes, tenant currency, spec corrections
+
+### Added
+
+- **Tenant currency** — `GET /tenants/current` (and `GET /tenants/{id}`) returns `currency` (ISO 4217, from the agency's settings, `XOF` by default) next to `country`.
+
+### Changed
+
+- **Validation errors are 400, not 500** — creating or updating an owner or a renter that breaks a rule now answers `400` with the rule's code: `NAME_REQUIRED`, `INVALID_PHONE`, `INVALID_EMAIL`, `INVALID_RENTER_TYPE` (renters), `NAME_REQUIRED`, `MANAGER_NAME_REQUIRED`, `EMAIL_REQUIRED`, `INVALID_OWNER_TYPE` (owners). The services wrap the domain errors, and the handlers compared them with `==`, so none matched.
+- **`GET /owners/{id}`** answers `404` only when the owner does not exist; a database failure is a `500`.
+- **`GET /properties`, owner without a linked profile** — the empty list now uses the same envelope as every other response (`items`, `total`, `page`, `page_size`, ...); before it was `properties`.
+
+### Fixed (documentation)
+
+- **`GET /properties`** — the pager is `page` and `page_size` (`limit` was never read), and `data` is `{items, total, page, page_size, total_pages, has_next, has_previous}`, not `{properties, pagination}`.
+- **`GET /engagements`** — `page` and `page_size` replace `offset` and `limit`; the list is in `data.items`, not `data.engagements`.
+- **`GET /renters`** — the list is `data.renter_profiles` with `total`, `page`, `page_size` and `summary` (there is no `total_pages`, `has_next` or `has_previous`); items carry `active_lease` and `outstanding_balance`; default `page_size` 20; the `q`, `status` and `type` filters are listed.
+- **Dates** — engagement `start_date` and `end_date`, and renter `date_of_birth`, are RFC 3339 date-times (`2026-03-01T00:00:00Z`). A plain `2026-03-01` is rejected, although the spec said `format: date`.
+- **`POST /renters`** — a phone number may be shared, so a `409` is for an email or a user already in use only.
+
+## 1.65.0 — 2026-12-22 — Owner statistics, owner type filter, owner fixes
+
+### Added
+
+- **Owner statistics** — `GET /owners/stats` returns the total and the count per `status` and per `owner_type`, each with `previous_month` (owners that existed before the start of the month), `change` and `change_percent`.
+- **Owner type filter** — `GET /owners?owner_type=` (individual, company, trust, partnership, joint_tenancy; 400 otherwise), also for `format=csv`.
+- **Invitation outcome** — `POST /owners` with `send_invitation` returns `invitation_status` `pending` when the invitation was sent, or `failed` with `invitation_error` when it was not (the owner is still created and stays `none` in storage).
+
+### Changed
+
+- **Single owner** — `GET /owners/{id}` includes `id_verification_status`, like the list.
+- **Address** — an owner's `address` is returned when any of its fields is set (a postal code or country alone included); before, it needed a street or a city, and the next update erased the others.
+
+## 1.64.0 — 2026-12-22 — Property list filters, drafts, address merge, unit lease summary
+
+### Added
+
+- **List filters** — `GET /properties` reads `type`, `min_price`/`max_price` (minor units), `min_bedrooms`/`max_bedrooms`, `min_bathrooms`/`max_bathrooms`, `min_area`/`max_area`, `city`, `neighborhood` and `sortBy`/`sortOrder` (they combine with `search`, `owner_id`, `status`, `has_active_engagement` and `has_available_unit`). A value that is not a number is refused with 400.
+- **Draft** — `draft` is accepted as a `status` on `POST /properties`, filtered with `GET /properties?status=draft`, and counted by `GET /properties/stats`. A draft can be saved without `owner_id` and `city`; both are needed to leave draft (400 `property_draft_incomplete`). Creating a property that is not a draft still requires `city` (400 `validation.city`).
+- **Landmark, virtual tour, manager** — `landmark`, `virtual_tour_url` and `manager_id` on `POST /properties` and `PUT /properties/{id}`, and on the property in responses.
+- **Unit lease summary** — a unit with a `current_lease_id` carries `current_lease`: lease number and status, renter name, start, end, move-in date, monthly rent, `balance` (what the renter owes now) and currency. On `GET /units/{id}`, `GET /units` and `GET /properties/{id}/units`.
+
+### Changed
+
+- **Address merge** — `PUT /properties/{id}` changes only the `address` fields sent; district, postal code, latitude and longitude are no longer wiped when left out.
+- **Same exclusions everywhere** — `search` and the owner filter on `GET /properties` leave out `inactive`, `sold` and `terminated` properties like the plain list, unless `status` is given.
+- **Errors** — a validation or business-rule failure on property create, update and status change answers 400 with its code instead of a 500.
+
+
+## 1.63.0 — 2026-12-22 — Engagement date rules, leases by engagement, property status counts
+
+### Added
+
+- **Leases by engagement** — `GET /leases?engagement_id=<uuid>` lists the leases signed under one engagement.
+- **Property status counts** — `GET /properties/stats` returns the tenant's property total and the count per status (all properties, not one page).
+- **Error codes** — `ENGAGEMENT_START_DATE_LOCKED` (400), `ENGAGEMENT_PROPERTY_NOT_FOUND` (400) and `ENGAGEMENT_PROPERTY_HAS_NO_OWNER` (400), the last two on `POST /engagements` instead of a generic 500 `ENGAGEMENT_UNEXPECTED_ERROR`.
+
+### Changed
+
+- **Engagement dates** — `PATCH /engagements/{id}` refuses a new `start_date` on an `active` or `paused` engagement (same date accepted). `end_date` before `start_date` is refused on create and update (`ENGAGEMENT_END_BEFORE_START`).
+- **Handover** — replacing an active engagement ends it the day before the new one starts, but never before its own start date.
+- **Commission on create** — the engagement and its commission rule are saved together; if the rule cannot be saved, the create fails and nothing is kept.
+- **Expiring filter** — `expiring=true` and the `expiring_soon` statistic include engagements ending today (compared by UTC calendar day, today to 30 days ahead).
+
 ## 1.62.0 — 2026-12-20 — Withholding requests and credits on the owner's tax
 
 ### Added

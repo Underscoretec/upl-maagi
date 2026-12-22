@@ -17,20 +17,20 @@ func NewRenter(
 ) (*Renter, error) {
 
 	if firstName == "" {
-		return nil, fmt.Errorf("first name is required")
+		return nil, domain.NewDomainError("NAME_REQUIRED", "first name is required")
 	}
 
 	if lastName == "" {
-		return nil, fmt.Errorf("last name is required")
+		return nil, domain.NewDomainError("NAME_REQUIRED", "last name is required")
 	}
 
 	if !isValidEmail(email) {
-		return nil, fmt.Errorf("invalid email format")
+		return nil, domain.NewDomainError("INVALID_EMAIL", "invalid email format")
 	}
 
 	phone = sanitizePhone(phone)
 	if !isValidPhone(phone) {
-		return nil, fmt.Errorf("invalid phone format")
+		return nil, domain.NewDomainError("INVALID_PHONE", "invalid phone format")
 	}
 
 	// Determine invitation status based on whether user is linked
@@ -107,19 +107,19 @@ func NewCompanyRenter(
 ) (*Renter, error) {
 
 	if !renterType.IsCompanyType() {
-		return nil, fmt.Errorf("renter type must be company, association, or government")
+		return nil, domain.NewDomainError("INVALID_RENTER_TYPE", "renter type must be company, association, or government")
 	}
 
 	if companyName == "" {
-		return nil, fmt.Errorf("company name is required for %s renters", renterType)
+		return nil, domain.NewDomainError("NAME_REQUIRED", fmt.Sprintf("company name is required for %s renters", renterType))
 	}
 
 	if !isValidEmail(email) {
-		return nil, fmt.Errorf("invalid email format")
+		return nil, domain.NewDomainError("INVALID_EMAIL", "invalid email format")
 	}
 
 	if !isValidPhone(phone) {
-		return nil, fmt.Errorf("invalid phone format")
+		return nil, domain.NewDomainError("INVALID_PHONE", "invalid phone format")
 	}
 
 	// Determine invitation status based on whether user is linked

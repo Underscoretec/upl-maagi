@@ -100,7 +100,7 @@ Renter:
       example: '+22507654321'
     date_of_birth:
       type: string
-      format: date
+      format: date-time
     government_id:
       type: string
       description: Government identification number
@@ -196,7 +196,7 @@ CreateRenterRequest:
       example: '+22507654321'
     date_of_birth:
       type: string
-      format: date
+      format: date-time
 UpdateRenterRequest:
   type: object
   properties:
@@ -216,7 +216,7 @@ UpdateRenterRequest:
       type: string
     date_of_birth:
       type: string
-      format: date
+      format: date-time
 SetEmploymentInfoRequest:
   type: object
   required:
@@ -420,10 +420,29 @@ RentersListResponse:
     data:
       type: object
       properties:
-        renters:
+        renter_profiles:
           type: array
           items:
-            $ref: ./rental.yaml#/Renter
+            allOf:
+            - $ref: ./rental.yaml#/Renter
+            - type: object
+              properties:
+                active_lease:
+                  type: [object, "null"]
+                  description: The renter's most recently started active lease; null when none.
+                  properties:
+                    lease_id: {type: string}
+                    property_name: {type: string}
+                    unit_label: {type: string}
+                    start_date: {type: string, format: date-time}
+                    end_date: {type: string, format: date-time}
+                    monthly_rent: {$ref: ./common.yaml#/Money}
+                    payment_frequency:
+                      type: string
+                      enum: [monthly, bimonthly, quarterly, quadrimonthly, semi_annually, annually]
+                    amount_due_next_cycle: {$ref: ./common.yaml#/Money}
+                outstanding_balance:
+                  $ref: ./common.yaml#/Money
         total:
           type: integer
           format: int64
@@ -431,12 +450,16 @@ RentersListResponse:
           type: integer
         page_size:
           type: integer
-        total_pages:
-          type: integer
-        has_next:
-          type: boolean
-        has_previous:
-          type: boolean
+        summary:
+          type: object
+          description: Counts across all of the agency's renters, independent of the page and filters.
+          properties:
+            total_renters: {type: integer, format: int64}
+            active_renters: {type: integer, format: int64}
+            former_renters: {type: integer, format: int64}
+            with_outstanding: {type: integer, format: int64}
+            total_outstanding: {$ref: ./common.yaml#/Money}
+            total_monthly_rent_active: {$ref: ./common.yaml#/Money}
 EmergencyContact:
   type: object
   properties:

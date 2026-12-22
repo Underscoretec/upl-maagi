@@ -224,6 +224,12 @@
 /tenants/current:
   get:
     summary: Get current tenant
+    description: |
+      The agency of the signed-in user. Besides the profile and settings it carries
+      the two values the apps need to format money and pick the country pack:
+      `currency` (ISO 4217, from the agency's settings, defaulting to `XOF`) and
+      `country` (ISO 3166-1 alpha-2; absent while the agency has none set).
+      The same two fields are on `GET /tenants/{id}`.
     responses:
       '200':
         description: Success

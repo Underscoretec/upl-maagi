@@ -190,6 +190,23 @@ type AuditRepository interface {
 }
 
 // Filter and pagination types
+// OwnerStatsRow is the number of owners with one status and owner type: Current
+// now, Previous among those who already existed before the cut-off.
+type OwnerStatsRow struct {
+	Status    string
+	OwnerType string
+	Current   int64
+	Previous  int64
+}
+
+// OwnerStatsReader is implemented by repositories that can count owners by status
+// and type (optional capability of OwnerRepository).
+type OwnerStatsReader interface {
+	// OwnerStatsRows counts the tenant's owners (deleted ones left out) by status
+	// and owner type; Previous counts those created before cutoff.
+	OwnerStatsRows(ctx context.Context, tenantID domain.ID, cutoff time.Time) ([]OwnerStatsRow, error)
+}
+
 type OwnerFilters struct {
 	Search               string     `json:"search"`
 	OwnerType            OwnerType  `json:"owner_type"`

@@ -182,6 +182,9 @@ func setupOwnerRoutesInternal(
 		// Code-based lookup (static path before :id to avoid routing conflicts)
 		owners.GET("/codes/:code", ownerHandler.FindOwnerByCode)
 
+		// Summary cards for the list (static path before :id)
+		owners.GET("/stats", ownerHandler.GetOwnerStats)
+
 		// Basic owner management
 		// GET returns masked sensitive data (default for all users)
 		// GET /full requires elevated permissions (finance_manager, agency_admin, platform_admin)

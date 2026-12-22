@@ -371,7 +371,7 @@ func (r *EngagementRepository) GetStatistics(ctx context.Context, tenantID share
 			if err := tx.QueryRow(ctx,
 				`SELECT COUNT(*) FROM engagement.engagements`+
 					` WHERE tenant_id = $1 AND status = $2`+
-					` AND end_date BETWEEN NOW() AND NOW() + INTERVAL '30 days'`,
+					` AND end_date BETWEEN (NOW() AT TIME ZONE 'UTC')::date AND (NOW() AT TIME ZONE 'UTC')::date + 30`,
 				tenantID.String(), engagementDomain.EngagementStatusActive.String(),
 			).Scan(&stats.ExpiringSoon); err != nil {
 				return fmt.Errorf("failed to query expiring count: %w", err)
@@ -395,15 +395,25 @@ func (r *EngagementRepository) GetStatistics(ctx context.Context, tenantID share
 }
 
 func (r *EngagementRepository) LookupPropertyOwner(ctx context.Context, propertyID, tenantID sharedDomain.ID) (sharedDomain.ID, error) {
-	var ownerID sharedDomain.ID
+	var ownerStr *string
 	err := database.InTenantTx(ctx, r.pilotPool, tenantID.String(), database.UserRoleFromContext(ctx),
 		func(ctx context.Context, tx pgx.Tx) error {
 			return tx.QueryRow(ctx,
 				`SELECT owner_id::text FROM property.properties WHERE id = $1 AND tenant_id = $2`,
-				propertyID.String(), tenantID.String()).Scan(&ownerID)
+				propertyID.String(), tenantID.String()).Scan(&ownerStr)
 		})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return sharedDomain.ID{}, sharedDomain.NewDomainError("ENGAGEMENT_PROPERTY_NOT_FOUND", "property not found")
+	}
 	if err != nil {
-		return sharedDomain.ID{}, fmt.Errorf("property not found or has no owner: %w", err)
+		return sharedDomain.ID{}, fmt.Errorf("failed to look up the property owner: %w", err)
+	}
+	if ownerStr == nil || *ownerStr == "" {
+		return sharedDomain.ID{}, sharedDomain.NewDomainError("ENGAGEMENT_PROPERTY_HAS_NO_OWNER", "the property has no owner; assign an owner or pass owner_id")
+	}
+	ownerID, err := sharedDomain.ParseID(*ownerStr)
+	if err != nil {
+		return sharedDomain.ID{}, fmt.Errorf("invalid owner id on property: %w", err)
 	}
 	return ownerID, nil
 }
@@ -618,7 +628,7 @@ func engagementWhere(tenantID sharedDomain.ID, filters *engagementDomain.Engagem
 			"COALESCE(NULLIF(o.company_name, ''), CONCAT(o.first_name, ' ', o.last_name))"}, fmt.Sprintf("$%d", len(args))))
 	}
 	if filters.ExpiringSoon {
-		fmt.Fprintf(&where, " AND e.status = 'active' AND e.end_date BETWEEN NOW() AND NOW() + INTERVAL '%d days'",
+		fmt.Fprintf(&where, " AND e.status = 'active' AND e.end_date BETWEEN (NOW() AT TIME ZONE 'UTC')::date AND (NOW() AT TIME ZONE 'UTC')::date + %d",
 			engagementDomain.ExpiringSoonDays)
 	}
 	if byProperty && filters.WithoutActiveRental {
