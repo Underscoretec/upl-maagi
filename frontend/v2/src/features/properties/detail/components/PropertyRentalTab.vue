@@ -55,8 +55,13 @@ const STATUS_VARIANT: Record<string, BadgeVariants['variant']> = {
 const statusVariant = (status: string) => STATUS_VARIANT[status] ?? 'muted'
 
 const date = (value?: string | null) => (value ? formatDate(value, locale.value) : '—')
-const period = (start?: string | null, end?: string | null) =>
-  start || end ? `${date(start)} – ${date(end)}` : '—'
+/** "Dec 22, 2026 – Open-ended": a missing end means no end date, not unknown. */
+const period = (start?: string | null, end?: string | null) => {
+  if (!start && !end) return '—'
+  const from = start ? date(start) : t('engagements.period.noStart')
+  const to = end ? date(end) : t('engagements.period.openEnded')
+  return `${from} – ${to}`
+}
 
 /** "Rent due on day 1 · 5 days' grace · 2% late fee", only what the lease sets. */
 function terms(lease: ApiLease): string {

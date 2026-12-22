@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ToolbarButton from '@/components/ToolbarButton.vue'
 import { computed } from 'vue'
 import {
   Banknote,
@@ -143,17 +144,17 @@ const listingOptions = computed(() =>
         data-testid="owner-filter-listing"
         @update:model-value="emit('update:filter', 'listing', $event)"
       />
-      <Button
+      <ToolbarButton
         v-if="canCreate"
-        size="lg"
-        class="rounded-full px-3 sm:ml-auto"
+        variant="default"
+        class="sm:ml-auto"
         as-child
         data-testid="owner-property-add"
       >
         <RouterLink :to="{ name: 'agency.properties.new' }">
           <Plus aria-hidden="true" />{{ t('properties.actions.add') }}
         </RouterLink>
-      </Button>
+      </ToolbarButton>
     </div>
 
     <div v-if="loading && !page" class="grid gap-2" data-testid="owner-properties-loading">

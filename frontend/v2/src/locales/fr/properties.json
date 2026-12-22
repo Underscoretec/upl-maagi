@@ -21,7 +21,9 @@
     "city": "Ville",
     "owner": "Propriétaire",
     "area": "Surface (m²)",
-    "sort": "Tri"
+    "sort": "Tri",
+    "search": "Rechercher des biens",
+    "searchPlaceholder": "Titre, code, ville, quartier ou propriétaire"
   },
   "sort": {
     "newest": "Plus récents",
@@ -668,6 +670,22 @@
       "delete": "Aucun lot supprimé. | 1 lot supprimé. | {n} lots supprimés.",
       "failed": "1 lot n'a pas pu être modifié. | {n} lots n'ont pas pu être modifiés.",
       "rentedKept": "1 lot loué a été conservé. | {n} lots loués ont été conservés."
+    }
+  },
+  "export": {
+    "exporting": "Préparation…",
+    "scope": "Exporte tous les biens de l’agence, pas seulement ceux de cette page ou correspondant aux filtres.",
+    "includeAll": "Inclure les biens vendus, résiliés et inactifs",
+    "done": "{n} bien a été exporté dans un fichier CSV. | {n} biens ont été exportés dans un fichier CSV.",
+    "none": "Il n’y a aucun bien à exporter.",
+    "noneHint": "Il n’y a aucun bien à exporter. Les biens vendus, résiliés et inactifs sont exclus, sauf si vous cochez « Inclure les biens vendus, résiliés et inactifs ».",
+    "truncated": "Le fichier ne contient que les {n} premiers biens : l’export s’arrête là, il peut donc en manquer.",
+    "errors": {
+      "generic": "Une erreur est survenue. Veuillez réessayer.",
+      "forbidden": "Vous n’avez pas le droit d’exporter les biens.",
+      "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
+      "invalid": "Le serveur n’a pas envoyé de fichier valide. Réessayez.",
+      "failed": "L’export n’a pas pu être créé. Réessayez."
     }
   }
 }

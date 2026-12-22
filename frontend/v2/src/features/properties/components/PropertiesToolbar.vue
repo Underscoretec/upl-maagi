@@ -1,22 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ChevronDown, Download, Plus, RefreshCw } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
+import ClearFiltersButton from '@/components/ClearFiltersButton.vue'
 import FilterPill from '@/components/FilterPill.vue'
+import ListSearch from '@/components/ListSearch.vue'
 import RangeFilterPill from '@/components/RangeFilterPill.vue'
 import SortPill from '@/components/SortPill.vue'
 import TextFilterPill from '@/components/TextFilterPill.vue'
-import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { useAgencyCurrency } from '@/features/agency/useAgencyCurrency'
-import { useAuthStore } from '@/features/auth/store'
 import { currencyDigits } from '../create/units'
 import {
   DEFAULT_PROPERTY_SORT,
@@ -29,28 +21,33 @@ import {
   type PropertyType,
 } from '../types'
 
-/** Filters on the left; refresh, export and "Add property" on the right. */
+/**
+ * Search and filters of the properties list. The page's actions (refresh,
+ * export, "Add property") sit above the figures, in PropertiesActions.
+ */
 defineProps<{
   owners: readonly { value: string; label: string }[]
   /** The filters applied (from the URL). */
   filters: PropertyListFilters
-  /** A refetch is running: the refresh icon turns. */
+  /** The list is loading: the search box shows it. */
   refreshing?: boolean
+  /** A filter or search applies: "Clear filters" shows. */
+  hasFilters?: boolean
 }>()
 const status = defineModel<FilterStatus | null>('status', { default: null })
 const owner = defineModel<string | null>('owner', { default: null })
 const emit = defineEmits<{
-  refresh: []
   'update:type': [type: PropertyType | null]
   'update:valueRange': [range: { min?: number; max?: number }]
   'update:bedrooms': [bedrooms: number | null]
   'update:areaRange': [range: { min?: number; max?: number }]
   'update:city': [city: string | null]
   'update:sort': [sort: PropertySort | null]
+  'update:search': [search: string]
+  clear: []
 }>()
 
 const { t } = useI18n()
-const auth = useAuthStore()
 
 const statusOptions = computed(() =>
   FILTER_STATUSES.map((value) => ({ value, label: t(`properties.statuses.${value}`) })),
@@ -78,6 +75,14 @@ const valueScale = computed(() => 10 ** digits.value)
 
 <template>
   <div class="flex flex-wrap items-center gap-2">
+    <ListSearch
+      :model-value="filters.search ?? ''"
+      :label="t('properties.filters.search')"
+      :placeholder="t('properties.filters.searchPlaceholder')"
+      :busy="refreshing"
+      data-testid="properties-search"
+      @update:model-value="emit('update:search', $event)"
+    />
     <FilterPill
       :model-value="filters.type ?? null"
       :label="t('properties.filters.type')"
@@ -133,56 +138,6 @@ const valueScale = computed(() => 10 ** digits.value)
       data-testid="sort-filter"
       @update:model-value="emit('update:sort', $event as PropertySort | null)"
     />
-
-    <div class="flex flex-wrap items-center gap-2 lg:ml-auto">
-      <Button
-        variant="outline"
-        size="lg"
-        class="rounded-full px-3 font-light"
-        :disabled="refreshing"
-        data-testid="properties-refresh"
-        @click="emit('refresh')"
-      >
-        <RefreshCw :class="refreshing && 'animate-spin motion-reduce:animate-none'" />
-        {{ t('properties.actions.refresh') }}
-      </Button>
-
-      <!-- PLACEHOLDER: export (GET /properties/export) and importing are not built yet. -->
-      <DropdownMenu>
-        <DropdownMenuTrigger as-child>
-          <Button variant="outline" size="lg" class="rounded-full px-3 font-light">
-            <Download />
-            {{ t('properties.actions.export') }}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" class="min-w-48">
-          <DropdownMenuLabel class="text-xs font-normal text-muted-foreground">
-            {{ t('common.comingSoon') }}
-          </DropdownMenuLabel>
-          <DropdownMenuItem disabled>{{ t('properties.actions.exportCsv') }}</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <DropdownMenu>
-        <DropdownMenuTrigger as-child>
-          <Button size="lg" class="rounded-full px-3" data-testid="add-property">
-            <Plus />
-            {{ t('properties.actions.add') }}
-            <ChevronDown />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" class="w-auto min-w-56">
-          <DropdownMenuItem v-if="auth.can('properties:create')" as-child>
-            <RouterLink :to="{ name: 'agency.properties.new' }" data-testid="new-property">
-              {{ t('properties.actions.addOne') }}
-            </RouterLink>
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled class="justify-between gap-4 whitespace-nowrap">
-            {{ t('properties.actions.import') }}
-            <span class="text-xs text-muted-foreground">{{ t('common.comingSoon') }}</span>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+    <ClearFiltersButton v-if="hasFilters" data-testid="clear-filters" @click="emit('clear')" />
   </div>
 </template>

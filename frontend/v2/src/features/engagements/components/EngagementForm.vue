@@ -270,7 +270,7 @@ const saveKey = computed(() =>
             <div class="grid gap-4 sm:grid-cols-2">
               <FormField v-slot="{ componentField }" name="start_date">
                 <FormItem>
-                  <FormLabel>
+                  <FormLabel class="min-h-5">
                     {{ t('engagements.form.startDate') }}<span class="text-destructive">*</span>
                   </FormLabel>
                   <FormControl>
@@ -293,12 +293,15 @@ const saveKey = computed(() =>
 
               <div class="grid content-start gap-2">
                 <FormField v-slot="{ componentField }" name="end_mode">
-                  <FormItem>
+                  <!-- Label and choice share one row so both date pickers line up. -->
+                  <FormItem
+                    class="flex min-h-5 flex-wrap items-center justify-between gap-x-4 gap-y-2"
+                  >
                     <FormLabel>{{ t('engagements.form.endDate') }}</FormLabel>
                     <FormControl>
                       <RadioGroup
                         v-bind="componentField"
-                        class="flex flex-wrap gap-4"
+                        class="flex w-auto flex-wrap gap-4"
                         data-testid="engagement-end-mode"
                       >
                         <Label class="flex cursor-pointer items-center gap-2 font-normal">

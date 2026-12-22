@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Building2, CircleAlert, CircleCheck, TriangleAlert, X } from '@lucide/vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
@@ -10,10 +10,13 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { isApiError } from '@/lib/api'
-import { propertyKeys } from '../api'
+import { formatNumber } from '@/lib/format'
+import { PROPERTY_EXPORT_LIMIT, propertyKeys } from '../api'
+import PropertiesActions from '../components/PropertiesActions.vue'
 import PropertiesToolbar from '../components/PropertiesToolbar.vue'
 import PropertyCard from '../components/PropertyCard.vue'
 import PropertyKpiCards from '../components/PropertyKpiCards.vue'
+import { usePropertyExport } from '../composables/usePropertyExport'
 import { useOwnerNames } from '../composables/useOwnerNames'
 import { usePropertyList } from '../composables/usePropertyList'
 import { takePropertyNotice } from '../created'
@@ -27,7 +30,7 @@ import {
 } from '@/components/ui/empty'
 
 /** Portfolio → Properties: KPIs, filters and the paginated list of the agency's properties. */
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const {
   filters,
@@ -40,6 +43,7 @@ const {
   setAreaRange,
   setCity,
   setSort,
+  setSearch,
   setPage,
 } = usePropertyList()
 const { data, isPending, isFetching, isError, error, refetch } = query
@@ -50,6 +54,50 @@ function refresh() {
   void refetch()
   void queryClient.invalidateQueries({ queryKey: propertyKeys.stats() })
 }
+
+// --- Export all (GET /properties/export) ------------------------------------------
+interface ExportNotice {
+  kind: 'success' | 'warning' | 'error'
+  /** An i18n key. */
+  key: string
+  params?: Record<string, unknown>
+  /** Picks the singular or plural wording. */
+  count?: number
+}
+const exportNotice = ref<ExportNotice | null>(null)
+const propertyExport = usePropertyExport()
+/** What the last export was asked to include, for the wording of its notice. */
+let exportedAll = false
+function exportProperties(includeAll: boolean) {
+  exportNotice.value = null
+  exportedAll = includeAll
+  propertyExport.run(includeAll)
+}
+watch(propertyExport.result, (result) => {
+  if (!result) return
+  if (result.rows === 0) {
+    exportNotice.value = {
+      kind: 'warning',
+      key: exportedAll ? 'properties.export.none' : 'properties.export.noneHint',
+    }
+  } else if (result.truncated) {
+    exportNotice.value = {
+      kind: 'warning',
+      key: 'properties.export.truncated',
+      params: { n: formatNumber(PROPERTY_EXPORT_LIMIT, locale.value) },
+    }
+  } else {
+    exportNotice.value = {
+      kind: 'success',
+      key: 'properties.export.done',
+      params: { n: formatNumber(result.rows, locale.value) },
+      count: result.rows,
+    }
+  }
+})
+watch(propertyExport.errorKey, (key) => {
+  if (key) exportNotice.value = { kind: 'error', key }
+})
 
 // Back from "New property": confirm it once (and say if some photos did not upload).
 const notice = ref(takePropertyNotice())
@@ -100,7 +148,36 @@ function clearFilters() {
       </AlertDescription>
     </Alert>
 
+    <PropertiesActions
+      :refreshing="isFetching && !isPending"
+      :exporting="propertyExport.exporting.value"
+      @refresh="refresh"
+      @export="exportProperties"
+    />
+
     <PropertyKpiCards />
+
+    <Alert
+      v-if="exportNotice"
+      role="status"
+      :variant="exportNotice.kind === 'error' ? 'destructive' : 'default'"
+      data-testid="property-export-notice"
+    >
+      <CircleAlert v-if="exportNotice.kind === 'error'" />
+      <TriangleAlert v-else-if="exportNotice.kind === 'warning'" class="text-warning" />
+      <CircleCheck v-else class="text-success" />
+      <AlertDescription class="flex items-center justify-between gap-3">
+        <span>{{ t(exportNotice.key, exportNotice.params ?? {}, exportNotice.count ?? 1) }}</span>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          :aria-label="t('properties.notice.dismiss')"
+          @click="exportNotice = null"
+        >
+          <X />
+        </Button>
+      </AlertDescription>
+    </Alert>
 
     <PropertiesToolbar
       :status="filters.status ?? null"
@@ -108,6 +185,7 @@ function clearFilters() {
       :owners="owners.options.value"
       :filters="filters"
       :refreshing="isFetching && !isPending"
+      :has-filters="hasFilters"
       @update:status="setStatus"
       @update:owner="setOwner"
       @update:type="setType"
@@ -115,8 +193,9 @@ function clearFilters() {
       @update:bedrooms="setBedrooms"
       @update:area-range="setAreaRange"
       @update:city="setCity"
+      @update:search="setSearch"
       @update:sort="setSort"
-      @refresh="refresh"
+      @clear="clearFilters"
     />
 
     <Alert

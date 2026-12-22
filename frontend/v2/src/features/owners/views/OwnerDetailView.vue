@@ -6,7 +6,6 @@ import { useI18n } from 'vue-i18n'
 import { useAgencyCurrency } from '@/features/agency/useAgencyCurrency'
 import { useRouter } from 'vue-router'
 
-import ComingSoonButton from '@/components/ComingSoonButton.vue'
 import ConfirmActionDialog from '@/components/ConfirmActionDialog.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -14,8 +13,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuthStore } from '@/features/auth/store'
 import { isApiError } from '@/lib/api'
-import OwnerBankAccountDialog from '../components/OwnerBankAccountDialog.vue'
-import OwnerBankAccountsCard from '../components/OwnerBankAccountsCard.vue'
+import OwnerBankAccounts from '../components/OwnerBankAccounts.vue'
+import OwnerPayoutSheet from '../components/OwnerPayoutSheet.vue'
+import OwnerPlanActionDialog from '../components/OwnerPlanActionDialog.vue'
+import { useRecoveryPlanAction } from '../composables/useOwnerPayout'
 import OwnerDeleteDialog from '../components/OwnerDeleteDialog.vue'
 import OwnerAdvanceDialog from '../components/OwnerAdvanceDialog.vue'
 import OwnerAdvancesPanel from '../components/OwnerAdvancesPanel.vue'
@@ -37,7 +38,13 @@ import {
   useOwnerDetails,
   type OwnerDetailTab,
 } from '../composables/useOwnerDetails'
-import type { ApiExpense, CreateOwnerExpensePayload, OwnerAction } from '../types'
+import type {
+  ApiExpense,
+  ApiRecoveryPlan,
+  CreateOwnerExpensePayload,
+  OwnerAction,
+  RecoveryPlanAction,
+} from '../types'
 
 /**
  * Portfolio → Owners → one owner (`owners/:id`). The view only wires the data
@@ -70,7 +77,6 @@ const feedback = ref<string | null>(null)
 
 const showDelete = ref(false)
 const showReject = ref(false)
-const showBank = ref(false)
 const showDocument = ref(false)
 const showExpense = ref(false)
 const showAdvance = ref(false)
@@ -126,14 +132,33 @@ async function rejectIdentity() {
   showReject.value = false
 }
 
-async function addBank(payload: Parameters<typeof bankAccounts.create.mutateAsync>[0]) {
+/* One payout (side panel) and the recovery plan decisions ------------ */
+const openedPayout = ref<string | null>(null)
+const planAction = useRecoveryPlanAction(() => props.id)
+const decidedPlan = ref<{ plan: ApiRecoveryPlan; action: RecoveryPlanAction } | null>(null)
+function askPlanAction(plan: ApiRecoveryPlan, action: RecoveryPlanAction) {
+  planAction.mutation.reset()
+  decidedPlan.value = { plan, action }
+}
+async function decidePlan(reason: string) {
+  const decided = decidedPlan.value
+  if (!decided) return
   try {
-    await bankAccounts.create.mutateAsync(payload)
-    showBank.value = false
-    feedback.value = 'owners.detail.done.bankAdded'
+    await planAction.mutation.mutateAsync({
+      planId: decided.plan.id,
+      action: decided.action,
+      reason,
+    })
+    decidedPlan.value = null
+    feedback.value = `owners.disbursements.plan.decided.${decided.action}`
   } catch {
-    // Shown in the dialog through writeErrorKey.
+    // Shown in the dialog.
   }
+}
+
+/** A bank account was added, changed, verified or deleted. */
+function bankDone(key: string) {
+  feedback.value = key
 }
 
 function openPlan() {
@@ -309,7 +334,6 @@ function selectTab(tab: OwnerDetailTab) {
           :owner-id="owner.id"
           :can-edit="access.canEdit.value"
           :can-delete="access.canDelete.value"
-          :can-view-statements="access.canViewStatements.value"
           :busy="actions.isBusy.value"
           @delete="showDelete = true"
         />
@@ -336,19 +360,12 @@ function selectTab(tab: OwnerDetailTab) {
                   <a :href="mailto"><Mail aria-hidden="true" />{{ t('owners.detail.email') }}</a>
                 </Button>
               </template>
-              <template #manager-actions>
-                <ComingSoonButton variant="outline-primary"
-                  ><Mail aria-hidden="true" />{{ t('owners.detail.email') }}</ComingSoonButton
-                >
-              </template>
             </OwnerSummaryCard>
-            <OwnerBankAccountsCard
-              :accounts="bankAccounts.accounts.value"
-              :loading="bankAccounts.list.isPending.value"
-              :error-key="bankAccounts.listErrorKey.value"
-              :can-edit="access.canEdit.value"
-              @add="showBank = true"
-              @retry="bankAccounts.list.refetch()"
+            <OwnerBankAccounts
+              :owner-id="id"
+              :bank="bankAccounts"
+              :access="access"
+              @done="bankDone"
             />
           </div>
           <div class="grid min-w-0 gap-4">
@@ -451,6 +468,7 @@ function selectTab(tab: OwnerDetailTab) {
           v-else-if="page.tab.value === 'disbursements'"
           :funds="disbursements.funds.data.value?.summary"
           :funds-error-key="disbursements.fundsErrorKey.value"
+          :funds-no-account="disbursements.fundsNoAccount.value"
           :paid="disbursements.cleared.data.value?.paid_out"
           :paid-count="disbursements.paidCount.data.value?.total"
           :exposure="disbursements.exposure.data.value"
@@ -462,8 +480,12 @@ function selectTab(tab: OwnerDetailTab) {
           :can-prepare="access.canPrepareDisbursement.value"
           :owed="disbursements.owed.value"
           :has-open-plan="disbursements.hasOpenPlan.value"
+          :can-approve-plan="access.canApprovePlan.value"
+          :can-cancel-plan="access.canCancelPlan.value"
           @update:page="disbursements.setPage"
           @plan="openPlan"
+          @open="openedPayout = $event"
+          @plan-action="askPlanAction"
           @retry="disbursements.list.refetch()"
         />
 
@@ -490,14 +512,12 @@ function selectTab(tab: OwnerDetailTab) {
           @retry="advances.list.refetch()"
         />
 
-        <OwnerBankAccountsCard
+        <OwnerBankAccounts
           v-else-if="page.tab.value === 'bank-accounts'"
-          :accounts="bankAccounts.accounts.value"
-          :loading="bankAccounts.list.isPending.value"
-          :error-key="bankAccounts.listErrorKey.value"
-          :can-edit="access.canEdit.value"
-          @add="showBank = true"
-          @retry="bankAccounts.list.refetch()"
+          :owner-id="id"
+          :bank="bankAccounts"
+          :access="access"
+          @done="bankDone"
         />
 
         <p
@@ -571,11 +591,19 @@ function selectTab(tab: OwnerDetailTab) {
         <AlertDescription>{{ t(expenses.removeErrorKey.value) }}</AlertDescription>
       </Alert>
     </ConfirmActionDialog>
-    <OwnerBankAccountDialog
-      v-model:open="showBank"
-      :pending="bankAccounts.create.isPending.value"
-      :error-key="bankAccounts.writeErrorKey.value"
-      @submit="addBank"
+    <OwnerPayoutSheet
+      v-model:disbursement-id="openedPayout"
+      :owner-id="id"
+      :can-update="access.canUpdateDisbursement.value"
+      @done="feedback = $event"
+    />
+    <OwnerPlanActionDialog
+      :action="decidedPlan?.action ?? null"
+      :running="decidedPlan?.plan.status === 'approved'"
+      :pending="planAction.mutation.isPending.value"
+      :error-key="planAction.errorKey.value"
+      @submit="decidePlan"
+      @cancel="decidedPlan = null"
     />
     <OwnerDocumentDialog
       v-model:open="showDocument"

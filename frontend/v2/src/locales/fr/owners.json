@@ -15,7 +15,9 @@
   "filters": {
     "status": "Statut",
     "type": "Type de propriétaire",
-    "contactPerson": "Personne de contact"
+    "contactPerson": "Personne de contact",
+    "search": "Rechercher des propriétaires",
+    "searchPlaceholder": "Nom, email ou identifiant"
   },
   "actions": {
     "bulk": "Actions groupées",
@@ -66,7 +68,7 @@
     "title": "Aucun propriétaire pour l'instant",
     "description": "Les propriétaires que vous ajoutez apparaîtront ici.",
     "filteredTitle": "Aucun propriétaire ne correspond à ces filtres",
-    "filteredDescription": "Essayez un autre statut, ou effacez les filtres pour voir tous les propriétaires.",
+    "filteredDescription": "Essayez une autre recherche ou un autre statut, ou effacez les filtres pour voir tous les propriétaires.",
     "clearFilters": "Effacer les filtres"
   },
   "errors": {
@@ -171,6 +173,114 @@
     "representativeRequired": "Saisissez le nom du représentant.",
     "phoneRequired": "Saisissez un numéro de téléphone."
   },
+  "import": {
+    "title": "Importer des propriétaires",
+    "description": "Créez plusieurs propriétaires à la fois à partir d’un fichier CSV.",
+    "noPermission": "Non autorisé",
+    "template": "Télécharger le modèle",
+    "templateHint": "Partez du modèle : une ligne par propriétaire. L’email est obligatoire, avec un nom pour une personne ou une raison sociale pour une organisation.",
+    "submit": "Importer",
+    "importing": "Import en cours…",
+    "another": "Importer un autre fichier",
+    "done": "Terminé",
+    "file": {
+      "label": "Fichier CSV",
+      "hint": "Un fichier .csv de {mb} Mo et {rows} propriétaires au maximum. Virgules ou points-virgules, les deux fonctionnent.",
+      "reading": "Lecture du fichier…",
+      "notCsv": "Choisissez un fichier qui se termine par .csv.",
+      "empty": "Ce fichier est vide.",
+      "tooLarge": "Ce fichier est trop volumineux : {mb} Mo au maximum.",
+      "unreadable": "Ce fichier n’a pas pu être lu.",
+      "noRows": "Ce fichier ne contient aucune ligne de propriétaire sous la ligne d’en-tête.",
+      "notText": "Ce n’est pas un fichier CSV texte. Enregistrez votre tableur au format « CSV », puis choisissez-le à nouveau.",
+      "tooManyRows": "Ce fichier contient plus de {rows} propriétaires. Découpez-le en fichiers plus petits.",
+      "oneFile": "Déposez un seul fichier à la fois."
+    },
+    "preview": {
+      "rows": "Aucun propriétaire trouvé | {n} propriétaire trouvé ({kb} Ko) | {n} propriétaires trouvés ({kb} Ko)",
+      "noEmail": "Aucune colonne email trouvée : l’import exige un email pour chaque propriétaire.",
+      "unread": "Ces colonnes risquent de ne pas être lues : {columns}. Utilisez les noms de colonnes du modèle.",
+      "title": "Vérifiez avant d’importer",
+      "row": "Ligne",
+      "missing": "manquant",
+      "unreadMark": "risque d’être ignorée",
+      "removeFile": "Retirer le fichier",
+      "tableLabel": "Premières lignes du fichier",
+      "showing": "Affichage des {shown} premières sur {total}. Les numéros de ligne sont ceux du rapport qui suivra.",
+      "moreColumns": "{n} autre colonne n’est pas affichée. | {n} autres colonnes ne sont pas affichées."
+    },
+    "result": {
+      "none": "Aucun propriétaire n’a été créé.",
+      "created": "{n} propriétaire a été créé. | {n} propriétaires ont été créés.",
+      "createdLabel": "Créés",
+      "skippedLabel": "Ignorés",
+      "failedLabel": "Non importés",
+      "warned": "{n} ligne a été importée avec une remarque, par exemple une civilité non reconnue. | {n} lignes ont été importées avec des remarques, par exemple une civilité non reconnue.",
+      "failedRows": "Lignes non importées (1 est le premier propriétaire sous l’en-tête) :",
+      "andMore": "et {n} autre | et {n} autres",
+      "fixHint": "Corrigez ces lignes, par exemple un email manquant ou un propriétaire qui existe déjà, puis importez-les à nouveau."
+    },
+    "errors": {
+      "generic": "Une erreur est survenue. Veuillez réessayer.",
+      "forbidden": "Vous n’avez pas le droit d’importer des propriétaires.",
+      "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
+      "tooLarge": "Ce fichier est trop volumineux pour le serveur.",
+      "unreadable": "Le serveur n’a pas pu lire ce fichier comme une liste de propriétaires. Comparez-le au modèle.",
+      "failed": "L’import n’a pas pu aboutir. On ne sait pas si des propriétaires ont été créés : vérifiez la liste avant de réessayer.",
+      "notCsv": "Choisissez un fichier qui se termine par .csv.",
+      "empty": "Ce fichier est vide."
+    },
+    "steps": {
+      "template": "Télécharger le modèle",
+      "file": "Choisir votre fichier"
+    },
+    "drop": {
+      "title": "Déposez votre fichier CSV ici",
+      "release": "Relâchez pour choisir ce fichier",
+      "or": "ou",
+      "browse": "parcourez votre ordinateur"
+    },
+    "ready": "Aucun propriétaire prêt | {n} propriétaire prêt à importer | {n} propriétaires prêts à importer",
+    "notReady": "Choisissez un fichier pour continuer",
+    "submitN": "Importer {n} propriétaire | Importer {n} propriétaires"
+  },
+  "bulk": {
+    "exporting": "Préparation du fichier…",
+    "exported": "Les propriétaires ont été exportés dans un fichier CSV.",
+    "selected": "Aucun propriétaire coché | {n} propriétaire coché | {n} propriétaires cochés",
+    "selectHint": "Cochez des propriétaires dans le tableau pour changer leur statut",
+    "activate": "Activer la sélection",
+    "deactivate": "Désactiver la sélection",
+    "noPermission": "Vous devez avoir le droit d’approuver les propriétaires pour changer leur statut.",
+    "done": {
+      "active": "{n} propriétaire a été activé. | {n} propriétaires ont été activés.",
+      "inactive": "{n} propriétaire a été désactivé. | {n} propriétaires ont été désactivés."
+    },
+    "already": {
+      "active": "Le propriétaire coché est déjà actif. | Les {n} propriétaires cochés sont déjà actifs.",
+      "inactive": "Le propriétaire coché est déjà inactif. | Les {n} propriétaires cochés sont déjà inactifs."
+    },
+    "partial": "{done} mis à jour, {failed} n’ont pas pu l’être. | {done} mis à jour, {failed} n’ont pas pu l’être. Ils restent cochés pour réessayer.",
+    "dialog": {
+      "activeTitle": "Activer {n} propriétaire ? | Activer {n} propriétaires ?",
+      "inactiveTitle": "Désactiver {n} propriétaire ? | Désactiver {n} propriétaires ?",
+      "activeDescription": "Le propriétaire sera marqué actif. | Les {n} propriétaires seront marqués actifs.",
+      "inactiveDescription": "Le propriétaire sera marqué inactif. Ses biens et ses dossiers sont conservés. | Les {n} propriétaires seront marqués inactifs. Leurs biens et leurs dossiers sont conservés.",
+      "activeConfirm": "Activer",
+      "inactiveConfirm": "Désactiver",
+      "reason": "Motif (facultatif, conservé dans l’historique)",
+      "reasonTooLong": "Le motif est trop long : 200 caractères au maximum."
+    },
+    "errors": {
+      "generic": "Une erreur est survenue. Veuillez réessayer.",
+      "forbidden": "Vous n’avez pas le droit de faire cela.",
+      "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
+      "exportFailed": "L’export n’a pas pu être créé. Réessayez.",
+      "exportInvalid": "Le serveur n’a pas envoyé de fichier valide. Réessayez.",
+      "statusFailed": "Le statut n’a pas pu être changé. Réessayez.",
+      "allFailed": "Aucun propriétaire n’a pu être mis à jour. Réessayez."
+    }
+  },
   "created": {
     "withCode": "{name} a été ajouté avec l'ID {code}.",
     "plain": "{name} a été ajouté.",
@@ -231,7 +341,14 @@
       "plan_exceeds_debt": "Les échéances dépassent ce que le propriétaire doit.",
       "plan_approver": "Seul le propriétaire de l'agence peut approuver un plan.",
       "advance_locked": "Cette avance ne peut plus recevoir cette décision : son statut a changé. Rechargez pour voir le statut actuel.",
-      "advance_not_found": "Cette avance est introuvable."
+      "advance_not_found": "Cette avance est introuvable.",
+      "bank_not_found": "Ce compte bancaire n’existe plus. Il a peut-être été supprimé. Rechargez pour voir les comptes actuels.",
+      "bank_duplicate": "Ce propriétaire a déjà ce compte.",
+      "payout_not_found": "Ce versement est introuvable.",
+      "payout_locked": "Cette étape n’est plus possible : le statut du versement a changé. Le statut actuel est maintenant affiché.",
+      "payment_exceeds": "Ce paiement dépasse ce qu’il reste à payer.",
+      "payment_funds": "Les fonds encaissés ne suffisent pas encore pour ce paiement.",
+      "plan_locked": "Ce plan ne peut plus recevoir cette décision : son statut a changé."
     }
   },
   "detail": {
@@ -327,7 +444,10 @@
       "identityVerified": "L'identité a été approuvée.",
       "identityRejected": "L'identité a été rejetée.",
       "bankAdded": "Le compte bancaire a été ajouté.",
-      "documentAdded": "Le document a été ajouté."
+      "documentAdded": "Le document a été ajouté.",
+      "bankUpdated": "Le compte bancaire a été modifié.",
+      "bankDeleted": "Le compte bancaire a été supprimé.",
+      "bankVerified": "Le compte bancaire a été marqué comme vérifié."
     }
   },
   "bank": {
@@ -344,7 +464,11 @@
       "iban": "IBAN",
       "currency": "Devise",
       "currencyPlaceholder": "ex. XOF",
-      "primary": "Compte principal"
+      "primary": "Compte principal",
+      "swift": "SWIFT / BIC",
+      "bankPick": "Choisissez la banque",
+      "bankOther": "Autre banque (saisir son nom)",
+      "bankTyped": "Nom de la banque"
     },
     "types": {
       "bank": "Banque",
@@ -356,7 +480,87 @@
       "holderRequired": "Saisissez le titulaire du compte.",
       "bankRequired": "Saisissez la banque.",
       "numberRequired": "Saisissez le numéro de compte.",
-      "currencyInvalid": "Utilisez un code de devise à 3 lettres, ex. XOF."
+      "currencyInvalid": "Utilisez un code de devise à 3 lettres, ex. XOF.",
+      "swiftInvalid": "Saisissez un code SWIFT/BIC de 8 ou 11 lettres et chiffres, ex. SGCICIAB.",
+      "numberInvalid": "Ce numéro contient des caractères non autorisés."
+    },
+    "verified": "Vérifié",
+    "numberChanged": "Numéro modifié",
+    "numberChangedOn": "Le numéro de compte a été modifié le {date}. Vérifiez-le avant d’y verser un paiement.",
+    "revealedEmpty": "Ce compte n’a aucun numéro à afficher.",
+    "revealedHint": "Affiché pendant {seconds} secondes. Cette consultation est enregistrée dans l’historique du compte.",
+    "revealed": {
+      "account_number": "Numéro de compte",
+      "iban": "IBAN",
+      "swift_code": "SWIFT / BIC",
+      "bank_code": "Code banque",
+      "routing_number": "Code d’acheminement",
+      "branch_code": "Code guichet",
+      "rib_key": "Clé RIB",
+      "phone": "Téléphone"
+    },
+    "actions": {
+      "menu": "Actions pour {name}",
+      "reveal": "Afficher les numéros complets",
+      "hide": "Masquer les numéros",
+      "history": "Historique des modifications",
+      "edit": "Modifier",
+      "verify": "Marquer comme vérifié",
+      "delete": "Supprimer"
+    },
+    "edit": {
+      "title": "Modifier le compte bancaire",
+      "description": "Les numéros ne sont jamais affichés ici. Laissez un numéro vide pour le conserver.",
+      "submit": "Enregistrer",
+      "keep": "•••• {last4} (laisser vide pour conserver)",
+      "keepEmpty": "Laisser vide pour conserver",
+      "nothing": "Rien n’a changé.",
+      "typeFixed": "Le type d’un compte existant ne peut pas changer.",
+      "primaryFixed": "C’est le compte principal. Pour changer, rendez un autre compte principal."
+    },
+    "delete": {
+      "title": "Supprimer ce compte bancaire ?",
+      "description": "{name} ne recevra plus de paiements. Les versements passés restent enregistrés.",
+      "primary": "C’est le compte principal. Rendez un autre compte principal pour que les versements aient toujours une destination."
+    },
+    "verify": {
+      "title": "Marquer ce compte comme vérifié ?",
+      "description": "Confirmez que vous avez vérifié les coordonnées de {name} avec le propriétaire (par exemple sur un document bancaire)."
+    },
+    "history": {
+      "title": "Historique des modifications",
+      "description": "Qui a modifié {name}, et quand. Les numéros restent masqués.",
+      "empty": "Aucune modification enregistrée.",
+      "someone": "Utilisateur inconnu",
+      "yes": "Oui",
+      "no": "Non",
+      "actions": {
+        "created": "Créé",
+        "updated": "Modifié",
+        "verified": "Vérifié",
+        "removed": "Supprimé",
+        "viewed": "Numéros complets consultés"
+      },
+      "fields": {
+        "label": "Libellé",
+        "is_primary": "Principal",
+        "currency": "Devise",
+        "notes": "Notes",
+        "bank_name": "Banque",
+        "account_name": "Titulaire",
+        "account_number": "Numéro de compte",
+        "iban": "IBAN",
+        "swift_code": "SWIFT / BIC",
+        "routing_number": "Code d’acheminement",
+        "bank_code": "Code banque",
+        "rib_key": "Clé RIB",
+        "phone": "Téléphone",
+        "provider": "Opérateur",
+        "purposes": "Usages",
+        "show_on_documents": "Affiché sur les documents",
+        "bank_id": "Banque",
+        "sort_order": "Ordre"
+      }
     }
   },
   "documents": {
@@ -571,7 +775,6 @@
   },
   "advances": {
     "noAccess": "Vous n'avez pas accès aux avances.",
-    "searchPlaceholder": "Rechercher par nom, e-mail ou téléphone…",
     "record": "Enregistrer une avance",
     "done": "L'avance a été enregistrée comme demande.",
     "empty": "Aucune avance n'a encore été enregistrée pour ce propriétaire.",
@@ -750,8 +953,139 @@
         "instalmentsRequired": "Ajoutez au moins une échéance.",
         "instalmentsMax": "60 échéances au plus.",
         "exceedsDebt": "Les échéances dépassent ce que le propriétaire doit."
+      },
+      "actions": {
+        "approve": "Approuver",
+        "reject": "Refuser",
+        "cancel": "Annuler le plan"
+      },
+      "confirm": {
+        "approveTitle": "Approuver ce plan de recouvrement ?",
+        "rejectTitle": "Refuser ce plan de recouvrement ?",
+        "cancelTitle": "Annuler ce plan de recouvrement ?",
+        "approve": "Les échéances seront prélevées sur les prochains versements du propriétaire.",
+        "reject": "Le plan est refusé ; la dette du propriétaire reste due.",
+        "cancel": "Le plan est retiré avant de commencer.",
+        "cancelRunning": "Le plan s’arrête et toute la dette restante devient due immédiatement.",
+        "reason": "Motif (facultatif)"
+      },
+      "decided": {
+        "approve": "Le plan de recouvrement a été approuvé.",
+        "reject": "Le plan de recouvrement a été refusé.",
+        "cancel": "Le plan de recouvrement a été annulé."
       }
     },
-    "paidCount": "{n} décaissement | {n} décaissements"
+    "paidCount": "{n} décaissement | {n} décaissements",
+    "noAccount": "Aucun compte n’a encore été ouvert pour ce propriétaire : rien n’a été encaissé pour lui, il n’y a donc rien à verser."
+  },
+  "payout": {
+    "title": "Versement",
+    "description": "Où en est ce versement, où va l’argent et ce qui le prouve.",
+    "open": "Ouvrir",
+    "openOne": "Ouvrir le versement de {amount} du {date}",
+    "noDestination": "Aucun compte choisi pour l’instant.",
+    "advancePart": "{amount} avancés par l’agence",
+    "sections": {
+      "timeline": "Chronologie",
+      "payments": "Paiements",
+      "ledger": "Écritures comptables"
+    },
+    "timeline": {
+      "created": "Préparé",
+      "signature": "Signature demandée",
+      "deposited": "Envoyé",
+      "confirmed": "Payé",
+      "cancelled": "Annulé",
+      "failed": "Échoué"
+    },
+    "fields": {
+      "destination": "Versé sur",
+      "depositReference": "Référence d’envoi",
+      "confirmationReference": "Référence de confirmation",
+      "funding": "Financé par",
+      "statement": "Relevé du propriétaire",
+      "notes": "Notes",
+      "reference": "Référence bancaire",
+      "reason": "Motif",
+      "referenceHint": "La référence figurant sur le reçu de la banque ou de l’opérateur : c’est la preuve de cette étape."
+    },
+    "actions": {
+      "request_signature": "Demander la signature",
+      "mark_deposited": "Marquer comme envoyé",
+      "confirm": "Confirmer le paiement",
+      "cancel": "Annuler le versement",
+      "fail": "Marquer comme échoué"
+    },
+    "confirm": {
+      "request_signature": {
+        "title": "Demander la signature ?",
+        "description": "Le versement part chez le signataire pour approbation avant l’envoi des fonds."
+      },
+      "mark_deposited": {
+        "title": "Marquer le versement comme envoyé ?",
+        "description": "Indiquez que l’argent a quitté le compte de l’agence. Un versement mobile money est payé dès son envoi."
+      },
+      "confirm": {
+        "title": "Confirmer la réception du versement ?",
+        "description": "Le versement passe à Payé et le propriétaire reçoit l’avis de versement."
+      },
+      "cancel": {
+        "title": "Annuler ce versement ?",
+        "description": "Rien n’a encore été envoyé. Le montant redevient disponible au versement."
+      },
+      "fail": {
+        "title": "Marquer ce versement comme échoué ?",
+        "description": "À utiliser quand la banque ou l’opérateur a refusé le virement. Indiquez pourquoi."
+      }
+    },
+    "done": {
+      "request_signature": "La signature a été demandée.",
+      "mark_deposited": "Le versement a été marqué comme envoyé.",
+      "confirm": "Le versement a été confirmé comme payé.",
+      "cancel": "Le versement a été annulé.",
+      "fail": "Le versement a été marqué comme échoué.",
+      "payment": "Le paiement a été enregistré."
+    },
+    "payments": {
+      "add": "Enregistrer un paiement",
+      "none": "Aucun paiement enregistré.",
+      "summary": "Payé {paid} · reste {remaining}",
+      "remaining": "Reste à payer : {amount}",
+      "amount": "Montant ({currency})",
+      "channel": "Payé par",
+      "paidAt": "Payé le",
+      "reference": "Référence",
+      "submit": "Enregistrer le paiement"
+    },
+    "channels": {
+      "bank_transfer": "Virement bancaire",
+      "mobile_money": "Mobile money",
+      "cash": "Espèces",
+      "check": "Chèque",
+      "other": "Autre"
+    },
+    "kinds": {
+      "bank_transfer": "Compte bancaire",
+      "mobile_money": "Mobile money",
+      "cash_pickup": "Retrait en espèces",
+      "check_to_payee": "Chèque",
+      "wire_swift": "Virement international",
+      "other": "Autre"
+    },
+    "sources": {
+      "owner_funds": "Loyers encaissés pour le propriétaire",
+      "agency_funds": "Fonds de l’agence",
+      "deposit": "Dépôt de garantie du locataire",
+      "tax_withheld": "Impôt retenu"
+    },
+    "validation": {
+      "amountRequired": "Saisissez le montant.",
+      "amountInvalid": "Saisissez un montant supérieur à zéro, ex. 150000.",
+      "amountDecimals": "Trop de décimales pour cette devise.",
+      "amountTooHigh": "Le montant dépasse ce qu’il reste à payer.",
+      "dateInvalid": "Choisissez un jour, aujourd’hui ou avant.",
+      "referenceRequired": "Saisissez la référence bancaire.",
+      "reasonRequired": "Indiquez pourquoi."
+    }
   }
 }

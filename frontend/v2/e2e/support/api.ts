@@ -8,7 +8,8 @@ import type { Page, Route } from '@playwright/test'
  *   const api = await mockApi(page, { 'GET /owners': page([owner]) })
  *   api.calls('GET /owners')   // what the app sent
  */
-export type Reply = [status: number, body?: unknown]
+/** `[status, body]` is JSON; a string body with a content type is sent as it is (a CSV file). */
+export type Reply = [status: number, body?: unknown, contentType?: string]
 export type Handler = Reply | ((call: ApiCall) => Reply)
 export interface ApiCall {
   route: string
@@ -86,15 +87,19 @@ export async function mockApi(page: Page, handlers: Record<string, Handler> = {}
     const call: ApiCall = { route: key, body, query: Object.fromEntries(url.searchParams) }
     calls.push(call)
     const handler = all[key]
-    const [status, payload] =
+    const [status, payload, contentType] =
       typeof handler === 'function'
         ? handler(call)
         : (handler ?? ([404, { error: 'not_found', code: 'not_found' }] as Reply))
-    await route.fulfill({
-      status,
-      contentType: 'application/json',
-      body: payload === undefined ? '' : JSON.stringify(payload),
-    })
+    await route.fulfill(
+      typeof payload === 'string' && contentType
+        ? { status, contentType, body: payload }
+        : {
+            status,
+            contentType: 'application/json',
+            body: payload === undefined ? '' : JSON.stringify(payload),
+          },
+    )
   })
 
   return {

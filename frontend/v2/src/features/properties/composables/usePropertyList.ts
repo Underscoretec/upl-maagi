@@ -61,7 +61,7 @@ export function filtersFromQuery(query: Record<string, unknown>): PropertyListFi
   const type = first(query.type)
   const sort = first(query.sort)
   const ownerId = text(first(query.owner))
-  const search = text(first(query.search))
+  const search = text(first(query.search))?.slice(0, MAX_TEXT)
   const city = text(first(query.city))?.slice(0, MAX_TEXT)
   const value = range(
     wholeNumber(first(query.value_min), MAX_AMOUNT),
@@ -136,6 +136,9 @@ export function usePropertyList() {
     setAreaRange: (range: { min?: number; max?: number }) =>
       setQuery({ area_min: num(range.min), area_max: num(range.max) }),
     setCity: (city: string | null) => setQuery({ city: city ?? undefined }),
+    /** '' shows every property. Starts again from page 1. */
+    setSearch: (search: string) =>
+      setQuery({ search: search.trim().slice(0, MAX_TEXT) || undefined }),
     /** null for the default order. */
     setSort: (sort: PropertySort | null) => setQuery({ sort: sort ?? undefined }),
     setPage: (page: number) =>

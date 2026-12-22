@@ -470,6 +470,18 @@ describe('engagements list', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({}))
   })
 
+  it('shows “Clear filters” in the toolbar only while a filter applies, and clears them all', async () => {
+    signedIn({ 'GET /engagements': page([engagement(1)]) })
+    const { wrapper } = await mountAt('/en/agency/engagements?type=rental&expiring=1&search=abc')
+    const clear = await vi.waitFor(() => wrapper.get('[data-testid="clear-filters"]'))
+    expect(clear.text()).toBe('Clear filters')
+    await clear.trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({}))
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="clear-filters"]').exists()).toBe(false),
+    )
+  })
+
   it('pauses an engagement from its menu and confirms it', async () => {
     const api = signedIn({
       'PATCH /engagements/eng-1': ok(engagement(1, { status: 'paused' })),

@@ -7,7 +7,16 @@ import { initials, ownerDisplayName } from '../features/owners/display'
 import { ownerKpis } from '../features/owners/stats'
 import type { ApiOwner } from '../features/owners/types'
 import { applyBrand } from '../lib/brand'
-import { authResponse, fail, mockApi, mountAt, ok, router, setBrowserLanguages } from './helpers'
+import {
+  authResponse,
+  fail,
+  lastCall,
+  mockApi,
+  mountAt,
+  ok,
+  router,
+  setBrowserLanguages,
+} from './helpers'
 
 beforeEach(() => {
   localStorage.clear()
@@ -168,6 +177,18 @@ describe('owners list', () => {
     expect(document.title).toBe('Owners · MAAGI')
   })
 
+  it('opens the owner when its name is clicked', async () => {
+    signedIn(page([owner(1)]))
+    const { wrapper } = await mountAt('/en/agency/owners')
+    const link = await vi.waitFor(() => wrapper.get('[data-testid="owner-name-link"]'))
+    expect(link.text()).toBe('Awa Koné 1')
+    expect(link.attributes('href')).toBe('/en/agency/owners/owner-1')
+    await link.trigger('click')
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/en/agency/owners/owner-1'),
+    )
+  })
+
   it('shows "—" and no change when the statistics cannot be loaded', async () => {
     signedIn(page([owner(1)]), () => fail(500, 'server_error'))
     const { wrapper } = await mountAt('/en/agency/owners')
@@ -185,6 +206,15 @@ describe('owners list', () => {
     await vi.waitFor(() => expect(wrapper.find('[data-testid="owner-row"]').exists()).toBe(true))
     expect(wrapper.text()).not.toContain('Contact person')
     expect(wrapper.text()).not.toContain('Fatou Dosso')
+  })
+
+  it('has one Bulk options button, and no “coming soon” placeholder behind it', async () => {
+    signedIn(page([owner(1)]))
+    const { wrapper } = await mountAt('/en/agency/owners')
+    await vi.waitFor(() => expect(wrapper.find('[data-testid="owner-row"]').exists()).toBe(true))
+    expect(wrapper.findAll('[data-testid="bulk-options"]')).toHaveLength(1)
+    const labelled = wrapper.findAll('button').filter((b) => b.text().includes('Bulk options'))
+    expect(labelled).toHaveLength(1)
   })
 
   it('renders in French', async () => {
@@ -208,6 +238,44 @@ describe('owners list', () => {
     await mountAt('/en/agency/owners?type=company&status=active')
     await vi.waitFor(() => expect(ownerCalls(calls)).toHaveLength(1))
     expect(ownerCalls(calls)[0]?.query).toMatchObject({ owner_type: 'company', status: 'active' })
+  })
+
+  it('searches on the server after a pause in typing, from page 1, and keeps it in the URL', async () => {
+    const calls = signedIn(page([owner(1)], 45))
+    const { wrapper } = await mountAt('/en/agency/owners?page=2&status=active')
+    await vi.waitFor(() => expect(ownerCalls(calls)).toHaveLength(1))
+    const input = wrapper.get('[data-testid="owners-search"] input')
+    await input.setValue('  Kouamé ')
+    // Nothing is asked while typing.
+    expect(ownerCalls(calls)).toHaveLength(1)
+    await vi.waitFor(() => expect(router.currentRoute.value.query.search).toBe('Kouamé'), {
+      timeout: 2000,
+    })
+    expect(router.currentRoute.value.query.page).toBeUndefined()
+    expect(router.currentRoute.value.query.status).toBe('active')
+    await vi.waitFor(() =>
+      expect(lastCall(ownerCalls(calls))?.query).toMatchObject({
+        search: 'Kouamé',
+        status: 'active',
+        page: '1',
+      }),
+    )
+  })
+
+  it('reads the search from the URL, and clearing it shows every owner again', async () => {
+    const calls = signedIn(page([owner(1)]))
+    const { wrapper } = await mountAt('/en/agency/owners?search=awa')
+    await vi.waitFor(() => expect(ownerCalls(calls)).toHaveLength(1))
+    expect(ownerCalls(calls)[0]?.query.search).toBe('awa')
+    const input = wrapper.get<HTMLInputElement>('[data-testid="owners-search"] input')
+    expect(input.element.value).toBe('awa')
+    await wrapper.get('[data-testid="list-search-clear"]').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.query.search).toBeUndefined())
+    await vi.waitFor(() => expect(lastCall(ownerCalls(calls))?.query).not.toHaveProperty('search'))
+  })
+
+  it('caps a search that came in a hand-made link', () => {
+    expect(filtersFromQuery({ search: 'x'.repeat(300) }).search).toHaveLength(100)
   })
 
   it('filters by the status in the URL', async () => {
@@ -241,6 +309,27 @@ describe('owners list', () => {
     const clear = wrapper.findAll('button').find((b) => b.text() === 'Clear filters')
     await clear!.trigger('click')
     await vi.waitFor(() => expect(router.currentRoute.value.query.status).toBeUndefined())
+  })
+
+  it('shows “Clear filters” in the toolbar only while a filter applies, and clears them all', async () => {
+    signedIn(page([owner(1)]))
+    const { wrapper } = await mountAt('/en/agency/owners')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Awa Koné 1'))
+    expect(wrapper.find('[data-testid="clear-filters"]').exists()).toBe(false)
+
+    await router.replace('/en/agency/owners?status=active&type=company&search=awa')
+    const clear = await vi.waitFor(() => wrapper.get('[data-testid="clear-filters"]'))
+    await clear.trigger('click')
+    await vi.waitFor(() => {
+      const { query } = router.currentRoute.value
+      expect(query.status ?? query.type ?? query.search).toBeUndefined()
+    })
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="clear-filters"]').exists()).toBe(false),
+    )
+    expect(wrapper.get<HTMLInputElement>('[data-testid="owners-search"] input').element.value).toBe(
+      '',
+    )
   })
 
   it('shows an error with a retry when the list fails', async () => {

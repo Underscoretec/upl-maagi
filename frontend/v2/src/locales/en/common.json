@@ -19,6 +19,7 @@
     "summary": "{label}: {value}",
     "apply": "Apply",
     "clear": "Clear",
+    "clearAll": "Clear filters",
     "range": {
       "from": "From",
       "to": "To",
@@ -52,5 +53,8 @@
   "datePicker": {
     "placeholder": "Pick a date"
   },
-  "loading": "Loading"
+  "loading": "Loading",
+  "search": {
+    "clear": "Clear the search"
+  }
 }

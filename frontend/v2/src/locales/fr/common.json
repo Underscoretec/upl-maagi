@@ -19,6 +19,7 @@
     "summary": "{label} : {value}",
     "apply": "Appliquer",
     "clear": "Effacer",
+    "clearAll": "Effacer les filtres",
     "range": {
       "from": "De",
       "to": "À",
@@ -52,5 +53,8 @@
   "datePicker": {
     "placeholder": "Choisir une date"
   },
-  "loading": "Chargement"
+  "loading": "Chargement",
+  "search": {
+    "clear": "Effacer la recherche"
+  }
 }

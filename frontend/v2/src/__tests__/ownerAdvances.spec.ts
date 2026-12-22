@@ -272,13 +272,12 @@ describe('owner Advances tab', () => {
     })
   })
 
-  it('shows the search and the checkboxes as coming soon, not as working controls', async () => {
+  it('has no search box (the API cannot search advances) and shows the checkboxes as coming soon', async () => {
     signedIn({ 'GET /owners/advances': list([ADVANCE]) })
     const { wrapper } = await open()
     await vi.waitFor(() => expect(byId(wrapper, 'owner-advances-table').exists()).toBe(true))
-    expect(
-      byId(wrapper, 'owner-advance-search-soon').find('input').attributes('disabled'),
-    ).toBeDefined()
+    expect(byId(wrapper, 'owner-advance-search-soon').exists()).toBe(false)
+    expect(byId(wrapper, 'owner-advances').find('input[type="search"]').exists()).toBe(false)
     for (const box of wrapper.findAll('[data-slot="checkbox"]')) {
       expect(box.attributes('disabled')).toBeDefined()
     }

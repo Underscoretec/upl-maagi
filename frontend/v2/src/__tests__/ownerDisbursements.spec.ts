@@ -353,3 +353,250 @@ describe('owner Disbursements tab', () => {
     expect(calls.some((c) => c.route === 'POST /owner-recovery-plans')).toBe(false)
   })
 })
+
+/* One payout, its next steps and payments; recovery plan decisions ---- */
+
+const DETAIL = {
+  ...DISB,
+  status: 'pending_signature',
+  reference: 'PAY-2026-08',
+  signature_requested_at: '2026-08-20T11:00:00Z',
+  destination_snapshot: {
+    label: 'Ecobank CI',
+    kind: 'bank_transfer',
+    number_tail: '12345678',
+    // A full number must never be shown, even if a snapshot carried one.
+    account_number: 'CI0080100123456789012345',
+  },
+  owner_statement: {
+    id: 's-1',
+    statement_number: 'REL-2026-08',
+    period_start: '2026-08-01T00:00:00Z',
+    period_end: '2026-08-31T00:00:00Z',
+    status: 'sent',
+  },
+  ledger_entries: [
+    {
+      account_type: 'owner',
+      entry_type: 'debit',
+      category: 'owner_period_payout',
+      amount: 6391600,
+      currency: 'XOF',
+      occurred_at: '2026-08-20T11:00:00Z',
+    },
+  ],
+}
+const PAYMENTS = {
+  payments: [
+    {
+      id: 'pay-1',
+      disbursement_id: 'd-1',
+      amount: money(1000000),
+      channel: 'bank_transfer',
+      recipient_type: 'owner',
+      paid_at: '2026-08-21T00:00:00Z',
+      reference: 'VIR-1',
+      created_at: '2026-08-21T00:00:00Z',
+    },
+  ],
+  paid: money(1000000),
+  remaining: money(5391600),
+}
+const PLAN = {
+  id: 'p-1',
+  owner_id: 'owner-1',
+  currency: 'XOF',
+  total: 300000,
+  debt: 3240000,
+  agreement_ref: 'A-1',
+  notes: '',
+  status: 'requested',
+  created_at: '2026-12-01T00:00:00Z',
+  due_so_far: 0,
+  remaining: 300000,
+  instalments_due: 0,
+  instalments_total: 3,
+  instalments: [],
+}
+const body = () => document.body
+const sheet = () => body().querySelector<HTMLElement>('[data-testid="owner-payout-sheet"]')
+const click = async (id: string) => {
+  const node = body().querySelector<HTMLElement>(`[data-testid="${id}"]`)
+  if (!node) throw new Error(`No ${id}`)
+  node.click()
+  await settle()
+}
+async function type(id: string, value: string) {
+  const input = body().querySelector<HTMLInputElement | HTMLTextAreaElement>(
+    `[data-testid="${id}"]`,
+  )!
+  input.value = value
+  input.dispatchEvent(new Event('input'))
+  await settle()
+}
+async function openPayout(wrapper: VueWrapper) {
+  await vi.waitFor(() =>
+    expect(wrapper.findAll('[data-testid="owner-disbursement-open"]').length).toBeGreaterThan(0),
+  )
+  await wrapper.findAll('[data-testid="owner-disbursement-open"]')[0]!.trigger('click')
+  await vi.waitFor(() =>
+    expect(body().querySelector('[data-testid="owner-payout-summary"]')).not.toBeNull(),
+  )
+  await settle()
+}
+
+describe('the funds of an owner without an account', () => {
+  it('says plainly that no account was opened, not that the owner is missing', async () => {
+    signedIn({ 'GET /accounts/owners/funds/owner-1': fail(404, 'owner_account_not_found') })
+    const { wrapper } = await open()
+    await vi.waitFor(() =>
+      expect(byId(wrapper, 'owner-disbursement-no-account').exists()).toBe(true),
+    )
+    expect(wrapper.text()).not.toContain('This owner could not be found')
+  })
+})
+
+describe('one payout', () => {
+  it('shows its timeline, a masked destination, its statement and its ledger', async () => {
+    const calls = signedIn({
+      'GET /disbursements/d-1': ok(DETAIL),
+      'GET /disbursements/d-1/payments': ok(PAYMENTS),
+    })
+    const { wrapper } = await open()
+    await openPayout(wrapper)
+    const text = sheet()!.textContent ?? ''
+    expect(text).toContain('PAY-2026-08')
+    expect(text).toContain('Signature requested')
+    expect(text).toContain('Ecobank CI')
+    expect(text).toContain('•••• 5678')
+    expect(text).not.toContain('CI0080100123456789012345')
+    expect(text).not.toContain('12345678')
+    expect(text).toContain('REL-2026-08')
+    expect(body().querySelector('[data-testid="owner-payout-ledger"]')).not.toBeNull()
+    expect(calls.some((c) => c.route === 'GET /disbursements/d-1')).toBe(true)
+  })
+
+  it('treats a payout to somebody else as not found', async () => {
+    signedIn({ 'GET /disbursements/d-1': ok({ ...DETAIL, payee_id: 'owner-9' }) })
+    const { wrapper } = await open()
+    await wrapper.findAll('[data-testid="owner-disbursement-open"]')[0]!.trigger('click')
+    await vi.waitFor(() =>
+      expect(body().querySelector('[data-testid="owner-payout-error"]')?.textContent).toContain(
+        'This payout could not be found.',
+      ),
+    )
+    expect(sheet()!.textContent).not.toContain('Ecobank CI')
+  })
+
+  it('marks a signed payout as sent only with its bank reference', async () => {
+    const calls = signedIn({
+      'GET /disbursements/d-1': ok(DETAIL),
+      'GET /disbursements/d-1/payments': ok(PAYMENTS),
+      'PATCH /disbursements/d-1': ok({ ...DETAIL, status: 'deposited' }),
+    })
+    const { wrapper } = await open()
+    await openPayout(wrapper)
+    await click('owner-payout-action-mark_deposited')
+    await click('owner-payout-action-submit')
+    expect(body().textContent).toContain('Enter the bank reference.')
+    expect(calls.some((c) => c.route === 'PATCH /disbursements/d-1')).toBe(false)
+
+    await type('owner-payout-action-text', ' VIR-2026-0820 ')
+    await click('owner-payout-action-submit')
+    const patch = calls.find((c) => c.route === 'PATCH /disbursements/d-1')
+    expect(patch?.body).toEqual({ action: 'mark_deposited', deposit_reference: 'VIR-2026-0820' })
+    await vi.waitFor(() => expect(wrapper.text()).toContain('The payout was marked as sent.'))
+  })
+
+  it('explains a step the status no longer allows', async () => {
+    signedIn({
+      'GET /disbursements/d-1': ok(DETAIL),
+      'GET /disbursements/d-1/payments': ok(PAYMENTS),
+      'PATCH /disbursements/d-1': fail(409, 'INVALID_TRANSITION'),
+    })
+    const { wrapper } = await open()
+    await openPayout(wrapper)
+    await click('owner-payout-action-cancel')
+    await type('owner-payout-action-text', 'Wrong amount')
+    await click('owner-payout-action-submit')
+    await vi.waitFor(() => expect(body().textContent).toContain("the payout's status has changed"))
+  })
+
+  it('offers no step without financial:update', async () => {
+    signedIn(
+      {
+        'GET /disbursements/d-1': ok(DETAIL),
+        'GET /disbursements/d-1/payments': ok(PAYMENTS),
+      },
+      ['owners:read', 'financial:read'],
+    )
+    const { wrapper } = await open()
+    await openPayout(wrapper)
+    expect(body().querySelector('[data-testid="owner-payout-actions"]')).toBeNull()
+    expect(body().querySelector('[data-testid="owner-payout-payment-add"]')).toBeNull()
+  })
+
+  it('lists the payments and records one, never more than what remains', async () => {
+    const calls = signedIn({
+      'GET /disbursements/d-1': ok(DETAIL),
+      'GET /disbursements/d-1/payments': ok(PAYMENTS),
+      'POST /disbursements/d-1/payments': [201, { success: true, data: {} }],
+    })
+    const { wrapper } = await open()
+    await openPayout(wrapper)
+    await vi.waitFor(() =>
+      expect(body().querySelectorAll('[data-testid="owner-payout-payment"]')).toHaveLength(1),
+    )
+    await click('owner-payout-payment-add')
+    await type('owner-payout-payment-amount', '9999999')
+    await click('owner-payout-payment-submit')
+    expect(body().textContent).toContain('The amount is more than what remains to pay.')
+    expect(calls.some((c) => c.route === 'POST /disbursements/d-1/payments')).toBe(false)
+
+    await type('owner-payout-payment-amount', '500000')
+    await click('owner-payout-payment-submit')
+    const post = calls.find((c) => c.route === 'POST /disbursements/d-1/payments')
+    expect(post?.body).toMatchObject({
+      amount: { amount: 500000, currency: 'XOF' },
+      channel: 'bank_transfer',
+    })
+    await vi.waitFor(() => expect(wrapper.text()).toContain('The payment was recorded.'))
+  })
+})
+
+describe('recovery plan decisions', () => {
+  it('rejects a plan waiting for approval, with its reason', async () => {
+    const calls = signedIn({
+      'GET /owner-recovery-plans': ok([PLAN]),
+      'PATCH /owner-recovery-plans/p-1': ok({ ...PLAN, status: 'rejected' }),
+    })
+    const { wrapper } = await open()
+    await vi.waitFor(() => expect(byId(wrapper, 'owner-plan-actions').exists()).toBe(true))
+    expect(
+      wrapper.findAll('[data-testid="owner-plan-actions"] button').map((b) => b.text()),
+    ).toEqual(['Approve', 'Reject', 'Cancel plan'])
+    await byId(wrapper, 'owner-plan-reject').trigger('click')
+    await settle()
+    await type('owner-plan-action-reason', 'Instalments too small')
+    await click('owner-plan-action-submit')
+    const patch = calls.find((c) => c.route === 'PATCH /owner-recovery-plans/p-1')
+    expect(patch?.body).toEqual({ action: 'reject', reason: 'Instalments too small' })
+    await vi.waitFor(() => expect(wrapper.text()).toContain('The recovery plan was rejected.'))
+  })
+
+  it('only offers to cancel without financial:advance_approve, and warns for a running plan', async () => {
+    signedIn({ 'GET /owner-recovery-plans': ok([{ ...PLAN, status: 'approved' }]) }, [
+      'owners:read',
+      'financial:read',
+      'financial:update',
+    ])
+    const { wrapper } = await open()
+    await vi.waitFor(() => expect(byId(wrapper, 'owner-plan-actions').exists()).toBe(true))
+    expect(
+      wrapper.findAll('[data-testid="owner-plan-actions"] button').map((b) => b.text()),
+    ).toEqual(['Cancel plan'])
+    await byId(wrapper, 'owner-plan-cancel').trigger('click')
+    await settle()
+    expect(body().textContent).toContain('the whole remaining debt becomes due at once')
+  })
+})

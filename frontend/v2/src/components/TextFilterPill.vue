@@ -5,6 +5,7 @@ import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 import { z } from 'zod'
 
+import ToolbarButton from '@/components/ToolbarButton.vue'
 import { Button } from '@/components/ui/button'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
@@ -52,17 +53,15 @@ const active = computed(() => !!model.value)
 <template>
   <Popover v-model:open="open">
     <PopoverTrigger as-child>
-      <Button
+      <ToolbarButton
         v-bind="$attrs"
-        variant="outline"
-        size="lg"
-        class="max-w-56 rounded-full px-3"
-        :class="active && 'border-primary text-foreground ring-1 ring-primary'"
+        class="max-w-56"
+        :active="!!active"
         :aria-label="t('common.filter.summary', { label, value: model ?? t('common.filter.all') })"
       >
-        <span class="truncate font-light">{{ model ?? label }}</span>
+        <span class="truncate">{{ model ?? label }}</span>
         <ChevronDown class="text-muted-foreground" />
-      </Button>
+      </ToolbarButton>
     </PopoverTrigger>
     <PopoverContent align="start" class="w-64">
       <form class="grid gap-3" novalidate @submit.prevent="apply">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ToolbarButton from '@/components/ToolbarButton.vue'
 import { computed } from 'vue'
 import { Clock, ClipboardList, Eye, FilePen, Pencil, Plus, Trash2, Wallet } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
@@ -151,7 +152,7 @@ const onDate = (name: 'from' | 'to', event: Event) =>
       <Input
         id="owner-expense-from"
         type="date"
-        class="h-9 w-auto rounded-full px-3"
+        class="h-8 w-auto rounded-full px-3 text-[0.8125rem] md:text-[0.8125rem]"
         :model-value="filters.incurredFrom ?? ''"
         :max="filters.incurredTo"
         data-testid="owner-expense-from"
@@ -163,20 +164,20 @@ const onDate = (name: 'from' | 'to', event: Event) =>
       <Input
         id="owner-expense-to"
         type="date"
-        class="h-9 w-auto rounded-full px-3"
+        class="h-8 w-auto rounded-full px-3 text-[0.8125rem] md:text-[0.8125rem]"
         :model-value="filters.incurredTo ?? ''"
         :min="filters.incurredFrom"
         data-testid="owner-expense-to"
         @change="onDate('to', $event)"
       />
-      <Button v-if="canRecord" size="lg" class="rounded-full px-3 sm:ml-auto" as-child>
+      <ToolbarButton v-if="canRecord" variant="default" class="sm:ml-auto" as-child>
         <RouterLink
           :to="{ name: 'agency.expenses.new', query: { owner: ownerId } }"
           data-testid="owner-expense-record"
         >
           <Plus aria-hidden="true" />{{ t('owners.expenses.record') }}
         </RouterLink>
-      </Button>
+      </ToolbarButton>
     </div>
 
     <Alert v-if="errorKey" variant="destructive" role="alert" data-testid="owner-expenses-error">

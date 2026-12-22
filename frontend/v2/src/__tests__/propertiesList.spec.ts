@@ -247,6 +247,41 @@ describe('properties filters in the URL', () => {
   })
 })
 
+describe('properties search', () => {
+  it('searches on the server after a pause, keeping the other filters, from page 1', async () => {
+    const calls = signedIn(page([property(1)], 45))
+    const { wrapper } = await mountAt('/en/agency/properties?page=2&type=villa')
+    await vi.waitFor(() => expect(propertyCalls(calls)).toHaveLength(1))
+    await wrapper.get('[data-testid="properties-search"] input').setValue('cocody')
+    expect(propertyCalls(calls)).toHaveLength(1)
+    await vi.waitFor(() => expect(router.currentRoute.value.query.search).toBe('cocody'), {
+      timeout: 2000,
+    })
+    expect(router.currentRoute.value.query.page).toBeUndefined()
+    await vi.waitFor(() =>
+      expect(lastCall(propertyCalls(calls))?.query).toMatchObject({
+        search: 'cocody',
+        type: 'villa',
+        include: 'units',
+      }),
+    )
+  })
+
+  it('searches at once on Enter, and shows the empty state that offers to clear', async () => {
+    const calls = signedIn((_body, _init, query) => (query.search ? page([]) : page([property(1)])))
+    const { wrapper } = await mountAt('/en/agency/properties')
+    await vi.waitFor(() => expect(propertyCalls(calls)).toHaveLength(1))
+    const input = wrapper.get('[data-testid="properties-search"] input')
+    await input.setValue('nowhere')
+    await input.trigger('keydown', { key: 'Enter' })
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="properties-empty"]').text()).toContain(
+        'No properties match these filters',
+      ),
+    )
+  })
+})
+
 describe('properties filters sent to the API', () => {
   it('sends every filter in the URL, with the sort column and order', async () => {
     const calls = signedIn(page([property(1)]))
@@ -275,6 +310,22 @@ describe('properties filters sent to the API', () => {
     await mountAt('/en/agency/properties')
     await vi.waitFor(() => expect(propertyCalls(calls)).toHaveLength(1))
     expect(propertyCalls(calls)[0]?.query).not.toHaveProperty('sortBy')
+  })
+
+  it('shows “Clear filters” in the toolbar only while a filter applies, and clears them all', async () => {
+    const calls = signedIn(page([property(1)]))
+    const { wrapper } = await mountAt('/en/agency/properties?sort=area')
+    await vi.waitFor(() => expect(propertyCalls(calls)).toHaveLength(1))
+    // The order alone is not a filter.
+    expect(wrapper.find('[data-testid="clear-filters"]').exists()).toBe(false)
+
+    await router.replace('/en/agency/properties?type=villa&bedrooms=2&city=Abidjan&search=cocody')
+    const clear = await vi.waitFor(() => wrapper.get('[data-testid="clear-filters"]'))
+    await clear.trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({}))
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="clear-filters"]').exists()).toBe(false),
+    )
   })
 
   it('applies a type from the toolbar, from page 1', async () => {

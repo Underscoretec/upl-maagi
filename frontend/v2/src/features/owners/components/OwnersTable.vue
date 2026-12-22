@@ -129,7 +129,14 @@ const label = (group: 'types' | 'statuses', value: string) =>
                 ></Avatar
               >
               <div class="grid min-w-0">
-                <span class="max-w-52 truncate font-medium" :title="row.name">{{ row.name }}</span>
+                <!-- The name opens the owner, like the reference of an engagement. -->
+                <RouterLink
+                  :to="{ name: 'agency.owners.detail', params: { id: row.owner.id } }"
+                  class="max-w-52 truncate rounded-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  :title="row.name"
+                  data-testid="owner-name-link"
+                  >{{ row.name }}</RouterLink
+                >
                 <span
                   class="max-w-52 truncate text-xs text-muted-foreground"
                   :title="row.owner.email"

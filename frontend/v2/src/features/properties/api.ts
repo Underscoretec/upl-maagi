@@ -1,4 +1,6 @@
-import { api, toPaginated, type ApiPaginatedData } from '@/lib/api'
+import { api, ApiError, toPaginated, type ApiPaginatedData } from '@/lib/api'
+import { neutralizeCsvColumns, parseCsv } from '@/lib/csv'
+import { readBlobText } from '@/lib/download'
 import {
   PROPERTY_SORTS,
   type ApiProperty,
@@ -44,6 +46,72 @@ export function getPropertyStats(signal?: AbortSignal) {
 }
 
 /**
+ * What GET /properties/export holds at most: the server reads 10,000 properties
+ * and stops there, without saying so. A file with this many rows may be cut.
+ */
+export const PROPERTY_EXPORT_LIMIT = 10_000
+
+/** Columns of the export that hold text typed by people: made safe to open in a spreadsheet. */
+export const PROPERTY_CSV_TEXT_COLUMNS = [
+  'title',
+  'address',
+  'district',
+  'estate',
+  'lot_number',
+  'block',
+  'parcel',
+  'city',
+  'neighborhood',
+  'region',
+  'country',
+  'owner_name',
+  'legacy_property_id',
+  'legacy_owner_id',
+] as const
+
+export interface PropertyExportFile {
+  file: Blob
+  /** Properties in the file. */
+  rows: number
+  /** The file reached the server's limit, so properties may be missing from it. */
+  truncated: boolean
+}
+
+/**
+ * GET /properties/export → every property of the agency as a CSV file. Not the
+ * list's filters: it takes none. By default the server leaves out inactive,
+ * terminated and sold properties; `includeAll` asks for them too
+ * (include_all_statuses=true). Before it is offered for download the text columns
+ * are made safe to open in a spreadsheet (a title that starts with "=" would run
+ * as a formula) and a UTF-8 mark is added so Excel reads the accents. An answer
+ * that is not a CSV file is refused with `export_invalid`.
+ */
+export async function exportPropertiesCsv(
+  options: { includeAll?: boolean } = {},
+  signal?: AbortSignal,
+): Promise<PropertyExportFile> {
+  const blob = await api.blob('/properties/export', {
+    query: { include_all_statuses: options.includeAll ? 'true' : undefined },
+    signal,
+  })
+  if (blob.type && !/csv|text\/plain/i.test(blob.type)) {
+    throw new ApiError(502, 'export_invalid', 'The answer is not a CSV file')
+  }
+  const text = await readBlobText(blob)
+  const header = text.split('\n', 1)[0] ?? ''
+  if (!text.trim() || !header.includes(',')) {
+    throw new ApiError(502, 'export_invalid', 'The answer is not a CSV file')
+  }
+  const rows = Math.max(0, parseCsv(text).filter((row) => row.some((c) => c !== '')).length - 1)
+  const safe = neutralizeCsvColumns(text, PROPERTY_CSV_TEXT_COLUMNS)
+  return {
+    file: new Blob(['\uFEFF', safe], { type: 'text/csv;charset=utf-8' }),
+    rows,
+    truncated: rows >= PROPERTY_EXPORT_LIMIT,
+  }
+}
+
+/**
  * GET /properties → data: the standard page (SendPaginatedResponse).
  *
  * Query: page, page_size, include=units, status (incl. draft), owner_id,
@@ -53,7 +121,9 @@ export function getPropertyStats(signal?: AbortSignal) {
  * filter combines with the others, and without `status` the deleted, sold and
  * terminated properties are left out, for `search` and `owner_id` too. A bad
  * number answers 400, so the list screen only sends valid ones.
- * With search it never returns units.
+ * Search ignores accents, case, apostrophes and hyphens ("kouame" finds
+ * "Kouamé"); its text is sent as typed (the server escapes it). Units come
+ * with include=units whether or not there is a search.
  */
 export async function listProperties(filters: PropertyListFilters, signal?: AbortSignal) {
   const data = await api.get<ApiPaginatedData<ApiProperty>>('/properties', {

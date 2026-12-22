@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { ChevronDown } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
-import { Button } from '@/components/ui/button'
+import ToolbarButton from '@/components/ToolbarButton.vue'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -48,12 +48,9 @@ const radioValue = computed({
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <Button
+      <ToolbarButton
         v-bind="$attrs"
-        variant="outline"
-        size="lg"
-        class="rounded-full px-3"
-        :class="selected && 'border-primary text-foreground ring-1 ring-primary'"
+        :active="!!selected"
         :aria-label="
           t('common.filter.summary', {
             label,
@@ -61,9 +58,9 @@ const radioValue = computed({
           })
         "
       >
-        <span class="font-light">{{ selected?.label ?? label }}</span>
+        <span>{{ selected?.label ?? label }}</span>
         <ChevronDown class="text-muted-foreground" />
-      </Button>
+      </ToolbarButton>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" class="min-w-44">
       <DropdownMenuLabel v-if="soon" class="text-xs font-normal text-muted-foreground">

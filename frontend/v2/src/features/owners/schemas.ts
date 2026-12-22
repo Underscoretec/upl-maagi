@@ -117,7 +117,16 @@ export const BANK_ACCOUNT_TYPES = ['bank', 'mobile_money', 'cash', 'other'] as c
  * backend's required fields. The rest is optional; an empty currency lets the
  * backend choose its default.
  */
-export const bankAccountFormSchema = z.object({
+/** No control characters in a number: they could only come from a paste. */
+const noControl = (value: string) =>
+  [...value].every((char) => {
+    const code = char.charCodeAt(0)
+    return code >= 32 && code !== 127
+  })
+/** BIC/SWIFT: 8 or 11 characters (bank, country, location, optional branch). */
+const SWIFT = /^[A-Za-z]{6}[A-Za-z0-9]{2}([A-Za-z0-9]{3})?$/
+
+const bankAccountFields = {
   account_holder_name: z
     .string()
     .trim()
@@ -128,13 +137,16 @@ export const bankAccountFormSchema = z.object({
     .trim()
     .min(1, { error: 'owners.bank.validation.bankRequired' })
     .max(200, { error: 'owners.validation.tooLong' }),
-  account_number: z
+  account_type: z.enum(BANK_ACCOUNT_TYPES),
+  iban: z
     .string()
     .trim()
-    .min(1, { error: 'owners.bank.validation.numberRequired' })
-    .max(64, { error: 'owners.validation.tooLong' }),
-  account_type: z.enum(BANK_ACCOUNT_TYPES),
-  iban: z.string().trim().max(64, { error: 'owners.validation.tooLong' }),
+    .max(64, { error: 'owners.validation.tooLong' })
+    .refine(noControl, { error: 'owners.bank.validation.numberInvalid' }),
+  swift: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || SWIFT.test(v), { error: 'owners.bank.validation.swiftInvalid' }),
   currency: z
     .string()
     .trim()
@@ -142,6 +154,34 @@ export const bankAccountFormSchema = z.object({
       error: 'owners.bank.validation.currencyInvalid',
     }),
   is_primary: z.boolean(),
+}
+
+/**
+ * POST /owners/{id}/bank-accounts: holder, bank and account number are the
+ * backend's required fields. The rest is optional; an empty currency lets the
+ * backend choose its default.
+ */
+export const bankAccountFormSchema = z.object({
+  ...bankAccountFields,
+  account_number: z
+    .string()
+    .trim()
+    .min(1, { error: 'owners.bank.validation.numberRequired' })
+    .max(64, { error: 'owners.validation.tooLong' })
+    .refine(noControl, { error: 'owners.bank.validation.numberInvalid' }),
+})
+
+/**
+ * PATCH /owners/{id}/bank-accounts/{account_id}: the numbers are only ever
+ * shown masked, so a blank number keeps the stored one.
+ */
+export const bankAccountEditSchema = z.object({
+  ...bankAccountFields,
+  account_number: z
+    .string()
+    .trim()
+    .max(64, { error: 'owners.validation.tooLong' })
+    .refine(noControl, { error: 'owners.bank.validation.numberInvalid' }),
 })
 export type BankAccountFormInput = z.input<typeof bankAccountFormSchema>
 export type BankAccountFormValues = z.output<typeof bankAccountFormSchema>
@@ -152,6 +192,7 @@ export const EMPTY_BANK_ACCOUNT: BankAccountFormInput = {
   account_number: '',
   account_type: 'bank',
   iban: '',
+  swift: '',
   currency: '',
   is_primary: false,
 }
@@ -336,4 +377,55 @@ export const emptyRecoveryPlan = (): RecoveryPlanFormInput => ({
   agreement_ref: '',
   notes: '',
   instalments: [{ due_on: '', amount: '' }],
+})
+
+/* ------------------------------------------------------------------ */
+/* Payout actions, partial payments, recovery plan decisions           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The one text a payout transition needs: the bank reference of a deposit or
+ * confirmation, or the reason of a cancel or failure. Required for those four;
+ * "request signature" needs nothing (the field is then left empty).
+ */
+export const payoutActionSchema = z.object({
+  text: z.string().trim().max(200, { error: 'owners.validation.tooLong' }),
+})
+export type PayoutActionFormValues = z.output<typeof payoutActionSchema>
+
+/** YYYY-MM-DD of today, in UTC (dates from the API are UTC). */
+export const todayIso = () => new Date().toISOString().slice(0, 10)
+
+/**
+ * A partial payment of a signed payout. The amount is in MAJOR units (what the
+ * API takes) and may not exceed what remains, nor have more decimals than the
+ * currency; a payment cannot be dated in the future.
+ */
+export const payoutPaymentSchema = (remaining: number, digits: number) =>
+  z.object({
+    amount: z
+      .string()
+      .trim()
+      .min(1, { error: 'owners.payout.validation.amountRequired' })
+      .refine((v) => /^\d+([.,]\d+)?$/.test(v), { error: 'owners.payout.validation.amountInvalid' })
+      .refine((v) => (v.split(/[.,]/)[1]?.length ?? 0) <= digits, {
+        error: 'owners.payout.validation.amountDecimals',
+      })
+      .refine((v) => Number(v.replace(',', '.')) > 0, {
+        error: 'owners.payout.validation.amountInvalid',
+      })
+      .refine((v) => Number(v.replace(',', '.')) <= remaining, {
+        error: 'owners.payout.validation.amountTooHigh',
+      }),
+    channel: z.enum(['bank_transfer', 'mobile_money', 'cash', 'check', 'other']),
+    paid_at: z.string().refine((v) => v === '' || (isRealDay(v) && v <= todayIso()), {
+      error: 'owners.payout.validation.dateInvalid',
+    }),
+    reference: z.string().trim().max(100, { error: 'owners.validation.tooLong' }),
+  })
+export type PayoutPaymentFormValues = z.output<ReturnType<typeof payoutPaymentSchema>>
+
+/** The optional reason given when rejecting or cancelling a recovery plan. */
+export const planActionSchema = z.object({
+  reason: z.string().trim().max(500, { error: 'owners.validation.tooLong' }),
 })

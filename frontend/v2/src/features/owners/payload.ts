@@ -1,6 +1,8 @@
 import {
+  BANK_ACCOUNT_TYPES,
   EMPTY_OWNER,
   type AdvanceFormValues,
+  type BankAccountFormInput,
   type BankAccountFormValues,
   type RecoveryPlanFormValues,
   type ExpenseFormValues,
@@ -17,8 +19,10 @@ import {
   type CreateOwnerExpensePayload,
   type CreateOwnerPayload,
   type OwnerAddress,
+  type OwnerBankAccountMasked,
   type OwnerStatus,
   type OwnerType,
+  type UpdateOwnerBankAccountPayload,
   type UpdateOwnerPayload,
 } from './types'
 
@@ -170,8 +174,51 @@ export function toCreateBankAccountPayload(
     account_number: values.account_number,
     account_type: values.account_type,
     iban: filled(values.iban),
+    swift: filled(values.swift.toUpperCase()),
     currency: filled(values.currency.toUpperCase()),
     is_primary: values.is_primary,
+  }
+}
+
+/**
+ * The PATCH body of an edited account: only what changed. The numbers are
+ * never shown in clear in the form, so a blank number keeps the stored one.
+ * `is_primary` is only ever sent as true: the backend cannot unset it (making
+ * another account primary does). The account type cannot change (the backend
+ * ignores it), so it is never sent.
+ */
+export function toUpdateBankAccountPayload(
+  values: BankAccountFormValues,
+  current: OwnerBankAccountMasked,
+): UpdateOwnerBankAccountPayload {
+  const patch: UpdateOwnerBankAccountPayload = {}
+  if (values.account_holder_name !== current.account_name) {
+    patch.account_holder_name = values.account_holder_name
+  }
+  if (values.bank_name !== (current.bank_name ?? '')) patch.bank_name = values.bank_name
+  if (values.account_number) patch.account_number = values.account_number
+  if (values.iban) patch.iban = values.iban
+  if (values.swift) patch.swift = values.swift.toUpperCase()
+  const currency = values.currency.toUpperCase()
+  if (currency && currency !== current.currency) patch.currency = currency
+  if (values.is_primary && !current.is_primary) patch.is_primary = true
+  return patch
+}
+
+/** The edit form's starting values: what the masked account can show, numbers left blank. */
+export function bankAccountFormValues(account: OwnerBankAccountMasked): BankAccountFormInput {
+  const type = (BANK_ACCOUNT_TYPES as readonly string[]).includes(account.account_type)
+    ? (account.account_type as (typeof BANK_ACCOUNT_TYPES)[number])
+    : 'other'
+  return {
+    account_holder_name: account.account_name ?? '',
+    bank_name: account.bank_name ?? '',
+    account_number: '',
+    account_type: type,
+    iban: '',
+    swift: '',
+    currency: account.currency ?? '',
+    is_primary: account.is_primary,
   }
 }
 

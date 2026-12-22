@@ -218,7 +218,7 @@ const errorKey = computed(() => {
     <Tabs v-model="tab" class="gap-4">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
         <TabsList
-          class="h-auto! max-w-full justify-start overflow-x-auto rounded-full p-1"
+          class="h-auto! max-w-full justify-start overflow-x-auto overflow-y-hidden rounded-full p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           :aria-label="t('properties.detail.tabs.label')"
         >
           <TabsTrigger

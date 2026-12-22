@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { ArrowDownUp } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
-import { Button } from '@/components/ui/button'
+import ToolbarButton from '@/components/ToolbarButton.vue'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,19 +46,14 @@ const radioValue = computed({
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <Button
+      <ToolbarButton
         v-bind="$attrs"
-        variant="outline"
-        size="lg"
-        class="rounded-full px-3"
-        :class="model && 'border-primary text-foreground ring-1 ring-primary'"
+        :active="!!model"
         :aria-label="t('common.filter.summary', { label, value: currentLabel })"
       >
         <ArrowDownUp class="text-muted-foreground" />
-        <span class="font-light">{{
-          t('common.filter.summary', { label, value: currentLabel })
-        }}</span>
-      </Button>
+        <span>{{ t('common.filter.summary', { label, value: currentLabel }) }}</span>
+      </ToolbarButton>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" class="min-w-44">
       <DropdownMenuLabel class="text-xs font-normal text-muted-foreground">

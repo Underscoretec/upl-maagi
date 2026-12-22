@@ -21,7 +21,9 @@
     "city": "City",
     "owner": "Owner",
     "area": "Area (m²)",
-    "sort": "Sort"
+    "sort": "Sort",
+    "search": "Search properties",
+    "searchPlaceholder": "Title, code, city, area or owner"
   },
   "sort": {
     "newest": "Newest first",
@@ -668,6 +670,22 @@
       "delete": "No unit deleted. | 1 unit deleted. | {n} units deleted.",
       "failed": "1 unit could not be changed. | {n} units could not be changed.",
       "rentedKept": "1 rented unit was kept. | {n} rented units were kept."
+    }
+  },
+  "export": {
+    "exporting": "Preparing…",
+    "scope": "Exports every property of the agency, not only the ones on this page or matching the filters.",
+    "includeAll": "Include sold, terminated and inactive properties",
+    "done": "{n} property was exported to a CSV file. | {n} properties were exported to a CSV file.",
+    "none": "There is no property to export.",
+    "noneHint": "There is no property to export. Sold, terminated and inactive properties are left out unless you tick “Include sold, terminated and inactive properties”.",
+    "truncated": "The file holds the first {n} properties only: the export stops there, so some properties may be missing.",
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "forbidden": "You do not have permission to export properties.",
+      "network": "The server could not be reached. Check your connection and try again.",
+      "invalid": "The server did not send a valid file. Try again.",
+      "failed": "The export could not be created. Try again."
     }
   }
 }

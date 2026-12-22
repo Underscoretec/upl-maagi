@@ -473,3 +473,107 @@ test('12. new owner: phone error under the field', async ({ page }) => {
     'The backend’s 400 code is mapped to the phone field, in the user’s language.',
   ])
 })
+
+const IMPORT_CSV =
+  'email,first_name,last_name,phone,City\n' +
+  'yao@example.com,Yao,Kouadio,+225 05 00 00 00 00,Abidjan\n' +
+  ',Fatou,Dosso,+225 01 00 00 00 00,Bouaké\n' +
+  'aya@example.com,Aya,Traoré,+225 07 00 00 00 00,Yamoussoukro\n'
+
+async function openImportDialog(page: Page) {
+  await page.goto('/en/agency/owners')
+  await expect(page.getByTestId('owner-row')).toHaveCount(1)
+  await page.getByTestId('add-owner').click()
+  await page.getByTestId('owners-import').click()
+  await expect(page.getByTestId('owner-import-dialog')).toBeVisible()
+}
+const IMPORT_BASE = { 'GET /owners': paged([OWNER]), 'GET /owners/stats': ok(STATS) }
+
+test('13. import owners: choose a file', async ({ page }) => {
+  await mockApi(page, IMPORT_BASE)
+  await openImportDialog(page)
+  await mark(page.getByTestId('owner-import-template'), '1 template', true)
+  await mark(page.getByTestId('owner-import-dropzone'), '2 drop a file or browse')
+  await snap(page, '13-import-choose', 'Import owners: choose a file', [
+    'Three steps: get the template, choose a file, review it.',
+    'The file can be dropped on the zone or picked from the computer; the footer says what is missing.',
+  ])
+})
+
+test('14. import owners: review before importing', async ({ page }) => {
+  await mockApi(page, IMPORT_BASE)
+  await openImportDialog(page)
+  await page.getByTestId('owner-import-file').setInputFiles({
+    name: 'owners.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(IMPORT_CSV),
+  })
+  await expect(page.getByTestId('owner-import-table')).toBeVisible()
+  await mark(page.getByTestId('owner-import-chosen'), '1 the file, with Remove', true)
+  await mark(page.getByTestId('owner-import-unread'), '2 columns that may be ignored')
+  await mark(page.getByTestId('owner-import-table'), '3 first rows, to check')
+  await mark(page.getByTestId('owner-import-missing-email'), '4 missing email')
+  await mark(page.getByTestId('owner-import-submit'), '5 says how many', true)
+  await snap(page, '14-import-review', 'Import owners: review before importing', [
+    'The first rows of the file are shown, with the Row numbers the report uses afterwards.',
+    'A column the import may ignore is starred; an empty email is flagged where it is.',
+    'The footer and the button say how many owners will be imported.',
+  ])
+})
+
+test('15. import owners: result', async ({ page }) => {
+  await mockApi(page, {
+    ...IMPORT_BASE,
+    'POST /imports/owners': ok({
+      created: 1,
+      total_rows: 3,
+      errors: ['row 2: missing required field: email'],
+      warnings: ['row 3: unknown salutation'],
+    }),
+  })
+  await openImportDialog(page)
+  await page.getByTestId('owner-import-file').setInputFiles({
+    name: 'owners.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(IMPORT_CSV),
+  })
+  await page.getByTestId('owner-import-submit').click()
+  await expect(page.getByTestId('owner-import-result')).toBeVisible()
+  await mark(page.getByTestId('owner-import-summary'), '1 what happened')
+  await mark(page.getByTestId('owner-import-rows'), '2 rows to fix, by number', true)
+  await snap(page, '15-import-result', 'Import owners: result', [
+    'Counts of owners created, skipped and not imported.',
+    'Rows that failed are listed by number only: the server’s own wording is never shown.',
+  ])
+})
+
+test('16. properties: export menu and result', async ({ page }) => {
+  await mockApi(page, {
+    ...PROPERTY_LIST,
+    'GET /properties/export': [
+      200,
+      'property_id,property_code,title,property_type,status,address,district,estate,lot_number,block,parcel,city,neighborhood,region,country,owner_id,owner_name,owner_code,legacy_property_id,legacy_owner_id\np1,VT-1,Residence Test,villa,available,Rue 1,,,,,,Abidjan,Cocody,,CI,o1,Awa Kone,P-1,,\n',
+      'text/csv',
+    ],
+  })
+  await page.goto('/en/agency/properties')
+  await expect(page.getByTestId('property-card')).toHaveCount(1)
+  await page.getByTestId('properties-export-menu').click()
+  await page.getByTestId('properties-export-all-statuses').click()
+  await mark(
+    page.getByTestId('properties-export-all-statuses'),
+    '1 also sold, terminated, inactive',
+  )
+  await mark(page.getByTestId('properties-export'), '2 download the CSV', true)
+  await snap(page, '16-properties-export-menu', 'Properties: Export all', [
+    'Exports every property of the agency (not only the page or the filters). The option adds sold, terminated and inactive ones.',
+  ])
+  const download = page.waitForEvent('download')
+  await page.getByTestId('properties-export').click()
+  await download
+  await expect(page.getByTestId('property-export-notice')).toBeVisible()
+  await mark(page.getByTestId('property-export-notice'), '1 what happened')
+  await snap(page, '17-properties-export-done', 'Properties: after the export', [
+    'The file downloads and a notice says how many properties it holds.',
+  ])
+})
