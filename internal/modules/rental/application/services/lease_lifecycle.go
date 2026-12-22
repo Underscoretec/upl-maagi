@@ -332,17 +332,32 @@ func (s *LeaseService) RenewLease(ctx context.Context, leaseID domain.ID, req Re
 		return nil, fmt.Errorf("failed to create renewal lease: %w", err)
 	}
 
-	// Link the leases
-	existingLease.Renew(newLease.ID, renewedBy, req.NewEndDate)
+	// The renewal carries over what the lease is, not only its rent and dates:
+	// the unit, the engagement, the fees and conditions, the payment settings
+	// and the deposit custody. NewLease starts all of these empty.
+	carryOverForRenewal(existingLease, newLease)
+
+	// Mark the old lease renewed. Renew checks that its status allows it, that
+	// it is renewable and that the new end date is later, so it runs before
+	// anything is saved; a refusal must not leave a new lease behind.
+	// Arguments: (renewedBy, newLeaseID, newEndDate).
+	if err := existingLease.Renew(renewedBy, newLease.ID, req.NewEndDate); err != nil {
+		return nil, fmt.Errorf("cannot renew lease: %w", err)
+	}
 	newLease.RenewedFromLeaseID = &existingLease.ID
 
-	// Save both leases
-	if err := s.leaseRepo.Create(ctx, newLease); err != nil {
-		return nil, fmt.Errorf("failed to create renewal lease: %w", err)
-	}
-
-	if err := s.leaseRepo.Update(ctx, existingLease); err != nil {
-		return nil, fmt.Errorf("failed to update existing lease: %w", err)
+	// Save both leases as one unit when a tx manager is wired: a failed update
+	// of the old lease must not leave a second, unlinked lease on the unit.
+	if err := s.persistLeaseWithOverrideSync(ctx, tenantID, newLease, func(c context.Context) error {
+		if err := s.leaseRepo.Create(c, newLease); err != nil {
+			return fmt.Errorf("failed to create renewal lease: %w", err)
+		}
+		if err := s.leaseRepo.Update(c, existingLease); err != nil {
+			return fmt.Errorf("failed to update existing lease: %w", err)
+		}
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 
 	// TODO: Publish lease renewed event when event interface is properly implemented
@@ -561,4 +576,34 @@ func (s *LeaseService) TransitionLease(
 	}
 
 	return lease, nil
+}
+
+// carryOverForRenewal copies onto a renewal lease what NewLease leaves empty:
+// the unit and engagement, the rental conditions (fees included), the payment
+// settings, the deposit custody, the type and fee-composition track, and the
+// portal-invite choice. Values are copied, so editing the renewal never edits
+// the lease it came from.
+func carryOverForRenewal(from, to *rentalDomain.Lease) {
+	if from.UnitID != nil {
+		unitID := *from.UnitID
+		to.UnitID = &unitID
+	}
+	if from.EngagementID != nil {
+		engagementID := *from.EngagementID
+		to.EngagementID = &engagementID
+	}
+	to.RentalConditions = from.RentalConditions
+	to.RentalConditions.Fees.RecurringFees = append([]rentalDomain.RentalFee(nil), from.RentalConditions.Fees.RecurringFees...)
+	if from.Settings != nil {
+		settings := *from.Settings
+		to.Settings = &settings
+	}
+	to.DepositCustody = from.DepositCustody
+	if from.LeaseType != "" {
+		to.LeaseType = from.LeaseType
+	}
+	if from.FirstPaymentCompositionChoice != "" {
+		to.FirstPaymentCompositionChoice = from.FirstPaymentCompositionChoice
+	}
+	to.SendPortalInvite = from.SendPortalInvite
 }
