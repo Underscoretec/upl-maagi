@@ -6,6 +6,7 @@ import { refDebounced } from '@vueuse/core'
 import { useFieldValue, useSetFieldValue } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 
+import PhoneInput from '@/components/PhoneInput.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription } from '@/components/ui/empty'
@@ -14,18 +15,36 @@ import { Input } from '@/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { listProspects, prospectKeys } from '@/features/prospects/api'
+import { prospectName } from '@/features/prospects/display'
 import { leaseKeys, listActiveRenters } from '../../api'
 import type { ApiRenterOption } from '../../types'
 
 /**
  * Who rents: an existing active renter (field `renter_id`), or, when
- * `allowNew`, a renter created with the lease (`new_renter`).
+ * `allowNew`, a renter created with the lease (`new_renter`), or, when
+ * `allowProspect`, an approved prospect converted with it (`prospect_id`).
+ * The chosen existing renter is the `renter` model (its type decides the
+ * withholding).
  */
-defineProps<{ allowNew: boolean }>()
+const props = defineProps<{ allowNew: boolean; allowProspect?: boolean }>()
+const chosenRenter = defineModel<ApiRenterOption | null>('renter', { default: null })
 
-const { t } = useI18n()
-const mode = useFieldValue<'existing' | 'new'>('renter_mode')
+const { t, te } = useI18n()
+const mode = useFieldValue<'existing' | 'new' | 'prospect'>('renter_mode')
+const modes = computed(() => [
+  'existing' as const,
+  ...(props.allowNew ? (['new'] as const) : []),
+  ...(props.allowProspect ? (['prospect'] as const) : []),
+])
 const renterId = useFieldValue<string>('renter_id')
 const renterType = useFieldValue<'individual' | 'company'>('new_renter.renter_type')
 const setRenterId = useSetFieldValue<string>('renter_id')
@@ -50,9 +69,19 @@ function choose(id: string) {
   const picked = renters.value.find((item) => item.id === id)
   if (!picked) return
   chosen.value = picked
+  chosenRenter.value = picked
   setRenterId(id)
   changing.value = false
 }
+
+// --- approved prospects (the old app's third way) ------------------------------------
+const prospectFilters = { page: 1, status: 'approved' as const }
+const prospects = useQuery({
+  queryKey: prospectKeys.list(prospectFilters),
+  queryFn: ({ signal }) => listProspects(prospectFilters, signal),
+  enabled: computed(() => mode.value === 'prospect'),
+})
+const approvedProspects = computed(() => prospects.data.value?.items ?? [])
 
 /** The renter's name: the company's, else the person's. */
 function renterName(r: ApiRenterOption): string {
@@ -64,17 +93,17 @@ const renterLine = (r: ApiRenterOption) =>
 </script>
 
 <template>
-  <FormField v-if="allowNew" v-slot="{ componentField }" name="renter_mode">
+  <FormField v-if="modes.length > 1" v-slot="{ componentField }" name="renter_mode">
     <FormItem>
-      <FormLabel class="sr-only">{{ t('leases.form.renterMode') }}</FormLabel>
+      <FormLabel>{{ t('leases.form.renterModeLabel') }}</FormLabel>
       <FormControl>
         <RadioGroup
           v-bind="componentField"
-          class="grid gap-2 sm:grid-cols-2"
+          class="grid gap-2 sm:grid-cols-3"
           data-testid="lease-form-renter-mode"
         >
           <Label
-            v-for="value in ['existing', 'new'] as const"
+            v-for="value in modes"
             :key="value"
             class="flex cursor-pointer items-center gap-3 rounded-lg border p-3 font-normal hover:bg-muted/50 has-data-checked:border-primary has-data-checked:bg-primary/5"
           >
@@ -208,6 +237,42 @@ const renterLine = (r: ApiRenterOption) =>
     </FormField>
   </template>
 
+  <FormField v-else-if="mode === 'prospect'" v-slot="{ componentField }" name="prospect_id">
+    <FormItem data-testid="lease-form-prospect-picker">
+      <FormLabel>
+        {{ t('leases.form.prospect') }}<span class="text-destructive">*</span>
+      </FormLabel>
+      <Alert v-if="prospects.isError.value" variant="destructive" role="alert">
+        <CircleAlert />
+        <AlertDescription class="flex flex-wrap items-center justify-between gap-3">
+          {{ t('leases.form.prospectsLoadError') }}
+          <Button type="button" variant="outline" size="sm" @click="prospects.refetch()">
+            {{ t('common.retry') }}
+          </Button>
+        </AlertDescription>
+      </Alert>
+      <Select v-else v-bind="componentField" :disabled="prospects.isPending.value">
+        <FormControl>
+          <SelectTrigger class="w-full" data-testid="lease-form-prospect">
+            <SelectValue :placeholder="t('leases.form.prospectPlaceholder')" />
+          </SelectTrigger>
+        </FormControl>
+        <SelectContent position="popper">
+          <SelectItem v-for="p in approvedProspects" :key="p.id" :value="p.id">
+            {{ prospectName(t, te, p, true) }}<template v-if="p.email"> · {{ p.email }}</template>
+          </SelectItem>
+        </SelectContent>
+      </Select>
+      <p
+        v-if="prospects.isSuccess.value && approvedProspects.length === 0"
+        class="text-xs text-muted-foreground"
+      >
+        {{ t('leases.form.noProspects') }}
+      </p>
+      <FormMessage />
+    </FormItem>
+  </FormField>
+
   <div v-else class="grid gap-4" data-testid="lease-form-new-renter">
     <FormField v-slot="{ componentField }" name="new_renter.renter_type">
       <FormItem>
@@ -302,9 +367,8 @@ const renterLine = (r: ApiRenterOption) =>
             {{ t('leases.form.newRenter.phone') }}<span class="text-destructive">*</span>
           </FormLabel>
           <FormControl>
-            <Input
-              type="tel"
-              autocomplete="tel"
+            <PhoneInput
+              aria-required="true"
               data-testid="lease-form-renter-phone"
               v-bind="componentField"
             />

@@ -121,7 +121,15 @@ const subtitle = computed(() => {
       <Alert v-if="created" role="status" data-testid="lease-created">
         <CircleCheck class="text-success" />
         <AlertDescription class="flex items-center justify-between gap-3">
-          <span>{{ t('leases.detail.createdNotice', { number: created.leaseNumber }) }}</span>
+          <span>
+            {{ t('leases.detail.createdNotice', { number: created.leaseNumber }) }}
+            <template v-if="created.partiesFailed">
+              <br />
+              <span class="text-warning" data-testid="lease-created-parties-failed">
+                {{ t('leases.detail.partiesFailed', created.partiesFailed) }}
+              </span>
+            </template>
+          </span>
           <Button
             variant="ghost"
             size="icon-sm"

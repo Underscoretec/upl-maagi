@@ -247,7 +247,12 @@
     "laterStep": "Suite : {step}. Cette étape n'est pas encore disponible ici.",
     "noActions": "Plus rien à faire pour ce prospect.",
     "noHistory": "Aucun changement d'étape pour l'instant.",
-    "openLease": "Ouvrir le bail"
+    "openLease": "Ouvrir le bail",
+    "property": {
+      "rooms": "{bedrooms} ch · {bathrooms} sdb",
+      "roomsLabel": "Pièces",
+      "area": "Surface"
+    }
   },
   "errors": {
     "load": "Les prospects n'ont pas pu être chargés.",

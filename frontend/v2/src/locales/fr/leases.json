@@ -175,7 +175,8 @@
       "openEngagement": "Ouvrir le mandat"
     },
     "createdNotice": "Le bail {number} a été créé en brouillon.",
-    "dismiss": "Fermer"
+    "dismiss": "Fermer",
+    "partiesFailed": "{n} autre partie n’a pas pu être ajoutée. Ajoutez-la depuis la carte Parties. | {n} autres parties n’ont pas pu être ajoutées. Ajoutez-les depuis la carte Parties."
   },
   "actions": {
     "new": "Nouveau bail"
@@ -188,7 +189,13 @@
       "renter": "Locataire",
       "term": "Durée",
       "rent": "Loyer et premier paiement",
-      "fees": "Frais"
+      "fees": "Frais",
+      "parties": "Parties & bien",
+      "typeTerms": "Type de bail et conditions",
+      "paymentTerms": "Modalités de paiement",
+      "financialTerms": "Conditions financières",
+      "feesCharges": "Frais et charges",
+      "additionalTerms": "Conditions additionnelles (optionnel)"
     },
     "propertyDescription": "Seuls les biens que l’agence loue pour leur propriétaire (un mandat de location actif) peuvent être loués.",
     "propertySearch": "Trouver un bien",
@@ -208,7 +215,8 @@
     "renterMode": "Locataire",
     "renterModes": {
       "existing": "Locataire existant",
-      "new": "Nouveau locataire"
+      "new": "Nouveau locataire",
+      "prospect": "Prospect approuvé"
     },
     "renterSearch": "Trouver un locataire",
     "renterList": "Locataires",
@@ -309,7 +317,16 @@
       "monthsTooMany": "24 mois au plus.",
       "depositAtLeastOne": "Au moins 1 mois : un bail ne peut pas encore se passer du dépôt de l’agence.",
       "feeNameRequired": "Saisissez un libellé.",
-      "quantityInvalid": "Saisissez un nombre entier."
+      "quantityInvalid": "Saisissez un nombre entier.",
+      "prospectRequired": "Choisissez un prospect approuvé.",
+      "partyRenterRequired": "Choisissez un locataire.",
+      "partyDuplicate": "Ce locataire est déjà sur le bail.",
+      "withholdingAfterEnd": "La retenue ne peut pas commencer après la fin du bail.",
+      "dueDayInvalid": "Choisissez un jour de 1 à 28.",
+      "graceInvalid": "Saisissez un nombre entier de jours, de 0 à 31.",
+      "depositMonthsInvalid": "Saisissez un nombre entier de mois, de 0 à 24.",
+      "percentInvalid": "Saisissez un pourcentage de 0 à 100.",
+      "amountNotValid": "Saisissez un montant valide."
     },
     "errors": {
       "load": "Les réglages de bail de l’agence n’ont pas pu être chargés.",
@@ -322,6 +339,142 @@
       "network": "Le serveur est injoignable. Vérifiez la connexion et réessayez.",
       "generic": "Le bail n’a pas pu être créé. Vérifiez les dates du lot et le locataire, puis réessayez."
     },
-    "noProspectProperties": "Aucun des biens du prospect n’est activement mis en location par l’agence. Modifiez d’abord le prospect ou le mandat."
+    "noProspectProperties": "Aucun des biens du prospect n’est activement mis en location par l’agence. Modifiez d’abord le prospect ou le mandat.",
+    "directDescription": "Définissez les conditions et les frais du bail. La création du bail génère aussi le contrat, sans proforma ni 1re facture.",
+    "submitDirect": "Créer le bail & le contrat",
+    "footer": "Créer le bail génère aussi le contrat à signer. Ni proforma ni 1re facture.",
+    "asDraft": "Créer comme brouillon (assigner le locataire plus tard)",
+    "asDraftHint": "Enregistrer le bail sans assigner de locataire maintenant. Vous pourrez ajouter un locataire plus tard avant d’activer le bail.",
+    "renterModeLabel": "Comment souhaitez-vous ajouter le locataire ?",
+    "prospect": "Prospect approuvé",
+    "prospectPlaceholder": "Sélectionner un prospect approuvé…",
+    "prospectsLoadError": "Les prospects approuvés n’ont pas pu être chargés.",
+    "noProspects": "Aucun prospect approuvé disponible.",
+    "parties": {
+      "title": "Parties supplémentaires",
+      "none": "Aucune partie supplémentaire ajoutée.",
+      "add": "Ajouter une partie",
+      "renter": "Partie {n}",
+      "renterPlaceholder": "Sélectionner un locataire",
+      "role": "Rôle",
+      "pays": "Responsable financièrement",
+      "occupies": "Occupe le logement",
+      "remove": "Retirer la partie {n}"
+    },
+    "noFreeUnits": "Aucune unité disponible sur ce bien.",
+    "effectiveDate": "Date de prise d’effet",
+    "duration": "Durée",
+    "durationCustom": "Autre",
+    "years": "{n} an | {n} ans",
+    "endsOn": "Fin le {date}",
+    "customEndHint": "Choisissez une date de fin après le début.",
+    "withholding": {
+      "switch": "Le locataire retient l’impôt sur le revenu locatif sur le loyer",
+      "rateOne": "Retenue de {rate} du loyer, versée à l’administration fiscale par le locataire.",
+      "rateByOwner": "Retenue de {low} ou {high} du loyer selon le propriétaire, versée à l’administration fiscale par le locataire.",
+      "from": "Retenue à partir du",
+      "fromHint": "Vide : dès le début du bail."
+    },
+    "frequency": "Fréquence de facturation",
+    "basis": "Mode de paiement",
+    "bases": {
+      "advance": "À échoir",
+      "arrears": "Échu"
+    },
+    "dueDay": "Jour d’échéance",
+    "grace": "Délai de grâce",
+    "daysUnit": "jours",
+    "agencyDefaultDays": "Défaut agence : {n} jours.",
+    "deposit": "Caution",
+    "agencyNoDeposit": "Défaut agence : aucune caution.",
+    "commission": {
+      "label": "Commission d’agence",
+      "type": "Type de commission",
+      "percent": "Pourcentage du loyer",
+      "fixed": "Montant fixe",
+      "notSet": "Non défini",
+      "ofRent": "% du loyer",
+      "perMonth": "par mois",
+      "hint": "Issue de l’engagement de location. S’applique aux loyers futurs, pas à la 1re facture.",
+      "unset": "Aucune commission d’agence configurée pour ce bien.",
+      "tiered": "L’engagement a une commission par paliers. Saisissez une valeur seulement pour la remplacer sur ce bail.",
+      "differs": "Différente du défaut de l’agence."
+    },
+    "charges": "Charges / mois",
+    "perMonth": "{currency} / mois",
+    "chargesHint": "Ajoutées à chaque période de loyer comme charge mensuelle récurrente (Charges locatives).",
+    "recurringFees": {
+      "title": "Frais récurrents",
+      "none": "Aucun",
+      "hint": "Ajoutés à chaque avis de loyer. Un bail direct n’a pas de 1re facture : toutes les lignes sont récurrentes.",
+      "name": "Désignation",
+      "amount": "Montant",
+      "kind": "Frais ou remise",
+      "fee": "Frais",
+      "discount": "Remise",
+      "remove": "Supprimer la ligne {n}",
+      "add": "Ajouter un frais ou une remise"
+    },
+    "additionalTermsHint": "Renouvellement, préavis, révision du loyer, frais de retard, services, animaux, sous-location…",
+    "terms": {
+      "autoRenewal": "Renouvellement automatique",
+      "autoRenewalHint": "Renouveler automatiquement le bail à l’expiration.",
+      "notice": "Préavis",
+      "noticeHint": "Préavis requis avant résiliation.",
+      "days": "{n} jour | {n} jours",
+      "rentIncrease": "Augmentation annuelle du loyer",
+      "rentIncreaseHint": "Pourcentage d’augmentation appliqué au renouvellement.",
+      "lateFee": "Frais de retard",
+      "lateFeeHint": "Frais facturés après le délai de grâce.",
+      "utilities": "Services inclus",
+      "utilitiesHint": "Services inclus dans le loyer.",
+      "utilityNames": {
+        "water": "Eau",
+        "electricity": "Électricité",
+        "gas": "Gaz",
+        "internet": "Internet",
+        "trash": "Collecte des ordures",
+        "sewage": "Assainissement",
+        "heating": "Chauffage",
+        "cooling": "Climatisation"
+      },
+      "pets": "Animaux autorisés",
+      "petDeposit": "Dépôt animal",
+      "petFee": "Frais mensuels animal",
+      "sublet": "Sous-location autorisée"
+    },
+    "summary": {
+      "title": "Récapitulatif du bail",
+      "rent": "Loyer",
+      "charges": "Charges & frais récurrents",
+      "commission": "Commission d’agence",
+      "billed": "Facturé",
+      "timeline": "Échéancier",
+      "start": "Début du bail",
+      "startDetail": "Pas de 1re facture. Rien n’est facturé à la signature.",
+      "firstRent": "1er loyer dû",
+      "firstRentDetail": "Facturation régulière dès la 1re période.",
+      "note": "Un bail direct est facturé dès sa 1re période. Pour les baux migrés ou déjà en cours."
+    },
+    "approval": {
+      "required": "Approbation du propriétaire d’agence requise",
+      "matchesDefaults": "Conforme aux défauts de l’agence",
+      "requiredBody": "{n} écart par rapport aux défauts de l’agence. | {n} écarts par rapport aux défauts de l’agence.",
+      "okBody": "Les conditions correspondent aux défauts de l’agence. Aucune approbation requise.",
+      "differences": {
+        "deposit": "Caution modifiée",
+        "commission": "Commission modifiée",
+        "discount": "Remise",
+        "customFee": "Frais personnalisé"
+      }
+    }
+  },
+  "partyRoles": {
+    "primary_renter": "Locataire principal",
+    "co_renter": "Colocataire",
+    "occupant": "Occupant",
+    "guarantor": "Garant",
+    "cosigner": "Cosignataire",
+    "authorized_agent": "Mandataire"
   }
 }

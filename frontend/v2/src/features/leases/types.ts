@@ -283,22 +283,103 @@ export interface CreateLeasePayload {
   new_renter?: NewRenterPayload
   monthly_rent: Money
   security_deposit: Money
-  deposit_custody?: NewLeaseCustody
+  deposit_custody?: (typeof DEPOSIT_CUSTODIES)[number]
   start_date: string
   end_date: string
   lease_type: LeaseType
+  /** lease_terms.go LeaseTerms; left out, the backend applies its own defaults. */
+  lease_terms?: LeaseTermsPayload
   rental_conditions?: {
-    fees: { one_time_fees: RentalFeePayload[]; recurring_fees: RentalFeePayload[] }
+    fees?: { one_time_fees: RentalFeePayload[]; recurring_fees: RentalFeePayload[] }
+    utilities_included?: string[]
+    pet_deposit?: Money
+    pet_rent_surcharge?: Money
   }
   settings?: {
     payment_profile?: {
-      first_payment: { deposit_months?: number; prepaid_rent_months?: number }
+      basis?: BillingBasis
+      frequency?: PaymentFrequency
+      due_day?: number
+      grace_days?: number
+      first_payment?: { deposit_months?: number; prepaid_rent_months?: number }
     }
     first_payment?: {
       fee_quantities?: Record<string, number>
       fee_amounts?: Record<string, number>
+      /** A direct lease: no first invoice (payment_profile.go FirstPaymentInputs.Skip). */
+      skip?: boolean
     }
   }
+  /** The renter withholds the owner's tax from the rent from this day (lease_rent_withholding.go). */
+  rent_withholding?: { from: string | null }
+  /** A per-lease agency commission (lease_commission_override.go). */
+  commission_override?: CommissionOverridePayload
+}
+
+/** rent is due at the start (advance) or the end (arrears) of its period (payment_profile.go). */
+export const BILLING_BASES = ['advance', 'arrears'] as const
+export type BillingBasis = (typeof BILLING_BASES)[number]
+export type PaymentFrequency = (typeof PAYMENT_FREQUENCIES)[number]
+
+/** The lease_terms a New Lease sends (lease_terms.go LeaseTerms). */
+export interface LeaseTermsPayload {
+  payment_day: number
+  payment_frequency: PaymentFrequency
+  grace_period_days: number
+  auto_renewal: boolean
+  termination_notice_days: number
+  /** Basis points: 500 = 5 %. */
+  rent_increase_on_renewal?: number
+  late_fee_amount?: Money
+  pets_allowed: boolean
+  sublet_allowed: boolean
+  renewable: boolean
+  renewal_notice_period: number
+  max_occupants: number
+  security_deposit_refundable: boolean
+}
+
+export type CommissionOverridePayload =
+  | { type: 'percent'; rate_percent: number }
+  | { type: 'fixed'; amount: Money }
+
+/** lease_party.go PartyRole, other than the primary renter. */
+export const PARTY_ROLES = [
+  'co_renter',
+  'occupant',
+  'guarantor',
+  'cosigner',
+  'authorized_agent',
+] as const
+export type PartyRole = (typeof PARTY_ROLES)[number]
+
+/** GET /settings/financial/effective: the agency's payment terms and first payment. */
+export interface ApiFinancialDefaults {
+  payment_profile: {
+    effective: {
+      basis?: string
+      frequency?: string
+      due_day?: number
+      grace_days?: number
+    }
+  }
+  first_payment: {
+    effective: { deposit_months?: number; prepaid_rent_months?: number }
+  }
+}
+
+/** GET /commission-rules/effective (commission_rule.go): null when no rule is authored. */
+export interface ApiCommissionRule {
+  calc_type: 'percentage' | 'fixed' | 'tiered' | string
+  rate_percent?: number
+  amount?: Money
+}
+
+/** GET /leases/withholding-rule: who may withhold the owner's tax from the rent. */
+export interface ApiWithholdingRule {
+  renter_types: string[]
+  lease_types: string[]
+  rates: { rate_category: string; rate_bps: number }[]
 }
 
 /** One catalog fee rule of the first-invoice preview (first_invoice_preview.go). */

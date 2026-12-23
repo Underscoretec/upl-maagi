@@ -247,7 +247,12 @@
     "laterStep": "Next: {step}. This step isn't available here yet.",
     "noActions": "Nothing more to do for this prospect.",
     "noHistory": "No stage changes yet.",
-    "openLease": "Open the lease"
+    "openLease": "Open the lease",
+    "property": {
+      "rooms": "{bedrooms} bed · {bathrooms} bath",
+      "roomsLabel": "Rooms",
+      "area": "Area"
+    }
   },
   "errors": {
     "load": "The prospects could not be loaded.",

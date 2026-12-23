@@ -4,26 +4,30 @@ import type { ApiProspect } from './types'
 type Translate = (key: string, params?: Record<string, unknown>) => string
 type Exists = (key: string) => boolean
 
-type BadgeVariant = 'muted' | 'info' | 'success' | 'warning' | 'violet' | 'destructive'
-
-const STATUS_VARIANT: Record<string, BadgeVariant> = {
-  prospect: 'muted',
-  visiting: 'info',
-  applicant: 'info',
-  in_vetting: 'warning',
-  approved: 'success',
-  lease_created: 'violet',
-  payment_received: 'violet',
-  pre_delivery: 'violet',
-  delivering: 'violet',
-  keys_handed_over: 'violet',
-  renter: 'success',
-  former_renter: 'muted',
-  rejected: 'destructive',
-  closed: 'muted',
+/**
+ * Each stage's colour (the old app's: a colour per stage), as literal classes
+ * so Tailwind keeps them: the status badge (text on a tint) and the history dot.
+ * Tokens --stage-* in main.css, light and dark.
+ */
+const STATUS_TONE: Record<string, { badge: string; dot: string }> = {
+  prospect: { badge: 'bg-stage-prospect/10 text-stage-prospect dark:bg-stage-prospect/15', dot: 'bg-stage-prospect' },
+  visiting: { badge: 'bg-stage-visiting/10 text-stage-visiting dark:bg-stage-visiting/15', dot: 'bg-stage-visiting' },
+  applicant: { badge: 'bg-stage-applicant/10 text-stage-applicant dark:bg-stage-applicant/15', dot: 'bg-stage-applicant' },
+  in_vetting: { badge: 'bg-stage-vetting/10 text-stage-vetting dark:bg-stage-vetting/15', dot: 'bg-stage-vetting' },
+  approved: { badge: 'bg-stage-approved/10 text-stage-approved dark:bg-stage-approved/15', dot: 'bg-stage-approved' },
+  lease_created: { badge: 'bg-stage-lease/10 text-stage-lease dark:bg-stage-lease/15', dot: 'bg-stage-lease' },
+  payment_received: { badge: 'bg-stage-paid/10 text-stage-paid dark:bg-stage-paid/15', dot: 'bg-stage-paid' },
+  pre_delivery: { badge: 'bg-stage-predelivery/10 text-stage-predelivery dark:bg-stage-predelivery/15', dot: 'bg-stage-predelivery' },
+  delivering: { badge: 'bg-stage-delivering/10 text-stage-delivering dark:bg-stage-delivering/15', dot: 'bg-stage-delivering' },
+  keys_handed_over: { badge: 'bg-stage-keys/10 text-stage-keys dark:bg-stage-keys/15', dot: 'bg-stage-keys' },
+  renter: { badge: 'bg-stage-renter/10 text-stage-renter dark:bg-stage-renter/15', dot: 'bg-stage-renter' },
+  rejected: { badge: 'bg-stage-rejected/10 text-stage-rejected dark:bg-stage-rejected/15', dot: 'bg-stage-rejected' },
+  closed: { badge: 'bg-stage-closed/10 text-stage-closed dark:bg-stage-closed/15', dot: 'bg-stage-closed' },
 }
-export const prospectStatusVariant = (status: string): BadgeVariant =>
-  STATUS_VARIANT[status] ?? 'muted'
+const OTHER_TONE = { badge: 'bg-muted text-muted-foreground', dot: 'bg-muted-foreground' }
+
+/** A stage's colour classes: `badge` for its status badge, `dot` for the history. */
+export const prospectStatusTone = (status: string) => STATUS_TONE[status] ?? OTHER_TONE
 
 /** A prospect enum's label (prospects.<group>.<value>), else the raw value. */
 export function prospectEnumLabel(t: Translate, te: Exists, group: string, value: string) {

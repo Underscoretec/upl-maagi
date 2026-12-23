@@ -34,15 +34,15 @@ export function toMinor(text: string, currency: string): number {
 }
 
 /** Does the text hold an amount with no more decimals than the currency has? */
-function isAmount(text: string, currency: string, allowZero = false): boolean {
+export function isAmount(text: string, currency: string, allowZero = false): boolean {
   const n = parseAmount(text)
   if (!Number.isFinite(n) || n < 0 || (!allowZero && n === 0)) return false
   const digits = currencyDigits(currency)
   return Math.abs(n * 10 ** digits - Math.round(n * 10 ** digits)) < 1e-6
 }
 
-const isWhole = (text: string) => /^\d+$/.test(text.trim())
-const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value)
+export const isWhole = (text: string) => /^\d+$/.test(text.trim())
+export const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value)
 
 /** A day (YYYY-MM-DD) as the API's UTC midnight. */
 export const toTimestamp = (day: string) => `${day}T00:00:00Z`

@@ -175,7 +175,8 @@
       "openEngagement": "Open the engagement"
     },
     "createdNotice": "Lease {number} was created as a draft.",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "partiesFailed": "{n} other party could not be added. Add it from the Parties card. | {n} other parties could not be added. Add them from the Parties card."
   },
   "actions": {
     "new": "New lease"
@@ -188,7 +189,13 @@
       "renter": "Renter",
       "term": "Term",
       "rent": "Rent and first payment",
-      "fees": "Fees"
+      "fees": "Fees",
+      "parties": "Parties & property",
+      "typeTerms": "Lease type & terms",
+      "paymentTerms": "Payment terms",
+      "financialTerms": "Financial terms",
+      "feesCharges": "Fees & charges",
+      "additionalTerms": "Additional terms (optional)"
     },
     "propertyDescription": "Only properties the agency rents out for their owner (an active rental engagement) can be leased.",
     "propertySearch": "Find a property",
@@ -208,7 +215,8 @@
     "renterMode": "Renter",
     "renterModes": {
       "existing": "Existing renter",
-      "new": "New renter"
+      "new": "New renter",
+      "prospect": "Approved prospect"
     },
     "renterSearch": "Find a renter",
     "renterList": "Renters",
@@ -309,7 +317,16 @@
       "monthsTooMany": "At most 24 months.",
       "depositAtLeastOne": "At least 1 month: a lease can't go without the agency's deposit yet.",
       "feeNameRequired": "Enter a name.",
-      "quantityInvalid": "Enter a whole number."
+      "quantityInvalid": "Enter a whole number.",
+      "prospectRequired": "Choose an approved prospect.",
+      "partyRenterRequired": "Choose a renter.",
+      "partyDuplicate": "This renter is already on the lease.",
+      "withholdingAfterEnd": "The withholding can't start after the lease ends.",
+      "dueDayInvalid": "Choose a day from 1 to 28.",
+      "graceInvalid": "Enter a whole number of days, 0 to 31.",
+      "depositMonthsInvalid": "Enter a whole number of months, 0 to 24.",
+      "percentInvalid": "Enter a percentage from 0 to 100.",
+      "amountNotValid": "Enter a valid amount."
     },
     "errors": {
       "load": "The agency's lease settings could not be loaded.",
@@ -322,6 +339,142 @@
       "network": "The server could not be reached. Check the connection and try again.",
       "generic": "The lease could not be created. Check the unit's dates and the renter, then try again."
     },
-    "noProspectProperties": "None of the prospect's properties is actively rented out by the agency. Edit the prospect or the engagement first."
+    "noProspectProperties": "None of the prospect's properties is actively rented out by the agency. Edit the prospect or the engagement first.",
+    "directDescription": "Define the lease terms and fees. Creating the lease also generates the contract, with no proforma or first invoice.",
+    "submitDirect": "Create lease & contract",
+    "footer": "Creating the lease also generates the contract for signature. No proforma, no first invoice.",
+    "asDraft": "Create as draft (assign renter later)",
+    "asDraftHint": "Save the lease without assigning a renter now. You can add a renter later before activating the lease.",
+    "renterModeLabel": "How do you want to add the renter?",
+    "prospect": "Approved prospect",
+    "prospectPlaceholder": "Select an approved prospect…",
+    "prospectsLoadError": "The approved prospects could not be loaded.",
+    "noProspects": "No approved prospects available.",
+    "parties": {
+      "title": "Additional parties",
+      "none": "No additional parties added yet.",
+      "add": "Add party",
+      "renter": "Party {n}",
+      "renterPlaceholder": "Select a renter",
+      "role": "Role",
+      "pays": "Financially responsible",
+      "occupies": "Lives in the unit",
+      "remove": "Remove party {n}"
+    },
+    "noFreeUnits": "No available units on this property.",
+    "effectiveDate": "Effective date",
+    "duration": "Duration",
+    "durationCustom": "Custom",
+    "years": "{n} year | {n} years",
+    "endsOn": "Ends {date}",
+    "customEndHint": "Pick an end date after the start date.",
+    "withholding": {
+      "switch": "The renter withholds the tax on rental income from the rent",
+      "rateOne": "Withheld at {rate} of the rent and paid to the tax authority by the renter.",
+      "rateByOwner": "Withheld at {low} or {high} of the rent depending on the owner, and paid to the tax authority by the renter.",
+      "from": "Withholding from",
+      "fromHint": "Blank: from the lease start."
+    },
+    "frequency": "Billing frequency",
+    "basis": "Payment mode",
+    "bases": {
+      "advance": "In advance",
+      "arrears": "In arrears"
+    },
+    "dueDay": "Due day",
+    "grace": "Grace period",
+    "daysUnit": "days",
+    "agencyDefaultDays": "Agency default: {n} days.",
+    "deposit": "Deposit",
+    "agencyNoDeposit": "Agency default: no deposit.",
+    "commission": {
+      "label": "Agency commission",
+      "type": "Commission type",
+      "percent": "Percentage of the rent",
+      "fixed": "Fixed amount",
+      "notSet": "Not set",
+      "ofRent": "% of rent",
+      "perMonth": "per month",
+      "hint": "Resolved from the rental engagement. Applies to future rent, not to the first invoice.",
+      "unset": "No agency commission configured for this property.",
+      "tiered": "The engagement has a tiered commission. Enter a value only to replace it for this lease.",
+      "differs": "Differs from the agency default."
+    },
+    "charges": "Charges / month",
+    "perMonth": "{currency} / month",
+    "chargesHint": "Added to each rent period as a recurring monthly charge (Charges locatives).",
+    "recurringFees": {
+      "title": "Recurring fees",
+      "none": "None",
+      "hint": "Added to each rent invoice. A direct lease has no first invoice, so every line is recurring.",
+      "name": "Description",
+      "amount": "Amount",
+      "kind": "Fee or discount",
+      "fee": "Fee",
+      "discount": "Discount",
+      "remove": "Remove line {n}",
+      "add": "Add a fee or discount"
+    },
+    "additionalTermsHint": "Renewal, notice, rent increase, late fee, utilities, pets, subletting…",
+    "terms": {
+      "autoRenewal": "Auto renewal",
+      "autoRenewalHint": "Automatically renew the lease at expiration.",
+      "notice": "Notice period",
+      "noticeHint": "Required notice before termination.",
+      "days": "{n} day | {n} days",
+      "rentIncrease": "Annual rent increase",
+      "rentIncreaseHint": "Percentage increase applied at renewal.",
+      "lateFee": "Late payment fee",
+      "lateFeeHint": "Fee charged after the grace period.",
+      "utilities": "Utilities included",
+      "utilitiesHint": "Utilities included in the rent.",
+      "utilityNames": {
+        "water": "Water",
+        "electricity": "Electricity",
+        "gas": "Gas",
+        "internet": "Internet",
+        "trash": "Trash collection",
+        "sewage": "Sewage",
+        "heating": "Heating",
+        "cooling": "Air conditioning"
+      },
+      "pets": "Pets allowed",
+      "petDeposit": "Pet deposit",
+      "petFee": "Pet monthly fee",
+      "sublet": "Subletting allowed"
+    },
+    "summary": {
+      "title": "Lease summary",
+      "rent": "Rent",
+      "charges": "Charges & recurring fees",
+      "commission": "Agency commission",
+      "billed": "Billed",
+      "timeline": "Billing timeline",
+      "start": "Lease starts",
+      "startDetail": "No first invoice. Nothing is billed at signature.",
+      "firstRent": "First rent due",
+      "firstRentDetail": "Regular billing from the first period.",
+      "note": "A direct lease is billed from its first rent period. Use it for migrated or already-running leases."
+    },
+    "approval": {
+      "required": "Agency-owner approval required",
+      "matchesDefaults": "Matches the agency defaults",
+      "requiredBody": "{n} difference from the agency defaults. | {n} differences from the agency defaults.",
+      "okBody": "The lease terms match the agency defaults. No approval needed.",
+      "differences": {
+        "deposit": "Deposit changed",
+        "commission": "Commission changed",
+        "discount": "Discount",
+        "customFee": "Custom fee"
+      }
+    }
+  },
+  "partyRoles": {
+    "primary_renter": "Primary renter",
+    "co_renter": "Co-renter",
+    "occupant": "Occupant",
+    "guarantor": "Guarantor",
+    "cosigner": "Co-signer",
+    "authorized_agent": "Authorized agent"
   }
 }

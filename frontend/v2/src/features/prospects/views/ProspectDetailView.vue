@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ArrowLeft, CircleAlert, CircleCheck, FileText, Pencil, X } from '@lucide/vue'
+import { ArrowLeft, CircleAlert, CircleCheck, Pencil, X } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 
@@ -20,6 +20,7 @@ import { getProspect, prospectKeys } from '../api'
 import ProspectActionsCard from '../components/ProspectActionsCard.vue'
 import ProspectApplicationCard from '../components/ProspectApplicationCard.vue'
 import ProspectFormDialog from '../components/ProspectFormDialog.vue'
+import ProspectLeaseRow from '../components/ProspectLeaseRow.vue'
 import ProspectHistoryCard from '../components/ProspectHistoryCard.vue'
 import ProspectVettingCard from '../components/ProspectVettingCard.vue'
 import ProspectPropertyLink from '../components/ProspectPropertyLink.vue'
@@ -28,7 +29,7 @@ import {
   prospectEnumLabel,
   prospectInitials,
   prospectName,
-  prospectStatusVariant,
+  prospectStatusTone,
 } from '../display'
 import { takeProspectSavedNotice } from '../notice'
 import type { ApiProspect } from '../types'
@@ -150,7 +151,8 @@ const hasVetting = computed(
                 {{ prospectName(t, te, prospect, true) }}
               </h1>
               <Badge
-                :variant="prospectStatusVariant(prospect.status)"
+                variant="muted"
+              :class="prospectStatusTone(prospect.status).badge"
                 data-testid="prospect-status"
               >
                 {{ prospectEnumLabel(t, te, 'statuses', prospect.status) }}
@@ -235,6 +237,7 @@ const hasVetting = computed(
                   :key="propertyId"
                   :id="propertyId"
                 />
+                <ProspectLeaseRow v-if="prospect.lease_id" :id="prospect.lease_id" />
                 <p
                   v-if="!prospect.interested_properties?.length"
                   class="text-sm text-muted-foreground"
@@ -315,20 +318,6 @@ const hasVetting = computed(
             <ProspectActionsCard :prospect="prospect" />
             <ProspectVettingCard v-if="hasVetting" :prospect-id="prospect.id" />
 
-            <Button
-              v-if="prospect.lease_id"
-              variant="outline"
-              class="w-full justify-start rounded-full"
-              as-child
-            >
-              <RouterLink
-                :to="{ name: 'agency.leases.view', params: { id: prospect.lease_id } }"
-                data-testid="prospect-lease"
-              >
-                <FileText />
-                {{ t('prospects.detail.openLease') }}
-              </RouterLink>
-            </Button>
           </div>
 
           <ProspectHistoryCard class="order-3 lg:order-none" :prospect="prospect" />

@@ -1,5 +1,7 @@
 import { api, isApiError, toPaginated, type ApiPaginatedData } from '@/lib/api'
 import type {
+  ApiCommissionRule,
+  ApiFinancialDefaults,
   ApiFirstInvoicePreview,
   ApiLease,
   ApiLeaseListItem,
@@ -7,9 +9,11 @@ import type {
   ApiLeasePaymentSummary,
   ApiLeaseStats,
   ApiRenterPage,
+  ApiWithholdingRule,
   CreateLeasePayload,
   FirstInvoicePreviewInput,
   LeaseListFilters,
+  PartyRole,
 } from './types'
 
 /**
@@ -37,6 +41,10 @@ export const leaseKeys = {
   firstInvoice: (input: FirstInvoicePreviewInput, locale: string) =>
     [...leaseKeys.all, 'first-invoice', input, locale] as const,
   renterOptions: (search: string) => ['renters', 'options', search] as const,
+  financialDefaults: () => ['settings', 'financial', 'effective'] as const,
+  custodyDefault: () => ['settings', 'config', 'effective', 'deposit-custody'] as const,
+  commission: (chain: CommissionChain) => ['commission-rules', 'effective', chain] as const,
+  withholdingRule: (year: string) => [...leaseKeys.all, 'withholding-rule', year] as const,
 }
 
 /**
@@ -166,4 +174,72 @@ export function createLeaseErrorKey(error: unknown): string {
   if (error.status === 403) return 'leases.form.errors.forbidden'
   if (error.code === 'network_error') return 'leases.form.errors.network'
   return 'leases.form.errors.generic'
+}
+
+/**
+ * GET /settings/financial/effective: the agency's payment terms (frequency,
+ * basis, due day, grace days) and first payment (deposit and advance months),
+ * each resolved over the country's and the platform's.
+ */
+export function getFinancialDefaults(signal?: AbortSignal) {
+  return api.get<ApiFinancialDefaults>('/settings/financial/effective', { signal })
+}
+
+/** The config knob that says who holds a new lease's deposit (config registry). */
+export const DEPOSIT_CUSTODY_KNOB = 'leasing.deposit_custody_default'
+
+/**
+ * GET /settings/config/effective → who holds a new lease's deposit by
+ * default: the agency's setting, else the country's. null when not set.
+ */
+export async function getDepositCustodyDefault(signal?: AbortSignal) {
+  const data = await api.get<{ knobs?: { key: string; value: unknown }[] }>(
+    '/settings/config/effective',
+    { signal },
+  )
+  const value = data.knobs?.find((knob) => knob.key === DEPOSIT_CUSTODY_KNOB)?.value
+  return value === 'held_by_agency' || value === 'held_by_owner' ? value : null
+}
+
+/** Where a commission rule is looked for: the unit, then the property, then the engagement. */
+export interface CommissionChain {
+  propertyId: string
+  unitId?: string
+  engagementId?: string
+}
+
+/**
+ * GET /commission-rules/effective?kind=management: the agency commission
+ * rule that applies to a unit's rent (lease, unit, property, engagement…).
+ * null when none is authored (the answer then has no data).
+ */
+export async function getEffectiveCommission(chain: CommissionChain, signal?: AbortSignal) {
+  const data = await api.get<ApiCommissionRule | null | undefined>('/commission-rules/effective', {
+    query: {
+      property_id: chain.propertyId,
+      unit_id: chain.unitId || undefined,
+      engagement_id: chain.engagementId || undefined,
+      kind: 'management',
+    },
+    signal,
+  })
+  return data && typeof data === 'object' && 'calc_type' in data ? data : null
+}
+
+/**
+ * GET /leases/withholding-rule?date=: the country's rule for the renter
+ * withholding the owner's tax from the rent, for the year of `date`. null
+ * when the country has none.
+ */
+export async function getWithholdingRule(date: string | undefined, signal?: AbortSignal) {
+  const data = await api.get<{ available: boolean; rule?: ApiWithholdingRule }>(
+    '/leases/withholding-rule',
+    { query: { date: date || undefined }, signal },
+  )
+  return data.available && data.rule ? data.rule : null
+}
+
+/** POST /leases/:id/parties: another renter on the lease (co-renter, guarantor…). */
+export function addLeaseParty(leaseId: string, party: { renter_id: string; role: PartyRole }) {
+  return api.post<unknown>(`/leases/${leaseId}/parties`, party)
 }

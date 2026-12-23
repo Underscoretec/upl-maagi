@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/table'
 import { formatDate } from '@/lib/format'
 import { formatPhone } from '@/lib/phone'
-import { prospectEnumLabel, prospectName, prospectStatusVariant } from '../display'
+import { prospectEnumLabel, prospectName, prospectStatusTone } from '../display'
 import type { ApiProspect } from '../types'
 import ProspectRowActions from './ProspectRowActions.vue'
 
@@ -111,7 +111,8 @@ const date = (iso?: string | null) => (iso ? formatDate(iso, locale.value) : 'â€
           }}</TableCell>
           <TableCell>
             <Badge
-              :variant="prospectStatusVariant(prospect.status)"
+              variant="muted"
+              :class="prospectStatusTone(prospect.status).badge"
               :data-testid="`prospect-status-${prospect.id}`"
             >
               {{ prospectEnumLabel(t, te, 'statuses', prospect.status) }}

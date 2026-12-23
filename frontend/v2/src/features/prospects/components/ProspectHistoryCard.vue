@@ -4,10 +4,13 @@ import { useI18n } from 'vue-i18n'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { formatDateTime } from '@/lib/format'
-import { prospectEnumLabel, writtenReason } from '../display'
+import { prospectEnumLabel, prospectStatusTone, writtenReason } from '../display'
 import type { ApiProspect } from '../types'
 
-/** The prospect's stages so far, newest first, with the reason when one was given. */
+/**
+ * The prospect's stages so far, newest first, on a timeline with each stage's
+ * colour (as the old app), and the reason when one was given.
+ */
 const props = defineProps<{ prospect: ApiProspect }>()
 
 const { t, te, locale } = useI18n()
@@ -18,6 +21,7 @@ const entries = computed(() =>
     .map((entry, index) => ({
       key: `${entry.transition_at}-${index}`,
       status: prospectEnumLabel(t, te, 'statuses', entry.to_status),
+      dot: prospectStatusTone(entry.to_status).dot,
       at: formatDateTime(entry.transition_at, locale.value),
       reason: writtenReason(entry.reason),
     })),
@@ -32,23 +36,30 @@ const entries = computed(() =>
       </CardTitle>
     </CardHeader>
     <CardContent class="px-4 sm:px-6">
-      <ol v-if="entries.length > 0" class="grid gap-4">
+      <ol v-if="entries.length > 0" class="grid">
         <li
           v-for="(entry, index) in entries"
           :key="entry.key"
-          class="relative grid gap-0.5 pl-5 text-sm"
+          class="flex gap-3 text-sm"
           data-testid="prospect-history-entry"
         >
-          <span
-            class="absolute top-1.5 left-0 size-2 rounded-full"
-            :class="index === 0 ? 'bg-primary' : 'bg-muted-foreground/40'"
-            aria-hidden="true"
-          />
-          <span class="font-medium">{{ entry.status }}</span>
-          <span class="text-xs text-muted-foreground tabular-nums">{{ entry.at }}</span>
-          <span v-if="entry.reason" class="whitespace-pre-line text-muted-foreground">{{
-            entry.reason
-          }}</span>
+          <div class="flex flex-col items-center" aria-hidden="true">
+            <span
+              class="mt-1 size-3 shrink-0 rounded-full"
+              :class="entry.dot"
+              data-testid="prospect-history-dot"
+            />
+            <span v-if="index < entries.length - 1" class="mt-1 min-h-6 w-px flex-1 bg-border" />
+          </div>
+          <div class="grid min-w-0 gap-0.5 pb-4">
+            <span class="font-medium">{{ entry.status }}</span>
+            <span class="text-xs text-muted-foreground tabular-nums">{{ entry.at }}</span>
+            <span
+              v-if="entry.reason"
+              class="text-xs whitespace-pre-line text-muted-foreground italic"
+              >{{ entry.reason }}</span
+            >
+          </div>
         </li>
       </ol>
       <p v-else class="text-sm text-muted-foreground">{{ t('prospects.detail.noHistory') }}</p>

@@ -29,6 +29,9 @@ import { listPropertyUnits, propertyKeys } from '@/features/properties/api'
 import type { ApiUnit } from '@/features/properties/types'
 import { suggestedLeaseType } from '../schema'
 
+/** Unit statuses free to let. */
+const FREE_UNIT = new Set(['available', 'vacant'])
+
 /**
  * Where the lease is: a property the agency rents out (an active rental
  * engagement, which POST /leases requires) and one of its units. Fields
@@ -36,7 +39,13 @@ import { suggestedLeaseType } from '../schema'
  * a unit also suggests the lease type from its space. Given `options` (a
  * prospect's properties), the choice is limited to them and not searched.
  */
-const props = defineProps<{ options?: ApiEngagement[] }>()
+const props = defineProps<{
+  options?: ApiEngagement[]
+  /** Offer only units free to let (the old New Lease's list: available or vacant). */
+  onlyAvailable?: boolean
+}>()
+/** The engagement chosen (its commission is the lease's default). */
+const chosenEngagement = defineModel<ApiEngagement | null>('engagement', { default: null })
 const { t, te } = useI18n()
 const engagementId = useFieldValue<string>('engagement_id')
 const propertyId = useFieldValue<string>('property_id')
@@ -50,6 +59,7 @@ const picked = ref<ApiEngagement | null>(null)
 const chosen = computed(
   () => picked.value ?? props.options?.find((item) => item.id === engagementId.value) ?? null,
 )
+watch(chosen, (item) => (chosenEngagement.value = item), { immediate: true })
 const changing = ref(false)
 const picking = computed(() => changing.value || !engagementId.value)
 
@@ -92,7 +102,13 @@ const units = useQuery({
   queryFn: ({ signal }) => listPropertyUnits(propertyId.value, signal),
   enabled: computed(() => !!propertyId.value),
 })
-const unitOptions = computed<ApiUnit[]>(() => units.data.value ?? [])
+const unitId = useFieldValue<string>('unit_id')
+const unitOptions = computed<ApiUnit[]>(() => {
+  const all = units.data.value ?? []
+  if (!props.onlyAvailable) return all
+  // The unit already chosen stays listed even if no longer free.
+  return all.filter((u) => FREE_UNIT.has(u.status) || u.id === unitId.value)
+})
 
 // A property with one unit (a house) needs no choice.
 watch(unitOptions, (options) => {
@@ -277,7 +293,7 @@ const unitLabel = (unit: ApiUnit) =>
         class="text-sm text-muted-foreground"
         data-testid="lease-form-no-units"
       >
-        {{ t('leases.form.noUnits') }}
+        {{ t(onlyAvailable ? 'leases.form.noFreeUnits' : 'leases.form.noUnits') }}
       </p>
       <Select
         v-else

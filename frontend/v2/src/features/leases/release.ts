@@ -10,4 +10,11 @@ export const leaseRelease = {
    * existing active renter.
    */
   newRenterInline: false,
+  /**
+   * New Lease › "Approved prospect": POST /leases with prospect_id converts the
+   * prospect, and the conversion signs the fresh draft lease with no contract
+   * (lease_lifecycle.go LinkRenter, backend request #23). Until then a
+   * prospect's lease is made from the prospect's page.
+   */
+  prospectInline: false,
 }
