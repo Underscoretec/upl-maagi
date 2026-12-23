@@ -122,7 +122,6 @@ describe('agency menu', () => {
     const { wrapper } = await mountAt('/en/agency/renters')
     const current = wrapper.get('[data-sidebar="content"] a[aria-current="page"]')
     expect(current.text()).toBe('Renters')
-    expect(wrapper.text()).toContain('Coming soon')
     expect(document.title).toBe('Renters · MAAGI')
   })
 

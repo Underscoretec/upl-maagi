@@ -44,7 +44,7 @@
     "status": "Étape",
     "source": "Source",
     "search": "Rechercher des prospects",
-    "searchPlaceholder": "E-mail ou numéro de téléphone"
+    "searchPlaceholder": "Nom, e-mail ou téléphone"
   },
   "columns": {
     "prospect": "Nom",
@@ -247,7 +247,14 @@
     "laterStep": "Suite : {step}. Cette étape n'est pas encore disponible ici.",
     "noActions": "Plus rien à faire pour ce prospect.",
     "noHistory": "Aucun changement d'étape pour l'instant.",
-    "openLease": "Ouvrir le bail"
+    "openLease": "Ouvrir le bail",
+    "property": {
+      "unit": "Unité",
+      "rooms": "Pièces",
+      "roomsValue": "{bedrooms} ch · {bathrooms} sdb",
+      "surface": "Surface",
+      "leaseUnavailable": "Impossible de charger le bail."
+    }
   },
   "errors": {
     "load": "Les prospects n'ont pas pu être chargés.",
@@ -551,6 +558,9 @@
         "description": "Les conditions acceptées deviennent le bail du prospect, prêt à être signé.",
         "confirm": "Créer le bail"
       }
-    }
-  }
+    },
+    "rejectedTitle": "Le propriétaire a refusé la version {n}",
+    "rejectedBy": "Refusée par le propriétaire"
+  },
+  "searchTruncated": "Seuls les 1000 prospects les plus récents ont été recherchés par nom."
 }

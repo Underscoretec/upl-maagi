@@ -49,6 +49,8 @@ const props = defineProps<{
   type: ImportEntityType
   /** i18n key of the columns hint (required and optional columns). */
   columnsKey: string
+  /** i18n key of the explanation, when what happens to rows already on file differs. */
+  descriptionKey?: string
 }>()
 const emit = defineEmits<{ done: [] }>()
 
@@ -132,7 +134,7 @@ function onOpenChange(value: boolean) {
     <DialogContent class="max-h-[90dvh] overflow-y-auto sm:max-w-lg" data-testid="import-dialog">
       <DialogHeader>
         <DialogTitle>{{ t(`imports.title.${type}`) }}</DialogTitle>
-        <DialogDescription>{{ t('imports.description') }}</DialogDescription>
+        <DialogDescription>{{ t(descriptionKey ?? 'imports.description') }}</DialogDescription>
       </DialogHeader>
 
       <template v-if="!jobId">

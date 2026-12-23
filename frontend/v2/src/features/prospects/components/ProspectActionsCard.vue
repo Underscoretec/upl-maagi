@@ -43,7 +43,6 @@ const primary = computed(() => offered.value?.steps[0] ?? null)
 const secondary = computed(() => offered.value?.steps.slice(1) ?? [])
 </script>
 
-
 <template>
   <Card class="py-4 sm:py-6" data-testid="prospect-actions">
     <CardHeader class="px-4 sm:px-6">

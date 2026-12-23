@@ -1,0 +1,375 @@
+{
+  "title": "Renters",
+  "types": {
+    "individual": "Private individual",
+    "individual_enterprise": "Individual enterprise",
+    "company": "Company",
+    "nonprofit": "Non-profit",
+    "public_body": "Public body",
+    "other_organization": "Other organisation"
+  },
+  "statuses": {
+    "upcoming": "Upcoming",
+    "active": "Active",
+    "former": "Former",
+    "inactive": "Inactive",
+    "suspended": "Suspended",
+    "blacklisted": "Blacklisted"
+  },
+  "verification": {
+    "pending": "To verify",
+    "verified": "Verified",
+    "rejected": "Rejected",
+    "incomplete": "Incomplete",
+    "expired": "Expired",
+    "in_progress": "In progress"
+  },
+  "invitation": {
+    "none": "Not invited",
+    "pending": "Invitation sent",
+    "accepted": "Has access",
+    "expired": "Invitation expired",
+    "cancelled": "Invitation cancelled"
+  },
+  "idTypes": {
+    "national_id": "National ID",
+    "passport": "Passport",
+    "drivers_license": "Driving licence",
+    "residence_permit": "Residence permit"
+  },
+  "employmentTypes": {
+    "full_time": "Full time",
+    "part_time": "Part time",
+    "contract": "Contract",
+    "self_employed": "Self-employed"
+  },
+  "validation": {
+    "required": "This field is required.",
+    "tooLong": "This is too long.",
+    "email": "Enter a valid email address.",
+    "date": "Enter a real date.",
+    "pastDate": "Enter a date that is not in the future.",
+    "years": "Enter a number of years from 0 to 80.",
+    "amount": "Enter an amount above 0.",
+    "creditScore": "Enter a score from 300 to 850.",
+    "idNumber": "Use letters, numbers, spaces, dots, slashes or hyphens only.",
+    "taxNumber": "This tax number does not have the expected format."
+  },
+  "errors": {
+    "generic": "Something went wrong. Try again.",
+    "network": "No connection. Check your network and try again.",
+    "server": "The server could not complete this. Try again in a moment.",
+    "forbidden": "You do not have access to this. Ask your administrator.",
+    "notFound": "This renter does not exist or has been deleted.",
+    "conflict": "This changed in the meantime. Reload and try again.",
+    "rateLimited": "Too many requests. Wait a moment and try again.",
+    "nameRequired": "Enter the renter’s name.",
+    "invalidEmail": "This email address is not accepted.",
+    "invalidPhone": "This phone number is not accepted.",
+    "cannotDelete": "This renter has an active lease and cannot be deleted.",
+    "quota": "Your plan’s renter limit is reached.",
+    "exportInvalid": "The export could not be prepared. Try again.",
+    "duplicateContact": "Another renter already uses this email address or phone number.",
+    "invalidType": "This renter type is not accepted.",
+    "pdfPreparing": "The PDF is still being prepared. Try again in a moment.",
+    "pdfFailed": "The PDF could not be created. Try again."
+  },
+  "subtitle": "Everyone who rents from your agency.",
+  "kpi": {
+    "label": "Renter figures",
+    "total": "All renters",
+    "active": "Active",
+    "outstanding": "With a balance due",
+    "monthlyRent": "Monthly rent (active)",
+    "inactive": "{count} not active",
+    "due": "{amount} due",
+    "view": "View details",
+    "viewActive": "View active renters"
+  },
+  "filters": {
+    "search": "Search renters",
+    "searchPlaceholder": "Name, email, phone or code",
+    "type": "Type",
+    "status": "Status",
+    "pageSize": "Rows per page",
+    "perPage": "{count} per page"
+  },
+  "actions": {
+    "newLease": "New lease",
+    "more": "Import and export",
+    "import": "Import renters",
+    "export": "Export all renters",
+    "exporting": "Exporting…",
+    "delete": "Delete {name}",
+    "edit": "Edit {name}"
+  },
+  "columns": {
+    "renter": "Renter",
+    "type": "Type",
+    "contact": "Contact",
+    "property": "Current property",
+    "dates": "Lease dates",
+    "due": "Rent due",
+    "balance": "Balance",
+    "status": "Status",
+    "actions": "Actions"
+  },
+  "table": {
+    "contactPerson": "Contact: {name}",
+    "until": "to {date}",
+    "noLease": "No active lease"
+  },
+  "frequencies": {
+    "monthly": "per month",
+    "bimonthly": "every 2 months",
+    "quarterly": "per quarter",
+    "quadrimonthly": "every 4 months",
+    "semi_annually": "every 6 months",
+    "annually": "per year"
+  },
+  "empty": {
+    "title": "No renters yet",
+    "description": "Renters appear here once imported or added with a lease.",
+    "filteredTitle": "No renters match",
+    "filteredDescription": "Try another search, type or status."
+  },
+  "delete": {
+    "title": "Delete this renter?",
+    "description": "{name} will be removed from your renters. A renter with an active lease cannot be deleted.",
+    "confirm": "Delete renter",
+    "done": "{name} was deleted."
+  },
+  "export": {
+    "done": "The export was downloaded. It leaves out ID numbers."
+  },
+  "refreshFailed": "The list could not be refreshed, so it may be out of date.",
+  "salutations": {
+    "mr": "Mr",
+    "mrs": "Mrs",
+    "miss": "Miss",
+    "dr": "Dr",
+    "me": "Maître",
+    "pr": "Prof."
+  },
+  "detail": {
+    "title": "Renter",
+    "back": "All renters",
+    "verify": "Verify renter",
+    "verified": "The renter is verified.",
+    "delete": "Delete",
+    "nothing": "Nothing recorded.",
+    "refreshFailed": "The renter could not be refreshed, so this may be out of date.",
+    "sections": {
+      "contact": "Contact",
+      "identity": "Identity",
+      "employment": "Employment",
+      "emergency": "Emergency contact",
+      "leases": "Leases",
+      "portal": "Portal access",
+      "system": "Record"
+    },
+    "fields": {
+      "phone": "Phone",
+      "secondaryPhone": "Second phone",
+      "email": "Email",
+      "contactPerson": "Contact person",
+      "registrationNumber": "Registration number",
+      "dateOfBirth": "Date of birth",
+      "idType": "ID type",
+      "idNumber": "ID number",
+      "idExpiry": "ID expires",
+      "idCountry": "Issuing country",
+      "idVerification": "ID check",
+      "employer": "Employer",
+      "jobTitle": "Job title",
+      "employmentType": "Contract type",
+      "startDate": "Since",
+      "monthlyIncome": "Monthly income",
+      "name": "Name",
+      "relationship": "Relationship",
+      "created": "Created",
+      "updated": "Last updated",
+      "id": "Renter ID",
+      "nationality": "Nationality",
+      "placeOfBirth": "Place of birth",
+      "address": "Postal address",
+      "legalForm": "Legal form",
+      "taxNumber": "Tax number"
+    },
+    "identity": {
+      "reveal": "Show number",
+      "hide": "Hide number",
+      "none": "No identity recorded.",
+      "expired": "This ID document has expired.",
+      "expiring": "This ID document expires soon.",
+      "autoHide": "The number is hidden again after one minute. Each viewing is logged.",
+      "noNumber": "No ID number is recorded for this renter."
+    },
+    "leases": {
+      "none": "No leases yet.",
+      "daysLeft": "Ends today | {n} day left | {n} days left"
+    },
+    "portal": {
+      "hasAccess": "This renter can sign in to the portal.",
+      "noAccess": "This renter has not used the portal yet.",
+      "emailRequired": "Add an email address to send an invitation.",
+      "send": "Send invitation",
+      "resend": "Resend invitation",
+      "revoke": "Cancel invitation",
+      "revokeTitle": "Cancel this invitation?",
+      "revokeDescription": "The link already sent will stop working.",
+      "done": {
+        "send": "Invitation sent.",
+        "resend": "Invitation sent again.",
+        "revoke": "Invitation cancelled."
+      }
+    },
+    "edit": "Edit",
+    "more": "More actions",
+    "add": "Add"
+  },
+  "edit": {
+    "pageTitle": "Edit renter",
+    "heading": "Edit {name}",
+    "back": "Back to the renter",
+    "save": "Save changes",
+    "done": "Renter updated.",
+    "notSet": "Not set",
+    "person": "Person",
+    "organisation": "Organisation",
+    "title_": "Title",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "companyName": "Organisation name",
+    "income": "Monthly income ({currency})",
+    "idNumberHint": "Leave the number empty to keep the saved one.",
+    "failed": {
+      "details": "The details were not saved.",
+      "identity": "The ID document was not saved.",
+      "employment": "The employment details were not saved.",
+      "income": "The income was not saved."
+    },
+    "notKept": "The server did not keep these changes: {fields}. Everything else was saved.",
+    "fieldNames": {
+      "company_name": "organisation name",
+      "registration_number": "registration number",
+      "contact_person_name": "contact person",
+      "emergency_name": "emergency contact name",
+      "emergency_phone": "emergency contact phone",
+      "emergency_relationship": "emergency contact relationship",
+      "renter_type": "category",
+      "legal_form": "legal form",
+      "tax_number": "tax number",
+      "address_line1": "address",
+      "address_locality": "town",
+      "employer_name": "employer",
+      "job_title": "job title"
+    },
+    "category": "Category",
+    "address": "Postal address",
+    "addressFields": {
+      "line1": "Address line",
+      "line2": "Address line 2",
+      "locality": "Town or district",
+      "country": "Country",
+      "region": "Region",
+      "postalCode": "Postcode"
+    }
+  },
+  "relationships": {
+    "spouse": "Spouse",
+    "parent": "Parent",
+    "sibling": "Sibling",
+    "child": "Child",
+    "friend": "Friend",
+    "colleague": "Colleague",
+    "other": "Other"
+  },
+  "statement": {
+    "title": "Account statement",
+    "lease": "Lease",
+    "renter": "Renter",
+    "currentLease": "Current lease",
+    "from": "From",
+    "to": "To",
+    "apply": "Apply",
+    "reset": "Reset",
+    "badRange": "The start date is after the end date.",
+    "chooseLease": "This renter has no active lease. Choose a lease above.",
+    "preview": "Preview",
+    "previewDescription": "A layout for review. Nothing is saved.",
+    "print": "Print or save",
+    "pdf": "PDF",
+    "pdfDescription": "A numbered document created from these figures.",
+    "preparing": "Preparing the PDF…",
+    "download": "Download",
+    "documentTitle": "Account statement — {name}",
+    "code": "Code",
+    "property": "Property",
+    "contract": "Contract no.",
+    "rent": "Monthly rent",
+    "charges": "Charges",
+    "startDate": "Lease start",
+    "period": "From {start} to {end}",
+    "opening": "Balance brought forward",
+    "totals": "Totals",
+    "noTransactions": "No transactions for this period.",
+    "balanceDue": "Balance due",
+    "creditBalance": "Credit balance",
+    "settled": "Settled",
+    "credit": "Credit available",
+    "multiLease": "This renter has more than one active lease. The most recently started one is shown.",
+    "columns": {
+      "date": "Date",
+      "reference": "Reference",
+      "label": "Description",
+      "debit": "Debit",
+      "credit": "Credit",
+      "balance": "Balance"
+    },
+    "docTypes": {
+      "notice": "Rent notice",
+      "receipt": "Receipt",
+      "adjustment": "Adjustment",
+      "credit": "Credit",
+      "credit_applied": "Credit settlement"
+    }
+  },
+  "representatives": {
+    "title": "Representatives",
+    "subtitle": "The people who act for this renter.",
+    "empty": "No representative recorded yet.",
+    "unavailable": "Representatives are not available on this server yet.",
+    "add": "Add representative",
+    "edit": "Edit representative",
+    "editShort": "Edit",
+    "makePrimary": "Make primary",
+    "verify": "Verify",
+    "reject": "Reject",
+    "remove": "Remove",
+    "primary": "Primary",
+    "since": "since {date}",
+    "until": "until {date}",
+    "role": "Role",
+    "fullName": "Full name",
+    "from": "Start date",
+    "to": "End date",
+    "primaryForRole": "Primary for this role",
+    "save": "Save",
+    "badRange": "The end date is before the start date.",
+    "saved": "Representative saved.",
+    "removed": "Representative removed.",
+    "updated": "Representative updated.",
+    "confirmRemove": "Remove {name} from this renter’s representatives?",
+    "roles": {
+      "legal_representative": "Legal representative",
+      "authorized_signatory": "Authorised signatory",
+      "contact": "Contact"
+    },
+    "status": {
+      "unverified": "Unverified",
+      "verified": "Verified",
+      "rejected": "Rejected"
+    }
+  }
+}

@@ -15,6 +15,7 @@ import { formatNumber } from '@/lib/format'
 
 /**
  * "Showing 21–40 of 134", then the shadcn pagination (previous, pages, next).
+ * The default slot sits beside the summary (e.g. rows per page).
  * Hidden when there are no rows.
  */
 const props = defineProps<{
@@ -36,9 +37,12 @@ const range = computed(() => ({
 
 <template>
   <div v-if="total > 0" class="flex flex-wrap items-center justify-between gap-3 text-sm">
-    <p class="text-muted-foreground" data-testid="pagination-summary">
-      {{ t('common.pagination.summary', range) }}
-    </p>
+    <div class="flex flex-wrap items-center gap-3">
+      <p class="text-muted-foreground" data-testid="pagination-summary">
+        {{ t('common.pagination.summary', range) }}
+      </p>
+      <slot />
+    </div>
     <Pagination
       v-slot="{ page: current }"
       :page="page"

@@ -1,9 +1,13 @@
 {
   "title": {
+    "properties": "Importer des biens",
     "prospects": "Importer des prospects",
     "renters": "Importer des locataires"
   },
   "description": "Remplissez le modèle, puis envoyez le fichier. Les personnes déjà enregistrées sont ignorées ; une ligne en erreur n’empêche pas les autres.",
+  "descriptions": {
+    "properties": "Remplissez le modèle en remplaçant ses lignes d’exemple, puis envoyez le fichier. Une ligne en erreur n’empêche pas les autres. Importer à nouveau le même fichier crée les biens une seconde fois."
+  },
   "template": "Télécharger le modèle",
   "file": "Fichier CSV",
   "fileHint": "Un fichier .csv de 10 Mo maximum, avec les colonnes du modèle.",
@@ -17,6 +21,7 @@
   "close": "Terminé",
   "closeRunning": "Fermer",
   "columns": {
+    "properties": "Obligatoires : title, property_type, city (ou municipality), country, une localisation comme address_street, et le propriétaire (owner_id, owner_code ou owner_email).",
     "prospects": "Colonnes requises : email, first_name, last_name. Facultatives : phone_number, source, interested_properties, tags, notes.",
     "renters": "Une ligne par locataire, avec les colonnes du modèle."
   },

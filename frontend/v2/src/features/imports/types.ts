@@ -1,5 +1,5 @@
 /** What can be imported from a CSV (import/domain/value_objects.go). */
-export type ImportEntityType = 'prospects' | 'renters'
+export type ImportEntityType = 'properties' | 'prospects' | 'renters'
 
 /** import/domain/import_job.go ImportJobStatus. */
 export type ImportJobStatus = 'pending' | 'validating' | 'processing' | 'completed' | 'failed'

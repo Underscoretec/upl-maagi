@@ -41,11 +41,13 @@ import {
 } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
+import { useAuthStore } from '@/features/auth/store'
 import { useCurrentAgency } from '@/features/agency/useAgencyCurrency'
 import { todayUtc } from '@/features/engagements/display'
 import { currencyDigits } from '@/features/properties/create/units'
 import { formatDate, formatMoney } from '@/lib/format'
 import { toTypedSchema } from '@/lib/zodSchema'
+import { parseAmount, toMinor } from '@/features/leases/create/schema'
 import {
   accountsForMethod,
   defaultAccountForMethod,
@@ -54,6 +56,7 @@ import {
   listPaymentMethods,
   paymentKeys,
   recordPayment,
+  clearPayment,
   recordPaymentErrorKey,
 } from '../api'
 import { recordPaymentSchema, toRecordPaymentPayload } from '../schema'
@@ -75,7 +78,10 @@ const props = defineProps<{
   /** The invoice paid, when known. */
   target?: PaymentTarget | null
 }>()
-const emit = defineEmits<{ recorded: [] }>()
+/** `pending`: saved, but not counted until someone confirms the money arrived. */
+const emit = defineEmits<{ recorded: [result: { pending: boolean }] }>()
+
+const auth = useAuthStore()
 
 const { t, locale } = useI18n()
 const today = todayUtc()
@@ -108,15 +114,28 @@ const initial = () => ({
   cheque: false,
 })
 const { handleSubmit, resetForm, isSubmitting, values, setFieldValue } = useForm({
-  validationSchema: computed(() => toTypedSchema(recordPaymentSchema(props.currency, today))),
+  validationSchema: computed(() => toTypedSchema(recordPaymentSchema(props.currency))),
   initialValues: initial(),
 })
 const errorKey = ref<string | null>(null)
+/** Cheques and transfers: the server waits for a confirmation before counting them. */
+const confirmedMoney = ref(false)
+const waits = computed(
+  () => !!methods.data.value?.find((m) => m.code === values.method)?.settles_async,
+)
 
 watch(open, (isOpen) => {
   if (!isOpen) return
   errorKey.value = null
+  confirmedMoney.value = false
   resetForm({ values: initial() })
+})
+
+/** More than the invoice's balance: the server keeps the rest as the renter's credit. */
+const credit = computed(() => {
+  const n = parseAmount(values.amount ?? '')
+  if (!props.target || !Number.isFinite(n)) return 0
+  return Math.max(0, toMinor(values.amount ?? '', props.currency) - props.target.remaining.amount)
 })
 
 const methodLabel = (m: { label_en: string; label_fr: string }) =>
@@ -140,7 +159,7 @@ watch(
 const submit = handleSubmit(async (v) => {
   errorKey.value = null
   try {
-    await recordPayment(
+    const saved = await recordPayment(
       toRecordPaymentPayload(v, {
         clientId: props.clientId,
         leaseId: props.leaseId,
@@ -148,8 +167,16 @@ const submit = handleSubmit(async (v) => {
         currency: props.currency,
       }),
     )
+    let pending = !!saved?.pending_clearance
+    if (pending && waits.value && confirmedMoney.value && saved.payment_id) {
+      // The payment is saved whatever happens next: a failure leaves it pending.
+      pending = await clearPayment(saved.payment_id).then(
+        () => false,
+        () => true,
+      )
+    }
     open.value = false
-    emit('recorded')
+    emit('recorded', { pending })
   } catch (error) {
     errorKey.value = recordPaymentErrorKey(error)
   }
@@ -163,7 +190,10 @@ function onOpenChange(value: boolean) {
 
 <template>
   <Dialog :open="open" @update:open="onOpenChange">
-    <DialogContent class="max-h-[90dvh] overflow-y-auto sm:max-w-lg" data-testid="record-payment-dialog">
+    <DialogContent
+      class="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
+      data-testid="record-payment-dialog"
+    >
       <DialogHeader>
         <DialogTitle>{{ t('payments.record.title') }}</DialogTitle>
         <DialogDescription>{{ t('payments.record.description') }}</DialogDescription>
@@ -185,6 +215,18 @@ function onOpenChange(value: boolean) {
           {{ formatMoney(target.remaining, locale) }}
         </dd>
       </dl>
+
+      <p
+        v-if="target?.pending"
+        class="rounded-lg bg-muted px-3 py-2 text-sm"
+        data-testid="record-payment-already"
+      >
+        {{
+          t('payments.record.alreadyPending', {
+            amount: formatMoney({ amount: target.pending, currency }, locale),
+          })
+        }}
+      </p>
 
       <Alert v-if="methods.isError.value" variant="destructive" role="alert">
         <CircleAlert />
@@ -221,6 +263,17 @@ function onOpenChange(value: boolean) {
                   <InputGroupText>{{ currency }}</InputGroupText>
                 </InputGroupAddon>
               </InputGroup>
+              <p
+                v-if="credit"
+                class="text-xs text-muted-foreground"
+                data-testid="record-payment-credit"
+              >
+                {{
+                  t('payments.record.credit', {
+                    amount: formatMoney({ amount: credit, currency }, locale),
+                  })
+                }}
+              </p>
               <FormMessage />
             </FormItem>
           </FormField>
@@ -230,7 +283,7 @@ function onOpenChange(value: boolean) {
                 {{ t('payments.record.paidAt') }}<span class="text-destructive">*</span>
               </FormLabel>
               <FormControl>
-                <DatePicker :max="today" v-bind="componentField" />
+                <DatePicker v-bind="componentField" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -312,6 +365,7 @@ function onOpenChange(value: boolean) {
                 v-bind="componentField"
               />
             </FormControl>
+            <FormDescription>{{ t('payments.record.referenceHint') }}</FormDescription>
             <FormMessage />
           </FormItem>
         </FormField>
@@ -323,6 +377,14 @@ function onOpenChange(value: boolean) {
             <FormMessage />
           </FormItem>
         </FormField>
+
+        <div v-if="waits" class="grid gap-2 rounded-lg bg-muted p-3 text-sm">
+          <p>{{ t('payments.record.waits') }}</p>
+          <label v-if="auth.can('financial:update')" class="flex items-center gap-2">
+            <Checkbox v-model="confirmedMoney" data-testid="record-payment-arrived" />
+            {{ t('payments.record.arrived') }}
+          </label>
+        </div>
 
         <FormField v-slot="{ value, handleChange }" type="checkbox" name="generate_receipt">
           <FormItem class="flex flex-row items-start gap-3">

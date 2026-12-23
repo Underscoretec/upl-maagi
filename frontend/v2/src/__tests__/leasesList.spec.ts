@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DOMWrapper } from '@vue/test-utils'
 import { flushPromises } from '@vue/test-utils'
 
 import { REFRESH_TOKEN_KEY } from '../features/auth/store'
 import { filtersFromQuery, nextSort, parseSort } from '../features/leases/composables/useLeaseList'
 import type { ApiLeaseListItem, ApiLeaseStats } from '../features/leases/types'
 import { applyBrand } from '../lib/brand'
+import { readBlobText } from '../lib/download'
 import { formatMoney } from '../lib/format'
 import {
   authResponse,
@@ -98,6 +100,7 @@ function signedIn(extra: Handlers = {}) {
       }),
     ]),
     'GET /leases/stats': ok(STATS),
+    'GET /reporting/kpi-dashboard': ok({ unit_stats: { total_units: 14, occupancy_rate: 92.857 } }),
     ...extra,
   })
 }
@@ -168,6 +171,9 @@ describe('leases list', () => {
     expect(wrapper.get('[data-testid="lease-kpi-expiring"]').text()).toContain('Ending in 60 days')
     expect(wrapper.get('[data-testid="lease-kpi-expiring"]').text()).toContain('2')
     expect(wrapper.get('[data-testid="lease-kpi-draft"]').text()).toContain('3')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="lease-kpi-occupancy"]').text()).toContain('92.9%'),
+    )
     await vi.waitFor(() =>
       expect(wrapper.get('[data-testid="lease-kpi-monthlyRent"]').text()).toContain(
         formatMoney({ amount: 1350000, currency: 'XOF' }, 'en'),
@@ -347,5 +353,85 @@ describe('leases list', () => {
     expect(row).toContain('1 mars 2026')
     expect(wrapper.get('[data-testid="lease-kpi-expiring"]').text()).toContain('Fin sous 60 jours')
     expect(document.title).toBe('Baux · MAAGI')
+  })
+})
+
+describe('bulk status change', () => {
+  const body = () => new DOMWrapper(document.body)
+  const pending = () => page([lease(1, { status: 'pending' }), lease(2, { status: 'pending' })])
+  const BULK = 'POST /leases/bulk/status'
+
+  async function selectAll(extra: Handlers) {
+    const api = signedIn(extra)
+    const { wrapper } = await mountAt('/en/agency/leases')
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-select"]'))
+    await wrapper.get('[data-testid="lease-select-all"]').trigger('click')
+    return { wrapper, api }
+  }
+
+  it('cancels the selected leases, with a reason', async () => {
+    const { wrapper, api } = await selectAll({
+      'GET /leases': pending(),
+      [BULK]: ok({
+        results: [
+          { lease_id: lease(1).id, success: true },
+          { lease_id: lease(2).id, success: false },
+        ],
+      }),
+    })
+    await wrapper.get('[data-testid="lease-bulk-cancel"]').trigger('click')
+    await vi.waitFor(() => body().get('#lease-bulk-form'))
+    await body().get('#lease-bulk-form').trigger('submit')
+    await vi.waitFor(() => expect(document.body.textContent).toContain('This is required.'))
+    expect(calls(api, BULK)).toHaveLength(0)
+    await body().get('#lease-bulk-form textarea').setValue('Not going ahead')
+    await body().get('#lease-bulk-form').trigger('submit')
+    await vi.waitFor(() =>
+      expect(document.body.textContent).toContain(`Not changed: ${lease(2).lease_number}`),
+    )
+    expect(calls(api, BULK)[0]!.body).toEqual({
+      lease_ids: [lease(1).id, lease(2).id],
+      status: 'cancelled',
+      reason: 'Not going ahead',
+    })
+  })
+
+  it('offers nothing for leases of different statuses', async () => {
+    const { wrapper } = await selectAll({})
+    expect(wrapper.get('[data-testid="lease-bulk-bar"]').text()).toContain('same status')
+  })
+})
+
+describe('lease CSV export', () => {
+  const csv = 'lease_number,renter_name\nLSE-0001,=cmd()\n'
+
+  it('downloads the active leases, with formulas made harmless', async () => {
+    signedIn()
+    // The export answers with a file, not the API's JSON envelope.
+    const json = globalThis.fetch
+    const exported = vi.fn<typeof fetch>(
+      async () => new Response(csv, { headers: { 'Content-Type': 'text/csv' } }),
+    )
+    vi.stubGlobal('fetch', ((input, init) =>
+      String(input).includes('/leases/export')
+        ? exported(input, init)
+        : json(input, init)) as typeof fetch)
+    let file: Blob | undefined
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, {
+        createObjectURL: (blob: Blob) => ((file = blob), 'blob:x'),
+        revokeObjectURL: () => {},
+      }),
+    )
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const { wrapper } = await mountAt('/en/agency/leases')
+    await vi.waitFor(() => wrapper.get('[data-testid="export-leases"]'))
+    await wrapper.get('[data-testid="export-leases"]').trigger('click')
+    await vi.waitFor(() => new DOMWrapper(document.body).get('#lease-export-form'))
+    await new DOMWrapper(document.body).get('#lease-export-form').trigger('submit')
+    await vi.waitFor(() => expect(file).toBeDefined())
+    expect(await readBlobText(file!)).toContain("'=cmd()")
+    expect(String(exported.mock.calls[0]![0])).toContain('active_only=true')
   })
 })

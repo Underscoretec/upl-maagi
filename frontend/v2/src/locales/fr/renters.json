@@ -1,0 +1,375 @@
+{
+  "title": "Locataires",
+  "types": {
+    "individual": "Particulier",
+    "individual_enterprise": "Entreprise individuelle",
+    "company": "Société",
+    "nonprofit": "Association",
+    "public_body": "Organisme public",
+    "other_organization": "Autre organisation"
+  },
+  "statuses": {
+    "upcoming": "À venir",
+    "active": "Actif",
+    "former": "Ancien",
+    "inactive": "Inactif",
+    "suspended": "Suspendu",
+    "blacklisted": "Sur liste noire"
+  },
+  "verification": {
+    "pending": "À vérifier",
+    "verified": "Vérifié",
+    "rejected": "Refusé",
+    "incomplete": "Incomplet",
+    "expired": "Expiré",
+    "in_progress": "En cours"
+  },
+  "invitation": {
+    "none": "Non invité",
+    "pending": "Invitation envoyée",
+    "accepted": "A un accès",
+    "expired": "Invitation expirée",
+    "cancelled": "Invitation annulée"
+  },
+  "idTypes": {
+    "national_id": "Carte nationale d’identité",
+    "passport": "Passeport",
+    "drivers_license": "Permis de conduire",
+    "residence_permit": "Titre de séjour"
+  },
+  "employmentTypes": {
+    "full_time": "Temps plein",
+    "part_time": "Temps partiel",
+    "contract": "Contrat",
+    "self_employed": "Indépendant"
+  },
+  "validation": {
+    "required": "Ce champ est obligatoire.",
+    "tooLong": "Ce texte est trop long.",
+    "email": "Saisissez une adresse e-mail valide.",
+    "date": "Saisissez une date valide.",
+    "pastDate": "Saisissez une date qui n’est pas dans le futur.",
+    "years": "Saisissez un nombre d’années entre 0 et 80.",
+    "amount": "Saisissez un montant supérieur à 0.",
+    "creditScore": "Saisissez un score entre 300 et 850.",
+    "idNumber": "Utilisez uniquement des lettres, chiffres, espaces, points, barres obliques ou tirets.",
+    "taxNumber": "Ce numéro fiscal n’a pas le format attendu."
+  },
+  "errors": {
+    "generic": "Une erreur s’est produite. Réessayez.",
+    "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+    "server": "Le serveur n’a pas pu terminer l’opération. Réessayez dans un instant.",
+    "forbidden": "Vous n’avez pas accès à ceci. Contactez votre administrateur.",
+    "notFound": "Ce locataire n’existe pas ou a été supprimé.",
+    "conflict": "Les données ont changé entre-temps. Rechargez puis réessayez.",
+    "rateLimited": "Trop de requêtes. Patientez un instant puis réessayez.",
+    "nameRequired": "Saisissez le nom du locataire.",
+    "invalidEmail": "Cette adresse e-mail n’est pas acceptée.",
+    "invalidPhone": "Ce numéro de téléphone n’est pas accepté.",
+    "cannotDelete": "Ce locataire a un bail actif et ne peut pas être supprimé.",
+    "quota": "La limite de locataires de votre offre est atteinte.",
+    "exportInvalid": "L’export n’a pas pu être préparé. Réessayez.",
+    "duplicateContact": "Un autre locataire utilise déjà cette adresse e-mail ou ce numéro de téléphone.",
+    "invalidType": "Ce type de locataire n’est pas accepté.",
+    "pdfPreparing": "Le PDF est encore en préparation. Réessayez dans un instant.",
+    "pdfFailed": "Le PDF n’a pas pu être créé. Réessayez."
+  },
+  "subtitle": "Toutes les personnes qui louent auprès de votre agence.",
+  "kpi": {
+    "label": "Chiffres des locataires",
+    "total": "Tous les locataires",
+    "active": "Actifs",
+    "outstanding": "Avec un solde dû",
+    "monthlyRent": "Loyers mensuels (actifs)",
+    "inactive": "{count} non actifs",
+    "due": "{amount} dus",
+    "view": "Voir le détail",
+    "viewActive": "Voir les locataires actifs"
+  },
+  "filters": {
+    "search": "Rechercher des locataires",
+    "searchPlaceholder": "Nom, e-mail, téléphone ou code",
+    "type": "Type",
+    "status": "Statut",
+    "pageSize": "Lignes par page",
+    "perPage": "{count} par page"
+  },
+  "actions": {
+    "newLease": "Nouveau bail",
+    "more": "Importer et exporter",
+    "import": "Importer des locataires",
+    "export": "Exporter tous les locataires",
+    "exporting": "Export en cours…",
+    "delete": "Supprimer {name}",
+    "edit": "Modifier {name}"
+  },
+  "columns": {
+    "renter": "Locataire",
+    "type": "Type",
+    "contact": "Contact",
+    "property": "Bien actuel",
+    "dates": "Dates du bail",
+    "due": "Loyer dû",
+    "balance": "Solde",
+    "status": "Statut",
+    "actions": "Actions"
+  },
+  "table": {
+    "contactPerson": "Contact : {name}",
+    "until": "au {date}",
+    "noLease": "Aucun bail actif"
+  },
+  "frequencies": {
+    "monthly": "par mois",
+    "bimonthly": "tous les 2 mois",
+    "quarterly": "par trimestre",
+    "quadrimonthly": "tous les 4 mois",
+    "semi_annually": "tous les 6 mois",
+    "annually": "par an"
+  },
+  "empty": {
+    "title": "Aucun locataire pour le moment",
+    "description": "Les locataires apparaissent ici une fois importés ou ajoutés avec un bail.",
+    "filteredTitle": "Aucun locataire ne correspond",
+    "filteredDescription": "Essayez une autre recherche, un autre type ou un autre statut."
+  },
+  "delete": {
+    "title": "Supprimer ce locataire ?",
+    "description": "{name} sera retiré de vos locataires. Un locataire avec un bail actif ne peut pas être supprimé.",
+    "confirm": "Supprimer le locataire",
+    "done": "{name} a été supprimé."
+  },
+  "export": {
+    "done": "L’export a été téléchargé. Il ne contient pas les numéros d’identité."
+  },
+  "refreshFailed": "La liste n’a pas pu être actualisée et n’est peut-être plus à jour.",
+  "salutations": {
+    "mr": "M.",
+    "mrs": "Mme",
+    "miss": "Mlle",
+    "dr": "Dr",
+    "me": "Me",
+    "pr": "Pr"
+  },
+  "detail": {
+    "title": "Locataire",
+    "back": "Tous les locataires",
+    "verify": "Vérifier le locataire",
+    "verified": "Le locataire est vérifié.",
+    "delete": "Supprimer",
+    "nothing": "Rien d’enregistré.",
+    "refreshFailed": "La fiche n’a pas pu être actualisée : elle est peut-être dépassée.",
+    "sections": {
+      "contact": "Coordonnées",
+      "identity": "Identité",
+      "employment": "Emploi",
+      "emergency": "Personne à prévenir",
+      "leases": "Baux",
+      "portal": "Accès au portail",
+      "system": "Fiche"
+    },
+    "fields": {
+      "phone": "Téléphone",
+      "secondaryPhone": "Second téléphone",
+      "email": "E-mail",
+      "contactPerson": "Interlocuteur",
+      "registrationNumber": "Numéro d’immatriculation",
+      "dateOfBirth": "Date de naissance",
+      "idType": "Type de pièce",
+      "idNumber": "Numéro de pièce",
+      "idExpiry": "Expire le",
+      "idCountry": "Pays de délivrance",
+      "idVerification": "Contrôle de la pièce",
+      "employer": "Employeur",
+      "jobTitle": "Poste",
+      "employmentType": "Type de contrat",
+      "startDate": "Depuis",
+      "monthlyIncome": "Revenu mensuel",
+      "name": "Nom",
+      "relationship": "Lien",
+      "created": "Créé le",
+      "updated": "Dernière modification",
+      "id": "Identifiant",
+      "nationality": "Nationalité",
+      "placeOfBirth": "Lieu de naissance",
+      "address": "Adresse postale",
+      "legalForm": "Forme juridique",
+      "taxNumber": "Numéro fiscal"
+    },
+    "identity": {
+      "reveal": "Afficher le numéro",
+      "hide": "Masquer le numéro",
+      "none": "Aucune identité enregistrée.",
+      "expired": "Cette pièce d’identité a expiré.",
+      "expiring": "Cette pièce d’identité expire bientôt.",
+      "autoHide": "Le numéro est de nouveau masqué après une minute. Chaque consultation est enregistrée.",
+      "noNumber": "Aucun numéro de pièce n’est enregistré pour ce locataire."
+    },
+    "leases": {
+      "none": "Aucun bail pour l’instant.",
+      "daysLeft": "Se termine aujourd’hui | {n} jour restant | {n} jours restants"
+    },
+    "portal": {
+      "hasAccess": "Ce locataire peut se connecter au portail.",
+      "noAccess": "Ce locataire n’a pas encore utilisé le portail.",
+      "emailRequired": "Ajoutez une adresse e-mail pour envoyer une invitation.",
+      "send": "Envoyer l’invitation",
+      "resend": "Renvoyer l’invitation",
+      "revoke": "Annuler l’invitation",
+      "revokeTitle": "Annuler cette invitation ?",
+      "revokeDescription": "Le lien déjà envoyé ne fonctionnera plus.",
+      "done": {
+        "send": "Invitation envoyée.",
+        "resend": "Invitation renvoyée.",
+        "revoke": "Invitation annulée."
+      }
+    },
+    "edit": "Modifier",
+    "more": "Autres actions",
+    "add": "Ajouter"
+  },
+  "edit": {
+    "pageTitle": "Modifier le locataire",
+    "heading": "Modifier {name}",
+    "back": "Retour à la fiche",
+    "save": "Enregistrer",
+    "done": "Locataire mis à jour.",
+    "notSet": "Non renseigné",
+    "person": "Personne",
+    "organisation": "Organisation",
+    "title_": "Civilité",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "companyName": "Nom de l’organisation",
+    "income": "Revenu mensuel ({currency})",
+    "idNumberHint": "Laissez le numéro vide pour conserver celui enregistré.",
+    "failed": {
+      "details": "Les informations n’ont pas été enregistrées.",
+      "identity": "La pièce d’identité n’a pas été enregistrée.",
+      "employment": "L’emploi n’a pas été enregistré.",
+      "income": "Le revenu n’a pas été enregistré."
+    },
+    "notKept": "Le serveur n’a pas conservé ces modifications : {fields}. Tout le reste est enregistré.",
+    "fieldNames": {
+      "company_name": "nom de l’organisation",
+      "registration_number": "numéro d’immatriculation",
+      "contact_person_name": "interlocuteur",
+      "emergency_name": "nom de la personne à prévenir",
+      "emergency_phone": "téléphone de la personne à prévenir",
+      "emergency_relationship": "lien avec la personne à prévenir",
+      "renter_type": "catégorie",
+      "legal_form": "forme juridique",
+      "tax_number": "numéro fiscal",
+      "address_line1": "adresse",
+      "address_locality": "ville",
+      "employer_name": "employeur",
+      "job_title": "poste"
+    },
+    "category": "Catégorie",
+    "address": "Adresse postale",
+    "addressFields": {
+      "line1": "Adresse",
+      "line2": "Complément d’adresse",
+      "locality": "Ville ou commune",
+      "country": "Pays",
+      "region": "Région",
+      "postalCode": "Code postal"
+    }
+  },
+  "relationships": {
+    "spouse": "Conjoint(e)",
+    "parent": "Parent",
+    "sibling": "Frère ou sœur",
+    "child": "Enfant",
+    "friend": "Ami(e)",
+    "colleague": "Collègue",
+    "other": "Autre"
+  },
+  "statement": {
+    "title": "Relevé de compte",
+    "lease": "Bail",
+    "renter": "Locataire",
+    "currentLease": "Bail en cours",
+    "from": "Du",
+    "to": "Au",
+    "apply": "Appliquer",
+    "reset": "Réinitialiser",
+    "badRange": "La date de début est après la date de fin.",
+    "chooseLease": "Ce locataire n’a pas de bail actif. Choisissez un bail ci-dessus.",
+    "preview": "Aperçu",
+    "previewDescription": "Une mise en page pour relecture. Rien n’est enregistré.",
+    "print": "Imprimer ou enregistrer",
+    "pdf": "PDF",
+    "pdfDescription": "Un document numéroté créé à partir de ces montants.",
+    "preparing": "Préparation du PDF…",
+    "download": "Télécharger",
+    "documentTitle": "Relevé de compte — {name}",
+    "code": "Code",
+    "property": "Bien",
+    "contract": "N° de contrat",
+    "rent": "Loyer mensuel",
+    "charges": "Charges",
+    "startDate": "Début du bail",
+    "period": "Du {start} au {end}",
+    "opening": "Report à nouveau",
+    "totals": "Totaux",
+    "noTransactions": "Aucune opération pour cette période.",
+    "balanceDue": "Solde dû",
+    "creditBalance": "Solde créditeur",
+    "settled": "Réglé",
+    "credit": "Avoir disponible",
+    "multiLease": "Ce locataire a plusieurs baux actifs. Le plus récent est affiché.",
+    "columns": {
+      "date": "Date",
+      "reference": "Référence",
+      "label": "Libellé",
+      "debit": "Débit",
+      "credit": "Crédit",
+      "balance": "Solde"
+    },
+    "docTypes": {
+      "notice": "Avis d’échéance",
+      "receipt": "Reçu",
+      "adjustment": "Ajustement",
+      "credit": "Avoir",
+      "credit_applied": "Règlement par avoir"
+    }
+  },
+  "representatives": {
+    "title": "Représentants",
+    "subtitle": "Les personnes qui agissent pour ce locataire.",
+    "empty": "Aucun représentant enregistré.",
+    "unavailable": "Les représentants ne sont pas encore disponibles sur ce serveur.",
+    "add": "Ajouter un représentant",
+    "edit": "Modifier le représentant",
+    "editShort": "Modifier",
+    "makePrimary": "Définir comme principal",
+    "verify": "Vérifier",
+    "reject": "Rejeter",
+    "remove": "Retirer",
+    "primary": "Principal",
+    "since": "depuis le {date}",
+    "until": "jusqu’au {date}",
+    "role": "Rôle",
+    "fullName": "Nom complet",
+    "from": "Date de début",
+    "to": "Date de fin",
+    "primaryForRole": "Principal pour ce rôle",
+    "save": "Enregistrer",
+    "badRange": "La date de fin précède la date de début.",
+    "saved": "Représentant enregistré.",
+    "removed": "Représentant retiré.",
+    "updated": "Représentant mis à jour.",
+    "confirmRemove": "Retirer {name} des représentants de ce locataire ?",
+    "roles": {
+      "legal_representative": "Représentant légal",
+      "authorized_signatory": "Signataire autorisé",
+      "contact": "Contact"
+    },
+    "status": {
+      "unverified": "Non vérifié",
+      "verified": "Vérifié",
+      "rejected": "Rejeté"
+    }
+  }
+}

@@ -17,14 +17,18 @@
     "notes": "Notes",
     "receipt": "Make a receipt",
     "receiptHint": "A receipt document is generated for the renter.",
-    "submit": "Record payment"
+    "submit": "Record payment",
+    "waits": "This way of paying is confirmed later: the invoice stays unpaid until the money is confirmed.",
+    "arrived": "The money is already in our account",
+    "referenceHint": "A reference that was already used does not record a new payment.",
+    "credit": "{amount} above the balance is kept as credit for the renter.",
+    "alreadyPending": "{amount} is already recorded on this invoice and waits to be confirmed."
   },
   "validation": {
     "amountRequired": "Enter the amount received.",
     "amountInvalid": "Enter an amount above zero.",
     "methodRequired": "Choose how the renter paid.",
     "dateRequired": "Choose the day it was received.",
-    "dateFuture": "The day can’t be in the future.",
     "chequeBankRequired": "Enter the cheque’s bank.",
     "chequeNumberRequired": "Enter the cheque number.",
     "tooLong": "This is too long."
@@ -34,7 +38,12 @@
     "invalid": "The payment was refused. Check the amount and the method.",
     "conflict": "This invoice changed meanwhile. Reload and try again.",
     "forbidden": "You are not allowed to record payments.",
-    "network": "No connection to the server. Check your network and try again.",
-    "methods": "The payment methods could not be loaded."
+    "network": "No answer from the server. Check the payments list before you try again, so the payment is not recorded twice.",
+    "methods": "The payment methods could not be loaded.",
+    "account": "This account can no longer receive payments. Choose another one.",
+    "invoiceMissing": "This invoice no longer exists. Reload the page.",
+    "invoiceCancelled": "This invoice was cancelled. Reload the page.",
+    "invoiceDraft": "This invoice is still a draft. Send it before recording a payment.",
+    "currency": "The currency does not match the invoice."
   }
 }

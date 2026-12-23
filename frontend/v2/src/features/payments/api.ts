@@ -60,14 +60,33 @@ export const isCheque = (method: string) => method === 'check' || method === 'ch
  * receipt is made when asked.
  */
 export function recordPayment(payload: RecordPaymentPayload) {
-  return api.post<Record<string, unknown>>('/payments/invoice-settlement', payload)
+  return api.post<{ payment_id?: string; pending_clearance?: boolean }>(
+    '/payments/invoice-settlement',
+    payload,
+  )
+}
+
+/** PATCH /payments/invoice-settlement/:id: the money of a pending payment has arrived. */
+export function clearPayment(paymentId: string) {
+  return api.patch(`/payments/invoice-settlement/${encodeURIComponent(paymentId)}`, {
+    action: 'clear',
+  })
+}
+
+/** The reasons the server names when it refuses a payment (400). */
+const REFUSALS: Record<string, string> = {
+  invalid_collection_account: 'payments.errors.account',
+  invoice_not_found: 'payments.errors.invoiceMissing',
+  invoice_cancelled: 'payments.errors.invoiceCancelled',
+  invoice_not_issued: 'payments.errors.invoiceDraft',
+  currency_mismatch: 'payments.errors.currency',
 }
 
 export function recordPaymentErrorKey(error: unknown): string {
   if (isApiError(error)) {
     if (error.status === 403) return 'payments.errors.forbidden'
     if (error.code === 'network_error') return 'payments.errors.network'
-    if (error.status === 400) return 'payments.errors.invalid'
+    if (error.status === 400) return REFUSALS[error.code] ?? 'payments.errors.invalid'
     if (error.status === 409) return 'payments.errors.conflict'
   }
   return 'payments.errors.generic'

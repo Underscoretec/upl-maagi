@@ -17,14 +17,18 @@
     "notes": "Notes",
     "receipt": "Établir un reçu",
     "receiptHint": "Un reçu est généré pour le locataire.",
-    "submit": "Enregistrer le paiement"
+    "submit": "Enregistrer le paiement",
+    "waits": "Ce mode de paiement est confirmé plus tard : la facture reste impayée tant que l’argent n’est pas confirmé.",
+    "arrived": "L’argent est déjà sur notre compte",
+    "referenceHint": "Une référence déjà utilisée n’enregistre pas de nouveau paiement.",
+    "credit": "{amount} au-delà du solde sont gardés en avoir pour le locataire.",
+    "alreadyPending": "{amount} sont déjà enregistrés sur cette facture et attendent d’être confirmés."
   },
   "validation": {
     "amountRequired": "Saisissez le montant reçu.",
     "amountInvalid": "Saisissez un montant supérieur à zéro.",
     "methodRequired": "Choisissez le mode de paiement.",
     "dateRequired": "Choisissez la date de réception.",
-    "dateFuture": "La date ne peut pas être dans le futur.",
     "chequeBankRequired": "Saisissez la banque du chèque.",
     "chequeNumberRequired": "Saisissez le numéro du chèque.",
     "tooLong": "Ce texte est trop long."
@@ -34,7 +38,12 @@
     "invalid": "Le paiement a été refusé. Vérifiez le montant et le mode de paiement.",
     "conflict": "Cette facture a changé entre-temps. Rechargez et réessayez.",
     "forbidden": "Vous n’avez pas le droit d’enregistrer des paiements.",
-    "network": "Pas de connexion au serveur. Vérifiez votre réseau et réessayez.",
-    "methods": "Les modes de paiement n’ont pas pu être chargés."
+    "network": "Aucune réponse du serveur. Vérifiez la liste des paiements avant de réessayer, pour ne pas enregistrer le paiement deux fois.",
+    "methods": "Les modes de paiement n’ont pas pu être chargés.",
+    "account": "Ce compte ne peut plus recevoir de paiements. Choisissez-en un autre.",
+    "invoiceMissing": "Cette facture n’existe plus. Rechargez la page.",
+    "invoiceCancelled": "Cette facture a été annulée. Rechargez la page.",
+    "invoiceDraft": "Cette facture est encore un brouillon. Envoyez-la avant d’enregistrer un paiement.",
+    "currency": "La devise ne correspond pas à la facture."
   }
 }

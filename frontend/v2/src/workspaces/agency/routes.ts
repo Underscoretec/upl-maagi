@@ -15,6 +15,7 @@ const BUILT: Record<string, () => Promise<unknown>> = {
   engagements: () => import('@/features/engagements/views/EngagementsListView.vue'),
   prospects: () => import('@/features/prospects/views/ProspectsListView.vue'),
   leases: () => import('@/features/leases/views/LeasesListView.vue'),
+  renters: () => import('@/features/renters/views/RentersListView.vue'),
 }
 
 export const agencyRoutes: RouteRecordRaw[] = [
@@ -144,6 +145,39 @@ export const agencyRoutes: RouteRecordRaw[] = [
         component: () => import('@/features/leases/views/LeaseDetailView.vue'),
         props: true,
         meta: { titleKey: 'leases.detail.pageTitle', navRoute: 'agency.leases' },
+      },
+      {
+        path: 'renters/:id/statement',
+        name: 'agency.renters.statement',
+        component: () => import('@/features/renters/views/RenterStatementView.vue'),
+        props: true,
+        meta: {
+          titleKey: 'renters.statement.title',
+          permissions: ['agency_financials:view'],
+          navRoute: 'agency.renters',
+        },
+      },
+      {
+        path: 'renters/:id/edit',
+        name: 'agency.renters.edit',
+        component: () => import('@/features/renters/views/RenterEditView.vue'),
+        props: true,
+        meta: {
+          titleKey: 'renters.edit.pageTitle',
+          permissions: ['renters:write'],
+          navRoute: 'agency.renters',
+        },
+      },
+      {
+        path: 'renters/:id',
+        name: 'agency.renters.detail',
+        component: () => import('@/features/renters/views/RenterDetailView.vue'),
+        props: true,
+        meta: {
+          titleKey: 'renters.detail.title',
+          permissions: ['renters:read'],
+          navRoute: 'agency.renters',
+        },
       },
       {
         path: 'owners/:id',

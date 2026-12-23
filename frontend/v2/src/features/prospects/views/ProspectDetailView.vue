@@ -23,6 +23,7 @@ import ProspectFormDialog from '../components/ProspectFormDialog.vue'
 import ProspectHistoryCard from '../components/ProspectHistoryCard.vue'
 import ProspectVettingCard from '../components/ProspectVettingCard.vue'
 import ProspectPropertyLink from '../components/ProspectPropertyLink.vue'
+import ProspectLeaseRow from '../components/ProspectLeaseRow.vue'
 import {
   prospectBudget,
   prospectEnumLabel,
@@ -82,10 +83,15 @@ const contact = computed(() => {
   const p = prospect.value
   if (!p) return []
   return [
-    { id: 'email', value: p.email, copy: true },
-    { id: 'phone', value: formatPhone(p.phone_number), copy: true },
-    { id: 'source', value: prospectEnumLabel(t, te, 'sources', p.source), copy: false },
-    { id: 'added', value: day(p.created_at), copy: false },
+    { id: 'email', value: p.email, copy: true, href: p.email ? `mailto:${p.email}` : '' },
+    {
+      id: 'phone',
+      value: formatPhone(p.phone_number),
+      copy: true,
+      href: p.phone_number ? `tel:${p.phone_number}` : '',
+    },
+    { id: 'source', value: prospectEnumLabel(t, te, 'sources', p.source), copy: false, href: '' },
+    { id: 'added', value: day(p.created_at), copy: false, href: '' },
   ]
 })
 const notes = computed(() => prospect.value?.notes?.trim() ?? '')
@@ -208,9 +214,14 @@ useToast().follow(
                     {{ t(`prospects.detail.contact.${item.id}`) }}
                   </dt>
                   <dd class="flex min-w-0 items-center gap-1 font-medium">
-                    <span class="truncate" :data-testid="`prospect-${item.id}`">{{
-                      item.value || '—'
-                    }}</span>
+                    <component
+                      :is="item.href ? 'a' : 'span'"
+                      :href="item.href || undefined"
+                      class="truncate rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      :class="item.href && 'hover:underline'"
+                      :data-testid="`prospect-${item.id}`"
+                      >{{ item.value || '—' }}</component
+                    >
                     <CopyButton v-if="item.copy && item.value" :value="item.value" />
                   </dd>
                 </div>
@@ -238,6 +249,11 @@ useToast().follow(
                 >
                   {{ t('prospects.detail.noProperty') }}
                 </p>
+                <ProspectLeaseRow
+                  v-if="prospect.lease_id"
+                  :key="prospect.lease_id"
+                  :id="prospect.lease_id"
+                />
               </div>
               <dl class="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
                 <div class="grid content-start gap-1">

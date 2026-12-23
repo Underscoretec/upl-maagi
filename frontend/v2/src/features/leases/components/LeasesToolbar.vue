@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Hourglass, Plus, Search } from '@lucide/vue'
+import { Download, Hourglass, Plus, Search } from '@lucide/vue'
 import { watchDebounced } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 
@@ -26,6 +26,7 @@ const emit = defineEmits<{
   'update:expiring': [boolean]
   'update:search': [string]
   clear: []
+  export: []
 }>()
 
 const { t } = useI18n()
@@ -86,11 +87,23 @@ watchDebounced(
     </Toggle>
     <ClearFiltersButton v-if="hasFilters" data-testid="clear-filters" @click="emit('clear')" />
 
-    <Button v-if="canCreate" size="lg" class="ml-auto rounded-full px-3" as-child>
-      <RouterLink :to="{ name: 'agency.leases.new' }" data-testid="new-lease">
-        <Plus />
-        {{ t('leases.actions.new') }}
-      </RouterLink>
-    </Button>
+    <div class="ml-auto flex items-center gap-2">
+      <Button
+        variant="outline"
+        size="lg"
+        class="rounded-full px-3"
+        data-testid="export-leases"
+        @click="emit('export')"
+      >
+        <Download />
+        {{ t('leases.export.open') }}
+      </Button>
+      <Button v-if="canCreate" size="lg" class="rounded-full px-3" as-child>
+        <RouterLink :to="{ name: 'agency.leases.new' }" data-testid="new-lease">
+          <Plus />
+          {{ t('leases.actions.new') }}
+        </RouterLink>
+      </Button>
+    </div>
   </div>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { CircleAlert, FileText, Plus } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -17,6 +17,8 @@ import {
 } from '@/components/ui/empty'
 import { useAuthStore } from '@/features/auth/store'
 import { isApiError } from '@/lib/api'
+import LeaseBulkBar from '../components/LeaseBulkBar.vue'
+import LeaseExportDialog from '../components/LeaseExportDialog.vue'
 import LeaseKpiCards from '../components/LeaseKpiCards.vue'
 import LeasesTable from '../components/LeasesTable.vue'
 import LeasesToolbar from '../components/LeasesToolbar.vue'
@@ -29,6 +31,16 @@ const { filters, query, setStatus, setExpiring, setSearch, sortBy, setPage } = u
 const { data, isPending, isFetching, isError, error, refetch } = query
 const auth = useAuthStore()
 const canCreate = computed(() => auth.can('leases:create'))
+const canWrite = computed(() => auth.can('leases:write'))
+
+const exporting = ref(false)
+
+const selected = ref<string[]>([])
+/** Only rows on screen count: a selection never acts on leases out of sight. */
+const chosen = computed(() =>
+  (data.value?.items ?? []).filter((lease) => selected.value.includes(lease.id)),
+)
+watch(filters, () => (selected.value = []), { deep: true })
 
 const hasFilters = computed(() => {
   const f = filters.value
@@ -64,6 +76,7 @@ function clearFilters() {
       @update:expiring="setExpiring"
       @update:search="setSearch"
       @clear="clearFilters"
+      @export="exporting = true"
     />
 
     <Alert v-if="isError && !data" variant="destructive" role="alert" data-testid="leases-error">
@@ -109,7 +122,10 @@ function clearFilters() {
         class="transition-opacity"
         :class="isFetching && !isPending && 'opacity-60'"
       >
+        <LeaseBulkBar v-if="chosen.length" :leases="chosen" @clear="selected = []" />
         <LeasesTable
+          v-model:selected="selected"
+          :selectable="canWrite"
           :leases="data?.items ?? []"
           :sort="filters.sort"
           :loading="isPending"
@@ -125,5 +141,10 @@ function clearFilters() {
         @update:page="setPage"
       />
     </template>
+    <LeaseExportDialog
+      v-if="exporting"
+      :status="filters.status ?? null"
+      @close="exporting = false"
+    />
   </div>
 </template>

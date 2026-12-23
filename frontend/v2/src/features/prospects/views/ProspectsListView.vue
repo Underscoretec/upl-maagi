@@ -86,7 +86,9 @@ const empty = computed(() => !!data.value && data.value.items.length === 0 && da
  * #29): with a filter on, the total is wrong, so the list pages by previous and
  * next only (another page may follow when this one is full) and shows no count.
  */
-const hasNext = computed(() => (data.value?.items.length ?? 0) >= PROSPECTS_PAGE_SIZE)
+const hasNext = computed(
+  () => data.value?.hasNext ?? (data.value?.items.length ?? 0) >= PROSPECTS_PAGE_SIZE,
+)
 
 function clearFilters() {
   void router.replace({ query: {} })
@@ -201,6 +203,14 @@ function onImported() {
           @reject="openReject"
         />
       </div>
+      <p
+        v-if="data?.truncated"
+        class="text-sm text-muted-foreground"
+        role="note"
+        data-testid="prospects-search-truncated"
+      >
+        {{ t('prospects.searchTruncated') }}
+      </p>
       <nav
         v-if="data && hasFilters && (data.page > 1 || hasNext)"
         class="flex items-center justify-end gap-2 text-sm"

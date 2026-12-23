@@ -19,6 +19,7 @@ import {
   InputGroupInput,
   InputGroupText,
 } from '@/components/ui/input-group'
+import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { todayUtc } from '@/features/engagements/display'
@@ -26,6 +27,7 @@ import { formatMoney } from '@/lib/format'
 import { LEASE_TYPES, NEW_LEASE_CUSTODIES, type ApiFirstInvoiceFeeRule } from '../../types'
 import {
   defaultEndDate,
+  LEGALISATION_RENT_CAP,
   leaseDateLimits,
   MAX_MONTHS,
   termMonths,
@@ -54,6 +56,26 @@ const endDate = useFieldValue<string>('end_date')
 const monthlyRent = useFieldValue<string>('monthly_rent')
 const depositMonths = useFieldValue<string>('deposit_months')
 const setEndDate = useSetFieldValue<string>('end_date')
+const leaseType = useFieldValue<string>('lease_type')
+const choice = useFieldValue<string>('composition_choice')
+const setChoice = useSetFieldValue<string>('composition_choice')
+
+/** The usual terms, so the end date need not be worked out. */
+const DURATIONS = [12, 24, 36]
+
+/** Only where the agency's rules know the two ways. */
+const hasFormality = computed(
+  () =>
+    leaseType.value === 'residential' &&
+    props.feeRules.some((rule) => rule.code === 'legalization_fee'),
+)
+const canLegalise = computed(() => {
+  const rent = Number((monthlyRent.value ?? '').replace(/\s/g, '').replace(',', '.'))
+  return !(rent >= LEGALISATION_RENT_CAP)
+})
+watch(canLegalise, (can) => {
+  if (!can && choice.value === 'legalisation') setChoice('enregistrement')
+})
 
 // A lease usually runs a year: suggest its last day once the first is picked.
 watch(startDate, (start) => {
@@ -115,6 +137,20 @@ const hasDeposit = computed(() => Number(depositMonths.value) > 0)
             {{ t('leases.form.term', term) }}
           </FormDescription>
           <FormDescription v-else>{{ t('leases.form.endHint') }}</FormDescription>
+          <div v-if="startDate" class="flex flex-wrap gap-2">
+            <Button
+              v-for="months in DURATIONS"
+              :key="months"
+              type="button"
+              size="sm"
+              :variant="endDate === defaultEndDate(startDate, months) ? 'default' : 'outline'"
+              :aria-pressed="endDate === defaultEndDate(startDate, months)"
+              :data-testid="`lease-form-duration-${months}`"
+              @click="setEndDate(defaultEndDate(startDate, months))"
+            >
+              {{ t('leases.form.duration', { n: months }) }}
+            </Button>
+          </div>
           <FormMessage />
         </FormItem>
       </FormField>
@@ -142,6 +178,35 @@ const hasDeposit = computed(() => Number(depositMonths.value) > 0)
         <FormDescription>{{ t('leases.form.leaseTypeHint') }}</FormDescription>
       </FormItem>
     </FormField>
+
+    <FormField v-if="hasFormality" v-slot="{ componentField }" name="composition_choice">
+      <FormItem>
+        <FormLabel>{{ t('leases.form.formality.label') }}</FormLabel>
+        <FormControl>
+          <RadioGroup
+            v-bind="componentField"
+            class="flex flex-wrap gap-4"
+            data-testid="lease-form-formality"
+          >
+            <Label class="flex cursor-pointer items-center gap-2 font-normal">
+              <RadioGroupItem value="enregistrement" />
+              {{ t('leases.form.formality.enregistrement') }}
+            </Label>
+            <Label class="flex cursor-pointer items-center gap-2 font-normal">
+              <RadioGroupItem
+                value="legalisation"
+                :disabled="!canLegalise"
+                data-testid="lease-form-formality-legalisation"
+              />
+              {{ t('leases.form.formality.legalisation') }}
+            </Label>
+          </RadioGroup>
+        </FormControl>
+        <FormDescription v-if="!canLegalise">
+          {{ t('leases.form.formality.unavailable') }}
+        </FormDescription>
+      </FormItem>
+    </FormField>
   </FormSection>
 
   <FormSection
@@ -167,6 +232,27 @@ const hasDeposit = computed(() => Number(depositMonths.value) > 0)
             <InputGroupText>{{ currency }}</InputGroupText>
           </InputGroupAddon>
         </InputGroup>
+        <FormMessage />
+      </FormItem>
+    </FormField>
+
+    <FormField v-slot="{ componentField }" name="monthly_charges">
+      <FormItem class="sm:max-w-xs">
+        <FormLabel>{{ t('leases.form.charges.label') }}</FormLabel>
+        <InputGroup>
+          <FormControl>
+            <InputGroupInput
+              inputmode="decimal"
+              autocomplete="off"
+              data-testid="lease-form-charges"
+              v-bind="componentField"
+            />
+          </FormControl>
+          <InputGroupAddon align="inline-end">
+            <InputGroupText>{{ currency }}</InputGroupText>
+          </InputGroupAddon>
+        </InputGroup>
+        <FormDescription>{{ t('leases.form.charges.hint') }}</FormDescription>
         <FormMessage />
       </FormItem>
     </FormField>

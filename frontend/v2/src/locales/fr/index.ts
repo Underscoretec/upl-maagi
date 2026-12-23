@@ -14,6 +14,7 @@ import owners from './owners.json'
 import payments from './payments.json'
 import properties from './properties.json'
 import prospects from './prospects.json'
+import renters from './renters.json'
 import theme from './theme.json'
 import workspace from './workspace.json'
 
@@ -34,6 +35,7 @@ const fr: MessageSchema = {
   payments,
   properties,
   prospects,
+  renters,
   theme,
   workspace,
 }

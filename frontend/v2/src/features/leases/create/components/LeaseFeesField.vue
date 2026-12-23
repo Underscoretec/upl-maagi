@@ -58,6 +58,22 @@ const operatorInput = computed(() =>
   props.feeRules.filter((rule) => rule.operator_input && rule.applies_here),
 )
 
+/** Fees of a set amount the lease may change (the server ignores a change to a percentage). */
+const OWN_FIELD = [
+  'stamp_duty',
+  'key_money',
+  'recurring_fees',
+  'registration_fee',
+  'registration_fee_fixed',
+  'legalization_fee',
+  'renewal_fee',
+]
+const fixedFees = computed(() =>
+  props.feeRules.filter(
+    (rule) => rule.kind === 'fixed' && rule.applied && !OWN_FIELD.includes(rule.code),
+  ),
+)
+
 function feeName(code: string): string {
   if (props.feeNames[code]) return props.feeNames[code]!
   const key = `leases.form.catalogFees.${code}`
@@ -74,7 +90,7 @@ function feeName(code: string): string {
     <div
       v-for="(field, index) in recurring.fields.value"
       :key="field.key"
-      class="grid items-start gap-2 sm:grid-cols-[minmax(0,1fr)_10rem_9rem_auto]"
+      class="grid items-start gap-2 sm:grid-cols-[minmax(0,1fr)_10rem_9rem_auto_auto]"
       data-testid="lease-form-recurring-fee"
     >
       <FormField v-slot="{ componentField }" :name="`recurring_fees[${index}].name`">
@@ -118,6 +134,18 @@ function feeName(code: string): string {
           </Select>
         </FormItem>
       </FormField>
+      <FormField
+        v-slot="{ value, handleChange }"
+        type="checkbox"
+        :name="`recurring_fees[${index}].discount`"
+      >
+        <FormItem class="flex h-9 flex-row items-center gap-2">
+          <FormControl>
+            <Checkbox :model-value="value" @update:model-value="handleChange" />
+          </FormControl>
+          <FormLabel class="font-normal">{{ t('leases.form.fees.discount') }}</FormLabel>
+        </FormItem>
+      </FormField>
       <Button
         type="button"
         variant="ghost"
@@ -134,7 +162,7 @@ function feeName(code: string): string {
       size="sm"
       class="w-fit rounded-full"
       data-testid="lease-form-add-recurring"
-      @click="recurring.push({ name: '', amount: '', frequency: 'monthly' })"
+      @click="recurring.push({ name: '', amount: '', frequency: 'monthly', discount: false })"
     >
       <Plus />
       {{ t('leases.form.fees.addRecurring') }}
@@ -213,7 +241,10 @@ function feeName(code: string): string {
     </Button>
   </div>
 
-  <div v-if="perUnit.length > 0 || operatorInput.length > 0" class="grid gap-3">
+  <div
+    v-if="perUnit.length > 0 || operatorInput.length > 0 || fixedFees.length > 0"
+    class="grid gap-3"
+  >
     <div class="grid gap-1">
       <h3 class="text-sm font-medium">{{ t('leases.form.fees.catalogTitle') }}</h3>
       <p class="text-xs text-muted-foreground">{{ t('leases.form.fees.catalogHint') }}</p>
@@ -241,6 +272,31 @@ function feeName(code: string): string {
           <FormDescription v-if="rule.quantity !== undefined">
             {{ t('leases.form.fees.defaultQuantity', { n: rule.quantity }) }}
           </FormDescription>
+          <FormMessage />
+        </FormItem>
+      </FormField>
+      <FormField
+        v-for="rule in fixedFees"
+        :key="`fixed-${rule.code}`"
+        v-slot="{ componentField }"
+        :name="`fee_amounts.${rule.code}`"
+      >
+        <FormItem>
+          <FormLabel>{{ feeName(rule.code) }}</FormLabel>
+          <InputGroup>
+            <FormControl>
+              <InputGroupInput
+                inputmode="decimal"
+                autocomplete="off"
+                :data-testid="`lease-form-fee-amount-${rule.code}`"
+                v-bind="componentField"
+              />
+            </FormControl>
+            <InputGroupAddon align="inline-end">
+              <InputGroupText>{{ currency }}</InputGroupText>
+            </InputGroupAddon>
+          </InputGroup>
+          <FormDescription>{{ t('leases.form.fees.fixedHint') }}</FormDescription>
           <FormMessage />
         </FormItem>
       </FormField>

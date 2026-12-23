@@ -4,10 +4,11 @@
  */
 export const leaseRelease = {
   /**
-   * New Lease › "New renter": POST /leases with new_renter creates the renter
-   * as "upcoming", then refuses it because it is not active, and leaves the
-   * renter behind (backend request #22). Until then a lease is made for an
-   * existing active renter.
+   * New Lease › "New renter". POST /leases with new_renter creates the renter
+   * as "upcoming", then refuses it because it is not active (backend request
+   * #22). So the renter is created first with the deprecated POST /renters
+   * (sunset 2027-03-15), which makes them active. Once #22 is fixed, send
+   * new_renter with the lease again.
    */
-  newRenterInline: false,
+  newRenterInline: true,
 }

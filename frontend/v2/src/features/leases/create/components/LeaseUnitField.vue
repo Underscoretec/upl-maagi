@@ -22,7 +22,11 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { engagementKeys, listEngagements } from '@/features/engagements/api'
+import {
+  engagementKeys,
+  listEngagements,
+  listEngagementsOfProperty,
+} from '@/features/engagements/api'
 import { engagementLocation, engagementReference } from '@/features/engagements/display'
 import type { ApiEngagement } from '@/features/engagements/types'
 import { listPropertyUnits, propertyKeys } from '@/features/properties/api'
@@ -36,7 +40,7 @@ import { suggestedLeaseType } from '../schema'
  * a unit also suggests the lease type from its space. Given `options` (a
  * prospect's properties), the choice is limited to them and not searched.
  */
-const props = defineProps<{ options?: ApiEngagement[] }>()
+const props = defineProps<{ options?: ApiEngagement[]; presetPropertyId?: string }>()
 const { t, te } = useI18n()
 const engagementId = useFieldValue<string>('engagement_id')
 const propertyId = useFieldValue<string>('property_id')
@@ -85,6 +89,29 @@ function choose(id: string) {
   }
   changing.value = false
 }
+
+// --- a property named in the address ("New lease" on its page) --------------------
+const preset = useQuery({
+  queryKey: computed(() => engagementKeys.ofProperty(props.presetPropertyId ?? '')),
+  queryFn: ({ signal }) => listEngagementsOfProperty(props.presetPropertyId!, signal),
+  enabled: computed(() => !!props.presetPropertyId && !engagementId.value),
+})
+watch(
+  preset.data,
+  (all) => {
+    if (engagementId.value) return
+    // Chosen only when there is no doubt; otherwise the user picks.
+    const rentals = (all ?? []).filter(
+      (e) => e.engagement_type === 'rental' && e.status === 'active',
+    )
+    const only = rentals.length === 1 ? rentals[0] : undefined
+    if (!only) return
+    picked.value = only
+    setEngagementId(only.id)
+    setPropertyId(only.property_id)
+  },
+  { immediate: true },
+)
 
 // --- units of the chosen property -------------------------------------------------
 const units = useQuery({

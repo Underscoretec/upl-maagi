@@ -302,9 +302,8 @@ describe('new property page', () => {
     signedIn({}, ['properties:read'])
     const { wrapper } = await mountAt('/en/agency/properties')
 
-    await wrapper.get('[data-testid="add-property"]').trigger('keydown', { key: 'Enter' })
-    await flushPromises()
-    expect(document.querySelector('[data-testid="new-property"]')).toBeNull()
+    // Nothing to add without create or bulk import: the button is not there.
+    expect(wrapper.find('[data-testid="add-property"]').exists()).toBe(false)
 
     await router.push('/en/agency/properties/new')
     await flushPromises()

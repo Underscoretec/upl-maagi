@@ -14,7 +14,7 @@ function isAmount(text: string, currency: string) {
 }
 
 /** Record a payment: amount, how, where it arrived, when, and the cheque's details. */
-export function recordPaymentSchema(currency: string, today: string) {
+export function recordPaymentSchema(currency: string) {
   return z
     .object({
       amount: z.string().trim().min(1, { error: 'payments.validation.amountRequired' }),
@@ -34,7 +34,6 @@ export function recordPaymentSchema(currency: string, today: string) {
         ctx.addIssue({ code: 'custom', path: [path], message })
       if (v.amount && !isAmount(v.amount, currency))
         issue('amount', 'payments.validation.amountInvalid')
-      if (v.paid_at > today) issue('paid_at', 'payments.validation.dateFuture')
       if (v.cheque && !v.cheque_bank) issue('cheque_bank', 'payments.validation.chequeBankRequired')
       if (v.cheque && !v.cheque_number)
         issue('cheque_number', 'payments.validation.chequeNumberRequired')

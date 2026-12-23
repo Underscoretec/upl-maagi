@@ -16,7 +16,9 @@
     "draft": "Drafts to finish",
     "monthlyRent": "Monthly rent (active)",
     "viewDetails": "View details",
-    "viewDetailsOf": "Show leases: {label}"
+    "viewDetailsOf": "Show leases: {label}",
+    "terminated": "Terminated",
+    "occupancy": "Unit occupancy"
   },
   "filters": {
     "search": "Search leases",
@@ -132,7 +134,11 @@
       "notYet": "Not yet",
       "terminated": "Terminated on",
       "reason": "Reason for termination",
-      "conditions": "Special conditions"
+      "conditions": "Special conditions",
+      "duration": "Duration",
+      "remaining": "Time remaining",
+      "months": "{n} month | {n} months",
+      "days": "{n} day | {n} days"
     },
     "first": {
       "deposit": "Security deposit",
@@ -163,7 +169,10 @@
       "pendingAmount": "{amount} clearing",
       "empty": "No invoices yet.",
       "summaryError": "The billing figures could not be loaded.",
-      "listError": "The invoices could not be loaded."
+      "listError": "The invoices could not be loaded.",
+      "record": "Record payment",
+      "recorded": "Payment recorded.",
+      "savedPending": "Payment saved. It counts once someone confirms the money arrived."
     },
     "parties": {
       "name": "Name",
@@ -175,7 +184,463 @@
       "openEngagement": "Open the engagement"
     },
     "createdNotice": "Lease {number} was created as a draft.",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "sign": {
+      "button": "Sign lease",
+      "title": "Sign lease {number}",
+      "description": "Upload the contract signed by all parties. The lease is recorded as signed today.",
+      "file": "Signed contract",
+      "fileHint": "PDF, JPG or PNG, 10 MB at most.",
+      "cancel": "Cancel",
+      "submit": "Mark as signed",
+      "success": "Lease signed.",
+      "errors": {
+        "fileRequired": "Choose the signed contract.",
+        "fileType": "Use a PDF, JPG or PNG file.",
+        "fileEmpty": "This file is empty.",
+        "fileTooBig": "The file is larger than 10 MB.",
+        "alreadySigned": "This lease is already signed or can no longer be signed. Close this window to see where it stands.",
+        "forbidden": "You are not allowed to sign this lease.",
+        "network": "No connection. Check your network and try again.",
+        "generic": "The lease could not be signed. Try again."
+      }
+    },
+    "activate": {
+      "button": "Activate lease",
+      "title": "Activate lease {number}?",
+      "description": "The lease starts running and the unit is marked as occupied.",
+      "confirm": "Activate",
+      "success": "Lease activated.",
+      "notStarted": "It can be activated from {date}, when the lease starts.",
+      "ended": "Its end date has passed, so it can no longer be activated.",
+      "errors": {
+        "firstPayment": "The first payment has not been collected yet.",
+        "forbidden": "You are not allowed to activate this lease.",
+        "network": "No connection. Check your network and try again.",
+        "generic": "The lease could not be activated. Check its status and try again."
+      }
+    },
+    "documents": {
+      "title": "Documents",
+      "empty": "No documents yet."
+    },
+    "firstPayment": {
+      "button": "Record first payment",
+      "success": "Payment recorded.",
+      "clearing": "A payment is waiting to clear. The lease can be activated once it clears.",
+      "noInvoice": "This lease has no unpaid invoice to record a payment against.",
+      "noRenter": "Add a renter to this lease before recording a payment.",
+      "loadError": "The invoices could not be loaded. Try again.",
+      "savedPending": "Payment saved. Confirm it when the money arrives.",
+      "waiting": "A payment of {amount} is recorded and waiting to be confirmed.",
+      "confirm": "Confirm money received",
+      "cancel": "Cancel this payment"
+    },
+    "clearance": {
+      "clear": {
+        "button": "Mark cleared",
+        "title": "Mark payment as cleared",
+        "description": "Confirm that {amount} has arrived in the agency's account. It is then applied to the invoice.",
+        "submit": "Mark cleared",
+        "success": "Payment cleared."
+      },
+      "reverse": {
+        "button": "Reverse",
+        "title": "Reverse payment",
+        "description": "{amount} will be cancelled and not applied to the invoice. This cannot be undone.",
+        "submit": "Reverse payment",
+        "success": "Payment reversed."
+      },
+      "reference": "Bank reference",
+      "notes": "Notes",
+      "reason": "Reason",
+      "cancel": "Cancel",
+      "errors": {
+        "reasonRequired": "Say why the payment is reversed.",
+        "tooLong": "This text is too long.",
+        "changed": "This payment was already cleared or reversed. Close this window to see where it stands.",
+        "forbidden": "You are not allowed to do this.",
+        "network": "No connection. Check your network and try again.",
+        "generic": "The payment could not be updated. Try again."
+      }
+    },
+    "edit": {
+      "button": "Edit",
+      "title": "Edit lease {number}",
+      "description": "Terms can be changed until the lease is signed. After that, a change needs an amendment.",
+      "rent": "Monthly rent",
+      "deposit": "Security deposit",
+      "depositHint": "The deposit does not change with the rent: update it too if needed.",
+      "start": "Start",
+      "end": "End",
+      "type": "Lease type",
+      "types": {
+        "residential": "Residential",
+        "commercial": "Commercial"
+      },
+      "cancel": "Cancel",
+      "submit": "Save changes",
+      "success": "Lease updated.",
+      "errors": {
+        "amount": "Enter a valid amount.",
+        "date": "Choose a date.",
+        "endBeforeStart": "The end must be after the start.",
+        "endPast": "The end must be after today: a lease that has ended can't be activated.",
+        "type": "Choose the lease type.",
+        "locked": "This lease is already signed and can no longer be edited. Close this window to see where it stands.",
+        "rejected": "The server refused these values. Check them and try again.",
+        "forbidden": "You are not allowed to edit this lease.",
+        "network": "No connection. Check your network and try again.",
+        "generic": "The lease could not be saved. Try again."
+      }
+    },
+    "amendments": {
+      "title": "Amendments",
+      "new": "New amendment",
+      "empty": "No amendments yet.",
+      "loadError": "The amendments could not be loaded.",
+      "types": {
+        "rent_change": "Rent change",
+        "term_extension": "Extension"
+      },
+      "statuses": {
+        "draft": "Waiting for approval",
+        "pending_approval": "Waiting for approval",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "superseded": "Replaced"
+      },
+      "effective": "Effective {date}",
+      "rent": "Rent: {from} → {to}",
+      "end": "End: {from} → {to}",
+      "rejectedBecause": "Rejected: {reason}",
+      "outdated": "The lease already runs to {date} or later, so this extension can no longer be approved.",
+      "form": {
+        "title": "New amendment",
+        "description": "It changes nothing until someone approves it.",
+        "type": "What changes",
+        "rent": "New monthly rent",
+        "end": "New end date",
+        "effective": "Effective date",
+        "reason": "Description",
+        "cancel": "Cancel",
+        "submit": "Create amendment"
+      },
+      "approve": {
+        "button": "Approve",
+        "title": "Approve amendment {number}?",
+        "description": "The lease changes now, even if the effective date is later. This cannot be undone.",
+        "success": "Amendment approved and applied."
+      },
+      "reject": {
+        "button": "Reject",
+        "title": "Reject amendment {number}",
+        "description": "The lease stays as it is.",
+        "reason": "Reason",
+        "cancel": "Cancel",
+        "submit": "Reject amendment",
+        "success": "Amendment rejected."
+      },
+      "created": "Amendment created. It now needs approval.",
+      "errors": {
+        "amount": "Enter a valid amount.",
+        "sameRent": "The new rent is the same as the current one.",
+        "date": "Choose a date.",
+        "notLater": "Choose a date after the current end date.",
+        "effective": "Choose a date within the lease.",
+        "required": "This is required.",
+        "tooLong": "This text is too long.",
+        "changed": "The lease or amendment has changed. Close this window to see where it stands.",
+        "forbidden": "You are not allowed to do this.",
+        "network": "No connection. Check your network and try again.",
+        "generic": "That did not work. Try again."
+      }
+    },
+    "transfers": {
+      "title": "Transfers",
+      "new": "New transfer",
+      "empty": "No transfers yet.",
+      "loadError": "The transfers could not be loaded.",
+      "types": {
+        "full_transfer": "Full transfer",
+        "sublease": "Sublease",
+        "assignment": "Assignment"
+      },
+      "deposits": {
+        "transfer": "Moves to the new renter",
+        "refund_and_collect": "Refund the old renter, collect from the new",
+        "retain": "Keep as it is"
+      },
+      "statuses": {
+        "draft": "Waiting for approval",
+        "pending_approval": "Waiting for approval",
+        "approved": "Approved",
+        "completed": "Completed",
+        "rejected": "Rejected",
+        "cancelled": "Cancelled"
+      },
+      "renters": "{from} → {to}",
+      "unknownRenter": "Unknown renter",
+      "newRent": "New rent: {amount}",
+      "fee": "Transfer fee: {amount}",
+      "stale": "The lease's renter has changed since this was created, so it can no longer be approved.",
+      "form": {
+        "title": "New transfer",
+        "description": "Nothing changes until someone approves it. Deposit and fee are only recorded: no money moves.",
+        "search": "Find the new renter",
+        "noRenters": "No other active renter found.",
+        "type": "Type",
+        "deposit": "Deposit",
+        "rent": "New monthly rent (optional)",
+        "fee": "Transfer fee (optional)",
+        "effective": "Effective date",
+        "reason": "Description",
+        "cancel": "Cancel",
+        "submit": "Create transfer"
+      },
+      "approve": {
+        "button": "Approve",
+        "title": "Approve this transfer?",
+        "description": "The lease moves to {to} now, even if the effective date is later, and also for a sublease. This cannot be undone.",
+        "success": "Transfer approved and applied."
+      },
+      "reject": {
+        "title": "Reject this transfer",
+        "description": "The lease stays as it is.",
+        "success": "Transfer rejected."
+      },
+      "cancel": {
+        "button": "Cancel transfer",
+        "title": "Cancel this transfer?",
+        "description": "It will not be applied to the lease.",
+        "success": "Transfer cancelled."
+      },
+      "created": "Transfer created. It now needs approval.",
+      "errors": {
+        "renter": "Choose the new renter.",
+        "amount": "Enter a valid amount.",
+        "effective": "Choose a date within the lease.",
+        "required": "This is required.",
+        "tooLong": "This text is too long.",
+        "changed": "The lease or transfer has changed. Close this window to see where it stands.",
+        "forbidden": "You are not allowed to do this.",
+        "network": "No connection. Check your network and try again.",
+        "generic": "That did not work. Try again."
+      }
+    },
+    "autoRenewal": {
+      "title": "Auto-renewal",
+      "on": "On",
+      "off": "Off",
+      "onHint": "This lease renews by itself when it ends.",
+      "offHint": "This lease does not renew by itself. It ends on its end date.",
+      "turnOff": "Turn off",
+      "dialogTitle": "Turn off auto-renewal?",
+      "dialogDescription": "The lease will end on its end date. You cannot turn auto-renewal back on here.",
+      "success": "Auto-renewal turned off.",
+      "errors": {
+        "changed": "The lease has changed. Close this window to see where it stands.",
+        "forbidden": "You are not allowed to do this.",
+        "network": "No connection. Check your network and try again.",
+        "generic": "That did not work. Try again."
+      }
+    },
+    "payLink": {
+      "title": "Payment link",
+      "intro": "The renter pays this lease’s balance from a secure link, without signing in.",
+      "empty": "No link yet.",
+      "sendBy": "Send by",
+      "channels": {
+        "none": "Link to copy",
+        "email": "Email",
+        "sms": "SMS",
+        "whatsapp": "WhatsApp"
+      },
+      "states": {
+        "active": "Active",
+        "used": "Paid",
+        "expired": "Expired",
+        "revoked": "Withdrawn"
+      },
+      "created": "Created {date}",
+      "opened": "opened {date}",
+      "notOpened": "not opened yet",
+      "paid": "Paid {date}",
+      "expires": "Expires {date}",
+      "create": "Create link",
+      "replace": "Create a new link",
+      "replaceNote": "A new link replaces the active one.",
+      "revoke": "Withdraw link",
+      "revoked": "Link withdrawn.",
+      "sent": "Link sent to {to}.",
+      "copyHint": "Copy the link now. It is shown only once.",
+      "url": "Payment link",
+      "copy": "Copy link",
+      "copied": "Link copied.",
+      "copyFailed": "Could not copy. Select the link and copy it yourself.",
+      "errors": {
+        "channel": "This way of sending is not set up. Choose another one.",
+        "recipient": "The renter has no contact for this. Choose another way, or add it to the renter.",
+        "delivery": "The message could not be delivered. Try again, or copy the link.",
+        "changed": "The lease or link has changed. Reload the page.",
+        "unavailable": "Payment links are not available on this server.",
+        "forbidden": "You are not allowed to do this.",
+        "network": "No connection. Check your network and try again.",
+        "generic": "That did not work. Try again."
+      }
+    },
+    "tabs": {
+      "label": "Lease sections",
+      "information": "Lease information",
+      "payments": "Payments",
+      "amendments": "Amendments",
+      "transfers": "Transfers",
+      "documents": "Documents",
+      "timeline": "Timeline"
+    },
+    "timeline": {
+      "created": "Lease created",
+      "signed": "Lease signed",
+      "started": "Lease started",
+      "terminated": "Lease terminated",
+      "expired": "Lease expired",
+      "renewed": "Lease renewed",
+      "paymentReceived": "Payment received",
+      "paymentDue": "Payment due",
+      "paymentOverdue": "Payment overdue"
+    },
+    "withholding": {
+      "title": "Rent withholding",
+      "description": "The renter keeps the owner’s tax instalment back from the rent.",
+      "none": "The renter pays the full rent: nothing is withheld.",
+      "since": "Withheld since {from}.",
+      "between": "Withheld from {from} to {to}.",
+      "change": "Change",
+      "stop": "Stop withholding",
+      "stopTitle": "Stop withholding?",
+      "stopDescription": "The withholding period is removed from this lease.",
+      "from": "Start date",
+      "to": "End date (optional)",
+      "fromRequired": "Choose a start date",
+      "afterEnd": "The start date is after the lease ends",
+      "endBeforeStart": "The end date is before the start date",
+      "save": "Save",
+      "saved": "Rent withholding saved",
+      "stopped": "Rent withholding removed",
+      "errors": {
+        "notAllowed": "This renter cannot withhold on this lease.",
+        "dates": "These dates are not accepted.",
+        "forbidden": "You are not allowed to change this.",
+        "network": "No connection. Check your network and try again.",
+        "generic": "It could not be saved. Try again."
+      },
+      "rateOne": "Withheld at {rate} of the rent and paid to the tax authority by the renter.",
+      "rateByOwner": "Withheld at {low} or {high} of the rent depending on the owner, and paid to the tax authority by the renter."
+    },
+    "commission": {
+      "title": "Commission",
+      "description": "The rate the agency takes on this lease.",
+      "appliesNow": "Applies now",
+      "none": "No rate is set at any level.",
+      "set": "Set a rate",
+      "change": "New rate",
+      "dialogTitle": "Commission rate for this lease",
+      "from": "Applies from",
+      "allHint": "Leave empty to apply it to every period.",
+      "fromHint": "The earlier rate ends the day before.",
+      "fromRequired": "Choose the day the new rate starts",
+      "save": "Save rate",
+      "saved": "Commission rate saved",
+      "always": "All periods",
+      "since": "Since {from}",
+      "until": "Until {to}",
+      "between": "From {from} to {to}",
+      "tiered": "Tiered rate",
+      "remove": "Remove",
+      "removeLabel": "Remove the rate {rate}",
+      "removeTitle": "Remove this rate?",
+      "removeDescription": "The lease then follows the next rate that applies.",
+      "removed": "Commission rate removed",
+      "retry": "Try again",
+      "sources": {
+        "lease": "Set on this lease",
+        "unit": "From the unit",
+        "property": "From the property",
+        "engagement": "From the engagement",
+        "tenant": "Agency default"
+      },
+      "errors": {
+        "load": "The commission could not be loaded.",
+        "window": "Choose a later start date than the current rate.",
+        "gone": "This rate no longer exists.",
+        "forbidden": "You are not allowed to change the commission.",
+        "network": "No connection. Check your network and try again.",
+        "generic": "It could not be saved. Try again."
+      }
+    },
+    "summary": {
+      "withCharges": "{amount} with charges"
+    },
+    "progress": {
+      "label": "Lease progress",
+      "draft": "Draft",
+      "signature": "Signature",
+      "payment": "First payment",
+      "activation": "Activation"
+    },
+    "partyList": {
+      "title": "Parties",
+      "description": "The renters and other people attached to this lease.",
+      "empty": "No parties on this lease yet.",
+      "add": "Add party",
+      "added": "Party added",
+      "search": "Search a renter by name, email or phone",
+      "loadError": "The parties could not be loaded.",
+      "errors": {
+        "already": "This person is already on the lease.",
+        "forbidden": "You are not allowed to add a party.",
+        "network": "No connection. Check your network and try again.",
+        "generic": "The party could not be added. Try again.",
+        "renters": "The renters could not be loaded.",
+        "rejected": "The server did not accept this person. Check the role and the other fields.",
+        "nameRequired": "Enter the full name.",
+        "remove": "Could not remove this party. Please try again."
+      },
+      "who": "Who is it?",
+      "existing": "Existing renter",
+      "another": "Another person",
+      "noResults": "No renter found.",
+      "changePerson": "Change",
+      "share": "Responsible share (%)",
+      "notes": "Notes",
+      "save": "Save",
+      "roles": {
+        "primary_renter": "Primary renter",
+        "co_renter": "Co-renter",
+        "occupant": "Occupant",
+        "guarantor": "Guarantor",
+        "cosigner": "Co-signer",
+        "authorized_agent": "Authorized agent",
+        "legal_representative": "Legal representative",
+        "authorized_signatory": "Authorized signatory",
+        "third_party_payer": "Third-party payer",
+        "billing_contact": "Billing contact"
+      },
+      "salutation": "Title",
+      "noSalutation": "No title",
+      "fullName": "Full name",
+      "phone": "Phone",
+      "email": "Email",
+      "edit": "Edit",
+      "remove": "Remove",
+      "editName": "Edit {name}",
+      "removeName": "Remove {name}",
+      "removeTitle": "Remove {name}?",
+      "removeDescription": "This person will no longer be attached to the lease.",
+      "removed": "Party removed",
+      "updated": "Party updated",
+      "shareValue": "Share: {share}%"
+    }
   },
   "actions": {
     "new": "New lease"
@@ -208,7 +673,8 @@
     "renterMode": "Renter",
     "renterModes": {
       "existing": "Existing renter",
-      "new": "New renter"
+      "new": "New renter",
+      "prospect": "Approved prospect"
     },
     "renterSearch": "Find a renter",
     "renterList": "Renters",
@@ -221,16 +687,33 @@
     "changeRenter": "Change",
     "keepRenter": "Keep the chosen renter",
     "newRenter": {
-      "type": "Renter is",
-      "types": {
-        "individual": "A person",
-        "company": "A company"
-      },
+      "category": "Category",
       "firstName": "First name",
       "lastName": "Last name",
       "companyName": "Company name",
       "email": "Email",
-      "phone": "Phone"
+      "phone": "Phone",
+      "title": "Title",
+      "none": "Not specified",
+      "titles": {
+        "mr": "Mr",
+        "mrs": "Mrs",
+        "miss": "Miss",
+        "dr": "Dr",
+        "me": "Maître",
+        "pr": "Professor"
+      },
+      "registration": "Registration number",
+      "contact": "Contact person",
+      "idType": "ID type",
+      "idNumber": "ID number",
+      "idTypes": {
+        "national_id": "National ID",
+        "passport": "Passport",
+        "drivers_license": "Driver’s licence",
+        "residence_permit": "Residence permit",
+        "other": "Other"
+      }
     },
     "startDate": "First day",
     "endDate": "Last day",
@@ -269,7 +752,8 @@
       "catalogHint": "The agency's other fees are added on their own; see the first payment.",
       "quantityOf": "{name}: quantity",
       "defaultQuantity": "Default: {n}.",
-      "operatorInputHint": "Charged only when an amount is entered."
+      "operatorInputHint": "Charged only when an amount is entered.",
+      "fixedHint": "Leave empty to use the agency’s amount."
     },
     "catalogFees": {
       "key_money": "Key money",
@@ -309,7 +793,15 @@
       "monthsTooMany": "At most 24 months.",
       "depositAtLeastOne": "At least 1 month: a lease can't go without the agency's deposit yet.",
       "feeNameRequired": "Enter a name.",
-      "quantityInvalid": "Enter a whole number."
+      "quantityInvalid": "Enter a whole number.",
+      "dueDay": "Enter a day from 1 to 28.",
+      "grace": "Enter a number of days from 0 to 31.",
+      "percent": "Enter a percentage from 0 to 100.",
+      "conditions": "20 conditions of 500 characters at most.",
+      "prospectRequired": "Choose a prospect.",
+      "partyRequired": "Choose a person, or remove this row.",
+      "parking": "Enter a number from 0 to 50.",
+      "tooLong": "This text is too long."
     },
     "errors": {
       "load": "The agency's lease settings could not be loaded.",
@@ -320,8 +812,184 @@
       "unitTaken": "This unit already has a lease for these dates.",
       "forbidden": "You don't have permission to create leases.",
       "network": "The server could not be reached. Check the connection and try again.",
-      "generic": "The lease could not be created. Check the unit's dates and the renter, then try again."
+      "generic": "The lease could not be created. Check the unit's dates and the renter, then try again.",
+      "withholding": "Rent withholding does not apply to this lease.",
+      "renterCreate": "The renter could not be added. Check that no renter already uses this email or phone (choose “Existing renter” if so).",
+      "renterForbidden": "You are not allowed to add renters. Choose an existing renter."
     },
-    "noProspectProperties": "None of the prospect's properties is actively rented out by the agency. Edit the prospect or the engagement first."
+    "noProspectProperties": "None of the prospect's properties is actively rented out by the agency. Edit the prospect or the engagement first.",
+    "extra": {
+      "title": "Payment schedule and other terms",
+      "description": "All optional. Leave a field as it is to use the agency's default.",
+      "default": "Agency default",
+      "frequency": "Billed",
+      "basis": "Rent is due",
+      "bases": {
+        "advance": "In advance",
+        "arrears": "In arrears"
+      },
+      "dueDay": "Due day of the month",
+      "grace": "Grace period (days)",
+      "commission": "Agency commission",
+      "commissionTypes": {
+        "percent": "Percent of rent",
+        "fixed": "Fixed amount"
+      },
+      "commissionValue": "Commission",
+      "conditions": "Special conditions",
+      "conditionsHint": "One condition per line.",
+      "withholding": "The renter withholds tax from the rent, from the lease's start",
+      "withholdingFrom": "Withholding from",
+      "withholdingFromHint": "Leave empty to start on the first day.",
+      "commissionKept": "A commission already saved is kept. Choose a type only to change it."
+    },
+    "renterSaved": "The renter was already saved, so trying again will not add them twice.",
+    "prospect": {
+      "label": "Approved prospect",
+      "loadError": "The prospects could not be loaded.",
+      "none": "No approved prospect. A prospect appears here once their application is approved.",
+      "hasOffer": "Already has a lease offer.",
+      "open": "Continue from their page",
+      "signedHint": "Creating the lease from a prospect marks it as signed right away. The next step is the first payment."
+    },
+    "draft": {
+      "label": "Create as draft (add the renter later)",
+      "hint": "Save the lease without a renter. Add one before activating it."
+    },
+    "invite": {
+      "label": "Send portal invite",
+      "hint": "Invite the renter to their portal when the lease is activated."
+    },
+    "parties": {
+      "title": "Additional people",
+      "add": "Add person",
+      "none": "No one else added.",
+      "person": "Person",
+      "choose": "Choose a renter",
+      "role": "Role",
+      "remove": "Remove this person",
+      "roles": {
+        "co_renter": "Co-renter",
+        "occupant": "Occupant",
+        "guarantor": "Guarantor",
+        "cosigner": "Co-signer",
+        "authorized_agent": "Authorised agent"
+      }
+    },
+    "more": {
+      "title": "Additional terms",
+      "hint": "Renewal, late fee, utilities, pets, parking. All optional.",
+      "notice": "Notice period",
+      "days": "{n} days",
+      "rent_increase": "Rent increase on renewal (%)",
+      "late_fee_amount": "Fixed late fee ({currency})",
+      "parking_spaces": "Parking spaces",
+      "utilities": "Utilities included",
+      "utilityNames": {
+        "water": "Water",
+        "electricity": "Electricity",
+        "gas": "Gas",
+        "internet": "Internet",
+        "trash": "Trash collection",
+        "sewage": "Sewage",
+        "heating": "Heating",
+        "cooling": "Air conditioning"
+      },
+      "pets_allowed": "Pets allowed",
+      "auto_renewal": "Renews automatically",
+      "sublet_allowed": "Subletting allowed",
+      "storage": "Storage unit included",
+      "pet_deposit": "Pet deposit ({currency})",
+      "pet_fee": "Monthly pet fee ({currency})",
+      "pet_types": "Allowed pets (separate with commas)"
+    },
+    "extrasFailed": "The lease was created, but some additions were not saved. Check the people on the lease.",
+    "refused": {
+      "late_fee_amount": "The server did not accept this late fee. Change it or leave it empty.",
+      "due_day": "The server did not accept this payment day.",
+      "grace_days": "The server did not accept this grace period.",
+      "notice_days": "The server did not accept this notice period.",
+      "unit_id": "This unit is not available for these dates. Choose another unit or change the dates.",
+      "renter_id": "This renter cannot be given a new lease. Choose another renter.",
+      "end_date": "The end date must be after the start date.",
+      "monthly_rent": "Enter a rent greater than zero.",
+      "deposit_months": "The deposit cannot be negative."
+    },
+    "problems": "Please correct these fields:",
+    "duration": "{n} months",
+    "formality": {
+      "label": "Formality",
+      "enregistrement": "Registration",
+      "legalisation": "Legalisation",
+      "unavailable": "Legalisation is only for a monthly rent below 500,000."
+    },
+    "charges": {
+      "label": "Monthly service charges",
+      "hint": "Billed with the rent every month. Do not add it again under the fees."
+    }
+  },
+  "bulk": {
+    "selectAll": "Select all leases on this page",
+    "select": "Select lease {number}",
+    "selected": "{n} selected",
+    "clear": "Clear selection",
+    "mixed": "Select leases with the same status to act on them.",
+    "activate": {
+      "button": "Activate",
+      "title": "Activate {n} lease(s)?",
+      "description": "Each one must be signed, paid and within its dates. Those that are not stay as they are.",
+      "submit": "Activate"
+    },
+    "cancel": {
+      "button": "Cancel leases",
+      "title": "Cancel {n} lease(s)?",
+      "description": "A cancelled lease cannot be reopened.",
+      "submit": "Cancel leases"
+    },
+    "terminate": {
+      "button": "Terminate",
+      "title": "Terminate {n} lease(s)?",
+      "description": "Terminating ends a running lease. This cannot be undone.",
+      "submit": "Terminate"
+    },
+    "reason": "Reason",
+    "date": "Termination date",
+    "notice": "Notice given (days)",
+    "close": "Close",
+    "done": "{n} lease(s) updated.",
+    "partial": "{ok} updated. Not changed: {numbers}. Open each one to see why.",
+    "none": "No lease could be changed. Open each one to see why.",
+    "errors": {
+      "required": "This is required.",
+      "tooLong": "This text is too long.",
+      "future": "Choose a date after today.",
+      "days": "Enter a whole number of days.",
+      "forbidden": "You are not allowed to do this.",
+      "network": "No connection. Check your network and try again.",
+      "generic": "That did not work. Try again."
+    }
+  },
+  "export": {
+    "open": "Export",
+    "title": "Export leases",
+    "description": "A CSV file of your agency’s leases (at most 10,000). The search and “ending soon” filters are not applied.",
+    "statusOnly": "A CSV file of the leases with status “{status}” (at most 10,000). The search and “ending soon” filters are not applied.",
+    "fields": {
+      "activeOnly": "Only active leases",
+      "includeRenter": "Renter details",
+      "includeProperty": "Property and unit",
+      "includeOwner": "Owner details",
+      "includeLegacyIds": "Old system IDs"
+    },
+    "cancel": "Cancel",
+    "button": "Download CSV",
+    "success": "Leases exported.",
+    "truncated": "The file holds the newest 10,000 leases only. Older ones are not in it.",
+    "errors": {
+      "empty": "There is no lease to export with these choices.",
+      "forbidden": "You are not allowed to export this.",
+      "network": "No connection. Check your network and try again.",
+      "generic": "The export failed. Try again."
+    }
   }
 }

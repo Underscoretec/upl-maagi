@@ -7,6 +7,7 @@ import { useRouter } from 'vue-router'
 import { leaseKeys, listLeasePayments } from '@/features/leases/api'
 import RecordPaymentDialog from '@/features/payments/components/RecordPaymentDialog.vue'
 import type { PaymentTarget } from '@/features/payments/types'
+import { useToast } from '@/composables/useToast'
 import { prospectErrorKey, prospectKeys, rejectProspect, runProspectTransition } from '../api'
 import { ACTION_KIND, isStageAction, prospectName } from '../display'
 import type { ApiProspect } from '../types'
@@ -30,6 +31,7 @@ const emit = defineEmits<{ done: [prospect: ApiProspect] }>()
 const { t, te, locale } = useI18n()
 const router = useRouter()
 const queryClient = useQueryClient()
+const toast = useToast()
 const name = computed(() => prospectName(t, te, props.prospect))
 
 /** Which dialog is open. */
@@ -135,7 +137,8 @@ async function openPayment() {
 }
 
 /** The payment is in: move the prospect to "payment received". */
-async function afterPayment() {
+async function afterPayment(result?: { pending: boolean }) {
+  if (result?.pending) toast.warning(t('leases.detail.payments.savedPending'))
   paymentRecorded.value = true
   busy.value = true
   try {

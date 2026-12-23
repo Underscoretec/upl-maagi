@@ -4,17 +4,19 @@ import { useI18n } from 'vue-i18n'
 
 import CopyButton from '@/components/CopyButton.vue'
 import { Card } from '@/components/ui/card'
+import { useAuthStore } from '@/features/auth/store'
 import { formatDate } from '@/lib/format'
 import type { ApiLease } from '../types'
 
 /**
  * Who and what the lease is about: the renter with their contact, the
  * property and unit, the engagement it runs under; then when it was recorded.
- * The renter has no page to open yet (Renters is the next screen).
+ * The renter's name opens their page.
  */
 defineProps<{ lease: ApiLease }>()
 
 const { t, locale } = useI18n()
+const auth = useAuthStore()
 const day = (value?: string | null) => (value ? formatDate(value, locale.value) : '—')
 const linkClass =
   'inline-flex max-w-full items-center gap-1 rounded-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none'
@@ -26,7 +28,17 @@ const linkClass =
     <dl v-if="lease.renter_name || lease.renter_code" class="grid gap-3 text-sm">
       <div class="grid gap-0.5">
         <dt class="sr-only">{{ t('leases.detail.parties.name') }}</dt>
-        <dd class="font-medium" data-testid="lease-renter-name">{{ lease.renter_name || '—' }}</dd>
+        <dd class="font-medium" data-testid="lease-renter-name">
+          <RouterLink
+            v-if="lease.renter_id && lease.renter_name && auth.can('renters:read')"
+            :to="{ name: 'agency.renters.detail', params: { locale, id: lease.renter_id } }"
+            :class="linkClass"
+          >
+            <span class="truncate">{{ lease.renter_name }}</span>
+            <ArrowUpRight class="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </RouterLink>
+          <template v-else>{{ lease.renter_name || '—' }}</template>
+        </dd>
         <dd v-if="lease.renter_code" class="font-mono text-xs text-muted-foreground">
           {{ lease.renter_code }}
         </dd>

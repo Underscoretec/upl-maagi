@@ -163,7 +163,10 @@ function onOpenChange(value: boolean) {
       </Alert>
 
       <form id="prospect-visit-form" class="grid gap-4" novalidate @submit="submit">
-        <ProspectVisitPropertiesField v-model:first-title="firstTitle" :engagement-type="engagementType" />
+        <ProspectVisitPropertiesField
+          v-model:first-title="firstTitle"
+          :engagement-type="engagementType"
+        />
 
         <div class="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
           <FormField v-slot="{ componentField }" name="title">
@@ -182,7 +185,9 @@ function onOpenChange(value: boolean) {
               <FormLabel>{{ t('prospects.visit.eventType') }}</FormLabel>
               <Select v-bind="componentField">
                 <FormControl>
-                  <SelectTrigger class="w-full" data-testid="visit-type"><SelectValue /></SelectTrigger>
+                  <SelectTrigger class="w-full" data-testid="visit-type"
+                    ><SelectValue
+                  /></SelectTrigger>
                 </FormControl>
                 <SelectContent>
                   <SelectItem v-for="type in VISIT_EVENT_TYPES" :key="type" :value="type">
@@ -216,7 +221,9 @@ function onOpenChange(value: boolean) {
                   @update:model-value="handleChange"
                 />
               </FormControl>
-              <Label for="visit-all-day" class="font-normal">{{ t('prospects.visit.allDay') }}</Label>
+              <Label for="visit-all-day" class="font-normal">{{
+                t('prospects.visit.allDay')
+              }}</Label>
             </FormItem>
           </FormField>
         </div>

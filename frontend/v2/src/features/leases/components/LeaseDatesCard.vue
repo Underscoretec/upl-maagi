@@ -18,9 +18,20 @@ const day = (value?: string | null) => (value ? formatDate(value, locale.value) 
 
 const items = computed(() => {
   const l = props.lease
+  const from = new Date(l.start_date).getTime()
+  const to = new Date(l.end_date).getTime()
+  const DAY = 86_400_000
+  const months = Math.round((to - from) / DAY / 30.44)
+  const left = Math.ceil((to - Date.now()) / DAY)
   return [
     { id: 'start', value: day(l.start_date) || '—' },
     { id: 'end', value: day(l.end_date) || '—' },
+    ...(months > 0
+      ? [{ id: 'duration', value: t('leases.detail.dates.months', { n: months }, months) }]
+      : []),
+    ...(left > 0 && l.status !== 'terminated'
+      ? [{ id: 'remaining', value: t('leases.detail.dates.days', { n: left }, left) }]
+      : []),
     { id: 'signed', value: day(l.signed_date) || t('leases.detail.dates.notSigned') },
     { id: 'moveIn', value: day(l.move_in_date) || t('leases.detail.dates.notYet') },
     ...(l.move_out_date ? [{ id: 'moveOut', value: day(l.move_out_date) }] : []),

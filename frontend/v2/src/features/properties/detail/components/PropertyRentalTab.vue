@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 
 import { Badge, type BadgeVariants } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import {
   Table,
   TableBody,
@@ -12,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useAuthStore } from '@/features/auth/store'
 import { formatDate, formatMoney, formatNumber } from '@/lib/format'
 import { listPropertyLeases, propertyDetailKeys, type ApiEngagement, type ApiLease } from '../api'
 import { leaseDeposit, leasePaymentTerms } from '../lease'
@@ -32,6 +34,7 @@ const props = defineProps<{
 const emit = defineEmits<{ retryEngagements: [] }>()
 
 const { t, te, locale } = useI18n()
+const auth = useAuthStore()
 
 const leasesQuery = useQuery({
   queryKey: computed(() => propertyDetailKeys.leases(props.propertyId)),
@@ -135,9 +138,19 @@ function renterName(lease: ApiLease): string {
     </section>
 
     <section class="grid gap-3" aria-labelledby="property-leases-title">
-      <h2 id="property-leases-title" class="text-base font-semibold">
-        {{ t('properties.detail.rental.leasesTitle') }}
-      </h2>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="property-leases-title" class="text-base font-semibold">
+          {{ t('properties.detail.rental.leasesTitle') }}
+        </h2>
+        <Button v-if="auth.can('leases:create')" size="sm" as-child>
+          <RouterLink
+            :to="{ name: 'agency.leases.new', query: { propertyId } }"
+            data-testid="property-new-lease"
+          >
+            {{ t('leases.actions.new') }}
+          </RouterLink>
+        </Button>
+      </div>
       <div v-if="leases.length > 0" class="overflow-x-auto rounded-xl border dark:border-input">
         <Table>
           <TableHeader>
@@ -153,7 +166,15 @@ function renterName(lease: ApiLease): string {
           </TableHeader>
           <TableBody>
             <TableRow v-for="lease in leases" :key="lease.id" data-testid="lease-row">
-              <TableCell class="font-mono text-xs">{{ lease.lease_number }}</TableCell>
+              <TableCell class="font-mono text-xs">
+                <RouterLink
+                  :to="{ name: 'agency.leases.view', params: { id: lease.id } }"
+                  class="rounded-sm underline underline-offset-4 hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  data-testid="lease-link"
+                >
+                  {{ lease.lease_number }}
+                </RouterLink>
+              </TableCell>
               <TableCell>{{ renterName(lease) }}</TableCell>
               <TableCell class="text-right tabular-nums">
                 {{ formatMoney(lease.monthly_rent, locale) }}

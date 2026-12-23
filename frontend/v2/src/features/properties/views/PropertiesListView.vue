@@ -29,6 +29,7 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty'
 import { useToast } from '@/composables/useToast'
+import ImportDialog from '@/features/imports/components/ImportDialog.vue'
 
 /** Portfolio → Properties: KPIs, filters and the paginated list of the agency's properties. */
 const { t, locale } = useI18n()
@@ -54,6 +55,13 @@ const queryClient = useQueryClient()
 function refresh() {
   void refetch()
   void queryClient.invalidateQueries({ queryKey: propertyKeys.stats() })
+}
+
+// --- Import properties (POST /imports/jobs) ---------------------------------------
+const importOpen = ref(false)
+/** The new properties change the list, the counts and possibly the owners' names. */
+function onImported() {
+  void queryClient.invalidateQueries({ queryKey: propertyKeys.all })
 }
 
 // --- Export all (GET /properties/export) ------------------------------------------
@@ -155,6 +163,7 @@ toast.follow(
       :exporting="propertyExport.exporting.value"
       @refresh="refresh"
       @export="exportProperties"
+      @import="importOpen = true"
     />
 
     <PropertyKpiCards />
@@ -263,5 +272,13 @@ toast.follow(
         @update:page="setPage"
       />
     </template>
+
+    <ImportDialog
+      v-model:open="importOpen"
+      type="properties"
+      columns-key="imports.columns.properties"
+      description-key="imports.descriptions.properties"
+      @done="onImported"
+    />
   </div>
 </template>

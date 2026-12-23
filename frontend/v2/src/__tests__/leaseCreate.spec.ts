@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 
 import { REFRESH_TOKEN_KEY } from '../features/auth/store'
-import { createLeaseErrorKey } from '../features/leases/api'
+import { createLeaseErrorKey, createLeaseRefusedField } from '../features/leases/api'
 import { firstInvoiceLineLabel } from '../features/leases/display'
 import { leaseRelease } from '../features/leases/release'
 import {
@@ -22,6 +22,7 @@ import { ApiError } from '../lib/api'
 import { formatMoney } from '../lib/format'
 import { i18n } from '../i18n'
 import {
+  fail,
   authResponse,
   lastCall,
   mockApi,
@@ -360,7 +361,9 @@ describe('new lease helpers', () => {
         deposit_months: '3',
         prepaid_months: '0',
         deposit_custody: 'held_by_owner',
-        recurring_fees: [{ name: ' Service charges ', amount: '15000', frequency: 'monthly' }],
+        recurring_fees: [
+          { name: ' Service charges ', amount: '15000', frequency: 'monthly', discount: false },
+        ],
         one_time_fees: [{ name: 'Welcome discount', amount: '5000', discount: true }],
         fee_quantities: { stamp_duty: '10' },
         fee_amounts: { key_money: '' },
@@ -374,7 +377,7 @@ describe('new lease helpers', () => {
       payment_profile: { first_payment: { deposit_months: 3, prepaid_rent_months: 0 } },
       first_payment: { fee_quantities: { stamp_duty: 10 } },
     })
-    expect(changed.rental_conditions?.fees.recurring_fees).toEqual([
+    expect(changed.rental_conditions?.fees?.recurring_fees).toEqual([
       {
         name: 'Service charges',
         amount: { amount: 15000, currency: 'XOF' },
@@ -385,12 +388,42 @@ describe('new lease helpers', () => {
         tax_exempt: false,
       },
     ])
-    expect(changed.rental_conditions?.fees.one_time_fees[0]).toMatchObject({
+    expect(changed.rental_conditions?.fees?.one_time_fees[0]).toMatchObject({
       name: 'Welcome discount',
       amount: { amount: 5000, currency: 'XOF' },
       fee_type: 'one_time',
       discount: true,
     })
+  })
+
+  it('sends the extra terms only when they are set', () => {
+    const payload = toCreateLeasePayload(
+      values({
+        payment_frequency: 'quarterly',
+        billing_basis: 'arrears',
+        due_day: '5',
+        commission_type: 'percent',
+        commission_value: '7,5',
+        special_conditions: 'No pets\n\n  No subletting  ',
+        withholding: true,
+      }),
+      'XOF',
+      { depositMonths: 2, prepaidMonths: 2 },
+    )
+    expect(payload.settings?.payment_profile).toEqual({
+      frequency: 'quarterly',
+      basis: 'arrears',
+      due_day: 5,
+    })
+    expect(payload.lease_terms).toMatchObject({
+      payment_day: 5,
+      payment_frequency: 'quarterly',
+      grace_period_days: 3,
+      late_fee_percentage: 200,
+      special_conditions: ['No pets', 'No subletting'],
+    })
+    expect(payload.commission_override).toEqual({ type: 'percent', rate_percent: 7.5 })
+    expect(payload.rent_withholding).toEqual({ from: '2027-01-01T00:00:00Z' })
   })
 
   it('sends a new renter instead of an existing one', () => {
@@ -400,6 +433,11 @@ describe('new lease helpers', () => {
         renter_id: '',
         new_renter: {
           renter_type: 'company',
+          salutation: '',
+          registration_number: '',
+          contact_person_name: '',
+          id_type: '',
+          id_number: '',
           first_name: 'ignored',
           last_name: '',
           company_name: ' Test SARL ',
@@ -418,6 +456,31 @@ describe('new lease helpers', () => {
       company_name: 'Test SARL',
       email: 'contact@example.com',
       phone: '+2250700000001',
+    })
+  })
+
+  it('sends a fixed late fee without the percentage', () => {
+    const payload = toCreateLeasePayload(values({ late_fee_amount: '5000' }), 'XOF', {
+      depositMonths: 2,
+      prepaidMonths: 2,
+    })
+    expect(payload.lease_terms).toMatchObject({
+      late_fee_percentage: 0,
+      late_fee_amount: { amount: 5000, currency: 'XOF' },
+    })
+  })
+
+  it('bills the service charges monthly and on the first invoice, and sends the formality', () => {
+    const payload = toCreateLeasePayload(
+      values({ monthly_charges: '5000', composition_choice: 'legalisation' }),
+      'XOF',
+      { depositMonths: 2, prepaidMonths: 2 },
+    )
+    expect(payload.composition_choice).toBe('legalisation')
+    expect(payload.settings?.first_payment?.fee_amounts).toEqual({ recurring_fees: 5000 })
+    expect(payload.rental_conditions?.fees?.recurring_fees[0]).toMatchObject({
+      name: 'Charges locatives',
+      amount: { amount: 5000, currency: 'XOF' },
     })
   })
 
@@ -494,8 +557,9 @@ describe('new lease form', () => {
     await vi.waitFor(() => expect(calls(api, 'GET /renters')).not.toHaveLength(0))
     expect(lastCall(calls(api, 'GET /renters'))?.query).toMatchObject({ status: 'active' })
 
-    // The switch for "New renter" is off (backend request #22).
-    expect(wrapper.find('[data-testid="lease-form-renter-mode"]').exists()).toBe(false)
+    // "New renter" is switched off in these tests; the other two ways are offered.
+    expect(wrapper.find('[data-testid="lease-form-renter-mode-new"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="lease-form-renter-mode-prospect"]').exists()).toBe(true)
   })
 
   it('creates a draft lease and opens it', async () => {
@@ -595,6 +659,18 @@ describe('new lease form', () => {
     expect(calls(api, 'POST /leases')).toHaveLength(0)
   })
 
+  it('names the wrong fields at the top of the form', async () => {
+    signedIn()
+    const wrapper = await openForm()
+    await wrapper.get('[data-testid="lease-form-submit"]').trigger('click')
+    await wrapper.get('[data-testid="lease-form"]').trigger('submit')
+    await vi.waitFor(() =>
+      expect(
+        wrapper.get('[data-testid="lease-form-problems"]').findAll('li').length,
+      ).toBeGreaterThan(1),
+    )
+  })
+
   it('says why the backend refused the lease and keeps what was entered', async () => {
     signedIn({
       'POST /leases': [400, { error: 'Bad Request', message: 'no_rental_engagement' }],
@@ -635,10 +711,14 @@ describe('new lease form', () => {
   })
 })
 
-describe('new lease with a new renter (switched off until backend request #22)', () => {
-  it('creates the renter with the lease when switched on', async () => {
+describe('new lease with a new renter', () => {
+  it('creates the renter first, and only once when the lease fails', async () => {
     leaseRelease.newRenterInline = true
-    const api = signedIn({ 'GET /renters': ok({ renter_profiles: [], total: 0 }) })
+    const api = signedIn({
+      'GET /renters': ok({ renter_profiles: [], total: 0 }),
+      'POST /renters': ok({ renter: { id: 'renter-new' } }),
+      'POST /leases': fail(409, 'conflict'),
+    })
     const wrapper = await openForm()
 
     await vi.waitFor(() => wrapper.get('[data-testid="lease-form-no-renters"]'))
@@ -660,13 +740,113 @@ describe('new lease with a new renter (switched off until backend request #22)',
     await wrapper.get('[data-testid="lease-form"]').trigger('submit')
     await vi.waitFor(() => expect(calls(api, 'POST /leases')).toHaveLength(1))
     const body = lastCall(calls(api, 'POST /leases'))?.body as Record<string, unknown>
-    expect(body.renter_id).toBeUndefined()
-    expect(body.new_renter).toEqual({
-      renter_type: 'individual',
-      first_name: 'Adjoua',
-      last_name: 'Test',
-      email: 'adjoua@example.com',
-      phone: '+2250700000002',
+    expect(body.renter_id).toBe('renter-new')
+    expect(body.new_renter).toBeUndefined()
+    expect(calls(api, 'POST /renters')[0]!.body).toMatchObject({ email: 'adjoua@example.com' })
+
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="lease-form-error"]').text()).toContain('already saved'),
+    )
+    await wrapper.get('[data-testid="lease-form"]').trigger('submit')
+    await vi.waitFor(() => expect(calls(api, 'POST /leases')).toHaveLength(2))
+    expect(calls(api, 'POST /renters')).toHaveLength(1)
+  })
+
+  it('makes the lease for an approved prospect, not one who already has an offer', async () => {
+    const person = (id: string, extra: Record<string, unknown> = {}) => ({
+      id,
+      first_name: 'Awa',
+      last_name: id,
+      email: `${id}@example.com`,
+      status: 'approved',
+      ...extra,
     })
+    const api = signedIn({
+      'GET /prospects': ok({ prospects: [person('p-1'), person('p-2', { lease_id: 'l-9' })] }),
+    })
+    const wrapper = await openForm()
+
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-renter-mode-prospect"]'))
+    await wrapper.get('[data-testid="lease-form-renter-mode-prospect"]').trigger('click')
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-prospect-p-1"]'))
+    expect(
+      wrapper.get('[data-testid="lease-form-prospect-p-2"]').attributes('disabled'),
+    ).toBeDefined()
+    await wrapper.get('[data-testid="lease-form-prospect-p-1"]').trigger('click')
+
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-property-eng-1"]'))
+    await wrapper.get('[data-testid="lease-form-property-eng-1"]').trigger('click')
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-unit"]'))
+    await pickDate('lease-form-start', '2027-01-01')
+    await wrapper.get('input[name="monthly_rent"]').setValue('150000')
+    await flushPromises()
+    await wrapper.get('[data-testid="lease-form"]').trigger('submit')
+
+    await vi.waitFor(() => expect(calls(api, 'POST /leases')).toHaveLength(1))
+    const body = lastCall(calls(api, 'POST /leases'))?.body as Record<string, unknown>
+    expect(body.prospect_id).toBe('p-1')
+    expect(body.renter_id).toBeUndefined()
+  })
+
+  it('saves a draft with no renter, with the additional terms', async () => {
+    const api = signedIn()
+    const wrapper = await openForm()
+    await wrapper.get('[data-testid="lease-form-draft"]').trigger('click')
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-property-eng-1"]'))
+    await wrapper.get('[data-testid="lease-form-property-eng-1"]').trigger('click')
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-unit"]'))
+    await pickDate('lease-form-start', '2027-01-01')
+    await wrapper.get('input[name="monthly_rent"]').setValue('150000')
+    await wrapper.get('[data-testid="lease-form-more-terms"]').trigger('click')
+    await wrapper.get('input[name="parking_spaces"]').setValue('2')
+    await wrapper.get('input[name="rent_increase"]').setValue('5')
+    await flushPromises()
+    await wrapper.get('[data-testid="lease-form"]').trigger('submit')
+
+    await vi.waitFor(() => expect(calls(api, 'POST /leases')).toHaveLength(1))
+    const body = lastCall(calls(api, 'POST /leases'))?.body as Record<string, unknown>
+    expect(body.renter_id).toBeUndefined()
+    expect(body.rental_conditions).toMatchObject({ parking_included: true, parking_spaces: 2 })
+    expect(body.lease_terms).toMatchObject({
+      late_fee_percentage: 200,
+      rent_increase_on_renewal: 500,
+    })
+  })
+})
+
+describe('createLeaseRefusedField', () => {
+  const refused = (details: string) =>
+    createLeaseRefusedField(new ApiError(500, 'server_error', 'Failed to create lease', details))
+
+  it('names the field of a server refusal', () => {
+    expect(
+      refused('invalid lease terms: cannot specify both late fee percentage and fixed amount'),
+    ).toBe('late_fee_amount')
+    expect(refused('unit already has a lease that overlaps with the requested period')).toBe(
+      'unit_id',
+    )
+    expect(refused('database is down')).toBeNull()
+  })
+})
+
+describe('new lease from a property', () => {
+  const open = async (engagements: object[]) => {
+    signedIn({ 'GET /properties/property-1/engagements': ok(engagements) })
+    const { wrapper } = await mountAt('/en/agency/leases/new?propertyId=property-1')
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-form"]'))
+    return wrapper
+  }
+
+  it('chooses the property’s only active rental engagement', async () => {
+    const wrapper = await open([ENGAGEMENT])
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="lease-form-change-property"]').exists()).toBe(true),
+    )
+  })
+
+  it('leaves the choice to the user when none is active', async () => {
+    const wrapper = await open([{ ...ENGAGEMENT, status: 'terminated' }])
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-property-eng-1"]'))
+    expect(wrapper.find('[data-testid="lease-form-change-property"]').exists()).toBe(false)
   })
 })

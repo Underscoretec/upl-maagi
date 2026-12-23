@@ -1,5 +1,27 @@
 {
   "loadError": "The documents could not be loaded.",
   "download": "Download {name}",
-  "downloadError": "The file could not be downloaded. Try again."
+  "downloadError": "The file could not be downloaded. Try again.",
+  "preview": "Preview {name}",
+  "delete": "Delete {name}",
+  "previewDialog": {
+    "description": "Document preview",
+    "loading": "Loading the preview…",
+    "unsupported": "This type of file cannot be previewed. Download it to open it.",
+    "tooLarge": "This file is too large to preview. Download it to open it.",
+    "noViewer": "This browser cannot show PDF files here. Download the file to open it.",
+    "gone": "This document no longer exists.",
+    "forbidden": "You do not have access to this document.",
+    "error": "The preview could not be loaded.",
+    "download": "Download"
+  },
+  "deleteDialog": {
+    "title": "Delete this document?",
+    "description": "“{name}” will be permanently deleted. This cannot be undone.",
+    "confirm": "Delete document"
+  },
+  "deleted": "Document deleted.",
+  "alreadyDeleted": "This document was already deleted.",
+  "deleteForbidden": "Only the person who uploaded this document or an administrator can delete it.",
+  "deleteError": "The document could not be deleted. Try again."
 }

@@ -1,9 +1,13 @@
 {
   "title": {
+    "properties": "Import properties",
     "prospects": "Import prospects",
     "renters": "Import renters"
   },
   "description": "Fill in the template, then send the file. People already on file are skipped; a row with a problem does not stop the others.",
+  "descriptions": {
+    "properties": "Fill in the template, replacing its example rows, then send the file. A row with a problem does not stop the others. Importing the same file again creates the properties a second time."
+  },
   "template": "Download the template",
   "file": "CSV file",
   "fileHint": "A .csv file of up to 10 MB, with the template’s columns.",
@@ -17,6 +21,7 @@
   "close": "Done",
   "closeRunning": "Close",
   "columns": {
+    "properties": "Required: title, property_type, city (or municipality), country, a location such as address_street, and the owner (owner_id, owner_code or owner_email).",
     "prospects": "Required columns: email, first_name, last_name. Optional: phone_number, source, interested_properties, tags, notes.",
     "renters": "Fill in one renter per row, using the template’s columns."
   },

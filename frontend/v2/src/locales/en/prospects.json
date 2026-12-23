@@ -44,7 +44,7 @@
     "status": "Stage",
     "source": "Source",
     "search": "Search prospects",
-    "searchPlaceholder": "Email or phone number"
+    "searchPlaceholder": "Name, email or phone"
   },
   "columns": {
     "prospect": "Name",
@@ -247,7 +247,14 @@
     "laterStep": "Next: {step}. This step isn't available here yet.",
     "noActions": "Nothing more to do for this prospect.",
     "noHistory": "No stage changes yet.",
-    "openLease": "Open the lease"
+    "openLease": "Open the lease",
+    "property": {
+      "unit": "Unit",
+      "rooms": "Rooms",
+      "roomsValue": "{bedrooms} bed · {bathrooms} bath",
+      "surface": "Surface",
+      "leaseUnavailable": "The lease could not be loaded."
+    }
   },
   "errors": {
     "load": "The prospects could not be loaded.",
@@ -551,6 +558,9 @@
         "description": "The agreed terms become the prospect's lease, ready to be signed.",
         "confirm": "Create the lease"
       }
-    }
-  }
+    },
+    "rejectedTitle": "The owner rejected version {n}",
+    "rejectedBy": "Rejected by the owner"
+  },
+  "searchTruncated": "Only the newest 1000 prospects were searched by name."
 }

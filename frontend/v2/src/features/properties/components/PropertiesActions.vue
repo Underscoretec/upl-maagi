@@ -22,7 +22,7 @@ defineProps<{
   /** An export is under way. */
   exporting?: boolean
 }>()
-const emit = defineEmits<{ refresh: []; export: [includeAll: boolean] }>()
+const emit = defineEmits<{ refresh: []; export: [includeAll: boolean]; import: [] }>()
 
 const { t } = useI18n()
 const auth = useAuthStore()
@@ -67,7 +67,7 @@ const includeAll = ref(false)
       </DropdownMenuContent>
     </DropdownMenu>
 
-    <DropdownMenu>
+    <DropdownMenu v-if="auth.can('properties:create') || auth.can('tenant:bulk_import')">
       <DropdownMenuTrigger as-child>
         <ToolbarButton variant="default" data-testid="add-property">
           <Plus />
@@ -81,9 +81,12 @@ const includeAll = ref(false)
             {{ t('properties.actions.addOne') }}
           </RouterLink>
         </DropdownMenuItem>
-        <DropdownMenuItem disabled class="justify-between gap-4 whitespace-nowrap">
+        <DropdownMenuItem
+          v-if="auth.can('tenant:bulk_import')"
+          data-testid="properties-import"
+          @select="emit('import')"
+        >
           {{ t('properties.actions.import') }}
-          <span class="text-xs text-muted-foreground">{{ t('common.comingSoon') }}</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
