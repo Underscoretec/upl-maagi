@@ -300,8 +300,9 @@ describe('new owner page', () => {
     expect(notice).toContain('The portal invitation could not be sent.')
     // The backend's own reason stays out of the page.
     expect(notice).not.toContain('connection refused')
-    expect(wrapper.get('[data-testid="owner-notice-invite"]').attributes('href')).toBe(
-      `/en/agency/owners/${CREATED.id}`,
+    await wrapper.get('[data-testid="owner-notice"] button[data-button]').trigger('click')
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe(`/en/agency/owners/${CREATED.id}`),
     )
   })
 

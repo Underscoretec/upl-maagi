@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
-import { ArrowUpRight, Building2, CircleCheck, ClipboardList, UserRound } from '@lucide/vue'
+import { Building2, CircleCheck, ClipboardList, UserRound } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 
@@ -31,6 +31,16 @@ const ICONS: Record<OwnerKpi['id'], Component> = {
 const kpis = computed(() => (data.value && !isError.value ? ownerKpis(data.value) : null))
 const IDS: OwnerKpi['id'][] = ['total', 'active', 'individual', 'corporate']
 
+/**
+ * The list filter behind each card. "Corporate" has none: it counts four owner
+ * types and GET /owners filters on one type only.
+ */
+const FILTERS: Partial<Record<OwnerKpi['id'], Record<string, string>>> = {
+  total: {},
+  active: { status: 'active' },
+  individual: { type: 'individual' },
+}
+
 const direction = (change: number) => (change > 0 ? 'up' : change < 0 ? 'down' : 'flat')
 </script>
 
@@ -56,17 +66,9 @@ const direction = (change: number) => (change > 0 ? 'up' : change < 0 ? 'down' :
       "
       :change-label="t('owners.kpi.vsLastMonth')"
       :data-testid="`owner-kpi-${id}`"
-    >
-      <template #action>
-        <!-- No details page yet. -->
-        <span
-          class="inline-flex items-center gap-0.5 text-muted-foreground/70"
-          :title="t('common.comingSoon')"
-        >
-          {{ t('owners.kpi.viewDetails') }}
-          <ArrowUpRight class="size-3" aria-hidden="true" />
-        </span>
-      </template>
-    </StatCard>
+      :link-text="t('owners.kpi.viewDetails')"
+      :to="FILTERS[id] && { name: 'agency.owners', query: FILTERS[id] }"
+      :link-label="t('owners.kpi.viewDetailsOf', { label: t(`owners.kpi.${id}`) })"
+    />
   </section>
 </template>

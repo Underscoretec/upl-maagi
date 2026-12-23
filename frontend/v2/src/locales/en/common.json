@@ -12,6 +12,7 @@
     "title": "Menu",
     "description": "The app's main menu."
   },
+  "notifications": { "label": "Notifications", "dismiss": "Dismiss" },
   "comingSoon": "Coming soon",
   "retry": "Try again",
   "filter": {

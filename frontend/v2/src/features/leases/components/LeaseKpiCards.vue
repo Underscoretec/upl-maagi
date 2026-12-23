@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
-import { ArrowUpRight, Banknote, CircleCheck, FilePen, FileText, Hourglass } from '@lucide/vue'
+import { Banknote, CircleCheck, FilePen, FileText, Hourglass } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import type { LocationQueryRaw } from 'vue-router'
@@ -77,17 +77,9 @@ const label = (kpi: Kpi) => t(`leases.kpi.${kpi.id}`, { days: EXPIRING_WITHIN_DA
       :value="value(kpi)"
       :icon="kpi.icon"
       :data-testid="`lease-kpi-${kpi.id}`"
-    >
-      <template #action>
-        <RouterLink
-          :to="{ name: 'agency.leases', query: kpi.filter }"
-          class="ml-auto inline-flex items-center gap-0.5 rounded-sm text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-          :aria-label="t('leases.kpi.viewDetailsOf', { label: label(kpi) })"
-        >
-          {{ t('leases.kpi.viewDetails') }}
-          <ArrowUpRight class="size-3" aria-hidden="true" />
-        </RouterLink>
-      </template>
-    </StatCard>
+      :link-text="t('leases.kpi.viewDetails')"
+      :to="{ name: 'agency.leases', query: kpi.filter }"
+      :link-label="t('leases.kpi.viewDetailsOf', { label: label(kpi) })"
+    />
   </section>
 </template>

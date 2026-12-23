@@ -1,8 +1,9 @@
 /**
  * Agency brand colour (docs/DEVELOPMENT_GUIDE.md §5).
  *
- * An agency picks one colour. From it we derive `--primary` and
- * `--primary-foreground` for light and dark mode; every other brand-coloured
+ * An agency picks one colour. From it we derive `--primary`,
+ * `--primary-foreground` and `--primary-accent` (the brand as text and
+ * outlines) for light and dark mode; every other brand-coloured
  * token (ring, sidebar active item, tints) is defined from `--primary` in
  * main.css, so it follows. Status colours never take the brand colour.
  *
@@ -10,6 +11,7 @@
  * - The primary colour stands out from the page: at least 3:1 contrast in
  *   light mode (WCAG non-text contrast; too light a colour is darkened) and
  *   4.5:1 in dark mode, where dark brand colours look muddy (it is lightened).
+ * - The accent is read as text on the page: at least 4.5:1 in both modes.
  * - Text on primary is white or near-black, whichever reads better.
  */
 
@@ -22,9 +24,15 @@ const STYLE_ID = 'maagi-brand'
 
 type Rgb = readonly [number, number, number]
 
+interface BrandColors {
+  primary: string
+  primaryForeground: string
+  primaryAccent: string
+}
+
 export interface BrandPalette {
-  light: { primary: string; primaryForeground: string }
-  dark: { primary: string; primaryForeground: string }
+  light: BrandColors
+  dark: BrandColors
 }
 
 // The page colours the primary must stand out from (see main.css).
@@ -83,16 +91,26 @@ export function brandPalette(hex: unknown): BrandPalette | null {
   const rgb = parseHex(hex)
   if (!rgb) return null
   const light = ensureContrast(rgb, LIGHT_PAGE, [0, 0, 0], 3)
+  const lightAccent = ensureContrast(rgb, LIGHT_PAGE, [0, 0, 0], 4.5)
   const dark = ensureContrast(rgb, DARK_PAGE, [255, 255, 255], 4.5)
   return {
-    light: { primary: toHex(light), primaryForeground: foregroundFor(light) },
-    dark: { primary: toHex(dark), primaryForeground: foregroundFor(dark) },
+    light: {
+      primary: toHex(light),
+      primaryForeground: foregroundFor(light),
+      primaryAccent: toHex(lightAccent),
+    },
+    // Already at 4.5:1, so the dark primary is readable as text too.
+    dark: {
+      primary: toHex(dark),
+      primaryForeground: foregroundFor(dark),
+      primaryAccent: toHex(dark),
+    },
   }
 }
 
 function css(p: BrandPalette): string {
-  const vars = (v: BrandPalette['light']) =>
-    `--primary:${v.primary};--primary-foreground:${v.primaryForeground};`
+  const vars = (v: BrandColors) =>
+    `--primary:${v.primary};--primary-foreground:${v.primaryForeground};--primary-accent:${v.primaryAccent};`
   // html:root / html.dark outrank main.css's :root / .dark wherever this style
   // sits in the page (Vite may add its stylesheet after it).
   return `html:root{${vars(p.light)}}html.dark{${vars(p.dark)}}`
@@ -142,10 +160,15 @@ export function hideBrand(): void {
 export function showCachedBrand(): void {
   try {
     const cached: unknown = JSON.parse(localStorage.getItem(BRAND_STORAGE_KEY) ?? 'null')
-    const valid = (v: unknown): v is BrandPalette['light'] => {
+    const valid = (v: unknown): v is BrandColors => {
       const hex = /^#[0-9a-f]{6}$/i
-      const o = v as Partial<BrandPalette['light']> | null
-      return !!o && hex.test(String(o.primary)) && hex.test(String(o.primaryForeground))
+      const o = v as Partial<BrandColors> | null
+      return (
+        !!o &&
+        hex.test(String(o.primary)) &&
+        hex.test(String(o.primaryForeground)) &&
+        hex.test(String(o.primaryAccent))
+      )
     }
     const p = cached as Partial<BrandPalette> | null
     if (p && valid(p.light) && valid(p.dark)) paint({ light: p.light, dark: p.dark })

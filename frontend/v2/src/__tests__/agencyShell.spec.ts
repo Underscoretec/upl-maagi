@@ -184,21 +184,40 @@ describe('agency context', () => {
     await vi.waitFor(() =>
       expect(document.getElementById('maagi-brand')?.textContent).toContain('--primary:#1a73e8'),
     )
+    expect(document.getElementById('maagi-brand')?.textContent).toContain(
+      '--primary-accent:#1a73e8',
+    )
   })
 
-  it("keeps MAAGI's colour when there is no valid colour", async () => {
-    for (const reply of [
-      fail(403, 'forbidden'),
-      ok({ primary_color: '' }),
-      ok({}),
-      ok({ primary_color: 'blue' }),
-    ]) {
-      applyBrand(null)
-      agencyUser(['*:*'], { 'GET /settings/brand': reply })
-      await mountAt('/en/agency/leases')
-      await flushPromises()
-      expect(document.getElementById('maagi-brand')).toBeNull()
-    }
+  it.each([
+    ['forbidden', fail(403, 'forbidden')],
+    ['server error', fail(500, 'internal')],
+    ['no settings', ok(null)],
+    ['no colour', ok({})],
+    ['null colour', ok({ primary_color: null })],
+    ['empty colour', ok({ primary_color: '' })],
+    ['not a hex colour', ok({ primary_color: 'blue' })],
+    ['not a string', ok({ primary_color: 123 })],
+  ])("keeps MAAGI's colour when there is no valid colour: %s", async (_case, reply) => {
+    const calls = agencyUser(['*:*'], { 'GET /settings/brand': reply })
+    await mountAt('/en/agency/leases')
+    await vi.waitFor(() => expect(calls.some((c) => c.route === 'GET /settings/brand')).toBe(true))
+    await flushPromises()
+    expect(document.getElementById('maagi-brand')).toBeNull()
+  })
+
+  it('keeps the last known colour when the request fails, drops it when the agency has none', async () => {
+    applyBrand('#7c3aed')
+    agencyUser(['*:*'], { 'GET /settings/brand': fail(500, 'internal') })
+    const { wrapper } = await mountAt('/en/agency')
+    await flushPromises()
+    expect(document.getElementById('maagi-brand')?.textContent).toContain('#7c3aed')
+    wrapper.unmount()
+
+    agencyUser(['*:*'], { 'GET /settings/brand': ok({ primary_color: '' }) })
+    await mountAt('/en/agency')
+    await vi.waitFor(() => expect(document.getElementById('maagi-brand')).toBeNull())
+    expect(localStorage.getItem(BRAND_STORAGE_KEY)).toBeNull()
   })
 
   it('loads the agency name when the session was restored without it', async () => {

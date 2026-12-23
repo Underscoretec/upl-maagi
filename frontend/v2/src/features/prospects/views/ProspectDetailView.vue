@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ArrowLeft, CircleAlert, CircleCheck, FileText, Pencil, X } from '@lucide/vue'
+import { ArrowLeft, CircleAlert, FileText, Pencil } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 
@@ -32,6 +32,7 @@ import {
 } from '../display'
 import { takeProspectSavedNotice } from '../notice'
 import type { ApiProspect } from '../types'
+import { useToast } from '@/composables/useToast'
 
 /**
  * Leasing → Prospects → one prospect: who they are, what they want, their
@@ -91,6 +92,18 @@ const notes = computed(() => prospect.value?.notes?.trim() ?? '')
 const hasApplication = computed(() => !!prospect.value?.application_submitted_at)
 const hasVetting = computed(
   () => !!prospect.value?.vetting_started_at || prospect.value?.status === 'in_vetting',
+)
+
+// Once the prospect (and so their name) has loaded.
+useToast().follow(
+  () => (prospect.value ? saved.value : null),
+  ({ action }) => ({
+    message: t(`prospects.detail.notice.${action}`, {
+      name: prospectName(t, te, prospect.value!),
+    }),
+    testId: 'prospect-saved',
+  }),
+  () => (saved.value = null),
 )
 </script>
 
@@ -171,23 +184,6 @@ const hasVetting = computed(
           {{ t('prospects.detail.edit') }}
         </Button>
       </header>
-
-      <Alert v-if="saved" role="status" data-testid="prospect-saved">
-        <CircleCheck class="text-success" />
-        <AlertDescription class="flex items-center justify-between gap-3">
-          <span>{{
-            t(`prospects.detail.notice.${saved.action}`, { name: prospectName(t, te, prospect) })
-          }}</span>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            :aria-label="t('prospects.detail.dismiss')"
-            @click="saved = null"
-          >
-            <X />
-          </Button>
-        </AlertDescription>
-      </Alert>
 
       <!--
         Two columns from lg. Narrower, one column in reading order: the next

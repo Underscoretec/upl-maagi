@@ -3,6 +3,7 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import { START_LOCATION } from 'vue-router'
+import { toast } from 'vue-sonner'
 
 import App from '../App.vue'
 import router from '../router'
@@ -26,6 +27,7 @@ afterEach(() => {
   teardownAuth?.()
   teardownAuth = null
   queryClient.clear()
+  toast.dismiss()
 })
 
 /** A fresh Pinia (so a fresh, signed-out auth store) wired to the router and API client. */

@@ -32,6 +32,7 @@ import { actOnProforma, prospectErrorKey, saveLeaseTerms } from '../api'
 import { toDay } from '../display'
 import type { ApiProforma, ApiProspectDetail, ProformaStatus } from '../types'
 import ProformaPanel from './ProformaPanel.vue'
+import { useToast } from '@/composables/useToast'
 
 /**
  * The terms offered to an approved prospect, as on New Lease but without the
@@ -147,6 +148,12 @@ function onLeaseCreated() {
   guard.release()
   emit('leaseCreated')
 }
+
+useToast().follow(
+  () => saved.value && !meta.value.dirty && !errorKey.value,
+  () => ({ message: t('prospects.proforma.saved'), testId: 'proforma-saved' }),
+  () => (saved.value = false),
+)
 </script>
 
 <template>
@@ -154,9 +161,6 @@ function onLeaseCreated() {
     <Alert v-if="errorKey" variant="destructive" role="alert" data-testid="proforma-error">
       <CircleAlert />
       <AlertDescription>{{ t(errorKey) }}</AlertDescription>
-    </Alert>
-    <Alert v-else-if="saved && !meta.dirty" role="status" data-testid="proforma-saved">
-      <AlertDescription>{{ t('prospects.proforma.saved') }}</AlertDescription>
     </Alert>
 
     <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">

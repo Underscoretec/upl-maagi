@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { CircleAlert, CircleCheck, Download, FileText, Upload } from '@lucide/vue'
+import { CircleAlert, Download, FileText, Upload } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -14,6 +14,7 @@ import DocumentUploadDialog from './DocumentUploadDialog.vue'
 import { Spinner } from '@/components/ui/spinner'
 import { Empty, EmptyDescription, EmptyMedia } from '@/components/ui/empty'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useToast } from '@/composables/useToast'
 
 /**
  * The property's documents (from GET /properties/{id}) with a download each,
@@ -61,6 +62,15 @@ async function download(document: ApiPropertyDocument) {
     downloading.value = null
   }
 }
+
+useToast().follow(
+  uploaded,
+  (title) => ({
+    message: t('properties.detail.documents.uploaded', { title }),
+    testId: 'document-uploaded',
+  }),
+  () => (uploaded.value = null),
+)
 </script>
 
 <template>
@@ -84,12 +94,6 @@ async function download(document: ApiPropertyDocument) {
       </Button>
     </header>
 
-    <Alert v-if="uploaded" role="status" data-testid="document-uploaded">
-      <CircleCheck class="text-success" />
-      <AlertDescription>{{
-        t('properties.detail.documents.uploaded', { title: uploaded })
-      }}</AlertDescription>
-    </Alert>
     <Alert v-if="downloadFailed" variant="destructive" role="alert">
       <CircleAlert />
       <AlertDescription>{{ t('properties.detail.documents.errors.download') }}</AlertDescription>

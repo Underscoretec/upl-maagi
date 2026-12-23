@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ArrowLeft, CircleAlert, CircleCheck, Info, X } from '@lucide/vue'
+import { ArrowLeft, CircleAlert, Info } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 
@@ -19,6 +19,7 @@ import LeasePartiesCard from '../components/LeasePartiesCard.vue'
 import LeasePaymentsCard from '../components/LeasePaymentsCard.vue'
 import LeaseRentCard from '../components/LeaseRentCard.vue'
 import { leaseStage, leaseStatusLabel, leaseStatusVariant, leaseUnitLine } from '../display'
+import { useToast } from '@/composables/useToast'
 
 /**
  * Leasing → Leases → one lease: where it stands, what the renter pays, its
@@ -66,6 +67,15 @@ const subtitle = computed(() => {
     .filter(Boolean)
     .join(' · ')
 })
+
+useToast().follow(
+  created,
+  ({ leaseNumber }) => ({
+    message: t('leases.detail.createdNotice', { number: leaseNumber }),
+    testId: 'lease-created',
+  }),
+  () => (created.value = null),
+)
 </script>
 
 <template>
@@ -117,21 +127,6 @@ const subtitle = computed(() => {
         </div>
         <p class="truncate text-sm text-muted-foreground">{{ subtitle }}</p>
       </header>
-
-      <Alert v-if="created" role="status" data-testid="lease-created">
-        <CircleCheck class="text-success" />
-        <AlertDescription class="flex items-center justify-between gap-3">
-          <span>{{ t('leases.detail.createdNotice', { number: created.leaseNumber }) }}</span>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            :aria-label="t('leases.detail.dismiss')"
-            @click="created = null"
-          >
-            <X />
-          </Button>
-        </AlertDescription>
-      </Alert>
 
       <!-- Where a lease that has not started stands. -->
       <Alert v-if="stage" role="status" data-testid="lease-stage">

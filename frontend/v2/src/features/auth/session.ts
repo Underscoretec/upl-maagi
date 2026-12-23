@@ -1,6 +1,7 @@
 import { watch } from 'vue'
 import type { Router } from 'vue-router'
 
+import { useToast } from '@/composables/useToast'
 import { configureApiAuth } from '@/lib/api'
 import { applyBrand } from '@/lib/brand'
 import { queryClient } from '@/lib/query'
@@ -12,6 +13,7 @@ import { REFRESH_TOKEN_KEY, useAuthStore } from './store'
  */
 export function setupAuth(router: Router): () => void {
   const auth = useAuthStore()
+  const toast = useToast()
 
   configureApiAuth({
     getAccessToken: () => auth.accessToken,
@@ -26,6 +28,7 @@ export function setupAuth(router: Router): () => void {
       if (signedIn || !wasSignedIn) return
       // The next person on this device must not see the last one's data.
       queryClient.clear()
+      toast.clear()
       applyBrand(null)
       const current = router.currentRoute.value
       const locale = current.params.locale

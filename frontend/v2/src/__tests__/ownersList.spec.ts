@@ -138,6 +138,29 @@ describe('owner statistics', () => {
 })
 
 describe('owners list', () => {
+  it('filters the list from a card, the whole card being its link', async () => {
+    const calls = signedIn(page([owner(1)]))
+    const { wrapper } = await mountAt('/en/agency/owners')
+    const link = (id: string) => wrapper.find(`[data-testid="owner-kpi-${id}"] a`)
+    for (const [id, query] of [
+      ['active', { status: 'active' }],
+      ['individual', { type: 'individual' }],
+      ['total', {}],
+    ] as const) {
+      await link(id).trigger('click')
+      await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual(query))
+    }
+    // The API was asked for each filter (the unfiltered list is already cached).
+    expect(ownerCalls(calls).map((c) => c.query.status ?? c.query.owner_type)).toEqual([
+      undefined,
+      'active',
+      'individual',
+    ])
+    expect(link('active').classes()).toContain('after:inset-0')
+    // GET /owners cannot ask for the four types "Corporate" counts.
+    expect(link('corporate').exists()).toBe(false)
+  })
+
   it('shows the agency’s owners from the API', async () => {
     const calls = signedIn(
       page([

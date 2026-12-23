@@ -17,14 +17,13 @@ export const buttonVariants = cva(
           'hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground',
         destructive:
           'bg-destructive/10 hover:bg-destructive/20 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/20 text-destructive focus-visible:border-destructive/40 dark:hover:bg-destructive/30',
-        // MAAGI change: outlines in --primary-accent / --destructive-accent (Figma: "Email", "Reject"), transparent fill.
+        // MAAGI change: outlines in --primary-accent (the brand, readable as text) / --destructive-accent (Figma: "Email", "Reject"), transparent fill.
         'outline-primary':
           'border-primary-accent bg-background text-primary-accent hover:bg-primary-accent/10 dark:bg-transparent',
         'outline-destructive':
           'border-destructive-accent bg-background text-destructive-accent hover:bg-destructive-accent/10 focus-visible:border-destructive-accent focus-visible:ring-destructive-accent/20 dark:bg-transparent dark:focus-visible:ring-destructive-accent/40',
-        // Filled teal of the design's "Approve" (white text). Not the agency brand.
-        'solid-primary':
-          'bg-primary-accent text-primary-accent-foreground hover:bg-primary-accent/90',
+        // MAAGI change: filled in the agency's brand colour, with a hover (e.g. "Approve").
+        'solid-primary': 'bg-primary text-primary-foreground hover:bg-primary/90',
         link: 'text-primary underline-offset-4 hover:underline',
       },
       size: {

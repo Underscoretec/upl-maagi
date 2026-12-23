@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { ArrowLeft, CircleAlert, CircleCheck, Mail } from '@lucide/vue'
+import { ArrowLeft, CircleAlert, Mail } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
 import { useAgencyCurrency } from '@/features/agency/useAgencyCurrency'
@@ -45,6 +45,7 @@ import type {
   OwnerAction,
   RecoveryPlanAction,
 } from '../types'
+import { useToast } from '@/composables/useToast'
 
 /**
  * Portfolio → Owners → one owner (`owners/:id`). The view only wires the data
@@ -270,6 +271,12 @@ function selectTab(tab: OwnerDetailTab) {
       ?.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: 'smooth' })
   })
 }
+
+useToast().follow(
+  feedback,
+  (key) => ({ message: t(key), testId: 'owner-feedback' }),
+  () => (feedback.value = null),
+)
 </script>
 
 <template>
@@ -339,10 +346,6 @@ function selectTab(tab: OwnerDetailTab) {
         />
       </div>
 
-      <Alert v-if="feedback" role="status" data-testid="owner-feedback">
-        <CircleCheck />
-        <AlertDescription>{{ t(feedback) }}</AlertDescription>
-      </Alert>
       <Alert v-for="key in actionErrors" :key="key" variant="destructive" role="alert">
         <CircleAlert />
         <AlertDescription>{{ t(key) }}</AlertDescription>

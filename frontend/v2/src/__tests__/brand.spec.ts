@@ -31,6 +31,7 @@ describe('brand colour', () => {
     expect(brandPalette('#2f6b5e')?.light).toEqual({
       primary: '#2f6b5e',
       primaryForeground: '#ffffff',
+      primaryAccent: '#2f6b5e',
     })
   })
 
@@ -49,6 +50,14 @@ describe('brand colour', () => {
       for (const mode of [palette.light, palette.dark]) {
         expect(contrast(rgb(mode.primary), rgb(mode.primaryForeground))).toBeGreaterThanOrEqual(4.5)
       }
+    }
+  })
+
+  it('keeps the accent readable as text on the page', () => {
+    for (const color of ['#1a73e8', '#ff6b35', '#ffd400', '#ffffff', '#000000']) {
+      const { light, dark } = brandPalette(color)!
+      expect(contrast(rgb(light.primaryAccent), [255, 255, 255])).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(rgb(dark.primaryAccent), [23, 23, 23])).toBeGreaterThanOrEqual(4.5)
     }
   })
 
@@ -71,7 +80,10 @@ describe('brand colour', () => {
     expect(document.getElementById('maagi-brand')?.textContent).toContain('--primary:#7c3aed;')
 
     hideBrand()
-    for (const bad of ['{"light":{"primary":"red"}}', 'not json', '{}']) {
+    // The last one was saved before the palette had an accent.
+    const old = { primary: '#7c3aed', primaryForeground: '#ffffff' }
+    const oldCache = JSON.stringify({ light: old, dark: old })
+    for (const bad of ['{"light":{"primary":"red"}}', 'not json', '{}', oldCache]) {
       localStorage.setItem(BRAND_STORAGE_KEY, bad)
       showCachedBrand()
       expect(document.getElementById('maagi-brand')).toBeNull()

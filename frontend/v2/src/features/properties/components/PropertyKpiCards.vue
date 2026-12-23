@@ -1,13 +1,6 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
-import {
-  ArrowUpRight,
-  CircleCheck,
-  CircleDashed,
-  ClipboardList,
-  DoorOpen,
-  Wrench,
-} from '@lucide/vue'
+import { CircleCheck, CircleDashed, ClipboardList, DoorOpen, Wrench } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 
@@ -66,17 +59,9 @@ const value = computed(() => (kpi: Kpi) => {
       :value="value(kpi)"
       :icon="kpi.icon"
       :data-testid="`property-kpi-${kpi.id}`"
-    >
-      <template #action>
-        <RouterLink
-          :to="{ name: 'agency.properties', query: kpi.status ? { status: kpi.status } : {} }"
-          class="ml-auto inline-flex items-center gap-0.5 rounded-sm text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-          :aria-label="t('properties.kpi.viewDetailsOf', { label: t(`properties.kpi.${kpi.id}`) })"
-        >
-          {{ t('properties.kpi.viewDetails') }}
-          <ArrowUpRight class="size-3" aria-hidden="true" />
-        </RouterLink>
-      </template>
-    </StatCard>
+      :link-text="t('properties.kpi.viewDetails')"
+      :to="{ name: 'agency.properties', query: kpi.status ? { status: kpi.status } : {} }"
+      :link-label="t('properties.kpi.viewDetailsOf', { label: t(`properties.kpi.${kpi.id}`) })"
+    />
   </section>
 </template>

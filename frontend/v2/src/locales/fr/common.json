@@ -12,6 +12,7 @@
     "title": "Menu",
     "description": "Le menu principal de l'application."
   },
+  "notifications": { "label": "Notifications", "dismiss": "Fermer" },
   "comingSoon": "Bientôt disponible",
   "retry": "Réessayer",
   "filter": {

@@ -48,7 +48,6 @@
   --color-primary: var(--primary);
   --color-primary-accent: var(--primary-accent);
   --color-tab-bar: var(--tab-bar);
-  --color-primary-accent-foreground: var(--primary-accent-foreground);
   --color-destructive-accent: var(--destructive-accent);
   --color-tag-violet: var(--tag-violet);
   --color-tag-violet-foreground: var(--tag-violet-foreground);
@@ -77,8 +76,8 @@
 }
 
 :root {
-  /* Brand: --primary and --primary-foreground are MAAGI's teal by default and the
-     agency's colour once known (src/lib/brand.ts overrides these two only).
+  /* Brand: --primary, --primary-foreground and --primary-accent are MAAGI's teal by
+     default and the agency's colour once known (src/lib/brand.ts overrides these only).
      Tokens below that use the brand derive from --primary, so they follow. */
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -88,10 +87,9 @@
   --popover-foreground: oklch(0.145 0 0);
   --primary: #2f6b5e;
   --primary-foreground: #ffffff;
-  /* Fixed teal of the design's outlined brand buttons (Button variant outline-primary).
-     Not the agency brand: it does not follow --primary. */
+  /* The brand as text and outlines (Button variant outline-primary): --primary, made
+     dark enough to read on the page. */
   --primary-accent: #208981;
-  --primary-accent-foreground: #ffffff;
   /* Background of the pill tab bar (TabsList variant pill). */
   --tab-bar: #f4f4f5;
   /* Fixed red of the design's outlined "Reject" button (Button variant outline-destructive). */
@@ -157,7 +155,6 @@
   --primary: #59897e;
   --primary-foreground: #171717;
   --primary-accent: #208981;
-  --primary-accent-foreground: #ffffff;
   --tab-bar: var(--muted);
   /* Fixed red of the design's outlined "Reject" button (Button variant outline-destructive). */
   --destructive-accent: #db3750;
@@ -230,4 +227,9 @@
   .tab-fade-leave-active {
     transition: none;
   }
+}
+
+/* An open dialog turns pointer events off on the page: toasts stay usable above it. */
+[data-sonner-toaster] {
+  pointer-events: auto;
 }

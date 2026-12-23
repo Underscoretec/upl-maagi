@@ -479,6 +479,9 @@ describe('prospects list', () => {
     })
     // Stays on the list.
     expect(router.currentRoute.value.name).toBe('agency.prospects')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="prospect-saved"]').text()).toContain('were saved.'),
+    )
   })
 
   it('runs a workflow step and rejects from the row menu', async () => {
