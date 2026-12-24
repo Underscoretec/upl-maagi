@@ -41,7 +41,9 @@
     "previous": "Précédent",
     "next": "Suivant",
     "page": "Page {page}",
-    "more": "Autres pages"
+    "more": "Autres pages",
+    "rows": "Lignes : {size}",
+    "rowsLabel": "Lignes par page"
   },
   "leaveGuard": {
     "title": "Quitter sans enregistrer ?",

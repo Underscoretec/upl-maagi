@@ -1,0 +1,214 @@
+import { api, isApiError, type ApiPaginatedData } from '@/lib/api'
+import type {
+  AgencyFunds,
+  ApiBatch,
+  ApiDisbursement,
+  ApiRenterOption,
+  ApiVendor,
+  ApiDisbursementRow,
+  ApprovedBill,
+  CreateBatchPayload,
+  CreateDestinationPayload,
+  CreateDisbursementPayload,
+  DisbursementKpis,
+  DisbursementListFilters,
+  DisbursementPage,
+  MarkBillPaidPayload,
+  OwnerFundsDetail,
+  OwnerFundsList,
+  PayeeType,
+  PaymentDestination,
+} from './types'
+
+/**
+ * Finance → Payouts. The same endpoints as the old app's Payment Center
+ * (frontend/maagi-ui: ownerFundsApi, disbursementApi, disbursementBatchesApi,
+ * paymentDestinationApi), all in docs/api/paths/financial.yaml.
+ */
+
+const SAFE_ID = /^[A-Za-z0-9_-]+$/
+
+export const payoutKeys = {
+  all: ['payouts'] as const,
+  funds: (asOf: string) => ['payouts', 'funds', asOf] as const,
+  ownerFunds: (ownerId: string, asOf: string) => ['payouts', 'owner-funds', ownerId, asOf] as const,
+  agencyFunds: () => ['payouts', 'agency-funds'] as const,
+  destinations: (payeeType: string, payeeId: string) =>
+    ['payouts', 'destinations', payeeType, payeeId] as const,
+  approvedBills: () => ['payouts', 'approved-bills'] as const,
+  vendors: () => ['payouts', 'vendors'] as const,
+  renters: (search: string) => ['payouts', 'renters', search] as const,
+  disbursements: () => ['payouts', 'disbursements'] as const,
+  disbursementList: (filters: DisbursementListFilters) =>
+    ['payouts', 'disbursements', 'list', filters] as const,
+  disbursementKpis: (payeeType: string) => ['payouts', 'disbursements', 'kpis', payeeType] as const,
+  disbursement: (id: string) => ['payouts', 'disbursements', 'one', id] as const,
+  disbursementPayments: (id: string) => ['payouts', 'disbursements', 'payments', id] as const,
+}
+
+/**
+ * GET /accounts/owners/funds (financial:read): every owner's funds and the
+ * agency totals. `asOf` (YYYY-MM-DD, in the past) reads them as they stood
+ * that day; empty for today.
+ */
+export async function listOwnerFunds(asOf = '', signal?: AbortSignal) {
+  const data = await api.get<OwnerFundsList>('/accounts/owners/funds', {
+    query: { as_of: asOf || undefined },
+    signal,
+  })
+  return { ...data, owners: data.owners ?? [] }
+}
+
+/** GET /accounts/owners/funds/{owner_id}: one owner's funds sheet, with the movements behind it. */
+export function getOwnerFundsDetail(ownerId: string, asOf = '', signal?: AbortSignal) {
+  if (!SAFE_ID.test(ownerId)) throw new Error('invalid owner id')
+  return api.get<OwnerFundsDetail>(`/accounts/owners/funds/${ownerId}`, {
+    query: { as_of: asOf || undefined },
+    signal,
+  })
+}
+
+/** GET /accounts/agency/funds: the agency's own money available for advances. */
+export function getAgencyFunds(signal?: AbortSignal) {
+  return api.get<AgencyFunds>('/accounts/agency/funds', { signal })
+}
+
+/** POST /disbursements: a draft disbursement, shown in Payables. */
+export function createDisbursement(payload: CreateDisbursementPayload) {
+  return api.post<ApiDisbursement>('/disbursements', payload)
+}
+
+/**
+ * POST /payment-batches: drafts one disbursement per owner and requests the
+ * agency advances above their available funds. Also used by New Disbursement
+ * for one owner paid more than they have (old app: the "one-owner batch").
+ */
+export function createBatch(payload: CreateBatchPayload) {
+  return api.post<ApiBatch>('/payment-batches', payload)
+}
+
+/** GET /payment-destinations?payee_type&payee_id: the payee's accounts (numbers masked). */
+export async function listDestinations(
+  payeeType: PayeeType,
+  payeeId: string,
+  signal?: AbortSignal,
+) {
+  if (!SAFE_ID.test(payeeId)) return []
+  const data = await api.get<{ items: PaymentDestination[] | null } | null>(
+    '/payment-destinations',
+    { query: { payee_type: payeeType, payee_id: payeeId }, signal },
+  )
+  return (data?.items ?? []).filter((d) => d.active !== false)
+}
+
+/** POST /payment-destinations: a new account for the payee. */
+export function createDestination(payload: CreateDestinationPayload) {
+  return api.post<PaymentDestination>('/payment-destinations', payload)
+}
+
+/**
+ * GET /disbursements (financial:read): one page of disbursements in the given
+ * statuses (comma-separated, as the Payment Center tabs ask), newest first.
+ * `q` searches the notes.
+ */
+export async function listDisbursements(filters: DisbursementListFilters, signal?: AbortSignal) {
+  const data = await api.get<DisbursementPage>('/disbursements', {
+    query: {
+      status: filters.statuses.join(',') || undefined,
+      payee_type: filters.payeeType || undefined,
+      q: filters.q?.trim() || undefined,
+      page: filters.page,
+      page_size: filters.pageSize,
+    },
+    signal,
+  })
+  return { ...data, items: data.items ?? [] }
+}
+
+/** GET /disbursements/kpis?payee_type=: counts and totals per open step. */
+export function getDisbursementKpis(payeeType = '', signal?: AbortSignal) {
+  return api.get<DisbursementKpis>('/disbursements/kpis', {
+    query: { payee_type: payeeType || undefined },
+    signal,
+  })
+}
+
+/** GET /disbursements/{id}: one disbursement, any payee, with its timeline, ledger legs and bills. */
+export function getDisbursement(id: string, signal?: AbortSignal) {
+  if (!SAFE_ID.test(id)) throw new Error('invalid disbursement id')
+  return api.get<ApiDisbursementRow>(`/disbursements/${id}`, { signal })
+}
+
+/**
+ * PATCH /expenses/{id} {action: 'mark-paid'} (expenses:update): a bill paid
+ * outside the app (cash, the vendor's own terminal…), with the day, how and
+ * the reference.
+ */
+export function markBillPaid(expenseId: string, payload: MarkBillPaidPayload) {
+  if (!SAFE_ID.test(expenseId)) throw new Error('invalid expense id')
+  return api.patch<unknown>(`/expenses/${expenseId}`, {
+    action: 'mark-paid',
+    paid_at: payload.paidAt,
+    channel: payload.channel || undefined,
+    channel_detail: payload.channelDetail?.trim() || undefined,
+    payment_reference: payload.reference?.trim() || undefined,
+  })
+}
+
+/** Every page of a list, 100 at a time (the most the API serves), up to 50 pages. */
+async function allPages<T>(
+  fetchPage: (page: number) => Promise<ApiPaginatedData<T>>,
+): Promise<T[]> {
+  const all: T[] = []
+  for (let page = 1; page <= 50; page++) {
+    const data = await fetchPage(page)
+    const items = data.items ?? []
+    all.push(...items)
+    if (!data.has_next || items.length === 0) break
+  }
+  return all
+}
+
+/** GET /expenses?status=approved: bills a vendor payment can pay. */
+export function listApprovedBills(signal?: AbortSignal) {
+  return allPages((page) =>
+    api.get<ApiPaginatedData<ApprovedBill>>('/expenses', {
+      query: { status: 'approved', page, limit: 100 },
+      signal,
+    }),
+  )
+}
+
+/** GET /vendors?status=active: vendors, including those with nothing approved to pay. */
+export function listActiveVendors(signal?: AbortSignal) {
+  return allPages((page) =>
+    api.get<ApiPaginatedData<ApiVendor>>('/vendors', {
+      query: { status: 'active', page, limit: 100 },
+      signal,
+    }),
+  )
+}
+
+/** GET /renters?q=: renters by name, company, email, phone or code (any status: refunds go to former renters too). */
+export async function searchRenters(search: string, signal?: AbortSignal) {
+  const data = await api.get<{ renter_profiles: ApiRenterOption[] | null }>('/renters', {
+    query: { q: search || undefined, page: 1, page_size: 15 },
+    signal,
+  })
+  return data.renter_profiles ?? []
+}
+
+/**
+ * The translation key for a failed payout write. The backend's codes
+ * (INSUFFICIENT_CLEARED_FUNDS, batch_owner_owes_agency…) have their own
+ * sentence when we know them; anything else a plain one.
+ */
+export function payoutErrorKey(error: unknown, te: (key: string) => boolean): string {
+  if (isApiError(error)) {
+    if (error.status === 403) return 'payouts.errors.forbidden'
+    if (error.code === 'network_error') return 'payouts.errors.network'
+    const key = `payouts.errors.codes.${error.code}`
+    if (error.code && te(key)) return key
+  }
+  return 'payouts.errors.generic'
+}
