@@ -33,7 +33,7 @@ services:
       start_period: 10s
 
   nats:
-    image: docker.io/library/nats:2.15.3-alpine
+    image: docker.io/library/nats:2.15.4-alpine
     container_name: maagi-nats-dev
     restart: unless-stopped
     command: ['--jetstream', '--store_dir=/data', '--http_port=8222']
@@ -61,7 +61,7 @@ services:
       retries: 3
 
   redis:
-    image: docker.io/library/redis:8.12.0-alpine
+    image: docker.io/library/redis:8.12.2-alpine
     container_name: maagi-redis-dev
     restart: unless-stopped
     ports:
