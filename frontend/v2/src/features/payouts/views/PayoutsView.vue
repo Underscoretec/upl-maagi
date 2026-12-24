@@ -76,6 +76,11 @@ const router = useRouter()
 const auth = useAuthStore()
 const { currency: agencyCurrency } = useAgencyCurrency()
 const canPrepare = computed(() => auth.can('disbursements:prepare'))
+/**
+ * A disbursement's steps (PATCH /disbursements/{id}), its payments and a bill
+ * recorded as paid (PATCH /expenses/{id}) need financial:update.
+ */
+const canUpdate = computed(() => auth.can('financial:update'))
 /** PATCH /payment-batches/{id} (signatures, record as sent) needs financial:create. */
 const canSendBatches = computed(() => auth.can('financial:create'))
 
@@ -444,7 +449,8 @@ async function onBillPaid(bill: ApprovedBill) {
           v-model:step="payablesStep"
           v-model:payee-type="payablesPayeeType"
           :search="search"
-          :can-act="canPrepare"
+          :can-act="canUpdate"
+          :can-prepare="canPrepare"
           :currency="agencyCurrency"
           @view="viewDisbursement"
           @view-batch="viewBatch"
@@ -494,7 +500,7 @@ async function onBillPaid(bill: ApprovedBill) {
     <DisbursementSheet
       v-model:open="disbursementOpen"
       :disbursement-id="openDisbursement"
-      :can-act="canPrepare"
+      :can-act="canUpdate"
       @action="startAction"
       @add-payment="addPayment"
       @view-batch="viewBatch"

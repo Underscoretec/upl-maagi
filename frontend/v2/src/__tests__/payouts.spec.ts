@@ -704,34 +704,37 @@ const CASH_BILL = {
   funded_by: 'agency',
 }
 
-function payablesApi(extra: Parameters<typeof mockApi>[0] = {}) {
-  return signedIn({
-    'GET /disbursements': (_b, _i, query) =>
-      ok(
-        page(
-          [DRAFT, DRAFT_2, SIGNING].filter((d) =>
-            String(query?.status ?? '')
-              .split(',')
-              .includes(d.status as string),
+function payablesApi(extra: Parameters<typeof mockApi>[0] = {}, permissions?: string[]) {
+  return signedIn(
+    {
+      'GET /disbursements': (_b, _i, query) =>
+        ok(
+          page(
+            [DRAFT, DRAFT_2, SIGNING].filter((d) =>
+              String(query?.status ?? '')
+                .split(',')
+                .includes(d.status as string),
+            ),
           ),
         ),
-      ),
-    'GET /disbursements/kpis': ok(KPIS),
-    'GET /expenses': ok({ items: [CASH_BILL, BILL], total: 2, page: 1, has_next: false }),
-    'GET /payments/methods': ok({
-      items: [
-        {
-          code: 'cash',
-          label_en: 'Cash',
-          label_fr: 'Espèces',
-          sort_order: 1,
-          settles_async: false,
-        },
-        { code: 'wave', label_en: 'Wave', label_fr: 'Wave', sort_order: 2, settles_async: false },
-      ],
-    }),
-    ...extra,
-  })
+      'GET /disbursements/kpis': ok(KPIS),
+      'GET /expenses': ok({ items: [CASH_BILL, BILL], total: 2, page: 1, has_next: false }),
+      'GET /payments/methods': ok({
+        items: [
+          {
+            code: 'cash',
+            label_en: 'Cash',
+            label_fr: 'Espèces',
+            sort_order: 1,
+            settles_async: false,
+          },
+          { code: 'wave', label_en: 'Wave', label_fr: 'Wave', sort_order: 2, settles_async: false },
+        ],
+      }),
+      ...extra,
+    },
+    permissions,
+  )
 }
 async function openPayables(query = '') {
   const mounted = await mountAt(`/en/agency/finance/payouts?tab=payables${query}`)
@@ -996,6 +999,36 @@ describe('Payouts: Payables', () => {
     await menu(wrapper, 'payables-bill-pay-bill-1', 'payables-bill-prepare-bill-1')
     await vi.waitFor(() => expect(node('bill-option-bill-1')).not.toBeNull())
     expect(node('bill-option-bill-1')?.getAttribute('data-state')).toBe('checked')
+  })
+
+  it('shows the steps, payments and "already paid" only with financial:update, as the API asks', async () => {
+    payablesApi(
+      {
+        'GET /disbursements/d-3': ok(SIGNING),
+        'GET /disbursements/d-3/payments': ok({
+          payments: [],
+          paid: { amount: 0, currency: 'XOF' },
+          remaining: { amount: 85000, currency: 'XOF' },
+        }),
+      },
+      ['financial:view', 'financial:read', 'disbursements:prepare'],
+    )
+    await openPayables()
+    // No status menu, no drafts to tick.
+    expect(node('payables-actions-d-1')).toBeNull()
+    expect(node('payables-actions-d-3')).toBeNull()
+    expect(node('payables-select-all')).toBeNull()
+    expect(node('payables-select-d-1')).toBeNull()
+    // A vendor's bill can still be prepared (disbursements:prepare); a bill with no vendor has nothing to do.
+    expect(node('payables-bill-pay-bill-1')?.textContent).toContain('Prepare')
+    expect(node('payables-bill-pay-bill-2')).toBeNull()
+    // The side panel shows the disbursement, but none of its steps.
+    await click('payables-view-d-3')
+    await vi.waitFor(() => expect(node('disbursement-sheet-amount')).not.toBeNull())
+    await settle()
+    expect(node('disbursement-sheet-mark_deposited')).toBeNull()
+    expect(node('disbursement-sheet-cancel')).toBeNull()
+    expect(node('disbursement-sheet-add-payment')).toBeNull()
   })
 
   it('says plainly when the disbursements cannot be read', async () => {

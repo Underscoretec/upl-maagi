@@ -39,7 +39,14 @@ import PayablesTable from './PayablesTable.vue'
  * page's (its step cards, above the tabs, filter this table too); drafts can
  * be sent for signature together.
  */
-const props = defineProps<{ search: string; canAct: boolean; currency: string }>()
+const props = defineProps<{
+  search: string
+  /** May run a disbursement's steps and record a bill as paid (financial:update). */
+  canAct: boolean
+  /** May prepare a disbursement for a bill (disbursements:prepare). */
+  canPrepare: boolean
+  currency: string
+}>()
 const emit = defineEmits<{
   view: [row: ApiDisbursementRow]
   viewBatch: [batchId: string]
@@ -292,7 +299,8 @@ defineExpose({ clearSelection: () => (selected.value = new Set()), showBills })
       :bills="billRows"
       :loading="bills.isPending.value"
       :error="bills.isError.value"
-      :can-act="canAct"
+      :can-prepare="canPrepare"
+      :can-mark-paid="canAct"
       @prepare="emit('prepareBill', $event)"
       @already-paid="emit('billAlreadyPaid', $event)"
       @retry="bills.refetch()"

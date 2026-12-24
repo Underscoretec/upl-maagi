@@ -43,7 +43,7 @@ import type { ApiDisbursementRow } from '../types'
 const props = defineProps<{
   rows: ApiDisbursementRow[]
   selected: ReadonlySet<string>
-  /** May run the status actions (disbursements:prepare). */
+  /** May run the status actions (PATCH /disbursements/{id}: financial:update). */
   canAct: boolean
   loading?: boolean
 }>()

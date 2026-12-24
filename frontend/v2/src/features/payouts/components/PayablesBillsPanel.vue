@@ -30,13 +30,16 @@ import type { ApprovedBill } from '../types'
  * Supplier bills to pay (old app: PayablesBillsPanel): approved bills with no
  * payment yet, soonest due first. A vendor's bill is paid through a vendor
  * disbursement (signature, then Payables) or recorded as already paid; a bill
- * with no vendor can only be recorded as paid.
+ * with no vendor can only be recorded as paid. Preparing a payment needs
+ * disbursements:prepare (POST /disbursements); recording a bill as paid needs
+ * financial:update (PATCH /expenses/{id}).
  */
 const props = defineProps<{
   bills: ApprovedBill[]
   loading?: boolean
   error?: boolean
-  canAct: boolean
+  canPrepare: boolean
+  canMarkPaid: boolean
 }>()
 const emit = defineEmits<{
   prepare: [bill: ApprovedBill]
@@ -136,7 +139,11 @@ function funding(bill: ApprovedBill) {
           <TableHead scope="col" class="text-muted-foreground">
             {{ t('payouts.payables.bills.due') }}
           </TableHead>
-          <TableHead v-if="canAct" scope="col" class="pr-4 text-right text-muted-foreground">
+          <TableHead
+            v-if="canPrepare || canMarkPaid"
+            scope="col"
+            class="pr-4 text-right text-muted-foreground"
+          >
             <span class="sr-only">{{ t('payouts.payables.table.actions') }}</span>
           </TableHead>
         </TableRow>
@@ -173,7 +180,7 @@ function funding(bill: ApprovedBill) {
               t('payouts.payables.bills.noDue')
             }}</span>
           </TableCell>
-          <TableCell v-if="canAct" class="pr-4 text-right">
+          <TableCell v-if="canPrepare || canMarkPaid" class="pr-4 text-right">
             <Badge
               v-if="bill.payment_in_progress"
               variant="info"
@@ -189,7 +196,8 @@ function funding(bill: ApprovedBill) {
                 })
               }}
             </Badge>
-            <DropdownMenu v-else-if="bill.vendor_id">
+            <!-- A vendor's bill, both allowed: the two ways, in a menu. -->
+            <DropdownMenu v-else-if="bill.vendor_id && canPrepare && canMarkPaid">
               <DropdownMenuTrigger as-child>
                 <Button
                   variant="outline-primary"
@@ -225,8 +233,21 @@ function funding(bill: ApprovedBill) {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            <!-- Only one way open: that one, as a button. -->
             <Button
-              v-else
+              v-else-if="bill.vendor_id && canPrepare"
+              variant="outline-primary"
+              size="sm"
+              shape="pill"
+              :aria-label="t('payouts.payables.bills.payFor', { name: supplier(bill) })"
+              :title="t('payouts.payables.bills.prepareHint')"
+              :data-testid="`payables-bill-pay-${bill.id}`"
+              @click="emit('prepare', bill)"
+            >
+              {{ t('payouts.payables.bills.prepare') }}
+            </Button>
+            <Button
+              v-else-if="canMarkPaid"
               variant="outline-primary"
               size="sm"
               shape="pill"
