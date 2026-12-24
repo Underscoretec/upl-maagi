@@ -15,6 +15,7 @@ import {
   SidebarSeparator,
 } from '@/components/ui/sidebar'
 import { useAuthStore } from '@/features/auth/store'
+import AgencyMark from '@/features/branding/AgencyMark.vue'
 import { AGENCY_NAV, AGENCY_NAV_FOOTER, visibleNav } from '../navigation'
 import AgencyNavMain from './AgencyNavMain.vue'
 import AgencyNavUser from './AgencyNavUser.vue'
@@ -23,8 +24,8 @@ const { t } = useI18n()
 const auth = useAuthStore()
 
 const agencyName = computed(() => auth.user?.agencyName || t('common.appName'))
-const sections = computed(() => visibleNav(AGENCY_NAV, auth.can))
-const footer = computed(() => visibleNav(AGENCY_NAV_FOOTER, auth.can))
+const sections = computed(() => visibleNav(AGENCY_NAV, auth.can, auth.isAgencyAdmin))
+const footer = computed(() => visibleNav(AGENCY_NAV_FOOTER, auth.can, auth.isAgencyAdmin))
 </script>
 
 <template>
@@ -35,12 +36,7 @@ const footer = computed(() => visibleNav(AGENCY_NAV_FOOTER, auth.can))
         <SidebarMenuItem>
           <SidebarMenuButton size="lg" as-child :tooltip="agencyName">
             <RouterLink :to="{ name: 'agency.home' }">
-              <span
-                class="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary font-semibold text-primary-foreground"
-                aria-hidden="true"
-              >
-                {{ agencyName.charAt(0).toUpperCase() }}
-              </span>
+              <AgencyMark :name="agencyName" />
               <span class="truncate text-base font-semibold" data-testid="agency-name">
                 {{ agencyName }}
               </span>

@@ -75,7 +75,7 @@ describe('agency menu', () => {
     agencyUser(['*:*'])
     const { wrapper } = await mountAt('/en/agency')
     const text = menuText(wrapper)
-    for (const label of ['Home', 'Portfolio', 'Leasing', 'Finance', 'Operations', 'Settings']) {
+    for (const label of ['Home', 'Portfolio', 'Leasing', 'Finance', 'Operations']) {
       expect(text).toContain(label)
     }
   })

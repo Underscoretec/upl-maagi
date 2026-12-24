@@ -36,8 +36,8 @@ export interface BrandPalette {
 }
 
 // The page colours the primary must stand out from (see main.css).
-const LIGHT_PAGE: Rgb = [255, 255, 255]
-const DARK_PAGE: Rgb = [23, 23, 23]
+export const LIGHT_PAGE: Rgb = [255, 255, 255]
+export const DARK_PAGE: Rgb = [23, 23, 23]
 const WHITE: Rgb = [255, 255, 255]
 const NEAR_BLACK: Rgb = [23, 23, 23]
 
@@ -82,7 +82,7 @@ function ensureContrast(color: Rgb, page: Rgb, target: Rgb, min: number): Rgb {
   return result
 }
 
-function foregroundFor(background: Rgb): string {
+export function foregroundFor(background: Rgb): string {
   return toHex(contrast(background, WHITE) >= contrast(background, NEAR_BLACK) ? WHITE : NEAR_BLACK)
 }
 

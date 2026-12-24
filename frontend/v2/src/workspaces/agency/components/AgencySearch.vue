@@ -33,7 +33,7 @@ const router = useRouter()
 const auth = useAuthStore()
 
 const groups = computed(() =>
-  visibleNav([...AGENCY_NAV, ...AGENCY_NAV_FOOTER], auth.can).map((section) => ({
+  visibleNav([...AGENCY_NAV, ...AGENCY_NAV_FOOTER], auth.can, auth.isAgencyAdmin).map((section) => ({
     id: section.id,
     icon: section.icon,
     pages: sectionPages(section),

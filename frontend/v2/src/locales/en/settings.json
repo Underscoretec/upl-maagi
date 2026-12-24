@@ -1,0 +1,328 @@
+{
+  "title": "Settings",
+  "description": "Your agency's brand and workflows.",
+  "tabs": {
+    "label": "Settings sections",
+    "overview": "Overview",
+    "brand": "Brand",
+    "workflows": "Workflows"
+  },
+  "brand": {
+    "details": {
+      "title": "Company details",
+      "description": "Shown on your documents and messages to clients."
+    },
+    "fields": {
+      "company_name": "Company name",
+      "company_tagline": "Tagline",
+      "company_email": "Email",
+      "company_phone": "Phone",
+      "company_website": "Website",
+      "company_address": "Address",
+      "tax_id": "Tax ID",
+      "primary_color": "Primary colour",
+      "secondary_color": "Secondary colour",
+      "accent_color": "Accent colour"
+    },
+    "colors": {
+      "title": "Colours",
+      "description": "Start from a theme, or set each colour yourself.",
+      "pick": "Edit {name}",
+      "use": {
+        "primary_color": "Buttons in the app, and documents.",
+        "secondary_color": "Documents only.",
+        "accent_color": "Documents only."
+      },
+      "adjusted": {
+        "light": "In light mode the app darkens this primary colour so it stays visible.",
+        "dark": "In dark mode the app lightens this primary colour so it stays visible."
+      },
+      "shade": "Shade: saturation and brightness",
+      "hue": "Hue",
+      "presets": "Ready-made colours",
+      "use_preset": "Use {code}",
+      "fromScreen": "Pick from the screen",
+      "themes": "Ready-made themes",
+      "editing": "Editing: {name}",
+      "theme": {
+        "ocean": "Ocean",
+        "forest": "Forest",
+        "brick": "Brick",
+        "plum": "Plum",
+        "slate": "Slate",
+        "sunset": "Sunset"
+      }
+    },
+    "preview": {
+      "title": "Preview",
+      "light": "Light mode",
+      "dark": "Dark mode",
+      "button": "Button",
+      "document": "Document",
+      "app": "App",
+      "receipt": "Rent receipt",
+      "rent": "Rent",
+      "charges": "Service charges",
+      "total": "Total paid",
+      "menuHome": "Home",
+      "menuLeases": "Leases",
+      "menuPayments": "Payments",
+      "link": "A link",
+      "note": "A sample. Each document follows its own template."
+    },
+    "validation": {
+      "email": "Enter a valid email address, like name{'@'}company.com.",
+      "website": "Enter a full address that starts with https://.",
+      "color": "Enter a colour code like #1a73e8.",
+      "tooLong": "This is too long."
+    },
+    "errors": {
+      "load": {
+        "network": "Could not load your brand. Check your connection, then try again.",
+        "forbidden": "You do not have access to the brand settings.",
+        "rateLimited": "Too many requests. Wait a moment, then try again.",
+        "server": "The server could not load your brand. Try again.",
+        "generic": "Could not load your brand. Try again."
+      },
+      "save": {
+        "network": "Not saved. Check your connection, then save again.",
+        "forbidden": "Not saved. You no longer have access to change the brand.",
+        "rateLimited": "Not saved. Wait a moment, then save again.",
+        "rejected": "Not saved. Check your entries, then save again.",
+        "server": "Not saved because of a server problem. Save again in a moment.",
+        "generic": "Not saved. Try again.",
+        "tooLarge": "Not saved. The images are too large. Choose smaller files."
+      },
+      "reset": {
+        "network": "The reset may not have happened. Check your connection, then try again.",
+        "forbidden": "You no longer have access to change the brand.",
+        "rateLimited": "Wait a moment, then try again.",
+        "server": "The server could not reset the brand. Try again.",
+        "generic": "Could not reset the brand. Try again."
+      }
+    },
+    "save": "Save changes",
+    "discard": "Discard changes",
+    "unsaved": "You have unsaved changes.",
+    "saved": "Brand saved",
+    "images": {
+      "title": "Logo and stamp",
+      "description": "PNG, JPEG or WebP, 2 MB at most. SVG files are not accepted.",
+      "logo": "Logo",
+      "stamp": "Stamp",
+      "logoUse": "At the top of your documents.",
+      "stampUse": "Your official seal, on stamped receipts.",
+      "drop": "Drop an image here",
+      "choose": "Choose an image",
+      "replace": "Replace",
+      "remove": "Remove",
+      "undo": "Undo",
+      "pending": "Save changes to upload it.",
+      "removed": "Save changes to remove it.",
+      "broken": "The saved image cannot be shown.",
+      "errors": {
+        "type": "Choose a PNG, JPEG or WebP image.",
+        "size": "This file is larger than 2 MB.",
+        "empty": "This file is empty.",
+        "unreadable": "This image cannot be read."
+      }
+    },
+    "reset": {
+      "button": "Reset to defaults",
+      "confirmTitle": "Reset your brand?",
+      "confirmText": "Your company details, logo, stamp and colours are deleted and replaced by the defaults. Unsaved changes are lost too. This cannot be undone.",
+      "done": "Brand reset to defaults."
+    },
+    "suggestions": {
+      "text": "Empty fields were filled from your agency profile. Check them, then save.",
+      "remove": "Remove suggestions"
+    }
+  },
+  "workflows": {
+    "alsoPossible": "Also possible:",
+    "always": "Always included",
+    "on": "On",
+    "off": "Off",
+    "inactive": "Inactive",
+    "empty": {
+      "title": "No workflows",
+      "description": "There is no workflow to show for your agency yet."
+    },
+    "documents": {
+      "templateFor": "Template for {name}",
+      "autoSend": "Send automatically",
+      "noTemplates": "The templates could not be loaded, so they cannot be changed right now.",
+      "automatic": "chosen automatically",
+      "unknownTemplate": "not available",
+      "title": "Documents",
+      "none": "This process produces no documents.",
+      "when": "At “{step}”",
+      "stepOff": "step is off"
+    },
+    "errors": {
+      "network": "Could not load this. Check your connection, then try again.",
+      "forbidden": "You do not have access to the workflows.",
+      "notFound": "This workflow no longer exists.",
+      "rateLimited": "Too many requests. Wait a moment, then try again.",
+      "server": "The server could not load this. Try again.",
+      "generic": "Could not load this. Try again."
+    },
+    "names": {
+      "prospect_to_renter": "Prospect to renter",
+      "lease_lifecycle": "Lease lifecycle",
+      "owner_account_payout": "Owner payout",
+      "renter_account_settlement": "Renter account settlement"
+    },
+    "descriptions": {
+      "prospect_to_renter": "From a first contact to a renter in place.",
+      "lease_lifecycle": "The statuses a lease goes through.",
+      "owner_account_payout": "From an owner's balance to the money paid out.",
+      "renter_account_settlement": "Collecting and settling what a renter owes."
+    },
+    "notes": {
+      "owner_account_payout": "Whether an owner can be overpaid is a financial rule, set with payouts and statements.",
+      "renter_account_settlement": "Rules such as partial payments and overpayments are set with payments."
+    },
+    "documentTypes": {
+      "proposal_invoice": "Proforma invoice",
+      "receipt": "Receipt",
+      "invoice": "Invoice",
+      "lease_agreement": "Lease agreement",
+      "termination_notice": "Termination notice"
+    },
+    "stages": {
+      "lease_lifecycle": {
+        "draft": "Draft",
+        "pending": "Pending",
+        "active": "Active",
+        "expired": "Expired",
+        "terminated": "Terminated",
+        "renewed": "Renewed",
+        "cancelled": "Cancelled"
+      },
+      "prospect_to_renter": {
+        "prospect": "Prospect",
+        "visiting": "Visiting",
+        "applicant": "Applicant",
+        "in_vetting": "In vetting",
+        "approved": "Approved",
+        "lease_created": "Lease created",
+        "payment_received": "Payment received",
+        "pre_delivery": "Pre-delivery inspection",
+        "delivering": "Delivery meeting",
+        "keys_handed_over": "Keys handed over",
+        "renter": "Renter",
+        "rejected": "Rejected",
+        "closed": "Closed"
+      },
+      "owner_account_payout": {
+        "active": "Active",
+        "pending_payout": "Pending disbursement",
+        "payout_processing": "Disbursement processing",
+        "overpaid": "Overpaid",
+        "closed": "Closed",
+        "suspended": "Suspended"
+      },
+      "renter_account_settlement": {
+        "current": "Current",
+        "in_arrears": "In arrears",
+        "settling": "Settling",
+        "awaiting_payment": "Awaiting payment",
+        "awaiting_refund": "Awaiting refund",
+        "in_collections": "In collections",
+        "settled": "Settled",
+        "written_off": "Written off"
+      }
+    },
+    "unsaved": "You have unsaved changes.",
+    "discard": "Discard",
+    "save": {
+      "button": "Save changes",
+      "title": "Save workflow changes?",
+      "description": "Changes to: {names}. Say why, for the history.",
+      "confirm": "Save",
+      "done": "Workflows saved."
+    },
+    "reset": {
+      "button": "Reset to defaults",
+      "title": "Reset the workflows?",
+      "description": "Your own steps and document choices are removed for: {names}. Unsaved changes are lost too.",
+      "confirm": "Reset",
+      "done": "Workflows reset to defaults."
+    },
+    "reason": {
+      "label": "Reason for the change",
+      "placeholder": "For example: we no longer do visits",
+      "required": "Give a reason.",
+      "tooLong": "500 characters at most."
+    },
+    "turnOff": {
+      "title": "Turn off “{step}”?",
+      "description": "Records already in this step will have no “next step” action. You can turn it on again before saving.",
+      "confirm": "Turn off"
+    },
+    "summary": {
+      "done": "Saved: {names}.",
+      "failed": "Not saved: {names}."
+    },
+    "saveErrors": {
+      "network": "Not saved. Check your connection, then try again.",
+      "reason": "Give a reason for this change.",
+      "refused": "This change was refused. The current settings were loaded again.",
+      "forbidden": "You no longer have access to change the workflows.",
+      "notFound": "This workflow no longer exists.",
+      "rateLimited": "Wait a moment, then try again.",
+      "server": "The server could not save this. Try again.",
+      "generic": "Not saved. Try again."
+    },
+    "flow": "Process",
+    "optional": "Optional steps",
+    "noOptional": "No optional steps: this process always runs as shown.",
+    "approval": {
+      "title": "Approvals",
+      "description": "Decide when a manager's sign-off is needed before a proforma goes ahead.",
+      "question": "Lease terms that differ from the agency defaults",
+      "unset": "No choice this app recognises is set. Nothing changes unless you choose one.",
+      "modes": {
+        "any_change": {
+          "label": "Require agency-owner approval (default)",
+          "help": "A proforma or lease whose terms differ from your agency defaults waits for an agency owner to approve it."
+        },
+        "off": {
+          "label": "No approval",
+          "help": "Agents can send proformas with custom terms to the prospect without anyone's sign-off."
+        }
+      },
+      "save": "Save changes",
+      "confirmTitle": "Change the approval rule?",
+      "confirmText": "Change the approval rule for lease terms",
+      "done": "Saved"
+    }
+  },
+  "noAccess": {
+    "title": "You no longer have access",
+    "description": "Only an agency administrator or owner can open the settings.",
+    "home": "Back to home"
+  },
+  "overview": {
+    "areas": {
+      "brand": "Logo, stamp, colours and the company details shown on your documents.",
+      "workflows": "Approval and operational rules (lease activation, inspections)."
+    },
+    "agency": {
+      "title": "Agency information",
+      "summary": "Identity, logo, brand color and contact details.",
+      "edit": "Edit profile"
+    },
+    "country": {
+      "title": "Country defaults",
+      "currency": "Currency",
+      "timezone": "Time zone",
+      "language": "Primary language",
+      "regulatory": "Regulatory rules",
+      "locked": "Locked"
+    },
+    "loadError": "Your agency details could not be loaded.",
+    "retry": "Try again"
+  }
+}

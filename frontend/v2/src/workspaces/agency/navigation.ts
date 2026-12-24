@@ -32,6 +32,8 @@ export interface NavPage {
   /** Path under /:locale/agency. */
   path: string
   permission?: string
+  /** Agency administrators and owners only. */
+  adminOnly?: true
   /** false: not in this release (hidden and not routed). */
   released?: false
 }
@@ -126,7 +128,7 @@ export const AGENCY_NAV: NavSection[] = [
 
 /** Pinned to the bottom of the sidebar, above the user. */
 export const AGENCY_NAV_FOOTER: NavSection[] = [
-  { id: 'settings', icon: Settings, page: { id: 'settings', path: 'settings' } },
+  { id: 'settings', icon: Settings, page: { id: 'settings', path: 'settings', adminOnly: true } },
   { id: 'notifications', icon: Bell, page: { id: 'notifications', path: 'notifications' } },
 ]
 
@@ -147,11 +149,14 @@ export function sectionPages(section: NavSection): NavPage[] {
 export function visibleNav(
   sections: readonly NavSection[],
   can: (permission: string) => boolean,
+  isAgencyAdmin = false,
 ): NavSection[] {
   const allowed = (permission?: string) => !permission || can(permission)
   return sections.flatMap((section) => {
     if (!allowed(section.permission)) return []
-    const pages = sectionPages(section).filter((page) => allowed(page.permission))
+    const pages = sectionPages(section).filter(
+      (page) => allowed(page.permission) && (!page.adminOnly || isAgencyAdmin),
+    )
     if (pages.length === 0) return []
     return section.page ? [section] : [{ ...section, pages }]
   })

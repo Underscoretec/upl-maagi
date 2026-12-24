@@ -22,6 +22,8 @@ declare module 'vue-router' {
     profiles?: readonly UIProfile[]
     /** Permissions ("resource:action") the user must all hold; others go to their workspace home. */
     permissions?: readonly string[]
+    /** Agency administrators and owners only; others go to their workspace home. */
+    agencyAdmin?: boolean
     /** The menu entry to highlight for a page that is not in the menu itself (e.g. a "new" form). */
     navRoute?: string
     /** Pages in the signed-in agency's colour (the agency workspace); all others keep MAAGI's. */
@@ -92,7 +94,7 @@ router.beforeEach(async (to) => {
   const { locale } = to.params
   if (isLocale(locale)) applyLocale(locale)
 
-  const { requiresAuth, guestOnly, profiles, permissions } = to.meta
+  const { requiresAuth, guestOnly, profiles, permissions, agencyAdmin } = to.meta
   if (!requiresAuth && !guestOnly) return
 
   const auth = useAuthStore()
@@ -122,6 +124,9 @@ router.beforeEach(async (to) => {
     return { name: home, params: { locale } }
   }
   if (permissions && home && to.name !== home && !permissions.every((p) => auth.can(p))) {
+    return { name: home, params: { locale } }
+  }
+  if (agencyAdmin && home && to.name !== home && !auth.isAgencyAdmin) {
     return { name: home, params: { locale } }
   }
 })

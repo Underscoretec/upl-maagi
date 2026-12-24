@@ -3,11 +3,7 @@ import { useQuery } from '@tanstack/vue-query'
 
 import { useAuthStore } from '@/features/auth/store'
 import { applyBrand, hideBrand, showCachedBrand } from '@/lib/brand'
-import { getBrand } from './api'
-
-export const brandKeys = {
-  current: () => ['agency', 'brand'] as const,
-}
+import { brandKeys, getBrand } from './api'
 
 /**
  * Paint the agency workspace in the signed-in agency's colour while it is
@@ -30,7 +26,7 @@ export function useAgencyBrand() {
   const { data } = useQuery({
     queryKey: brandKeys.current(),
     // null, not undefined, for an empty body: a query may not resolve to undefined.
-    queryFn: async () => (await getBrand()) ?? null,
+    queryFn: async ({ signal }) => (await getBrand(signal)) ?? null,
   })
   watch(
     data,

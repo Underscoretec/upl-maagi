@@ -17,6 +17,7 @@ const BUILT: Record<string, () => Promise<unknown>> = {
   leases: () => import('@/features/leases/views/LeasesListView.vue'),
   renters: () => import('@/features/renters/views/RentersListView.vue'),
   team: () => import('@/features/team/views/TeamView.vue'),
+  settings: () => import('@/features/settings/views/SettingsView.vue'),
 }
 
 export const agencyRoutes: RouteRecordRaw[] = [
@@ -32,6 +33,7 @@ export const agencyRoutes: RouteRecordRaw[] = [
         meta: {
           titleKey: `agency.nav.pages.${page.id}`,
           ...(permissions.length > 0 ? { permissions } : {}),
+          ...(page.adminOnly ? { agencyAdmin: true } : {}),
         },
       })),
       // Pages reached from a menu page, not in the menu themselves.

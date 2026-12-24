@@ -5,6 +5,7 @@ import type { Locale } from '@/i18n'
 import { isApiError } from '@/lib/api'
 import * as authApi from './api'
 import { hasPermission } from './permissions'
+import { hasAgencyAdminRole } from './roles'
 import type { ApiAuthResponse, ApiAuthUser, ApiTenantOption, LoginCredentials } from './types'
 import { HOME_ROUTE, normalizeProfile, type UIProfile } from './workspace'
 
@@ -27,6 +28,8 @@ export interface SessionUser {
   profile: UIProfile | null
   role: { name: string; slug: string } | null
   permissions: string[]
+  /** Slug and name of every role held. */
+  roles: string[]
   preferredLanguage?: string
 }
 
@@ -50,6 +53,7 @@ function toSessionUser(u: ApiAuthUser, previous: SessionUser | null): SessionUse
     profile: normalizeProfile(u.ui_profile ?? u.primary_role?.ui_profile),
     role: u.primary_role ? { name: u.primary_role.name, slug: u.primary_role.slug } : null,
     permissions: [...permissions],
+    roles: [...new Set(roles.flatMap((r) => [r.slug, r.name]))],
     preferredLanguage: u.preferred_language,
   }
 }
@@ -88,6 +92,9 @@ export const useAuthStore = defineStore('auth', () => {
   const profile = computed(() => user.value?.profile ?? null)
   /** Route name of the user's landing page, or null if their profile is unknown. */
   const homeRouteName = computed(() => (profile.value ? HOME_ROUTE[profile.value] : null))
+
+  /** Agency administrator or owner. */
+  const isAgencyAdmin = computed(() => hasAgencyAdminRole(user.value?.roles ?? []))
 
   /** Whether the user holds a permission ("resource:action", wildcards understood). */
   function can(permission: string): boolean {
@@ -241,6 +248,7 @@ export const useAuthStore = defineStore('auth', () => {
     profile,
     homeRouteName,
     can,
+    isAgencyAdmin,
     takeLanguage,
     login,
     refresh,

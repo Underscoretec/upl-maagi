@@ -1,0 +1,328 @@
+{
+  "title": "Paramètres",
+  "description": "La marque et les processus de votre agence.",
+  "tabs": {
+    "label": "Sections des paramètres",
+    "overview": "Aperçu",
+    "brand": "Marque",
+    "workflows": "Processus"
+  },
+  "brand": {
+    "details": {
+      "title": "Informations de l’entreprise",
+      "description": "Affichées sur vos documents et messages aux clients."
+    },
+    "fields": {
+      "company_name": "Nom de l’entreprise",
+      "company_tagline": "Slogan",
+      "company_email": "E-mail",
+      "company_phone": "Téléphone",
+      "company_website": "Site web",
+      "company_address": "Adresse",
+      "tax_id": "Numéro fiscal",
+      "primary_color": "Couleur principale",
+      "secondary_color": "Couleur secondaire",
+      "accent_color": "Couleur d’accent"
+    },
+    "colors": {
+      "title": "Couleurs",
+      "description": "Partez d’un thème ou réglez chaque couleur vous-même.",
+      "pick": "Modifier : {name}",
+      "use": {
+        "primary_color": "Boutons de l’application et documents.",
+        "secondary_color": "Documents uniquement.",
+        "accent_color": "Documents uniquement."
+      },
+      "adjusted": {
+        "light": "En mode clair, l’application fonce cette couleur principale pour qu’elle reste visible.",
+        "dark": "En mode sombre, l’application éclaircit cette couleur principale pour qu’elle reste visible."
+      },
+      "shade": "Nuance : saturation et luminosité",
+      "hue": "Teinte",
+      "presets": "Couleurs prêtes à l’emploi",
+      "use_preset": "Utiliser {code}",
+      "fromScreen": "Prélever à l’écran",
+      "themes": "Thèmes prêts à l’emploi",
+      "editing": "Modification : {name}",
+      "theme": {
+        "ocean": "Océan",
+        "forest": "Forêt",
+        "brick": "Brique",
+        "plum": "Prune",
+        "slate": "Ardoise",
+        "sunset": "Couchant"
+      }
+    },
+    "preview": {
+      "title": "Aperçu",
+      "light": "Mode clair",
+      "dark": "Mode sombre",
+      "button": "Bouton",
+      "document": "Document",
+      "app": "Application",
+      "receipt": "Quittance de loyer",
+      "rent": "Loyer",
+      "charges": "Charges",
+      "total": "Total payé",
+      "menuHome": "Accueil",
+      "menuLeases": "Baux",
+      "menuPayments": "Paiements",
+      "link": "Un lien",
+      "note": "Un exemple. Chaque document suit son propre modèle."
+    },
+    "validation": {
+      "email": "Saisissez une adresse e-mail valide, comme nom{'@'}entreprise.com.",
+      "website": "Saisissez une adresse complète commençant par https://.",
+      "color": "Saisissez un code couleur comme #1a73e8.",
+      "tooLong": "Ce texte est trop long."
+    },
+    "errors": {
+      "load": {
+        "network": "Impossible de charger votre marque. Vérifiez votre connexion, puis réessayez.",
+        "forbidden": "Vous n’avez pas accès aux paramètres de la marque.",
+        "rateLimited": "Trop de requêtes. Patientez un instant, puis réessayez.",
+        "server": "Le serveur n’a pas pu charger votre marque. Réessayez.",
+        "generic": "Impossible de charger votre marque. Réessayez."
+      },
+      "save": {
+        "network": "Non enregistré. Vérifiez votre connexion, puis enregistrez à nouveau.",
+        "forbidden": "Non enregistré. Vous n’avez plus le droit de modifier la marque.",
+        "rateLimited": "Non enregistré. Patientez un instant, puis enregistrez à nouveau.",
+        "rejected": "Non enregistré. Vérifiez vos saisies, puis enregistrez à nouveau.",
+        "server": "Non enregistré à cause d’un problème du serveur. Réessayez dans un instant.",
+        "generic": "Non enregistré. Réessayez.",
+        "tooLarge": "Non enregistré. Les images sont trop lourdes. Choisissez des fichiers plus petits."
+      },
+      "reset": {
+        "network": "La réinitialisation n’a peut-être pas eu lieu. Vérifiez votre connexion, puis réessayez.",
+        "forbidden": "Vous n’avez plus le droit de modifier la marque.",
+        "rateLimited": "Patientez un instant, puis réessayez.",
+        "server": "Le serveur n’a pas pu réinitialiser la marque. Réessayez.",
+        "generic": "Impossible de réinitialiser la marque. Réessayez."
+      }
+    },
+    "save": "Enregistrer",
+    "discard": "Annuler les modifications",
+    "unsaved": "Vous avez des modifications non enregistrées.",
+    "saved": "Marque enregistrée",
+    "images": {
+      "title": "Logo et cachet",
+      "description": "PNG, JPEG ou WebP, 2 Mo au maximum. Les fichiers SVG ne sont pas acceptés.",
+      "logo": "Logo",
+      "stamp": "Cachet",
+      "logoUse": "En tête de vos documents.",
+      "stampUse": "Votre cachet officiel, sur les quittances tamponnées.",
+      "drop": "Déposez une image ici",
+      "choose": "Choisir une image",
+      "replace": "Remplacer",
+      "remove": "Retirer",
+      "undo": "Annuler",
+      "pending": "Enregistrez pour l’envoyer.",
+      "removed": "Enregistrez pour la retirer.",
+      "broken": "L’image enregistrée ne peut pas être affichée.",
+      "errors": {
+        "type": "Choisissez une image PNG, JPEG ou WebP.",
+        "size": "Ce fichier dépasse 2 Mo.",
+        "empty": "Ce fichier est vide.",
+        "unreadable": "Cette image est illisible."
+      }
+    },
+    "reset": {
+      "button": "Réinitialiser",
+      "confirmTitle": "Réinitialiser votre marque ?",
+      "confirmText": "Les informations de l’entreprise, le logo, le cachet et les couleurs sont supprimés et remplacés par les valeurs par défaut. Les modifications non enregistrées sont aussi perdues. Cette action est irréversible.",
+      "done": "Marque réinitialisée."
+    },
+    "suggestions": {
+      "text": "Les champs vides ont été remplis avec le profil de votre agence. Vérifiez-les, puis enregistrez.",
+      "remove": "Retirer les suggestions"
+    }
+  },
+  "workflows": {
+    "alsoPossible": "Également possible :",
+    "always": "Toujours incluses",
+    "on": "Activé",
+    "off": "Désactivé",
+    "inactive": "Inactif",
+    "empty": {
+      "title": "Aucun flux de travail",
+      "description": "Il n’y a pas encore de flux de travail à afficher pour votre agence."
+    },
+    "documents": {
+      "templateFor": "Modèle pour {name}",
+      "autoSend": "Envoyer automatiquement",
+      "noTemplates": "Les modèles n’ont pas pu être chargés : ils ne peuvent pas être modifiés pour le moment.",
+      "automatic": "choisi automatiquement",
+      "unknownTemplate": "indisponible",
+      "title": "Documents",
+      "none": "Ce processus ne produit aucun document.",
+      "when": "À l’étape « {step} »",
+      "stepOff": "étape désactivée"
+    },
+    "errors": {
+      "network": "Chargement impossible. Vérifiez votre connexion, puis réessayez.",
+      "forbidden": "Vous n’avez pas accès aux flux de travail.",
+      "notFound": "Ce flux de travail n’existe plus.",
+      "rateLimited": "Trop de requêtes. Patientez un instant, puis réessayez.",
+      "server": "Le serveur n’a pas pu charger ces données. Réessayez.",
+      "generic": "Chargement impossible. Réessayez."
+    },
+    "names": {
+      "prospect_to_renter": "Du prospect au locataire",
+      "lease_lifecycle": "Cycle de vie du bail",
+      "owner_account_payout": "Versement propriétaire",
+      "renter_account_settlement": "Règlement du compte locataire"
+    },
+    "descriptions": {
+      "prospect_to_renter": "Du premier contact au locataire installé.",
+      "lease_lifecycle": "Les statuts par lesquels passe un bail.",
+      "owner_account_payout": "Du solde du propriétaire au versement effectué.",
+      "renter_account_settlement": "Encaisser et solder ce que doit un locataire."
+    },
+    "notes": {
+      "owner_account_payout": "Le trop-versé à un propriétaire est une règle financière, définie avec les versements et relevés.",
+      "renter_account_settlement": "Les règles comme les paiements partiels et les trop-perçus se définissent avec les paiements."
+    },
+    "documentTypes": {
+      "proposal_invoice": "Facture proforma",
+      "receipt": "Quittance",
+      "invoice": "Facture",
+      "lease_agreement": "Contrat de bail",
+      "termination_notice": "Avis de résiliation"
+    },
+    "stages": {
+      "lease_lifecycle": {
+        "draft": "Brouillon",
+        "pending": "En attente",
+        "active": "Actif",
+        "expired": "Expiré",
+        "terminated": "Résilié",
+        "renewed": "Renouvelé",
+        "cancelled": "Annulé"
+      },
+      "prospect_to_renter": {
+        "prospect": "Prospect",
+        "visiting": "Visite",
+        "applicant": "Candidat",
+        "in_vetting": "En vérification",
+        "approved": "Approuvé",
+        "lease_created": "Bail créé",
+        "payment_received": "Paiement reçu",
+        "pre_delivery": "Inspection avant livraison",
+        "delivering": "Réunion de livraison",
+        "keys_handed_over": "Remise des clés",
+        "renter": "Locataire",
+        "rejected": "Rejeté",
+        "closed": "Fermé"
+      },
+      "owner_account_payout": {
+        "active": "Actif",
+        "pending_payout": "Versement en attente",
+        "payout_processing": "Versement en cours",
+        "overpaid": "Trop-versé",
+        "closed": "Fermé",
+        "suspended": "Suspendu"
+      },
+      "renter_account_settlement": {
+        "current": "À jour",
+        "in_arrears": "En retard de paiement",
+        "settling": "En règlement",
+        "awaiting_payment": "En attente de paiement",
+        "awaiting_refund": "En attente de remboursement",
+        "in_collections": "En recouvrement",
+        "settled": "Réglé",
+        "written_off": "Passé en perte"
+      }
+    },
+    "unsaved": "Vous avez des modifications non enregistrées.",
+    "discard": "Annuler les modifications",
+    "save": {
+      "button": "Enregistrer",
+      "title": "Enregistrer les flux de travail ?",
+      "description": "Modifications : {names}. Indiquez la raison, pour l’historique.",
+      "confirm": "Enregistrer",
+      "done": "Flux de travail enregistrés."
+    },
+    "reset": {
+      "button": "Réinitialiser",
+      "title": "Réinitialiser les flux de travail ?",
+      "description": "Vos choix d’étapes et de documents sont supprimés pour : {names}. Les modifications non enregistrées sont aussi perdues.",
+      "confirm": "Réinitialiser",
+      "done": "Flux de travail réinitialisés."
+    },
+    "reason": {
+      "label": "Raison de la modification",
+      "placeholder": "Par exemple : nous ne faisons plus de visites",
+      "required": "Indiquez une raison.",
+      "tooLong": "500 caractères au maximum."
+    },
+    "turnOff": {
+      "title": "Désactiver « {step} » ?",
+      "description": "Les dossiers déjà à cette étape n’auront plus d’action « étape suivante ». Vous pouvez la réactiver avant d’enregistrer.",
+      "confirm": "Désactiver"
+    },
+    "summary": {
+      "done": "Enregistré : {names}.",
+      "failed": "Non enregistré : {names}."
+    },
+    "saveErrors": {
+      "network": "Non enregistré. Vérifiez votre connexion, puis réessayez.",
+      "reason": "Indiquez la raison de cette modification.",
+      "refused": "Cette modification a été refusée. Les réglages actuels ont été rechargés.",
+      "forbidden": "Vous n’avez plus le droit de modifier les flux de travail.",
+      "notFound": "Ce flux de travail n’existe plus.",
+      "rateLimited": "Patientez un instant, puis réessayez.",
+      "server": "Le serveur n’a pas pu enregistrer. Réessayez.",
+      "generic": "Non enregistré. Réessayez."
+    },
+    "flow": "Processus",
+    "optional": "Étapes facultatives",
+    "noOptional": "Aucune étape facultative : ce processus se déroule toujours ainsi.",
+    "approval": {
+      "title": "Approbations",
+      "description": "Définissez quand l'accord d'un responsable est nécessaire avant qu'une proforma soit validée.",
+      "question": "Conditions de bail qui diffèrent des valeurs par défaut de l'agence",
+      "unset": "Aucun choix reconnu par l’application n’est défini. Rien ne change tant que vous n’en choisissez pas un.",
+      "modes": {
+        "any_change": {
+          "label": "Exiger l'approbation du propriétaire de l'agence (par défaut)",
+          "help": "Une proforma ou un bail dont les conditions diffèrent des valeurs par défaut de l'agence attend l'approbation d'un propriétaire de l'agence."
+        },
+        "off": {
+          "label": "Aucune approbation",
+          "help": "Les agents peuvent envoyer au prospect des proformas aux conditions personnalisées sans l'accord de personne."
+        }
+      },
+      "save": "Enregistrer",
+      "confirmTitle": "Modifier la règle d’approbation ?",
+      "confirmText": "Modifier la règle d'approbation des conditions de bail",
+      "done": "Enregistré"
+    }
+  },
+  "noAccess": {
+    "title": "Vous n’avez plus accès",
+    "description": "Seul un administrateur ou le propriétaire de l’agence peut ouvrir les paramètres.",
+    "home": "Retour à l’accueil"
+  },
+  "overview": {
+    "areas": {
+      "brand": "Logo, cachet, couleurs et coordonnées de l'entreprise affichés sur vos documents.",
+      "workflows": "Règles d'approbation et opérationnelles (activation de bail, inspections)."
+    },
+    "agency": {
+      "title": "Informations de l'agence",
+      "summary": "Identité, logo, couleur de marque et coordonnées.",
+      "edit": "Modifier le profil"
+    },
+    "country": {
+      "title": "Valeurs par défaut du pays",
+      "currency": "Devise",
+      "timezone": "Fuseau horaire",
+      "language": "Langue principale",
+      "regulatory": "Règles réglementaires",
+      "locked": "Verrouillé"
+    },
+    "loadError": "Les informations de votre agence n'ont pas pu être chargées.",
+    "retry": "Réessayer"
+  }
+}
