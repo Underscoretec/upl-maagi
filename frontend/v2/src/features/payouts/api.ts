@@ -3,6 +3,8 @@ import type {
   AgencyFunds,
   ApiBatch,
   ApiDisbursement,
+  BatchAction,
+  BatchActionResult,
   ApiRenterOption,
   ApiVendor,
   ApiDisbursementRow,
@@ -44,6 +46,8 @@ export const payoutKeys = {
   disbursementKpis: (payeeType: string) => ['payouts', 'disbursements', 'kpis', payeeType] as const,
   disbursement: (id: string) => ['payouts', 'disbursements', 'one', id] as const,
   disbursementPayments: (id: string) => ['payouts', 'disbursements', 'payments', id] as const,
+  batches: () => ['payouts', 'batches'] as const,
+  batch: (id: string) => ['payouts', 'batches', 'one', id] as const,
 }
 
 /**
@@ -85,6 +89,29 @@ export function createDisbursement(payload: CreateDisbursementPayload) {
  */
 export function createBatch(payload: CreateBatchPayload) {
   return api.post<ApiBatch>('/payment-batches', payload)
+}
+
+/** GET /payment-batches (financial:read): the Payment Center batches, newest first (the server's default 50). */
+export async function listBatches(signal?: AbortSignal) {
+  const data = await api.get<ApiBatch[] | null>('/payment-batches', { signal })
+  return data ?? []
+}
+
+/** GET /payment-batches/{id}: one batch with its rows. */
+export function getBatch(id: string, signal?: AbortSignal) {
+  if (!SAFE_ID.test(id)) throw new Error('invalid batch id')
+  return api.get<ApiBatch>(`/payment-batches/${id}`, { signal })
+}
+
+/**
+ * PATCH /payment-batches/{id} (financial:create): send the batch's drafts for
+ * signature, or record its signed payments as sent with the payment reference
+ * (each owner's approved advance leaves with them, as one payment). Every row
+ * is moved on its own; the answer lists the rows that could not be.
+ */
+export function runBatchAction(id: string, action: BatchAction) {
+  if (!SAFE_ID.test(id)) throw new Error('invalid batch id')
+  return api.patch<BatchActionResult>(`/payment-batches/${id}`, action)
 }
 
 /** GET /payment-destinations?payee_type&payee_id: the payee's accounts (numbers masked). */

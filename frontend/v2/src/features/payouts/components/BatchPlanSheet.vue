@@ -51,7 +51,7 @@ import { BATCH_METHODS, type ApiBatch, type OwnerFundsRow } from '../types'
  */
 const open = defineModel<boolean>('open', { required: true })
 const props = defineProps<{ owners: OwnerFundsRow[] }>()
-const emit = defineEmits<{ created: [batch: ApiBatch] }>()
+const emit = defineEmits<{ created: [batch: ApiBatch]; view: [batch: ApiBatch] }>()
 
 const { t, te, locale } = useI18n()
 const queryClient = useQueryClient()
@@ -459,7 +459,12 @@ const onOpenChange = (value: boolean) => {
 
       <SheetFooter class="mt-0 flex-row justify-end border-t px-6 py-4">
         <template v-if="result">
-          <Button shape="pill" @click="open = false">{{ t('payouts.actions.close') }}</Button>
+          <Button variant="outline" shape="pill" @click="open = false">{{
+            t('payouts.actions.close')
+          }}</Button>
+          <Button shape="pill" data-testid="batch-plan-view" @click="emit('view', result)">
+            {{ t('payouts.plan.done.view') }}
+          </Button>
         </template>
         <template v-else>
           <Button

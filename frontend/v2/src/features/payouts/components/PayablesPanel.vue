@@ -42,6 +42,7 @@ import PayablesTable from './PayablesTable.vue'
 const props = defineProps<{ search: string; canAct: boolean; currency: string }>()
 const emit = defineEmits<{
   view: [row: ApiDisbursementRow]
+  viewBatch: [batchId: string]
   action: [row: ApiDisbursementRow, action: DisbursementAction]
   prepareBill: [bill: ApprovedBill]
   billAlreadyPaid: [bill: ApprovedBill]
@@ -269,6 +270,7 @@ defineExpose({ clearSelection: () => (selected.value = new Set()), showBills })
           @toggle="toggle"
           @toggle-all="toggleAll"
           @view="emit('view', $event)"
+          @view-batch="emit('viewBatch', $event)"
           @action="(row, action) => emit('action', row, action)"
         />
         <div v-if="list.data.value" class="border-t px-4 py-3">

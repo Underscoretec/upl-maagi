@@ -207,16 +207,35 @@ export interface ApiBatchRow {
   state: 'prepared' | 'failed' | string
   error_code?: string
   disbursement_id?: string | null
+  disbursement_status?: string
   advance_id?: string | null
   advance_status?: string
+  /** The account the payment goes to: a label, never an account number. */
+  destination_label?: string
 }
 
+/** Worked out by the server from the rows' disbursements and advances. */
+export const BATCH_STATUSES = [
+  'awaiting_approval',
+  'ready',
+  'sending',
+  'completed',
+  'cancelled',
+  'failed',
+] as const
+export type BatchStatus = (typeof BATCH_STATUSES)[number]
+
+/** GET /payment-batches, GET /payment-batches/{id}: amounts in minor units. */
 export interface ApiBatch {
   id: string
+  /** For example B20261207-01. */
   reference: string
   notes: string
   created_at: string
-  status: string
+  created_by_name?: string
+  status: BatchStatus | string
+  /** A row failed, an advance was rejected or a disbursement was cancelled. */
+  has_issues?: boolean
   currency: string
   total: number
   from_funds_total: number
@@ -224,7 +243,31 @@ export interface ApiBatch {
   rows_total: number
   rows_failed: number
   rows_awaiting_approval: number
-  rows: ApiBatchRow[] | null
+  rows_advance_rejected?: number
+  rows_paid?: number
+  rows_stopped?: number
+  /** Filled on the detail read and on creation. */
+  rows?: ApiBatchRow[] | null
+}
+
+/** PATCH /payment-batches/{id} on a batch with a funding plan. */
+export type BatchAction =
+  | { action: 'request_signature'; row_ids?: string[] }
+  | { action: 'mark_sent'; reference: string; row_ids?: string[] }
+
+/** A row an action could not move, and why (signature_needed, advance_awaiting_approval…). */
+export interface BatchRowIssue {
+  row_id: string
+  owner_name: string
+  owner_salutation?: string | null
+  code: string
+}
+
+export interface BatchActionResult {
+  batch: ApiBatch
+  /** How many rows the action moved. */
+  done: number
+  not_done: BatchRowIssue[] | null
 }
 
 /** GET /accounts/agency/funds: what the agency can lend as advances. */

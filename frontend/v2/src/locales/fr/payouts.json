@@ -9,7 +9,6 @@
   },
   "actions": {
     "close": "Fermer",
-    "dismiss": "Masquer",
     "newDisbursement": "Nouveau versement",
     "prepareBatch": "Préparer un lot"
   },
@@ -349,7 +348,8 @@
       "title": "Lot {reference} préparé",
       "prepared": "{count} versement en brouillon. | {count} versements en brouillon.",
       "awaiting": "{count} avance attend la validation du dirigeant. | {count} avances attendent la validation du dirigeant.",
-      "failed": "{count} propriétaire n'a pas pu être ajouté | {count} propriétaires n'ont pas pu être ajoutés"
+      "failed": "{count} propriétaire n'a pas pu être ajouté | {count} propriétaires n'ont pas pu être ajoutés",
+      "view": "Voir le lot"
     },
     "validation": {
       "amountInvalid": "Saisissez un montant supérieur à zéro.",
@@ -417,7 +417,12 @@
       "disbursement_concurrent_update": "Quelqu'un a modifié ce versement entre-temps. Actualisez et réessayez.",
       "disbursement_not_found": "Ce versement n'existe plus.",
       "EXPENSE_NOT_FOUND": "Cette facture n'existe plus.",
-      "INVALID_STATUS_TRANSITION": "Cette facture ne peut plus être marquée payée. Actualisez pour voir où elle en est."
+      "INVALID_STATUS_TRANSITION": "Cette facture ne peut plus être marquée payée. Actualisez pour voir où elle en est.",
+      "batch_reference_required": "Saisissez la référence du paiement.",
+      "disbursement_batch_not_found": "Ce lot n'existe plus.",
+      "disbursement_batch_failed": "Le lot n'a pas pu être mis à jour. Réessayez.",
+      "invalid_batch_id": "Ce lot n'existe plus.",
+      "invalid_row_id": "Une ligne de ce lot est introuvable. Actualisez et réessayez."
     }
   },
   "payables": {
@@ -678,6 +683,110 @@
       "partially_recouped": "Avance versée, en cours de récupération",
       "fully_recouped": "Avance récupérée",
       "written_off": "Avance passée en perte"
+    }
+  },
+  "batches": {
+    "label": "Lots de paiements",
+    "loadFailed": "Les lots n'ont pas pu être chargés. Veuillez réessayer.",
+    "empty": {
+      "title": "Aucun lot pour le moment",
+      "hint": "Sélectionnez des propriétaires dans l'onglet Fonds, puis préparez un lot."
+    },
+    "count": "{count} lot | {count} lots",
+    "table": {
+      "batch": "Lot",
+      "owners": "Propriétaires",
+      "fromFunds": "Sur les fonds des propriétaires",
+      "advances": "Avances de l'agence",
+      "total": "Total",
+      "status": "Statut",
+      "actions": "Actions",
+      "open": "Ouvrir le lot {reference}",
+      "by": "par {name}"
+    },
+    "status": {
+      "awaiting_approval": "En attente de validation",
+      "ready": "Prêt à envoyer",
+      "sending": "Envoi en cours",
+      "completed": "Terminé",
+      "failed": "Non préparé",
+      "cancelled": "Annulé"
+    },
+    "issues": "À vérifier",
+    "view": "Voir le lot {reference}",
+    "detail": {
+      "title": "Lot de paiements",
+      "loading": "Chargement du lot…",
+      "loadFailed": "Ce lot n'a pas pu être chargé.",
+      "notFound": "Ce lot n'existe plus.",
+      "createdBy": "Préparé par {name}",
+      "owners": "Propriétaires",
+      "paid": "{count} payé | {count} payés",
+      "awaitingNote": "{count} avance attend la validation du dirigeant. | {count} avances attendent la validation du dirigeant.",
+      "rowsTitle": "Propriétaires du lot",
+      "owner": "Propriétaire",
+      "payment": "Paiement",
+      "status": "Statut",
+      "onePayment": "Un seul paiement, avance comprise",
+      "openAdvance": "Ouvrir l'avance",
+      "notPrepared": "Non préparé"
+    },
+    "actions": {
+      "requestSignature": "Envoyer à la signature ({count})",
+      "markSent": "Enregistrer l'envoi ({count})",
+      "none": "Rien à faire dans ce lot pour le moment."
+    },
+    "result": {
+      "signature": "{count} versement envoyé à la signature. | {count} versements envoyés à la signature.",
+      "sent": "{count} paiement enregistré comme envoyé. | {count} paiements enregistrés comme envoyés.",
+      "nothing": "Rien n'a été mis à jour.",
+      "notDoneTitle": "Non mis à jour",
+      "issueLine": "{name} : {reason}"
+    },
+    "notDone": {
+      "advance_awaiting_approval": "L'avance attend sa validation.",
+      "signature_needed": "Envoyez-le d'abord à la signature.",
+      "owner_account_closed": "Le compte du propriétaire est clôturé.",
+      "agency_funds_insufficient": "L'agence n'a pas assez de fonds pour l'avance.",
+      "generic": "N'a pas pu être mis à jour."
+    },
+    "sent": {
+      "title": "Enregistrer l'envoi des paiements",
+      "description": "{count} paiement, {amount}. | {count} paiements, {amount}.",
+      "hint": "Chaque propriétaire reçoit un seul paiement : la part prise sur ses fonds et l'avance éventuelle partent ensemble.",
+      "reference": "Référence du paiement",
+      "referencePlaceholder": "Référence du virement, du mobile money ou du chèque",
+      "referenceHint": "Conservée sur chaque versement comme preuve de l'envoi.",
+      "back": "Retour",
+      "submit": "Enregistrer l'envoi"
+    },
+    "instructions": {
+      "title": "Instructions d'envoi",
+      "hint": "Ce qu'il faut faire pour envoyer les paiements restants, par moyen. Chaque propriétaire reçoit un seul montant : ses fonds et l'avance éventuelle ensemble.",
+      "method": {
+        "bank_transfer": "Virements",
+        "mobile_money": "Mobile money",
+        "check": "Chèques",
+        "cash": "Espèces",
+        "other": "Autres"
+      },
+      "how": {
+        "bank_transfer": "Faites un virement par ligne depuis le compte de l'agence, avec la référence du lot.",
+        "mobile_money": "Envoyez un paiement par ligne depuis le portefeuille de l'agence, avec la référence du lot.",
+        "check": "Établissez un chèque par ligne au nom du propriétaire ; le numéro du chèque est la référence du paiement.",
+        "cash": "Remettez le montant contre un reçu signé."
+      },
+      "count": "{count} paiement | {count} paiements",
+      "download": "Télécharger la liste (CSV)",
+      "downloadMethod": "Télécharger la liste {method} (CSV)",
+      "noAccount": "Aucun compte enregistré : ajoutez-en un sur la fiche du propriétaire",
+      "csv": {
+        "owner": "Propriétaire",
+        "account": "Compte",
+        "amount": "Montant",
+        "currency": "Devise",
+        "reference": "Référence"
+      }
     }
   }
 }

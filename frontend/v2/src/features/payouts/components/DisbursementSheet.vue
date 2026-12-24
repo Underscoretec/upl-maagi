@@ -43,6 +43,7 @@ const props = defineProps<{ disbursementId: string | null; canAct: boolean }>()
 const emit = defineEmits<{
   action: [row: ApiDisbursementRow, action: DisbursementAction, hasPayments: boolean]
   addPayment: [row: ApiDisbursementRow, remaining: number]
+  viewBatch: [batchId: string]
 }>()
 
 const { t, te, locale } = useI18n()
@@ -165,7 +166,7 @@ const stopActions = computed(() =>
         }}</SheetDescription>
       </SheetHeader>
 
-      <div class="grid min-h-0 flex-1 content-start gap-6 overflow-y-auto px-6 py-5">
+      <div class="grid min-h-0 flex-1 auto-rows-max content-start gap-6 overflow-y-auto px-6 py-5">
         <Alert v-if="detail.isError.value" variant="destructive" role="alert">
           <CircleAlert />
           <AlertDescription class="flex flex-wrap items-center justify-between gap-3">
@@ -217,7 +218,19 @@ const stopActions = computed(() =>
                 </template>
               </p>
               <p v-if="d.funding?.batch_reference" class="text-sm text-muted-foreground">
-                {{ t('payouts.payables.table.batch', { reference: d.funding.batch_reference }) }}
+                <Button
+                  v-if="d.funding.batch_id"
+                  variant="link"
+                  class="h-auto p-0 text-sm"
+                  :aria-label="t('payouts.batches.view', { reference: d.funding.batch_reference })"
+                  data-testid="disbursement-sheet-batch"
+                  @click="emit('viewBatch', d.funding.batch_id)"
+                >
+                  {{ t('payouts.payables.table.batch', { reference: d.funding.batch_reference }) }}
+                </Button>
+                <template v-else>{{
+                  t('payouts.payables.table.batch', { reference: d.funding.batch_reference })
+                }}</template>
               </p>
             </div>
           </div>

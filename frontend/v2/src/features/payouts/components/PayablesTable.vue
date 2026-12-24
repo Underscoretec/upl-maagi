@@ -51,6 +51,7 @@ const emit = defineEmits<{
   toggle: [id: string, checked: boolean]
   toggleAll: [checked: boolean]
   view: [row: ApiDisbursementRow]
+  viewBatch: [batchId: string]
   action: [row: ApiDisbursementRow, action: DisbursementAction]
 }>()
 
@@ -186,9 +187,21 @@ function openRow(event: MouseEvent, row: ApiDisbursementRow) {
             <span v-if="row.funding?.advance" class="text-xs text-warning">{{
               t('payouts.payables.table.plusAdvance', { amount: money(row, row.funding.advance) })
             }}</span>
-            <span v-if="row.funding?.batch_reference" class="text-xs text-muted-foreground">{{
-              t('payouts.payables.table.batch', { reference: row.funding.batch_reference })
-            }}</span>
+            <template v-if="row.funding?.batch_reference">
+              <Button
+                v-if="row.funding.batch_id"
+                variant="link"
+                class="h-auto justify-start p-0 text-xs font-normal text-muted-foreground"
+                :aria-label="t('payouts.batches.view', { reference: row.funding.batch_reference })"
+                :data-testid="`payables-batch-${row.id}`"
+                @click="emit('viewBatch', row.funding.batch_id)"
+              >
+                {{ t('payouts.payables.table.batch', { reference: row.funding.batch_reference }) }}
+              </Button>
+              <span v-else class="text-xs text-muted-foreground">{{
+                t('payouts.payables.table.batch', { reference: row.funding.batch_reference })
+              }}</span>
+            </template>
           </div>
         </TableCell>
         <TableCell class="hidden max-w-56 truncate text-sm xl:table-cell">

@@ -9,8 +9,24 @@ import {
   disbursementPaymentSchema,
   emptyDisbursement,
 } from '../features/payouts/schemas'
+import {
+  batchDraftRows,
+  batchFileName,
+  batchInstructionsCsv,
+  batchSendableRows,
+} from '../features/payouts/display'
+import type { ApiBatchRow } from '../features/payouts/types'
 import { applyBrand } from '../lib/brand'
-import { authResponse, fail, lastCall, mockApi, mountAt, ok, setBrowserLanguages } from './helpers'
+import {
+  authResponse,
+  fail,
+  lastCall,
+  mockApi,
+  mountAt,
+  ok,
+  router,
+  setBrowserLanguages,
+} from './helpers'
 
 beforeEach(() => {
   localStorage.clear()
@@ -263,6 +279,38 @@ describe('Payouts: a batch from the selection', () => {
       ]),
     )
     await vi.waitFor(() => expect(node('batch-plan-result')?.textContent).toContain('LOT-2026-014'))
+  })
+
+  it('opens the batch it prepared in the Batches tab', async () => {
+    const prepared = {
+      id: 'batch-1',
+      reference: 'LOT-2026-014',
+      notes: '',
+      created_at: '2026-12-23T10:00:00Z',
+      status: 'ready',
+      currency: 'XOF',
+      total: 450000,
+      from_funds_total: 450000,
+      advance_total: 0,
+      rows_total: 1,
+      rows_failed: 0,
+      rows_awaiting_approval: 0,
+      rows: [BATCH_ROWS[0]],
+    }
+    signedIn({
+      'POST /payment-batches': ok(prepared),
+      'GET /payment-batches': ok([prepared]),
+      'GET /payment-batches/batch-1': ok(prepared),
+    })
+    await open()
+    await click('funds-select-owner-1')
+    await click('funds-prepare-batch')
+    await vi.waitFor(() => expect(node('batch-plan-row-owner-1')).not.toBeNull())
+    await click('batch-plan-submit')
+    await vi.waitFor(() => expect(node('batch-plan-view')).not.toBeNull())
+    await click('batch-plan-view')
+    await vi.waitFor(() => expect(node('batch-sheet-row-owner-1')).not.toBeNull())
+    expect(router.currentRoute.value.query).toMatchObject({ tab: 'batches', b: 'batch-1' })
   })
 })
 
@@ -756,6 +804,9 @@ describe('Payouts: Payables', () => {
         'Signature requested for Mr Kouassi Yao',
       ),
     )
+    // A toast, not a bar on the page.
+    expect(node('payouts-notice')?.closest('[data-sonner-toaster]')).not.toBeNull()
+    expect(node('payouts-view')?.querySelector('[data-testid="payouts-notice"]')).toBeNull()
   })
 
   it('asks for the payment reference before recording a disbursement as sent', async () => {
@@ -951,6 +1002,329 @@ describe('Payouts: Payables', () => {
     payablesApi({ 'GET /disbursements': fail(500, 'internal_error') })
     await mountAt('/en/agency/finance/payouts?tab=payables')
     await vi.waitFor(() => expect(node('payables-error')).not.toBeNull())
+  })
+})
+
+const BATCH = {
+  id: 'batch-7',
+  reference: 'B20261222-01',
+  notes: 'Reversements de décembre',
+  created_at: '2026-12-22T09:30:00Z',
+  created_by_name: 'Awa Traoré',
+  status: 'awaiting_approval',
+  has_issues: true,
+  currency: 'XOF',
+  total: 1500000,
+  from_funds_total: 1273400,
+  advance_total: 226600,
+  rows_total: 4,
+  rows_failed: 1,
+  rows_awaiting_approval: 1,
+  rows_advance_rejected: 0,
+  rows_paid: 0,
+  rows_stopped: 0,
+}
+const batchRow = <T extends Record<string, unknown>>(over: T) => ({
+  currency: 'XOF',
+  from_funds: 0,
+  advance: 0,
+  state: 'prepared',
+  disbursement_id: null,
+  advance_id: null,
+  ...over,
+})
+const BATCH_ROWS = [
+  batchRow({
+    id: 'row-1',
+    owner_id: 'owner-1',
+    owner_name: 'Kouassi Yao',
+    owner_salutation: 'mr',
+    amount: 450000,
+    from_funds: 450000,
+    method: 'bank_transfer',
+    disbursement_id: 'd-11',
+    disbursement_status: 'draft',
+    destination_label: 'Ecobank CI ••4821',
+  }),
+  batchRow({
+    id: 'row-2',
+    owner_id: 'owner-2',
+    owner_name: 'Aminata Diallo',
+    owner_salutation: 'mrs',
+    amount: 800000,
+    from_funds: 673400,
+    advance: 126600,
+    method: 'mobile_money',
+    disbursement_id: 'd-12',
+    disbursement_status: 'pending_signature',
+    advance_id: 'adv-2',
+    advance_status: 'approved',
+  }),
+  batchRow({
+    id: 'row-3',
+    owner_id: 'owner-4',
+    owner_name: 'Ibrahim Koné',
+    owner_salutation: 'mr',
+    amount: 250000,
+    from_funds: 150000,
+    advance: 100000,
+    method: 'bank_transfer',
+    disbursement_id: 'd-13',
+    disbursement_status: 'pending_signature',
+    advance_id: 'adv-3',
+    advance_status: 'requested',
+    destination_label: 'SGBCI ••0917',
+  }),
+  batchRow({
+    id: 'row-4',
+    owner_id: 'owner-3',
+    owner_name: 'SCI Les Palmiers',
+    amount: 90000,
+    method: 'check',
+    state: 'failed',
+    error_code: 'insufficient_funds',
+  }),
+]
+const BATCH_DETAIL = { ...BATCH, rows: BATCH_ROWS }
+
+function batchesApi(extra: Parameters<typeof mockApi>[0] = {}, permissions?: string[]) {
+  return signedIn(
+    {
+      'GET /payment-batches': ok([BATCH]),
+      'GET /payment-batches/batch-7': ok(BATCH_DETAIL),
+      ...extra,
+    },
+    permissions,
+  )
+}
+async function openBatches(query = '') {
+  const mounted = await mountAt(`/en/agency/finance/payouts?tab=batches${query}`)
+  await vi.waitFor(() => expect(node('batches-row-batch-7')).not.toBeNull())
+  await settle()
+  return mounted
+}
+async function openBatch() {
+  await openBatches()
+  await click('batches-view-batch-7')
+  await vi.waitFor(() => expect(node('batch-sheet-row-owner-1')).not.toBeNull())
+  await settle()
+}
+
+describe('Payouts: Batches', () => {
+  it('lists the batches with their funding and status, and opens one in a wide panel kept in ?b=', async () => {
+    batchesApi()
+    await openBatches()
+    const row = node('batches-row-batch-7')!
+    expect(row.textContent).toContain('B20261222-01')
+    expect(row.textContent).toContain('Awa Traoré')
+    expect(node('batches-total-batch-7')?.textContent).toMatch(/1\D?500\D?000/)
+    expect(node('batches-status-batch-7')?.textContent).toContain('Waiting for approval')
+    expect(node('batches-issues-batch-7')?.textContent).toContain('Needs attention')
+
+    row.querySelector('td')!.click()
+    await vi.waitFor(() => expect(node('batch-sheet-row-owner-2')).not.toBeNull())
+    expect(router.currentRoute.value.query.b).toBe('batch-7')
+    expect(node('batch-sheet')?.className).toContain('sm:max-w-4xl')
+    expect(node('batch-sheet-reference')?.textContent).toContain('B20261222-01')
+    expect(node('batch-sheet-awaiting')?.textContent).toContain('1 advance waits')
+    // One payment per owner: funds and advance together.
+    expect(node('batch-sheet-payment-owner-2')?.textContent).toMatch(/800\D?000/)
+    expect(node('batch-sheet-row-owner-2')?.textContent).toContain('Mrs Aminata Diallo')
+    expect(node('batch-sheet-row-owner-2')?.textContent).toContain('Advance approved')
+    expect(node('batch-sheet-advance-owner-2')?.getAttribute('href')).toBe(
+      '/en/agency/owners/owner-2/advances/adv-2',
+    )
+    expect(node('batch-sheet-error-owner-3')?.textContent).toContain('funds changed')
+  })
+
+  it('opens a batch straight from ?b=', async () => {
+    batchesApi()
+    await mountAt('/en/agency/finance/payouts?tab=batches&b=batch-7')
+    await vi.waitFor(() => expect(node('batch-sheet-row-owner-1')).not.toBeNull())
+  })
+
+  it('gives the sending instructions by method, and downloads each list as a CSV', async () => {
+    batchesApi()
+    const blobs: Blob[] = []
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, {
+        createObjectURL: (blob: Blob) => (blobs.push(blob), 'blob:batch'),
+        revokeObjectURL: () => {},
+      }),
+    )
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    await openBatch()
+    const groups = [...body().querySelectorAll('[data-testid^="batch-sheet-instructions-"]')].map(
+      (g) => g.getAttribute('data-testid'),
+    )
+    // Transfers first; the failed cheque row has nothing to send.
+    expect(groups).toEqual([
+      'batch-sheet-instructions-bank_transfer',
+      'batch-sheet-instructions-mobile_money',
+    ])
+    expect(node('batch-sheet-instructions-bank_transfer')?.textContent).toContain('2 payments')
+    expect(node('batch-sheet-no-account-owner-2')?.textContent).toContain('No account on file')
+    await click('batch-sheet-download-bank_transfer')
+    expect(blobs).toHaveLength(1)
+    expect(blobs[0]!.type).toContain('text/csv')
+  })
+
+  it('sends the drafts for signature, and says which rows could not move', async () => {
+    const signed = {
+      ...BATCH_DETAIL,
+      rows: BATCH_ROWS.map((r) =>
+        r.id === 'row-1' ? { ...r, disbursement_status: 'pending_signature' } : r,
+      ),
+    }
+    let current: typeof BATCH_DETAIL = BATCH_DETAIL
+    const calls = batchesApi({
+      'GET /payment-batches/batch-7': () => ok(current),
+      'PATCH /payment-batches/batch-7': () => {
+        current = signed
+        return ok({
+          batch: signed,
+          done: 1,
+          not_done: [
+            {
+              row_id: 'row-3',
+              owner_name: 'Ibrahim Koné',
+              owner_salutation: 'mr',
+              code: 'advance_awaiting_approval',
+            },
+          ],
+        })
+      },
+    })
+    await openBatch()
+    expect(node('batch-sheet-request-signature')?.textContent).toContain('Send for signature (1)')
+    await click('batch-sheet-request-signature')
+    await vi.waitFor(() =>
+      expect(patches(calls, 'PATCH /payment-batches/batch-7')).toEqual([
+        { action: 'request_signature' },
+      ]),
+    )
+    await vi.waitFor(() =>
+      expect(node('batch-sheet-outcome')?.textContent).toContain(
+        '1 disbursement sent for signature.',
+      ),
+    )
+    // A toast that stays: what moved, then each owner it could not move, and why.
+    expect(node('batch-sheet-outcome')?.textContent).toContain(
+      'Mr Ibrahim Koné: The advance is waiting for approval.',
+    )
+    expect(node('batch-sheet-outcome')?.closest('[data-sonner-toaster]')).not.toBeNull()
+    // Yao is signed now: two payments can be recorded as sent.
+    await vi.waitFor(() =>
+      expect(node('batch-sheet-mark-sent')?.textContent).toContain('Record as sent (2)'),
+    )
+    expect(node('batch-sheet-request-signature')).toBeNull()
+  })
+
+  it('asks for the payment reference before recording the batch as sent', async () => {
+    const calls = batchesApi({
+      'PATCH /payment-batches/batch-7': ok({
+        batch: {
+          ...BATCH_DETAIL,
+          rows: BATCH_ROWS.map((r) =>
+            r.id === 'row-2'
+              ? { ...r, disbursement_status: 'deposited', advance_status: 'disbursed' }
+              : r,
+          ),
+        },
+        done: 1,
+        not_done: [],
+      }),
+    })
+    await openBatch()
+    // Koné's advance still waits for approval, so only Diallo can go.
+    expect(node('batch-sheet-mark-sent')?.textContent).toContain('Record as sent (1)')
+    await click('batch-sheet-mark-sent')
+    await vi.waitFor(() => expect(node('batch-sent-dialog')).not.toBeNull())
+    expect(node('batch-sent-dialog')?.textContent).toMatch(/1 payment, .*800\D?000/)
+    await click('batch-sent-submit')
+    await vi.waitFor(() =>
+      expect(node('batch-sent-dialog')?.textContent).toContain('Enter the reference.'),
+    )
+    expect(patches(calls, 'PATCH /payment-batches/batch-7')).toEqual([])
+    await type('batch-sent-reference', 'OM-7731-0045 Orange Money')
+    await click('batch-sent-submit')
+    await vi.waitFor(() =>
+      expect(patches(calls, 'PATCH /payment-batches/batch-7')).toEqual([
+        { action: 'mark_sent', reference: 'OM-7731-0045 Orange Money' },
+      ]),
+    )
+    await vi.waitFor(() => expect(node('batch-sent-dialog')).toBeNull())
+    expect(node('batch-sheet-outcome')?.textContent).toContain('1 payment recorded as sent.')
+  })
+
+  it('shows the batch but no actions without financial:create', async () => {
+    batchesApi({}, ['financial:view', 'financial:read', 'disbursements:prepare'])
+    await openBatch()
+    expect(node('batch-sheet-reference')?.textContent).toContain('B20261222-01')
+    expect(node('batch-sheet-request-signature')).toBeNull()
+    expect(node('batch-sheet-mark-sent')).toBeNull()
+  })
+
+  it('opens the batch from its reference in Payables', async () => {
+    payablesApi({
+      'GET /disbursements': ok(
+        page([
+          {
+            ...DRAFT,
+            funding: {
+              source: 'owner_funds',
+              advance: 0,
+              batch_id: 'batch-7',
+              batch_reference: 'B20261222-01',
+            },
+          },
+        ]),
+      ),
+      'GET /payment-batches': ok([BATCH]),
+      'GET /payment-batches/batch-7': ok(BATCH_DETAIL),
+    })
+    await openPayables()
+    await click('payables-batch-d-1')
+    await vi.waitFor(() => expect(node('batch-sheet-row-owner-1')).not.toBeNull())
+    expect(router.currentRoute.value.query).toMatchObject({ tab: 'batches', b: 'batch-7' })
+  })
+
+  it('says when there is no batch yet', async () => {
+    batchesApi({ 'GET /payment-batches': ok([]) })
+    await mountAt('/en/agency/finance/payouts?tab=batches')
+    await vi.waitFor(() => expect(node('batches-empty')?.textContent).toContain('No batch yet'))
+  })
+
+  it('says plainly when the batches cannot be read', async () => {
+    batchesApi({ 'GET /payment-batches': fail(500, 'internal_error') })
+    await mountAt('/en/agency/finance/payouts?tab=batches')
+    await vi.waitFor(() => expect(node('batches-error')).not.toBeNull())
+  })
+})
+
+describe('Batch helpers', () => {
+  const batch = { reference: 'B20261222-01', rows: BATCH_ROWS as ApiBatchRow[] }
+  it('signs only the drafts, and sends only what is signed with no advance waiting', () => {
+    expect(batchDraftRows(batch).map((r) => r.id)).toEqual(['row-1'])
+    expect(batchSendableRows(batch).map((r) => r.id)).toEqual(['row-2'])
+    const cancelled = [{ ...BATCH_ROWS[1]!, disbursement_status: 'cancelled' }] as ApiBatchRow[]
+    expect(batchSendableRows({ rows: cancelled })).toEqual([])
+  })
+
+  it('writes the CSV in major units, with names that cannot run as formulas', () => {
+    const rows = [
+      { ...BATCH_ROWS[1]!, owner_name: '=HYPERLINK("x")', owner_salutation: '' },
+    ] as ApiBatchRow[]
+    const csv = batchInstructionsCsv(
+      (k) => k.split('.').pop()!,
+      batch,
+      rows,
+      () => 0,
+    )
+    expect(csv.split('\n')[0]).toBe('owner,account,amount,currency,reference')
+    expect(csv.split('\n')[1]).toBe(`"'=HYPERLINK(""x"")",,800000,XOF,B20261222-01`)
+    expect(batchFileName('B2026/12..01', 'bank_transfer')).toBe('B20261201-bank_transfer.csv')
   })
 })
 

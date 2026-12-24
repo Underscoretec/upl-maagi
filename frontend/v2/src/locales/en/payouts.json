@@ -9,7 +9,6 @@
   },
   "actions": {
     "close": "Close",
-    "dismiss": "Dismiss",
     "newDisbursement": "New disbursement",
     "prepareBatch": "Prepare a batch"
   },
@@ -349,7 +348,8 @@
       "title": "Batch {reference} prepared",
       "prepared": "{count} disbursement drafted. | {count} disbursements drafted.",
       "awaiting": "{count} advance waits for the agency owner. | {count} advances wait for the agency owner.",
-      "failed": "{count} owner could not be added | {count} owners could not be added"
+      "failed": "{count} owner could not be added | {count} owners could not be added",
+      "view": "View the batch"
     },
     "validation": {
       "amountInvalid": "Enter an amount greater than zero.",
@@ -417,7 +417,12 @@
       "disbursement_concurrent_update": "Someone changed this disbursement meanwhile. Refresh and try again.",
       "disbursement_not_found": "This disbursement no longer exists.",
       "EXPENSE_NOT_FOUND": "This bill no longer exists.",
-      "INVALID_STATUS_TRANSITION": "This bill can no longer be marked paid. Refresh to see where it stands."
+      "INVALID_STATUS_TRANSITION": "This bill can no longer be marked paid. Refresh to see where it stands.",
+      "batch_reference_required": "Enter the payment reference.",
+      "disbursement_batch_not_found": "This batch no longer exists.",
+      "disbursement_batch_failed": "The batch could not be updated. Please try again.",
+      "invalid_batch_id": "This batch no longer exists.",
+      "invalid_row_id": "A row of this batch could not be found. Refresh and try again."
     }
   },
   "payables": {
@@ -678,6 +683,110 @@
       "partially_recouped": "Advance paid, being recovered",
       "fully_recouped": "Advance recovered",
       "written_off": "Advance written off"
+    }
+  },
+  "batches": {
+    "label": "Payment batches",
+    "loadFailed": "Batches could not be loaded. Please try again.",
+    "empty": {
+      "title": "No batch yet",
+      "hint": "Select owners on the Funds tab, then prepare a batch."
+    },
+    "count": "{count} batch | {count} batches",
+    "table": {
+      "batch": "Batch",
+      "owners": "Owners",
+      "fromFunds": "From owners' funds",
+      "advances": "Agency advances",
+      "total": "Total",
+      "status": "Status",
+      "actions": "Actions",
+      "open": "Open batch {reference}",
+      "by": "by {name}"
+    },
+    "status": {
+      "awaiting_approval": "Waiting for approval",
+      "ready": "Ready to send",
+      "sending": "Sending",
+      "completed": "Completed",
+      "failed": "Not prepared",
+      "cancelled": "Cancelled"
+    },
+    "issues": "Needs attention",
+    "view": "View batch {reference}",
+    "detail": {
+      "title": "Disbursement batch",
+      "loading": "Loading the batch…",
+      "loadFailed": "This batch could not be loaded.",
+      "notFound": "This batch no longer exists.",
+      "createdBy": "Prepared by {name}",
+      "owners": "Owners",
+      "paid": "{count} paid",
+      "awaitingNote": "{count} advance waits for the agency owner's approval. | {count} advances wait for the agency owner's approval.",
+      "rowsTitle": "Owners in this batch",
+      "owner": "Owner",
+      "payment": "Payment",
+      "status": "Status",
+      "onePayment": "One payment, advance included",
+      "openAdvance": "Open the advance",
+      "notPrepared": "Not prepared"
+    },
+    "actions": {
+      "requestSignature": "Send for signature ({count})",
+      "markSent": "Record as sent ({count})",
+      "none": "Nothing to do in this batch now."
+    },
+    "result": {
+      "signature": "{count} disbursement sent for signature. | {count} disbursements sent for signature.",
+      "sent": "{count} payment recorded as sent. | {count} payments recorded as sent.",
+      "nothing": "Nothing was updated.",
+      "notDoneTitle": "Not updated",
+      "issueLine": "{name}: {reason}"
+    },
+    "notDone": {
+      "advance_awaiting_approval": "The advance is waiting for approval.",
+      "signature_needed": "Send it for signature first.",
+      "owner_account_closed": "The owner's account is closed.",
+      "agency_funds_insufficient": "The agency does not have enough funds for the advance.",
+      "generic": "Could not be updated."
+    },
+    "sent": {
+      "title": "Record the payments as sent",
+      "description": "{count} payment, {amount}. | {count} payments, {amount}.",
+      "hint": "Each owner receives one payment: the part from their funds and any advance leave together.",
+      "reference": "Payment reference",
+      "referencePlaceholder": "Transfer, mobile money or cheque reference",
+      "referenceHint": "Kept on each disbursement as the proof it was sent.",
+      "back": "Back",
+      "submit": "Record as sent"
+    },
+    "instructions": {
+      "title": "Sending instructions",
+      "hint": "What to do to send the payments still to go, by method. Each owner receives one amount: their funds and any advance together.",
+      "method": {
+        "bank_transfer": "Bank transfers",
+        "mobile_money": "Mobile money",
+        "check": "Cheques",
+        "cash": "Cash",
+        "other": "Other"
+      },
+      "how": {
+        "bank_transfer": "Make one transfer per line from the agency account, quoting the batch reference.",
+        "mobile_money": "Send one payment per line from the agency wallet, quoting the batch reference.",
+        "check": "Write one cheque per line to the owner's name; the cheque number is the payment reference.",
+        "cash": "Hand over the amount against a signed receipt."
+      },
+      "count": "{count} payment | {count} payments",
+      "download": "Download the list (CSV)",
+      "downloadMethod": "Download the {method} list (CSV)",
+      "noAccount": "No account on file: add one on the owner's page",
+      "csv": {
+        "owner": "Owner",
+        "account": "Account",
+        "amount": "Amount",
+        "currency": "Currency",
+        "reference": "Reference"
+      }
     }
   }
 }

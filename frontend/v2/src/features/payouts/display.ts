@@ -1,6 +1,9 @@
 import type { BadgeVariants } from '@/components/ui/badge'
 import { salutationCode } from '@/features/owners/display'
+import { neutralizeCell, toCsv } from '@/lib/csv'
 import type {
+  ApiBatch,
+  ApiBatchRow,
   ApiDisbursementRow,
   ApprovedBill,
   DestinationKind,
@@ -235,3 +238,104 @@ export const dayToRfc3339 = (day: string) => new Date(`${day}T12:00:00`).toISOSt
 /** Who a bill is owed to: the vendor, else the recipient typed on it. */
 export const billSupplier = (t: Translate, bill: ApprovedBill) =>
   (bill.vendor_name || bill.recipient_name || '').trim() || t('payouts.payables.bills.noSupplier')
+
+/* ---------------- batches ---------------- */
+
+/** The badge of a batch's status. */
+export function batchVariant(status: string): NonNullable<BadgeVariants['variant']> {
+  switch (status) {
+    case 'awaiting_approval':
+      return 'warning'
+    case 'ready':
+    case 'sending':
+      return 'info'
+    case 'completed':
+      return 'success'
+    case 'failed':
+      return 'destructive'
+    default:
+      return 'muted' // cancelled
+  }
+}
+
+/** What the owner receives for a row: their funds and any advance, as one payment. */
+export const batchRowPayment = (row: Pick<ApiBatchRow, 'from_funds' | 'advance'>) =>
+  row.from_funds + row.advance
+
+const prepared = (row: ApiBatchRow) => row.state !== 'failed'
+
+/** Rows whose disbursement still needs sending for signature (the server's RequestSignatures). */
+export const batchDraftRows = (batch: Pick<ApiBatch, 'rows'>) =>
+  (batch.rows ?? []).filter((r) => prepared(r) && r.disbursement_status === 'draft')
+
+/**
+ * Rows that can be recorded as sent now (the server's MarkSent): signed, or an
+ * approved advance alone; never with an advance still waiting for approval, a
+ * draft, or a cancelled or failed disbursement.
+ */
+export const batchSendableRows = (batch: Pick<ApiBatch, 'rows'>) =>
+  (batch.rows ?? []).filter((r) => {
+    if (!prepared(r) || r.advance_status === 'requested') return false
+    if (['draft', 'cancelled', 'failed'].includes(r.disbursement_status ?? '')) return false
+    const funds = !!r.disbursement_id && r.disbursement_status === 'pending_signature'
+    const advance = !!r.advance_id && r.advance_status === 'approved'
+    return funds || advance
+  })
+
+/** Still to go out: prepared, its disbursement not sent yet (or an advance alone not paid yet). */
+function stillToSend(row: ApiBatchRow) {
+  if (!prepared(row)) return false
+  if (row.disbursement_id)
+    return ['draft', 'pending_signature'].includes(row.disbursement_status ?? '')
+  return row.advance_status === 'requested' || row.advance_status === 'approved'
+}
+
+const METHOD_ORDER = ['bank_transfer', 'mobile_money', 'check', 'cash']
+
+/** The sending instructions: the rows still to go out, by method, with each method's total. */
+export function batchInstructionGroups(batch: Pick<ApiBatch, 'rows'>) {
+  const byMethod = new Map<string, ApiBatchRow[]>()
+  for (const row of (batch.rows ?? []).filter(stillToSend)) {
+    byMethod.set(row.method, [...(byMethod.get(row.method) ?? []), row])
+  }
+  const rank = (m: string) => METHOD_ORDER.indexOf(m) + 1 || 99
+  return [...byMethod.entries()]
+    .sort(([a], [b]) => rank(a) - rank(b))
+    .map(([method, rows]) => ({
+      method,
+      rows,
+      total: rows.reduce((sum, r) => sum + batchRowPayment(r), 0),
+    }))
+}
+
+/** Bank transfers and mobile money need an account to send to. */
+export const methodNeedsAccount = (method: string) =>
+  method === 'bank_transfer' || method === 'mobile_money'
+
+/**
+ * One method's payments as a CSV for the bank or the operator: who, which
+ * account (its label), how much in major units, the currency and the batch
+ * reference to quote. Names and labels cannot run as spreadsheet formulas.
+ */
+export function batchInstructionsCsv(
+  t: Translate,
+  batch: Pick<ApiBatch, 'reference'>,
+  rows: ApiBatchRow[],
+  digits: (currency: string) => number,
+): string {
+  const header = ['owner', 'account', 'amount', 'currency', 'reference'].map((k) =>
+    t(`payouts.batches.instructions.csv.${k}`),
+  )
+  const lines = rows.map((r) => [
+    neutralizeCell(titledName(t, r.owner_name, r.owner_salutation)),
+    neutralizeCell(r.destination_label ?? ''),
+    (batchRowPayment(r) / 10 ** digits(r.currency)).toFixed(digits(r.currency)),
+    r.currency,
+    neutralizeCell(batch.reference),
+  ])
+  return toCsv([header, ...lines])
+}
+
+/** A file name the app builds: the batch reference kept to safe characters. */
+export const batchFileName = (reference: string, method: string) =>
+  `${reference.replace(/[^A-Za-z0-9_-]/g, '') || 'batch'}-${method.replace(/[^a-z_]/g, '')}.csv`

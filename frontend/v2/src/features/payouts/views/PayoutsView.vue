@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { CircleAlert, CircleCheck, Hammer, Layers, Plus, Search, X } from '@lucide/vue'
+import { Hammer, Layers, Plus, Search } from '@lucide/vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { refDebounced } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/features/auth/store'
 import { useAgencyCurrency } from '@/features/agency/useAgencyCurrency'
 import { currencyDigits } from '@/features/properties/create/units'
@@ -19,6 +19,8 @@ import { runDisbursementAction } from '@/features/owners/api'
 import type { DisbursementAction } from '@/features/owners/types'
 import { listOwnerFunds, payoutErrorKey, payoutKeys } from '../api'
 import BatchPlanSheet from '../components/BatchPlanSheet.vue'
+import BatchSheet from '../components/BatchSheet.vue'
+import BatchesPanel from '../components/BatchesPanel.vue'
 import BillPaidDialog from '../components/BillPaidDialog.vue'
 import DisbursementActionDialog from '../components/DisbursementActionDialog.vue'
 import DisbursementPaymentDialog from '../components/DisbursementPaymentDialog.vue'
@@ -55,7 +57,8 @@ import type {
  * paid now, a batch for several owners, one disbursement to anyone. The tab,
  * the day read and the search are kept in the URL (?tab=, ?as_of=, ?q=).
  * Payables: the disbursements still to pay and the supplier bills; an open
- * disbursement is kept in ?d= so it can be linked to.
+ * disbursement is kept in ?d= so it can be linked to. Batches: the batches
+ * prepared from Funds; an open batch is kept in ?b=.
  */
 const TABS = ['funds', 'payables', 'batches', 'approvals', 'history'] as const
 type PayoutsTab = (typeof TABS)[number]
@@ -73,6 +76,8 @@ const router = useRouter()
 const auth = useAuthStore()
 const { currency: agencyCurrency } = useAgencyCurrency()
 const canPrepare = computed(() => auth.can('disbursements:prepare'))
+/** PATCH /payment-batches/{id} (signatures, record as sent) needs financial:create. */
+const canSendBatches = computed(() => auth.can('financial:create'))
 
 const single = (value: unknown) => (Array.isArray(value) ? value[0] : value)
 function setQuery(patch: Record<string, string | undefined>) {
@@ -185,29 +190,50 @@ function newDisbursement(row?: OwnerFundsRow) {
   dialogOpen.value = true
 }
 
-const notice = ref<string | null>(null)
-const noticeTone = ref<'success' | 'error'>('success')
+/** What happened, as a toast (the app's one way to say it). */
+const toast = useToast()
 function showNotice(text: string, tone: 'success' | 'error' = 'success') {
-  notice.value = text
-  noticeTone.value = tone
+  toast[tone](text, { testId: 'payouts-notice' })
 }
 function onCreated(result: DisbursementCreated) {
-  noticeTone.value = 'success'
-  notice.value =
+  showNotice(
     result.kind === 'batch'
       ? t('payouts.notice.advance', { name: result.name, reference: result.reference ?? '' })
-      : t('payouts.notice.draft', { name: result.name })
+      : t('payouts.notice.draft', { name: result.name }),
+  )
 }
 function onBatchCreated(batch: ApiBatch) {
   fundsPanel.value?.clearSelection()
-  noticeTone.value = 'success'
-  notice.value = t('payouts.notice.batch', {
-    reference: batch.reference,
-    amount: formatMoney(
-      { amount: batch.total, currency: batch.currency || currency.value },
-      locale.value,
-    ),
-  })
+  showNotice(
+    t('payouts.notice.batch', {
+      reference: batch.reference,
+      amount: formatMoney(
+        { amount: batch.total, currency: batch.currency || currency.value },
+        locale.value,
+      ),
+    }),
+  )
+}
+
+/* ---------------- Batches ---------------- */
+
+const SAFE_ID = /^[A-Za-z0-9_-]+$/
+/** The batch open in the side panel, kept in ?b= so it can be linked to. */
+const openBatch = computed(() => {
+  const raw = String(single(route.query.b) ?? '')
+  return SAFE_ID.test(raw) ? raw : null
+})
+const batchOpen = computed({
+  get: () => !!openBatch.value,
+  set: (value: boolean) => {
+    if (!value) setQuery({ b: undefined })
+  },
+})
+/** Open a batch from anywhere on the page: its tab, its panel, and nothing else on top. */
+function viewBatch(id: string | null | undefined) {
+  if (!id || !SAFE_ID.test(id)) return
+  planOpen.value = false
+  setQuery({ tab: 'batches', b: id, d: undefined })
 }
 
 /* ---------------- Payables ---------------- */
@@ -220,7 +246,7 @@ const payablesPanel = ref<InstanceType<typeof PayablesPanel> | null>(null)
 /** The disbursement open in the side panel, kept in ?d= (old app's deep link). */
 const openDisbursement = computed(() => {
   const raw = String(single(route.query.d) ?? '')
-  return /^[A-Za-z0-9_-]+$/.test(raw) ? raw : null
+  return SAFE_ID.test(raw) ? raw : null
 })
 const disbursementOpen = computed({
   get: () => !!openDisbursement.value,
@@ -308,29 +334,6 @@ async function onBillPaid(bill: ApprovedBill) {
 <template>
   <div class="grid grid-cols-1 gap-5 py-2" data-testid="payouts-view">
     <h1 class="sr-only">{{ t('agency.nav.pages.payouts') }}</h1>
-
-    <Alert
-      v-if="notice"
-      :role="noticeTone === 'error' ? 'alert' : 'status'"
-      :variant="noticeTone === 'error' ? 'destructive' : 'default'"
-      :class="noticeTone === 'success' && 'border-success/30 bg-success/10 *:[svg]:text-success'"
-      data-testid="payouts-notice"
-    >
-      <CircleAlert v-if="noticeTone === 'error'" />
-      <CircleCheck v-else />
-      <AlertDescription class="flex items-center justify-between gap-3">
-        {{ notice }}
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          :aria-label="t('payouts.actions.dismiss')"
-          data-testid="payouts-notice-dismiss"
-          @click="notice = null"
-        >
-          <X />
-        </Button>
-      </AlertDescription>
-    </Alert>
 
     <FundsKpiStrip
       v-if="tab === 'funds'"
@@ -444,6 +447,7 @@ async function onBillPaid(bill: ApprovedBill) {
           :can-act="canPrepare"
           :currency="agencyCurrency"
           @view="viewDisbursement"
+          @view-batch="viewBatch"
           @action="startAction"
           @prepare-bill="prepareBill"
           @bill-already-paid="billAlreadyPaid"
@@ -451,8 +455,12 @@ async function onBillPaid(bill: ApprovedBill) {
         />
       </TabsContent>
 
+      <TabsContent value="batches">
+        <BatchesPanel @view="viewBatch($event.id)" />
+      </TabsContent>
+
       <TabsContent
-        v-for="id in TABS.filter((x) => x !== 'funds' && x !== 'payables')"
+        v-for="id in TABS.filter((x) => x !== 'funds' && x !== 'payables' && x !== 'batches')"
         :key="id"
         :value="id"
       >
@@ -474,7 +482,13 @@ async function onBillPaid(bill: ApprovedBill) {
       :as-of="asOf"
       @disburse="newDisbursement"
     />
-    <BatchPlanSheet v-model:open="planOpen" :owners="planOwners" @created="onBatchCreated" />
+    <BatchPlanSheet
+      v-model:open="planOpen"
+      :owners="planOwners"
+      @created="onBatchCreated"
+      @view="viewBatch($event.id)"
+    />
+    <BatchSheet v-model:open="batchOpen" :batch-id="openBatch" :can-act="canSendBatches" />
     <NewDisbursementDialog v-model:open="dialogOpen" :prefill="prefill" @created="onCreated" />
 
     <DisbursementSheet
@@ -483,6 +497,7 @@ async function onBillPaid(bill: ApprovedBill) {
       :can-act="canPrepare"
       @action="startAction"
       @add-payment="addPayment"
+      @view-batch="viewBatch"
     />
     <DisbursementActionDialog
       v-if="promptOpen && prompt"
