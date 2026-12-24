@@ -1,4 +1,6 @@
-import { api, isApiError, type ApiPaginatedData } from '@/lib/api'
+import { AGENCY_PROFILES, normalizeProfile } from '@/features/auth/workspace'
+import type { ApiUserListItem } from '@/features/properties/staff'
+import { api, isApiError, toPaginated, type ApiPaginatedData } from '@/lib/api'
 import type {
   AgencyFunds,
   ApiBatch,
@@ -15,11 +17,14 @@ import type {
   DisbursementKpis,
   DisbursementListFilters,
   DisbursementPage,
+  ExceptionAction,
+  ExceptionList,
   MarkBillPaidPayload,
   OwnerFundsDetail,
   OwnerFundsList,
   PayeeType,
   PaymentDestination,
+  TeamMember,
 } from './types'
 
 /**
@@ -48,6 +53,9 @@ export const payoutKeys = {
   disbursementPayments: (id: string) => ['payouts', 'disbursements', 'payments', id] as const,
   batches: () => ['payouts', 'batches'] as const,
   batch: (id: string) => ['payouts', 'batches', 'one', id] as const,
+  exceptions: () => ['payouts', 'exceptions'] as const,
+  exceptionList: (state: 'open' | 'closed') => ['payouts', 'exceptions', state] as const,
+  team: () => ['payouts', 'team'] as const,
 }
 
 /**
@@ -112,6 +120,65 @@ export function getBatch(id: string, signal?: AbortSignal) {
 export function runBatchAction(id: string, action: BatchAction) {
   if (!SAFE_ID.test(id)) throw new Error('invalid batch id')
   return api.patch<BatchActionResult>(`/payment-batches/${id}`, action)
+}
+
+/** "<kind>:<entity_id>": nothing else is ever sent as a key. */
+const EXCEPTION_KEY = /^[a-z_]+:[A-Za-z0-9_-]+$/
+
+/**
+ * GET /payment-exceptions (financial:read): the open queue, oldest first, or
+ * with `closed` the resolved and dismissed items. The counts always cover the
+ * whole open queue.
+ */
+export async function listExceptions(closed: boolean, signal?: AbortSignal) {
+  const data = await api.get<ExceptionList | null>('/payment-exceptions', {
+    query: { state: closed ? 'closed' : undefined },
+    signal,
+  })
+  return {
+    items: data?.items ?? [],
+    counts: data?.counts ?? {},
+    group_counts: data?.group_counts ?? {},
+    total: data?.total ?? 0,
+    action_total: data?.action_total ?? 0,
+    owed_total: data?.owed_total ?? 0,
+    currency: data?.currency ?? '',
+    closed_total: data?.closed_total ?? 0,
+  } satisfies ExceptionList
+}
+
+/**
+ * PATCH /payment-exceptions/{key} (financial:update), 204: assign it (it then
+ * shows in that person's My Work) or give it back to the agency queue, set its
+ * note, resolve or dismiss it at its current amount (it opens again if the
+ * amount changes), or reopen it.
+ */
+export function runExceptionAction(key: string, action: ExceptionAction) {
+  if (!EXCEPTION_KEY.test(key)) throw new Error('invalid exception key')
+  return api.patch<unknown>(`/payment-exceptions/${encodeURIComponent(key)}`, action)
+}
+
+/**
+ * GET /users (tenant-scoped): the active agency staff an item can be assigned
+ * to, by name (owners, renters and vendors have accounts too: never offered).
+ * The old app's useTeamMembers reads the same list.
+ */
+export async function listTeamMembers(signal?: AbortSignal): Promise<TeamMember[]> {
+  const data = await api.get<ApiPaginatedData<ApiUserListItem>>('/users', {
+    query: { page: 1, page_size: 100 },
+    signal,
+  })
+  return toPaginated(data)
+    .items.filter((u) => {
+      const profile = normalizeProfile(u.ui_profile)
+      return !!profile && AGENCY_PROFILES.includes(profile) && (u.status ?? 'active') === 'active'
+    })
+    .map((u) => ({
+      id: u.id,
+      name: [u.first_name, u.last_name].filter(Boolean).join(' ').trim() || u.email?.trim() || '',
+    }))
+    .filter((m) => m.id && m.name)
+    .sort((a, b) => a.name.localeCompare(b.name))
 }
 
 /** GET /payment-destinations?payee_type&payee_id: the payee's accounts (numbers masked). */

@@ -422,7 +422,15 @@
       "disbursement_batch_not_found": "This batch no longer exists.",
       "disbursement_batch_failed": "The batch could not be updated. Please try again.",
       "invalid_batch_id": "This batch no longer exists.",
-      "invalid_row_id": "A row of this batch could not be found. Refresh and try again."
+      "invalid_row_id": "A row of this batch could not be found. Refresh and try again.",
+      "invalid_exception_key": "This item is not in the queue any more. Refresh the page.",
+      "exception_not_open": "This item is not open in the queue any more. Refresh the page.",
+      "exception_note_too_long": "A note takes at most 1000 characters.",
+      "statement_line_needs_sorting": "A statement line is closed by sorting it out, not by resolving or dismissing it.",
+      "invalid_exception_resolution": "This item cannot be closed that way.",
+      "invalid_assignee_id": "This team member cannot be found.",
+      "payment_exceptions_unavailable": "Approvals and exceptions are not available right now.",
+      "payment_exceptions_failed": "The item could not be updated. Please try again."
     }
   },
   "payables": {
@@ -787,6 +795,171 @@
         "currency": "Currency",
         "reference": "Reference"
       }
+    }
+  },
+  "approvals": {
+    "label": "Approvals and exceptions",
+    "loadFailed": "Approvals and exceptions could not be loaded. Please try again.",
+    "unknownPayee": "Unknown payee",
+    "agencyQueue": "Agency queue",
+    "me": "Me",
+    "sortOutSoon": "Sorting out arrives soon",
+    "kpi": {
+      "label": "Approvals and exceptions figures",
+      "approval": "Approvals",
+      "approvalSub": "Advances, recovery plans and signatures waiting",
+      "exception": "Exceptions",
+      "exceptionSub": "Missing bank details, failed payments, statement lines",
+      "mine": "Assigned to me",
+      "mineSub": "Items you are handling",
+      "monitoring": "Owner receivables",
+      "monitoringSub": "{count} item to monitor | {count} items to monitor"
+    },
+    "sections": {
+      "label": "Sections",
+      "queue": "To handle",
+      "monitoring": "Monitoring",
+      "closed": "Resolved"
+    },
+    "filters": {
+      "type": "Type",
+      "handler": "Handled by"
+    },
+    "monitoringHint": "Owners who owe the agency are recovered from their next collections, and uncleared money clears on its own. They need no action unless something goes wrong; assign one to someone if it does.",
+    "empty": {
+      "queue": "Nothing needs attention",
+      "monitoring": "No owner owes the agency and no money is waiting to clear.",
+      "closed": "Nothing was resolved or dismissed.",
+      "filtered": "No item matches these filters",
+      "clear": "Clear the filters"
+    },
+    "table": {
+      "item": "Needs attention",
+      "amount": "Amount",
+      "since": "Since",
+      "assignee": "Handled by",
+      "status": "Status",
+      "actions": "Actions",
+      "selectAll": "Select every item",
+      "selectRow": "Select {name}"
+    },
+    "kind": {
+      "advance_approval": "Advance to approve",
+      "recovery_plan": "Recovery plan to approve",
+      "signature": "Signature needed",
+      "missing_bank": "Bank details missing",
+      "failed_payment": "Payment failed",
+      "statement_line": "Statement line to sort out",
+      "owes_agency": "Owes the agency",
+      "waiting_clearance": "Waiting for clearance"
+    },
+    "hint": {
+      "advance_approval": "The agency owner approves or rejects it",
+      "recovery_plan": "Owner debt over {count} instalment | Owner debt over {count} instalments",
+      "signature": "Sign the disbursement before it is sent",
+      "missing_bank": "Bank transfer with no bank account to send to",
+      "failed_payment": "Check the reason and pay again",
+      "statement_line": "",
+      "owes_agency": "Recovered from the next collections",
+      "waiting_clearance": "Collections recorded but not cleared yet"
+    },
+    "reason": {
+      "no_rule": "No import rule matched this line.",
+      "purpose_conflict": "The import found more than one meaning for this line.",
+      "outside_period": "The line names a date before the import period.",
+      "statement_total_mismatch": "Its statement's lines don't add up to the statement total.",
+      "party_mismatch": "The owner or property on the line doesn't match.",
+      "manual": "Held by staff before this queue existed.",
+      "other": "The import could not place this line."
+    },
+    "primary": {
+      "advance_approval": "Approve",
+      "recovery_plan": "Review",
+      "signature": "Review & sign",
+      "missing_bank": "Add bank details",
+      "failed_payment": "Open",
+      "statement_line": "Sort out",
+      "owes_agency": "Open funds",
+      "waiting_clearance": "Open funds"
+    },
+    "status": {
+      "advance_approval": "Waiting for approval",
+      "recovery_plan": "Waiting for approval",
+      "signature": "Awaiting signature",
+      "missing_bank": "Bank details missing",
+      "failed_payment": "Payment failed",
+      "statement_line": "To sort out",
+      "owes_agency": "Recovery pending",
+      "waiting_clearance": "Not cleared yet"
+    },
+    "resolution": {
+      "resolved": "Resolved",
+      "dismissed": "Dismissed"
+    },
+    "menu": {
+      "label": "More actions for {name}",
+      "view": "View details",
+      "recoveryPlan": "Set up a recovery plan",
+      "reject": "Reject the advance",
+      "assignMe": "Assign to me",
+      "reassign": "Reassign…",
+      "addNote": "Add a note",
+      "editNote": "Edit the note",
+      "resolve": "Mark as resolved",
+      "dismiss": "Dismiss",
+      "reopen": "Reopen"
+    },
+    "bulk": {
+      "selected": "{count} item selected | {count} items selected"
+    },
+    "note": {
+      "title": "Add a note",
+      "editTitle": "Edit the note",
+      "label": "Note",
+      "placeholder": "What was done, who was called, what is expected…",
+      "hint": "Everyone who handles payouts sees it. Leave it empty to remove the note.",
+      "save": "Save the note",
+      "validation": {
+        "tooLong": "A note takes at most 1000 characters."
+      }
+    },
+    "assign": {
+      "title": "Reassign {count} item | Reassign {count} items",
+      "description": "It shows in that person's work; the agency queue is everyone's.",
+      "save": "Reassign"
+    },
+    "advance": {
+      "approveTitle": "Approve the advance",
+      "approveHint": "Approving pays {amount} out to {name} from the agency's funds. It is recovered from the owner's next rent collections.",
+      "approveSubmit": "Approve and pay out",
+      "rejectTitle": "Reject the advance",
+      "reason": "Reason",
+      "reasonPlaceholder": "Why the advance is not granted",
+      "reasonHint": "5 to 500 characters, kept with the advance.",
+      "rejectSubmit": "Reject the advance",
+      "validation": {
+        "reason": "Say why, in at least 5 characters.",
+        "reasonTooLong": "A reason takes at most 500 characters."
+      }
+    },
+    "dismiss": {
+      "title": "Dismiss",
+      "description": "Dismiss this item? It leaves the queue until its amount changes. | Dismiss these {count} items? They leave the queue until their amount changes."
+    },
+    "done": {
+      "assign": "{name}: who handles it is updated",
+      "assignMany": "{count} item reassigned | {count} items reassigned",
+      "note": "Note saved on {name}",
+      "noteCleared": "Note removed from {name}",
+      "resolve": "{name} marked as resolved",
+      "resolveMany": "{count} item marked as resolved | {count} items marked as resolved",
+      "dismiss": "{name} dismissed",
+      "dismissMany": "{count} item dismissed | {count} items dismissed",
+      "reopen": "{name} is open again",
+      "reopenMany": "{count} item reopened | {count} items reopened",
+      "approve": "Advance approved and paid out to {name}",
+      "reject": "Advance for {name} rejected",
+      "partly": "{done} done, {failed} could not be updated | {done} done, {failed} could not be updated"
     }
   }
 }

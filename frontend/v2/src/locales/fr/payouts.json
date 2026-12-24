@@ -422,7 +422,15 @@
       "disbursement_batch_not_found": "Ce lot n'existe plus.",
       "disbursement_batch_failed": "Le lot n'a pas pu être mis à jour. Réessayez.",
       "invalid_batch_id": "Ce lot n'existe plus.",
-      "invalid_row_id": "Une ligne de ce lot est introuvable. Actualisez et réessayez."
+      "invalid_row_id": "Une ligne de ce lot est introuvable. Actualisez et réessayez.",
+      "invalid_exception_key": "Cet élément n'est plus dans la file. Actualisez la page.",
+      "exception_not_open": "Cet élément n'est plus ouvert dans la file. Actualisez la page.",
+      "exception_note_too_long": "Une note compte au plus 1000 caractères.",
+      "statement_line_needs_sorting": "Une ligne de relevé se clôt en la traitant, pas en la résolvant ni en l'écartant.",
+      "invalid_exception_resolution": "Cet élément ne peut pas être clos de cette façon.",
+      "invalid_assignee_id": "Ce membre de l'équipe est introuvable.",
+      "payment_exceptions_unavailable": "Les validations et anomalies ne sont pas disponibles pour le moment.",
+      "payment_exceptions_failed": "L'élément n'a pas pu être mis à jour. Réessayez."
     }
   },
   "payables": {
@@ -787,6 +795,171 @@
         "currency": "Devise",
         "reference": "Référence"
       }
+    }
+  },
+  "approvals": {
+    "label": "Validations et anomalies",
+    "loadFailed": "Les validations et anomalies n'ont pas pu être chargées. Réessayez.",
+    "unknownPayee": "Bénéficiaire inconnu",
+    "agencyQueue": "File de l'agence",
+    "me": "Moi",
+    "sortOutSoon": "Le traitement arrive bientôt",
+    "kpi": {
+      "label": "Chiffres des validations et anomalies",
+      "approval": "Validations",
+      "approvalSub": "Avances, plans d'apurement et signatures en attente",
+      "exception": "Anomalies",
+      "exceptionSub": "RIB manquants, paiements en échec, lignes de relevé",
+      "mine": "Qui me sont attribués",
+      "mineSub": "Éléments que vous traitez",
+      "monitoring": "Créances propriétaires",
+      "monitoringSub": "{count} élément à suivre | {count} éléments à suivre"
+    },
+    "sections": {
+      "label": "Sections",
+      "queue": "À traiter",
+      "monitoring": "Suivi",
+      "closed": "Résolus"
+    },
+    "filters": {
+      "type": "Type",
+      "handler": "Traité par"
+    },
+    "monitoringHint": "Les propriétaires débiteurs remboursent sur leurs prochains encaissements, et les fonds non encaissés le seront d'eux-mêmes. Aucune action n'est nécessaire sauf problème ; attribuez l'élément à quelqu'un si c'est le cas.",
+    "empty": {
+      "queue": "Rien à traiter",
+      "monitoring": "Aucun propriétaire ne doit d'argent à l'agence et aucun fonds n'attend d'être encaissé.",
+      "closed": "Rien n'a été résolu ni écarté.",
+      "filtered": "Aucun élément ne correspond à ces filtres",
+      "clear": "Effacer les filtres"
+    },
+    "table": {
+      "item": "À traiter",
+      "amount": "Montant",
+      "since": "Depuis",
+      "assignee": "Traité par",
+      "status": "Statut",
+      "actions": "Actions",
+      "selectAll": "Tout sélectionner",
+      "selectRow": "Sélectionner {name}"
+    },
+    "kind": {
+      "advance_approval": "Avance à valider",
+      "recovery_plan": "Plan d'apurement à valider",
+      "signature": "Signature requise",
+      "missing_bank": "Coordonnées bancaires manquantes",
+      "failed_payment": "Paiement en échec",
+      "statement_line": "Ligne de relevé à traiter",
+      "owes_agency": "Doit à l'agence",
+      "waiting_clearance": "En attente d'encaissement"
+    },
+    "hint": {
+      "advance_approval": "Le dirigeant la valide ou la refuse",
+      "recovery_plan": "Dette du propriétaire en {count} échéance | Dette du propriétaire en {count} échéances",
+      "signature": "Signez le versement avant son envoi",
+      "missing_bank": "Virement sans compte bancaire de destination",
+      "failed_payment": "Vérifiez le motif et payez à nouveau",
+      "statement_line": "",
+      "owes_agency": "Récupéré sur les prochains encaissements",
+      "waiting_clearance": "Encaissements enregistrés mais pas encore crédités"
+    },
+    "reason": {
+      "no_rule": "Aucune règle d'import ne correspond à cette ligne.",
+      "purpose_conflict": "L'import a trouvé plusieurs sens possibles pour cette ligne.",
+      "outside_period": "La ligne mentionne une date antérieure à la période d'import.",
+      "statement_total_mismatch": "Les lignes de son relevé ne correspondent pas au total du relevé.",
+      "party_mismatch": "Le propriétaire ou le bien de la ligne ne correspond pas.",
+      "manual": "Mise en attente par l'équipe avant l'existence de cette file.",
+      "other": "L'import n'a pas pu placer cette ligne."
+    },
+    "primary": {
+      "advance_approval": "Valider",
+      "recovery_plan": "Examiner",
+      "signature": "Vérifier et signer",
+      "missing_bank": "Ajouter le RIB",
+      "failed_payment": "Ouvrir",
+      "statement_line": "Traiter",
+      "owes_agency": "Voir les fonds",
+      "waiting_clearance": "Voir les fonds"
+    },
+    "status": {
+      "advance_approval": "En attente de validation",
+      "recovery_plan": "En attente de validation",
+      "signature": "En attente de signature",
+      "missing_bank": "RIB manquant",
+      "failed_payment": "Paiement en échec",
+      "statement_line": "À traiter",
+      "owes_agency": "Récupération en cours",
+      "waiting_clearance": "Pas encore encaissé"
+    },
+    "resolution": {
+      "resolved": "Résolu",
+      "dismissed": "Écarté"
+    },
+    "menu": {
+      "label": "Autres actions pour {name}",
+      "view": "Voir le détail",
+      "recoveryPlan": "Mettre en place un plan d'apurement",
+      "reject": "Refuser l'avance",
+      "assignMe": "Me l'attribuer",
+      "reassign": "Réattribuer…",
+      "addNote": "Ajouter une note",
+      "editNote": "Modifier la note",
+      "resolve": "Marquer comme résolu",
+      "dismiss": "Écarter",
+      "reopen": "Rouvrir"
+    },
+    "bulk": {
+      "selected": "{count} élément sélectionné | {count} éléments sélectionnés"
+    },
+    "note": {
+      "title": "Ajouter une note",
+      "editTitle": "Modifier la note",
+      "label": "Note",
+      "placeholder": "Ce qui a été fait, qui a été appelé, ce qui est attendu…",
+      "hint": "Toute l'équipe des paiements la voit. Laissez-la vide pour supprimer la note.",
+      "save": "Enregistrer la note",
+      "validation": {
+        "tooLong": "Une note compte au plus 1000 caractères."
+      }
+    },
+    "assign": {
+      "title": "Réattribuer {count} élément | Réattribuer {count} éléments",
+      "description": "L'élément apparaît dans le travail de cette personne ; la file de l'agence est à tous.",
+      "save": "Réattribuer"
+    },
+    "advance": {
+      "approveTitle": "Valider l'avance",
+      "approveHint": "Valider verse {amount} à {name} sur les fonds de l'agence. L'avance est récupérée sur les prochains loyers encaissés du propriétaire.",
+      "approveSubmit": "Valider et verser",
+      "rejectTitle": "Refuser l'avance",
+      "reason": "Motif",
+      "reasonPlaceholder": "Pourquoi l'avance n'est pas accordée",
+      "reasonHint": "De 5 à 500 caractères, conservé avec l'avance.",
+      "rejectSubmit": "Refuser l'avance",
+      "validation": {
+        "reason": "Indiquez le motif, en 5 caractères au moins.",
+        "reasonTooLong": "Un motif compte au plus 500 caractères."
+      }
+    },
+    "dismiss": {
+      "title": "Écarter",
+      "description": "Écarter cet élément ? Il quitte la file jusqu'à ce que son montant change. | Écarter ces {count} éléments ? Ils quittent la file jusqu'à ce que leur montant change."
+    },
+    "done": {
+      "assign": "{name} : la personne qui traite est mise à jour",
+      "assignMany": "{count} élément réattribué | {count} éléments réattribués",
+      "note": "Note enregistrée sur {name}",
+      "noteCleared": "Note supprimée de {name}",
+      "resolve": "{name} marqué comme résolu",
+      "resolveMany": "{count} élément marqué comme résolu | {count} éléments marqués comme résolus",
+      "dismiss": "{name} écarté",
+      "dismissMany": "{count} élément écarté | {count} éléments écartés",
+      "reopen": "{name} est de nouveau ouvert",
+      "reopenMany": "{count} élément rouvert | {count} éléments rouverts",
+      "approve": "Avance validée et versée à {name}",
+      "reject": "Avance de {name} refusée",
+      "partly": "{done} fait, {failed} n'a pas pu être mis à jour | {done} faits, {failed} n'ont pas pu être mis à jour"
     }
   }
 }

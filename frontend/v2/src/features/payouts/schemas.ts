@@ -293,3 +293,25 @@ export function billPaidSchema(today: string) {
   })
 }
 export type BillPaidValues = z.infer<ReturnType<typeof billPaidSchema>>
+
+/* ---------------- Approvals and exceptions ---------------- */
+
+/** An item's note (empty clears it): at most 1000 characters, as the backend allows. */
+export const exceptionNoteSchema = z.object({
+  note: z.string().trim().max(1000, 'payouts.approvals.note.validation.tooLong'),
+})
+export type ExceptionNoteValues = z.infer<typeof exceptionNoteSchema>
+
+/** Who handles the items: '' = back to the agency queue. */
+export const exceptionAssignSchema = z.object({ assignee: z.string() })
+export type ExceptionAssignValues = z.infer<typeof exceptionAssignSchema>
+
+/** Rejecting an advance needs a reason of 5 to 500 characters (it is kept with the advance). */
+export const advanceRejectSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(5, 'payouts.approvals.advance.validation.reason')
+    .max(500, 'payouts.approvals.advance.validation.reasonTooLong'),
+})
+export type AdvanceRejectValues = z.infer<typeof advanceRejectSchema>

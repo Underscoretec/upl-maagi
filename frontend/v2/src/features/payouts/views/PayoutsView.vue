@@ -6,6 +6,7 @@ import { refDebounced } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
@@ -14,10 +15,12 @@ import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/features/auth/store'
 import { useAgencyCurrency } from '@/features/agency/useAgencyCurrency'
 import { currencyDigits } from '@/features/properties/create/units'
-import { formatMoney } from '@/lib/format'
+import { formatMoney, formatNumber } from '@/lib/format'
 import { runDisbursementAction } from '@/features/owners/api'
 import type { DisbursementAction } from '@/features/owners/types'
-import { listOwnerFunds, payoutErrorKey, payoutKeys } from '../api'
+import { listExceptions, listOwnerFunds, payoutErrorKey, payoutKeys } from '../api'
+import ApprovalsKpiStrip, { type ApprovalsKpiId } from '../components/ApprovalsKpiStrip.vue'
+import ApprovalsPanel from '../components/ApprovalsPanel.vue'
 import BatchPlanSheet from '../components/BatchPlanSheet.vue'
 import BatchSheet from '../components/BatchSheet.vue'
 import BatchesPanel from '../components/BatchesPanel.vue'
@@ -34,6 +37,7 @@ import OwnerFundsSheet from '../components/OwnerFundsSheet.vue'
 import PayablesPanel from '../components/PayablesPanel.vue'
 import PayablesStepStrip from '../components/PayablesStepStrip.vue'
 import {
+  type ExceptionSection,
   type FundsGroup,
   billSupplier,
   isPastDay,
@@ -46,6 +50,7 @@ import type {
   ApiBatch,
   ApiDisbursementRow,
   ApprovedBill,
+  ExceptionGroup,
   OwnerFundsRow,
   OwnerFundsStatus,
   PayableStatus,
@@ -58,7 +63,9 @@ import type {
  * the day read and the search are kept in the URL (?tab=, ?as_of=, ?q=).
  * Payables: the disbursements still to pay and the supplier bills; an open
  * disbursement is kept in ?d= so it can be linked to. Batches: the batches
- * prepared from Funds; an open batch is kept in ?b=.
+ * prepared from Funds; an open batch is kept in ?b=. Approvals and
+ * exceptions: everything about paying out that needs a person, and what is
+ * only watched.
  */
 const TABS = ['funds', 'payables', 'batches', 'approvals', 'history'] as const
 type PayoutsTab = (typeof TABS)[number]
@@ -241,6 +248,44 @@ function viewBatch(id: string | null | undefined) {
   setQuery({ tab: 'batches', b: id, d: undefined })
 }
 
+/* ---------------- Approvals and exceptions ---------------- */
+
+const exceptions = useQuery({
+  queryKey: payoutKeys.exceptionList('open'),
+  queryFn: ({ signal }) => listExceptions(false, signal),
+  enabled: computed(() => tab.value === 'approvals'),
+})
+const approvalsSection = ref<ExceptionSection>('queue')
+const approvalsGroup = ref<ExceptionGroup | null>(null)
+const approvalsHandler = ref<string | null>(null)
+const myExceptions = computed(() => {
+  const me = auth.user?.id
+  return me
+    ? (exceptions.data.value?.items ?? []).filter(
+        (i) => i.group !== 'monitoring' && i.assignee_id === me,
+      ).length
+    : 0
+})
+/** The card whose part of the queue is shown now. */
+const activeApprovalsKpi = computed<ApprovalsKpiId | null>(() => {
+  if (approvalsSection.value === 'monitoring') return 'monitoring'
+  if (approvalsSection.value !== 'queue') return null
+  if (approvalsGroup.value === 'approval' || approvalsGroup.value === 'exception')
+    return approvalsGroup.value
+  return approvalsHandler.value === 'me' ? 'mine' : null
+})
+/** A card opens its part of the queue; again, and it shows the whole queue. */
+function toggleApprovalsKpi(id: ApprovalsKpiId) {
+  const off = activeApprovalsKpi.value === id
+  approvalsSection.value = id === 'monitoring' && !off ? 'monitoring' : 'queue'
+  approvalsGroup.value = !off && (id === 'approval' || id === 'exception') ? id : null
+  approvalsHandler.value = !off && id === 'mine' ? 'me' : null
+}
+function openOwnerFunds(ownerId: string) {
+  sheetOwner.value = ownerId
+  sheetOpen.value = true
+}
+
 /* ---------------- Payables ---------------- */
 
 /** The step and payee type the Payables figures and table show. */
@@ -354,6 +399,15 @@ async function onBillPaid(bill: ApprovedBill) {
       :currency="agencyCurrency"
       @show-bills="payablesPanel?.showBills()"
     />
+    <ApprovalsKpiStrip
+      v-else-if="tab === 'approvals'"
+      :list="exceptions.data.value ?? null"
+      :mine="myExceptions"
+      :loading="exceptions.isPending.value"
+      :active="activeApprovalsKpi"
+      :currency="agencyCurrency"
+      @toggle="toggleApprovalsKpi"
+    />
 
     <Tabs v-model="tab" class="gap-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -370,6 +424,14 @@ async function onBillPaid(bill: ApprovedBill) {
             :data-testid="`payouts-tab-${id}`"
           >
             {{ t(`payouts.tabs.${id}`) }}
+            <Badge
+              v-if="id === 'approvals' && exceptions.data.value?.action_total"
+              variant="warning"
+              class="ml-1.5 tabular-nums"
+              data-testid="payouts-tab-approvals-count"
+            >
+              {{ formatNumber(exceptions.data.value.action_total, locale) }}
+            </Badge>
           </TabsTrigger>
         </TabsList>
 
@@ -465,11 +527,23 @@ async function onBillPaid(bill: ApprovedBill) {
         <BatchesPanel @view="viewBatch($event.id)" />
       </TabsContent>
 
-      <TabsContent
-        v-for="id in TABS.filter((x) => x !== 'funds' && x !== 'payables' && x !== 'batches')"
-        :key="id"
-        :value="id"
-      >
+      <TabsContent value="approvals">
+        <ApprovalsPanel
+          v-model:section="approvalsSection"
+          v-model:group="approvalsGroup"
+          v-model:handler="approvalsHandler"
+          :list="exceptions.data.value"
+          :loading="exceptions.isPending.value"
+          :error="exceptions.isError.value"
+          :can-act="canUpdate"
+          @retry="exceptions.refetch()"
+          @open-disbursement="setQuery({ d: $event })"
+          @open-funds="openOwnerFunds"
+          @view-batch="viewBatch"
+        />
+      </TabsContent>
+
+      <TabsContent v-for="id in TABS.filter((x) => x === 'history')" :key="id" :value="id">
         <Empty class="border py-14" :data-testid="`payouts-${id}-soon`">
           <EmptyHeader>
             <EmptyMedia class="size-12 rounded-full bg-muted text-muted-foreground">
@@ -485,7 +559,7 @@ async function onBillPaid(bill: ApprovedBill) {
     <OwnerFundsSheet
       v-model:open="sheetOpen"
       :owner-id="sheetOwner"
-      :as-of="asOf"
+      :as-of="tab === 'funds' ? asOf : ''"
       @disburse="newDisbursement"
     />
     <BatchPlanSheet

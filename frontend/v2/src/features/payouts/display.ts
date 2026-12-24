@@ -8,6 +8,8 @@ import type {
   ApprovedBill,
   DestinationKind,
   DisbursementMethod,
+  ExceptionKind,
+  ApiException,
   OwnerFundsRow,
   PaymentDestination,
 } from './types'
@@ -339,3 +341,59 @@ export function batchInstructionsCsv(
 /** A file name the app builds: the batch reference kept to safe characters. */
 export const batchFileName = (reference: string, method: string) =>
   `${reference.replace(/[^A-Za-z0-9_-]/g, '') || 'batch'}-${method.replace(/[^a-z_]/g, '')}.csv`
+
+/* ---------------- Approvals and exceptions ---------------- */
+
+/** The three parts of the queue: what needs someone, what is only watched, what was closed. */
+export const EXCEPTION_SECTIONS = ['queue', 'monitoring', 'closed'] as const
+export type ExceptionSection = (typeof EXCEPTION_SECTIONS)[number]
+
+export const QUEUE_KINDS: readonly ExceptionKind[] = [
+  'advance_approval',
+  'recovery_plan',
+  'signature',
+  'missing_bank',
+  'failed_payment',
+  'statement_line',
+]
+export const MONITORING_KINDS: readonly ExceptionKind[] = ['owes_agency', 'waiting_clearance']
+
+export const sectionKinds = (section: ExceptionSection): readonly ExceptionKind[] =>
+  section === 'queue'
+    ? QUEUE_KINDS
+    : section === 'monitoring'
+      ? MONITORING_KINDS
+      : [...QUEUE_KINDS, ...MONITORING_KINDS]
+
+/** The colour of an item's kind and status (the old app's: amber approvals, red failures…). */
+export function exceptionVariant(kind: string): NonNullable<BadgeVariants['variant']> {
+  switch (kind) {
+    case 'advance_approval':
+    case 'missing_bank':
+      return 'warning'
+    case 'recovery_plan':
+    case 'owes_agency':
+      return 'violet'
+    case 'signature':
+    case 'waiting_clearance':
+      return 'info'
+    case 'failed_payment':
+      return 'destructive'
+    default:
+      return 'muted'
+  }
+}
+
+/**
+ * Who handles an item, as the "Handled by" filter says it: '' anyone, 'queue'
+ * nobody yet (the agency queue), 'me', or a team member's id.
+ */
+export function handledBy(item: Pick<ApiException, 'assignee_id'>, handler: string, me: string) {
+  if (!handler) return true
+  if (handler === 'queue') return !item.assignee_id
+  if (handler === 'me') return !!me && item.assignee_id === me
+  return item.assignee_id === handler
+}
+
+/** A statement line is closed only by sorting it out, never by resolving or dismissing it. */
+export const canClose = (item: Pick<ApiException, 'kind'>) => item.kind !== 'statement_line'

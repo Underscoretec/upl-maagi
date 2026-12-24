@@ -433,3 +433,84 @@ export interface MarkBillPaidPayload {
   channelDetail?: string
   reference?: string
 }
+
+/* ---------------- Approvals and exceptions ---------------- */
+
+/** GET /payment-exceptions: the kinds of item the queue holds (payment_exception_service.go). */
+export const EXCEPTION_KINDS = [
+  'advance_approval',
+  'recovery_plan',
+  'signature',
+  'missing_bank',
+  'failed_payment',
+  'statement_line',
+  'owes_agency',
+  'waiting_clearance',
+] as const
+export type ExceptionKind = (typeof EXCEPTION_KINDS)[number]
+
+/** Approvals and exceptions need someone; monitoring items are watched, not worked. */
+export const EXCEPTION_GROUPS = ['approval', 'exception', 'monitoring'] as const
+export type ExceptionGroup = (typeof EXCEPTION_GROUPS)[number]
+
+/** One item of the queue. Its key is "<kind>:<entity_id>"; amounts in minor units. */
+export interface ApiException {
+  key: string
+  kind: ExceptionKind
+  group: ExceptionGroup
+  /** The advance, plan, disbursement, statement line… the item is about. */
+  entity_id: string
+  payee_type: string
+  payee_id: string
+  payee_name: string
+  payee_salutation?: string
+  amount: number
+  currency: string
+  since: string | null
+  reference: string
+  batch_id: string | null
+  /** Why it is here: a failure reason, a plan's instalment count, a statement line's review reason. */
+  detail: string
+  /** A statement line's text and the cost category the import suggested. */
+  description?: string
+  category?: string
+  assignee_id: string | null
+  assignee_name: string
+  note: string
+  note_by: string
+  note_at: string | null
+  /** Set on closed items only. */
+  resolution?: '' | 'resolved' | 'dismissed'
+  resolved_by?: string
+  resolved_at?: string | null
+}
+
+/** The queue with its counts (every kind, whatever the filter). */
+export interface ExceptionList {
+  items: ApiException[]
+  counts: Partial<Record<ExceptionKind, number>>
+  group_counts: Partial<Record<ExceptionGroup, number>>
+  total: number
+  /** Items that need someone (approvals and exceptions). */
+  action_total: number
+  /** What owners owe the agency, minor units of `currency`. */
+  owed_total: number
+  currency: string
+  /** Resolved and dismissed items, counted apart. */
+  closed_total: number
+}
+
+/** PATCH /payment-exceptions/{key}: who handles it, its note, closing and reopening it. */
+export type ExceptionAction =
+  | { action: 'assign'; assignee_id: string }
+  | { action: 'unassign' }
+  | { action: 'note'; note: string }
+  | { action: 'resolve' }
+  | { action: 'dismiss' }
+  | { action: 'reopen' }
+
+/** An agency team member, for "assign to". */
+export interface TeamMember {
+  id: string
+  name: string
+}

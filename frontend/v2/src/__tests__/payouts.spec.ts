@@ -3,11 +3,13 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 
 import { REFRESH_TOKEN_KEY } from '../features/auth/store'
 import {
+  advanceRejectSchema,
   billPaidSchema,
   disbursementActionSchema,
   disbursementFormSchema,
   disbursementPaymentSchema,
   emptyDisbursement,
+  exceptionNoteSchema,
 } from '../features/payouts/schemas'
 import {
   batchDraftRows,
@@ -1333,6 +1335,439 @@ describe('Payouts: Batches', () => {
     batchesApi({ 'GET /payment-batches': fail(500, 'internal_error') })
     await mountAt('/en/agency/finance/payouts?tab=batches')
     await vi.waitFor(() => expect(node('batches-error')).not.toBeNull())
+  })
+})
+
+/* ---------------- Approvals and exceptions ---------------- */
+
+const exception = (over: Record<string, unknown>) => ({
+  group: 'approval',
+  entity_id: 'e-1',
+  payee_type: 'owner',
+  payee_id: 'owner-1',
+  payee_name: 'Kouassi Yao',
+  payee_salutation: 'mr',
+  amount: 0,
+  currency: 'XOF',
+  since: '2026-12-18T09:00:00Z',
+  reference: '',
+  batch_id: null,
+  detail: '',
+  assignee_id: null,
+  assignee_name: '',
+  note: '',
+  note_by: '',
+  note_at: null,
+  ...over,
+})
+const ADVANCE = exception({
+  key: 'advance_approval:adv-9',
+  kind: 'advance_approval',
+  entity_id: 'adv-9',
+  amount: 350000,
+  reference: 'B20261222-01',
+  batch_id: 'batch-7',
+})
+const SIGNATURE = exception({
+  key: 'signature:d-1',
+  kind: 'signature',
+  entity_id: 'd-1',
+  payee_id: 'owner-2',
+  payee_name: 'Aminata Diallo',
+  payee_salutation: 'mrs',
+  amount: 450000,
+  assignee_id: 'user-1',
+  assignee_name: 'Awa Traoré',
+})
+const MISSING_BANK = exception({
+  key: 'missing_bank:d-4',
+  kind: 'missing_bank',
+  group: 'exception',
+  entity_id: 'd-4',
+  payee_id: 'owner-3',
+  payee_name: 'Ibrahim Koné',
+  amount: 180000,
+  note: 'Appelé le 20/12, RIB promis pour lundi',
+  note_by: 'Awa Traoré',
+})
+const FAILED = exception({
+  key: 'failed_payment:d-5',
+  kind: 'failed_payment',
+  group: 'exception',
+  entity_id: 'd-5',
+  payee_id: 'owner-2',
+  payee_name: 'Aminata Diallo',
+  payee_salutation: 'mrs',
+  amount: 95000,
+  detail: 'Compte clôturé (SGBCI)',
+  assignee_id: 'user-2',
+  assignee_name: 'Moussa Bamba',
+})
+const STATEMENT = exception({
+  key: 'statement_line:sl-1',
+  kind: 'statement_line',
+  group: 'exception',
+  entity_id: 'sl-1',
+  payee_name: 'Kouassi Yao',
+  amount: 42000,
+  description: 'FRAIS PLOMBERIE COCODY',
+  detail: 'no_rule',
+})
+const OWES = exception({
+  key: 'owes_agency:owner-1',
+  kind: 'owes_agency',
+  group: 'monitoring',
+  entity_id: 'owner-1',
+  amount: 60000,
+})
+const EXCEPTIONS = {
+  items: [ADVANCE, SIGNATURE, MISSING_BANK, FAILED, STATEMENT, OWES],
+  counts: {},
+  group_counts: { approval: 2, exception: 3, monitoring: 1 },
+  total: 6,
+  action_total: 5,
+  owed_total: 60000,
+  currency: 'XOF',
+  closed_total: 1,
+}
+const TEAM = {
+  items: [
+    { id: 'user-1', first_name: 'Awa', last_name: 'Traoré', ui_profile: 'agency_dashboard' },
+    { id: 'user-2', first_name: 'Moussa', last_name: 'Bamba', ui_profile: 'financial_dashboard' },
+    { id: 'user-3', first_name: 'Kouassi', last_name: 'Yao', ui_profile: 'owner_portal' },
+  ],
+  total: 3,
+  page: 1,
+  page_size: 100,
+  total_pages: 1,
+  has_next: false,
+  has_previous: false,
+}
+function approvalsApi(extra: Parameters<typeof mockApi>[0] = {}, permissions?: string[]) {
+  return signedIn(
+    {
+      'GET /payment-exceptions': ok(EXCEPTIONS),
+      'GET /users': ok(TEAM),
+      'PATCH /payment-exceptions/advance_approval%3Aadv-9': [204, undefined],
+      'PATCH /payment-exceptions/signature%3Ad-1': [204, undefined],
+      'PATCH /payment-exceptions/missing_bank%3Ad-4': [204, undefined],
+      'PATCH /payment-exceptions/failed_payment%3Ad-5': [204, undefined],
+      ...extra,
+    },
+    permissions,
+  )
+}
+async function openApprovals() {
+  const mounted = await mountAt('/en/agency/finance/payouts?tab=approvals')
+  await vi.waitFor(() => expect(node('approvals-row-advance_approval:adv-9')).not.toBeNull())
+  await settle()
+  return mounted
+}
+const row = (key: string) => node(`approvals-row-${key}`)
+
+describe('Payouts: Approvals and exceptions', () => {
+  it('shows the work queue with its figures, and each card opens its part of it', async () => {
+    approvalsApi()
+    await openApprovals()
+    expect(node('approvals-kpi-approval-value')?.textContent).toContain('2')
+    expect(node('approvals-kpi-exception-value')?.textContent).toContain('3')
+    // Diallo's signature is assigned to the signed-in user (user-1).
+    expect(node('approvals-kpi-mine-value')?.textContent).toContain('1')
+    expect(node('approvals-kpi-monitoring-value')?.textContent).toMatch(/60\D?000/)
+    expect(node('payouts-tab-approvals-count')?.textContent).toContain('5')
+
+    // To handle: approvals and exceptions, not what is only watched.
+    expect(row('owes_agency:owner-1')).toBeNull()
+    expect(row('advance_approval:adv-9')?.textContent).toContain('Advance to approve')
+    expect(row('advance_approval:adv-9')?.textContent).toContain('Mr Kouassi Yao')
+    expect(node('approvals-amount-advance_approval:adv-9')?.textContent).toMatch(/350\D?000/)
+    expect(node('approvals-detail-failed_payment:d-5')?.textContent).toContain('Compte clôturé')
+    expect(node('approvals-note-missing_bank:d-4')?.textContent).toContain(
+      'RIB promis pour lundi — Awa Traoré',
+    )
+    expect(node('approvals-assignee-signature:d-1')?.textContent).toContain('Me')
+    expect(node('approvals-assignee-failed_payment:d-5')?.textContent).toContain('Moussa Bamba')
+    expect(node('approvals-assignee-missing_bank:d-4')?.textContent).toContain('Agency queue')
+
+    await click('approvals-kpi-exception-filter')
+    expect(row('advance_approval:adv-9')).toBeNull()
+    expect(row('failed_payment:d-5')).not.toBeNull()
+    await click('approvals-kpi-exception-filter')
+    expect(row('advance_approval:adv-9')).not.toBeNull()
+
+    await click('approvals-kpi-mine-filter')
+    expect(row('signature:d-1')).not.toBeNull()
+    expect(row('failed_payment:d-5')).toBeNull()
+    await click('approvals-kpi-mine-filter')
+
+    await click('approvals-kpi-monitoring-filter')
+    expect(node('approvals-monitoring-hint')).not.toBeNull()
+    expect(row('owes_agency:owner-1')?.textContent).toContain('Owes the agency')
+    expect(row('advance_approval:adv-9')).toBeNull()
+  })
+
+  it('approves an advance after saying it pays it out', async () => {
+    const calls = approvalsApi({
+      'PATCH /owners/owner-1/advances/adv-9': ok({ id: 'adv-9', status: 'disbursed' }),
+    })
+    await openApprovals()
+    await click('approvals-primary-advance_approval:adv-9')
+    expect(node('approvals-advance-dialog')?.textContent).toMatch(
+      /pays .*350\D?000.* to Mr Kouassi Yao/,
+    )
+    await click('approvals-advance-approve')
+    await vi.waitFor(() =>
+      expect(patches(calls, 'PATCH /owners/owner-1/advances/adv-9')).toEqual([
+        { action: 'approve' },
+      ]),
+    )
+    await vi.waitFor(() =>
+      expect(node('approvals-outcome')?.textContent).toContain(
+        'Advance approved and paid out to Mr Kouassi Yao',
+      ),
+    )
+    expect(node('approvals-outcome')?.closest('[data-sonner-toaster]')).not.toBeNull()
+  })
+
+  it('rejects an advance only with a reason', async () => {
+    const calls = approvalsApi({
+      'PATCH /owners/owner-1/advances/adv-9': ok({ id: 'adv-9', status: 'rejected' }),
+    })
+    const { wrapper } = await openApprovals()
+    await menu(
+      wrapper,
+      'approvals-menu-advance_approval:adv-9',
+      'approvals-reject-advance_approval:adv-9',
+    )
+    await click('approvals-advance-reject')
+    expect(node('approvals-reject-form')?.textContent).toContain('at least 5 characters')
+    expect(patches(calls, 'PATCH /owners/owner-1/advances/adv-9')).toEqual([])
+    await type('approvals-reject-reason', 'Loyers de janvier non encore encaissés')
+    await click('approvals-advance-reject')
+    await vi.waitFor(() =>
+      expect(patches(calls, 'PATCH /owners/owner-1/advances/adv-9')).toEqual([
+        { action: 'reject', reason: 'Loyers de janvier non encore encaissés' },
+      ]),
+    )
+  })
+
+  it('says why an advance cannot be approved', async () => {
+    approvalsApi({
+      'PATCH /owners/owner-1/advances/adv-9': fail(403, 'advance_approval_required'),
+    })
+    await openApprovals()
+    await click('approvals-primary-advance_approval:adv-9')
+    await click('approvals-advance-approve')
+    await vi.waitFor(() => expect(node('approvals-advance-error')).not.toBeNull())
+    expect(node('approvals-advance-dialog')).not.toBeNull()
+  })
+
+  it('assigns an item to me, and reassigns one to a team member', async () => {
+    const calls = approvalsApi()
+    const { wrapper } = await openApprovals()
+    await menu(wrapper, 'approvals-menu-missing_bank:d-4', 'approvals-assign-me-missing_bank:d-4')
+    await vi.waitFor(() =>
+      expect(patches(calls, 'PATCH /payment-exceptions/missing_bank%3Ad-4')).toEqual([
+        { action: 'assign', assignee_id: 'user-1' },
+      ]),
+    )
+    await vi.waitFor(() =>
+      expect(node('approvals-outcome')?.textContent).toContain('Mr Ibrahim Koné'),
+    )
+    // Already mine: no "assign to me".
+    await menu(wrapper, 'approvals-menu-signature:d-1', 'approvals-reassign-signature:d-1')
+    expect(node('approvals-assign-me-signature:d-1')).toBeNull()
+    expect(node('approvals-assign-dialog')?.textContent).toContain('Reassign 1 item')
+    await click('approvals-assign-save')
+    await vi.waitFor(() =>
+      expect(patches(calls, 'PATCH /payment-exceptions/signature%3Ad-1')).toEqual([
+        { action: 'assign', assignee_id: 'user-1' },
+      ]),
+    )
+  })
+
+  it('offers only agency staff as handlers', async () => {
+    approvalsApi()
+    const { wrapper } = await openApprovals()
+    await wrapper
+      .get('[data-testid="approvals-handler-filter"]')
+      .trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    await vi.waitFor(() => expect(body().textContent).toContain('Moussa Bamba'))
+    // An owner's account is never offered.
+    const items = [...body().querySelectorAll('[role="menuitemradio"]')].map((e) => e.textContent)
+    expect(items.join('|')).not.toContain('Kouassi Yao')
+  })
+
+  it('saves a note', async () => {
+    const calls = approvalsApi()
+    const { wrapper } = await openApprovals()
+    await menu(
+      wrapper,
+      'approvals-menu-failed_payment:d-5',
+      'approvals-note-action-failed_payment:d-5',
+    )
+    await type('approvals-note-text', 'Nouveau RIB demandé à Mme Diallo par téléphone')
+    await click('approvals-note-save')
+    await vi.waitFor(() =>
+      expect(patches(calls, 'PATCH /payment-exceptions/failed_payment%3Ad-5')).toEqual([
+        { action: 'note', note: 'Nouveau RIB demandé à Mme Diallo par téléphone' },
+      ]),
+    )
+    await vi.waitFor(() =>
+      expect(node('approvals-outcome')?.textContent).toContain('Note saved on Mrs Aminata Diallo'),
+    )
+  })
+
+  it('resolves the ticked items, and keeps ticked those that failed', async () => {
+    const calls = approvalsApi({
+      'PATCH /payment-exceptions/failed_payment%3Ad-5': fail(400, 'exception_not_open'),
+    })
+    await openApprovals()
+    await click('approvals-select-missing_bank:d-4')
+    await click('approvals-select-failed_payment:d-5')
+    expect(node('approvals-bulk')?.textContent).toContain('2 items selected')
+    await click('approvals-bulk-resolve')
+    await vi.waitFor(() =>
+      expect(patches(calls, 'PATCH /payment-exceptions/missing_bank%3Ad-4')).toEqual([
+        { action: 'resolve' },
+      ]),
+    )
+    await vi.waitFor(() =>
+      expect(node('approvals-outcome')?.textContent).toContain('1 done, 1 could not be updated'),
+    )
+    expect(node('approvals-outcome')?.textContent).toContain(
+      'Mrs Aminata Diallo: This item is not open in the queue any more.',
+    )
+    expect(node('approvals-bulk')?.textContent).toContain('1 item selected')
+  })
+
+  it('asks before dismissing, and never closes a statement line', async () => {
+    const calls = approvalsApi()
+    const { wrapper } = await openApprovals()
+    expect(node('approvals-sortout-soon-statement_line:sl-1')).not.toBeNull()
+    expect(row('statement_line:sl-1')?.textContent).toContain('FRAIS PLOMBERIE COCODY')
+    expect(row('statement_line:sl-1')?.textContent).toContain('No import rule matched')
+    await wrapper
+      .get('[data-testid="approvals-menu-statement_line:sl-1"]')
+      .trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    await vi.waitFor(() => expect(node('approvals-note-action-statement_line:sl-1')).not.toBeNull())
+    expect(node('approvals-resolve-statement_line:sl-1')).toBeNull()
+    expect(node('approvals-dismiss-statement_line:sl-1')).toBeNull()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await settle()
+
+    await menu(wrapper, 'approvals-menu-failed_payment:d-5', 'approvals-dismiss-failed_payment:d-5')
+    expect(node('approvals-dismiss-dialog')?.textContent).toContain('until its amount changes')
+    expect(patches(calls, 'PATCH /payment-exceptions/failed_payment%3Ad-5')).toEqual([])
+    await click('approvals-dismiss-confirm')
+    await vi.waitFor(() =>
+      expect(patches(calls, 'PATCH /payment-exceptions/failed_payment%3Ad-5')).toEqual([
+        { action: 'dismiss' },
+      ]),
+    )
+  })
+
+  it('lists what was resolved, and reopens it', async () => {
+    const calls = approvalsApi({
+      'GET /payment-exceptions': (_b, _i, query) =>
+        query?.state === 'closed'
+          ? ok({
+              ...EXCEPTIONS,
+              items: [{ ...MISSING_BANK, resolution: 'resolved', resolved_by: 'Awa Traoré' }],
+            })
+          : ok(EXCEPTIONS),
+    })
+    const { wrapper } = await openApprovals()
+    await click('approvals-section-closed')
+    await vi.waitFor(() =>
+      expect(node('approvals-status-missing_bank:d-4')?.textContent).toContain('Resolved'),
+    )
+    expect(row('advance_approval:adv-9')).toBeNull()
+    expect(node('approvals-primary-missing_bank:d-4')).toBeNull()
+    await menu(wrapper, 'approvals-menu-missing_bank:d-4', 'approvals-reopen-missing_bank:d-4')
+    await vi.waitFor(() =>
+      expect(patches(calls, 'PATCH /payment-exceptions/missing_bank%3Ad-4')).toEqual([
+        { action: 'reopen' },
+      ]),
+    )
+  })
+
+  it('opens where each item is fixed', async () => {
+    approvalsApi()
+    await openApprovals()
+    await click('approvals-batch-advance_approval:adv-9')
+    expect(router.currentRoute.value.query).toMatchObject({ tab: 'batches', b: 'batch-7' })
+
+    await router.replace('/en/agency/finance/payouts?tab=approvals')
+    await vi.waitFor(() => expect(row('signature:d-1')).not.toBeNull())
+    await click('approvals-primary-signature:d-1')
+    expect(router.currentRoute.value.query.d).toBe('d-1')
+
+    await router.replace('/en/agency/finance/payouts?tab=approvals')
+    await vi.waitFor(() => expect(row('missing_bank:d-4')).not.toBeNull())
+    await click('approvals-primary-missing_bank:d-4')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('agency.owners.detail'))
+    expect(router.currentRoute.value.params.id).toBe('owner-3')
+    expect(router.currentRoute.value.query.tab).toBe('bank-accounts')
+  })
+
+  it("opens a debtor owner's funds from Monitoring", async () => {
+    approvalsApi()
+    await openApprovals()
+    await click('approvals-section-monitoring')
+    await click('approvals-primary-owes_agency:owner-1')
+    await vi.waitFor(() => expect(node('owner-funds-sheet')).not.toBeNull())
+  })
+
+  it('shows the queue but no writes without financial:update', async () => {
+    approvalsApi({}, ['financial:view', 'financial:read', 'disbursements:prepare'])
+    const { wrapper } = await openApprovals()
+    expect(node('approvals-select-all')).toBeNull()
+    expect(node('approvals-primary-advance_approval:adv-9')?.textContent).toContain('View details')
+    await wrapper
+      .get('[data-testid="approvals-menu-missing_bank:d-4"]')
+      .trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    await vi.waitFor(() => expect(node('approvals-view-missing_bank:d-4')).not.toBeNull())
+    expect(node('approvals-assign-me-missing_bank:d-4')).toBeNull()
+    expect(node('approvals-note-action-missing_bank:d-4')).toBeNull()
+    expect(node('approvals-resolve-missing_bank:d-4')).toBeNull()
+  })
+
+  it('says when nothing needs attention, and when the queue cannot be read', async () => {
+    approvalsApi({
+      'GET /payment-exceptions': ok({
+        ...EXCEPTIONS,
+        items: [],
+        group_counts: {},
+        action_total: 0,
+      }),
+    })
+    await mountAt('/en/agency/finance/payouts?tab=approvals')
+    await vi.waitFor(() =>
+      expect(node('approvals-empty')?.textContent).toContain('Nothing needs attention'),
+    )
+    expect(node('payouts-tab-approvals-count')).toBeNull()
+  })
+
+  it('says plainly when the queue cannot be read', async () => {
+    approvalsApi({ 'GET /payment-exceptions': fail(500, 'payment_exceptions_failed') })
+    await mountAt('/en/agency/finance/payouts?tab=approvals')
+    await vi.waitFor(() => expect(node('approvals-error')).not.toBeNull())
+  })
+})
+
+describe('Approvals schemas', () => {
+  it('takes a note of at most 1000 characters, and a reject reason of 5 to 500', () => {
+    expect(exceptionNoteSchema.safeParse({ note: '' }).success).toBe(true)
+    expect(exceptionNoteSchema.safeParse({ note: 'x'.repeat(1001) }).success).toBe(false)
+    expect(advanceRejectSchema.safeParse({ reason: 'non' }).success).toBe(false)
+    expect(advanceRejectSchema.safeParse({ reason: '  Non encaissé  ' }).data?.reason).toBe(
+      'Non encaissé',
+    )
+    expect(advanceRejectSchema.safeParse({ reason: 'x'.repeat(501) }).success).toBe(false)
   })
 })
 
