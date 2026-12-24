@@ -249,8 +249,10 @@
     "noHistory": "No stage changes yet.",
     "openLease": "Open the lease",
     "property": {
-      "unit": "Unit",
       "rooms": "Rooms",
+      "roomsLabel": "Rooms",
+      "area": "Area",
+      "unit": "Unit",
       "roomsValue": "{bedrooms} bed · {bathrooms} bath",
       "surface": "Surface",
       "leaseUnavailable": "The lease could not be loaded."

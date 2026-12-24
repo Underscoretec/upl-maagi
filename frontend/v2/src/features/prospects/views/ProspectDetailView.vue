@@ -29,7 +29,7 @@ import {
   prospectEnumLabel,
   prospectInitials,
   prospectName,
-  prospectStatusVariant,
+  prospectStatusTone,
 } from '../display'
 import { takeProspectSavedNotice } from '../notice'
 import type { ApiProspect } from '../types'
@@ -169,7 +169,8 @@ useToast().follow(
                 {{ prospectName(t, te, prospect, true) }}
               </h1>
               <Badge
-                :variant="prospectStatusVariant(prospect.status)"
+                variant="muted"
+              :class="prospectStatusTone(prospect.status).badge"
                 data-testid="prospect-status"
               >
                 {{ prospectEnumLabel(t, te, 'statuses', prospect.status) }}

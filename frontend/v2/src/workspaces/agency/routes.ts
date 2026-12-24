@@ -15,6 +15,7 @@ const BUILT: Record<string, () => Promise<unknown>> = {
   engagements: () => import('@/features/engagements/views/EngagementsListView.vue'),
   prospects: () => import('@/features/prospects/views/ProspectsListView.vue'),
   leases: () => import('@/features/leases/views/LeasesListView.vue'),
+  payouts: () => import('@/features/payouts/views/PayoutsView.vue'),
   renters: () => import('@/features/renters/views/RentersListView.vue'),
   team: () => import('@/features/team/views/TeamView.vue'),
   settings: () => import('@/features/settings/views/SettingsView.vue'),

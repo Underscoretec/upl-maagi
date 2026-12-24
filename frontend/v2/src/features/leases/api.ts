@@ -1,8 +1,9 @@
 import type { ApiProspect } from '@/features/prospects/types'
 import { api, isApiError, toPaginated, type ApiPaginatedData } from '@/lib/api'
 import type {
-  ApiFirstInvoicePreview,
   ApiCommissionRule,
+  ApiFinancialDefaults,
+  ApiFirstInvoicePreview,
   ApiLease,
   ApiLeaseAmendment,
   ApiLeaseParty,
@@ -17,6 +18,7 @@ import type {
   ApiLeasePaymentSummary,
   ApiLeaseStats,
   ApiRenterPage,
+  ApiWithholdingRule,
   CreateLeasePayload,
   FirstInvoicePreviewInput,
   LeaseChanges,
@@ -51,6 +53,10 @@ export const leaseKeys = {
   firstInvoice: (input: FirstInvoicePreviewInput, locale: string) =>
     [...leaseKeys.all, 'first-invoice', input, locale] as const,
   renterOptions: (search: string) => ['renters', 'options', search] as const,
+  financialDefaults: () => ['settings', 'financial', 'effective'] as const,
+  custodyDefault: () => ['settings', 'config', 'effective', 'deposit-custody'] as const,
+  commission: (chain: CommissionChain) => ['commission-rules', 'effective', chain] as const,
+  withholdingRule: (year: string) => [...leaseKeys.all, 'withholding-rule', year] as const,
 }
 
 /**
@@ -147,7 +153,7 @@ export function rejectAmendment(leaseId: string, amendmentId: string, reason: st
  * rent in the agency's country on that day.
  */
 export function getWithholdingRule(date: string, signal?: AbortSignal) {
-  return api.get<{ available: boolean; rule?: { rates?: { rate_bps: number }[] | null } | null }>(
+  return api.get<{ available: boolean; rule?: ApiWithholdingRule | null }>(
     '/leases/withholding-rule',
     { query: { date }, signal },
   )
@@ -378,6 +384,38 @@ export function createLeaseErrorKey(error: unknown): string {
   return 'leases.form.errors.generic'
 }
 
+/**
+ * GET /settings/financial/effective: the agency's payment terms (frequency,
+ * basis, due day, grace days) and first payment (deposit and advance months),
+ * each resolved over the country's and the platform's.
+ */
+export function getFinancialDefaults(signal?: AbortSignal) {
+  return api.get<ApiFinancialDefaults>('/settings/financial/effective', { signal })
+}
+
+/** The config knob that says who holds a new lease's deposit (config registry). */
+export const DEPOSIT_CUSTODY_KNOB = 'leasing.deposit_custody_default'
+
+/**
+ * GET /settings/config/effective → who holds a new lease's deposit by
+ * default: the agency's setting, else the country's. null when not set.
+ */
+export async function getDepositCustodyDefault(signal?: AbortSignal) {
+  const data = await api.get<{ knobs?: { key: string; value: unknown }[] }>(
+    '/settings/config/effective',
+    { signal },
+  )
+  const value = data.knobs?.find((knob) => knob.key === DEPOSIT_CUSTODY_KNOB)?.value
+  return value === 'held_by_agency' || value === 'held_by_owner' ? value : null
+}
+
+/** Where a commission rule is looked for: the unit, then the property, then the engagement. */
+export interface CommissionChain {
+  propertyId: string
+  unitId?: string
+  engagementId?: string
+}
+
 /** PATCH /leases/:id: a `from` of null ends the withholding altogether. */
 export function setRentWithholding(id: string, value: { from: string; to?: string } | null) {
   return api.patch(`/leases/${encodeURIComponent(id)}`, {
@@ -394,19 +432,37 @@ export async function listLeaseCommissions(leaseId: string, signal?: AbortSignal
   return data ?? []
 }
 
-/** The rate that applies to the lease now (lease, unit, property, engagement, agency); null = none. */
-export async function getEffectiveCommission(lease: ApiLease, signal?: AbortSignal) {
-  const data = await api.get<ApiCommissionRule | null>('/commission-rules/effective', {
+/**
+ * GET /commission-rules/effective?kind=management: the agency commission
+ * rule that applies, looked for on the lease, the unit, the property, the
+ * engagement, then the agency. Takes a lease (its detail page) or, before the
+ * lease exists, the unit/property/engagement chain (New Lease). null when
+ * none is authored (the answer then has no data).
+ */
+export async function getEffectiveCommission(
+  target: CommissionChain | ApiLease,
+  signal?: AbortSignal,
+) {
+  const chain: CommissionChain & { leaseId?: string } =
+    'id' in target
+      ? {
+          leaseId: target.id,
+          propertyId: target.property_id,
+          unitId: target.unit_id ?? undefined,
+          engagementId: target.engagement_id ?? undefined,
+        }
+      : target
+  const data = await api.get<ApiCommissionRule | null | undefined>('/commission-rules/effective', {
     query: {
-      lease_id: lease.id,
-      unit_id: lease.unit_id ?? undefined,
-      property_id: lease.property_id,
-      engagement_id: lease.engagement_id ?? undefined,
+      lease_id: chain.leaseId || undefined,
+      property_id: chain.propertyId,
+      unit_id: chain.unitId || undefined,
+      engagement_id: chain.engagementId || undefined,
       kind: 'management',
     },
     signal,
   })
-  return data ?? null
+  return data && typeof data === 'object' && 'calc_type' in data ? data : null
 }
 
 /** The server ends the earlier period just before the new one starts. */

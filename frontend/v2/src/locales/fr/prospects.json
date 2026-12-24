@@ -249,8 +249,10 @@
     "noHistory": "Aucun changement d'étape pour l'instant.",
     "openLease": "Ouvrir le bail",
     "property": {
-      "unit": "Unité",
       "rooms": "Pièces",
+      "roomsLabel": "Pièces",
+      "area": "Surface",
+      "unit": "Unité",
       "roomsValue": "{bedrooms} ch · {bathrooms} sdb",
       "surface": "Surface",
       "leaseUnavailable": "Impossible de charger le bail."

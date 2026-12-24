@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { DialogFooter } from '@/components/ui/dialog'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -156,7 +157,7 @@ useToast().follow(saved, () => ({
       </p>
     </div>
 
-    <div class="flex justify-end gap-2">
+    <DialogFooter>
       <Button
         type="button"
         variant="outline"
@@ -174,6 +175,6 @@ useToast().follow(saved, () => ({
         <Spinner v-if="save.isPending.value" />
         {{ t(save.isPending.value ? 'account.profile.saving' : 'account.profile.save') }}
       </Button>
-    </div>
+    </DialogFooter>
   </form>
 </template>

@@ -4,6 +4,8 @@ import { shallowRef } from 'vue'
 export interface LeaseCreatedNotice {
   id: string
   leaseNumber: string
+  /** Other renters (co-renter, guarantor…) that could not be added to it. */
+  partiesFailed?: number
 }
 
 /** Set by the form, taken by the lease page. */

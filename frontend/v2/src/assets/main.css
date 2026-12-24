@@ -36,6 +36,19 @@
   --color-warning: var(--warning);
   --color-info: var(--info);
   --color-violet: var(--violet);
+  --color-stage-prospect: var(--stage-prospect);
+  --color-stage-visiting: var(--stage-visiting);
+  --color-stage-applicant: var(--stage-applicant);
+  --color-stage-vetting: var(--stage-vetting);
+  --color-stage-approved: var(--stage-approved);
+  --color-stage-lease: var(--stage-lease);
+  --color-stage-paid: var(--stage-paid);
+  --color-stage-predelivery: var(--stage-predelivery);
+  --color-stage-delivering: var(--stage-delivering);
+  --color-stage-keys: var(--stage-keys);
+  --color-stage-renter: var(--stage-renter);
+  --color-stage-rejected: var(--stage-rejected);
+  --color-stage-closed: var(--stage-closed);
   --color-notice: var(--notice);
   --color-notice-border: var(--notice-border);
   --color-accent-foreground: var(--accent-foreground);
@@ -119,6 +132,21 @@
   --warning: oklch(0.55 0.13 65);
   --info: oklch(0.5 0.15 255);
   --violet: oklch(0.5 0.19 300);
+  /* One colour per prospect stage (status badges, history): the old app's stage colours.
+     Text on a 10% tint of themselves, so dark enough to read. */
+  --stage-prospect: oklch(0.488 0.243 264.376);
+  --stage-visiting: oklch(0.457 0.24 277.023);
+  --stage-applicant: oklch(0.555 0.163 48.998);
+  --stage-vetting: oklch(0.496 0.265 301.924);
+  --stage-approved: oklch(0.527 0.154 150.069);
+  --stage-lease: oklch(0.511 0.096 186.391);
+  --stage-paid: oklch(0.52 0.105 223.128);
+  --stage-predelivery: oklch(0.553 0.195 38.402);
+  --stage-delivering: oklch(0.532 0.157 131.589);
+  --stage-keys: oklch(0.508 0.118 165.612);
+  --stage-renter: oklch(0.448 0.119 151.328);
+  --stage-rejected: oklch(0.505 0.213 27.518);
+  --stage-closed: oklch(0.446 0.03 256.802);
   /* A pale yellow call-out (e.g. "Add another engagement"): background and its border. */
   --notice: oklch(0.985 0.035 95);
   --notice-border: oklch(0.9 0.1 95);
@@ -179,6 +207,19 @@
   --warning: oklch(0.82 0.13 80);
   --info: oklch(0.76 0.12 250);
   --violet: oklch(0.76 0.14 300);
+  --stage-prospect: oklch(0.707 0.165 254.624);
+  --stage-visiting: oklch(0.673 0.182 276.935);
+  --stage-applicant: oklch(0.828 0.189 84.429);
+  --stage-vetting: oklch(0.714 0.203 305.504);
+  --stage-approved: oklch(0.792 0.209 151.711);
+  --stage-lease: oklch(0.777 0.152 181.912);
+  --stage-paid: oklch(0.789 0.154 211.53);
+  --stage-predelivery: oklch(0.75 0.183 55.934);
+  --stage-delivering: oklch(0.841 0.238 128.85);
+  --stage-keys: oklch(0.765 0.177 163.223);
+  --stage-renter: oklch(0.723 0.219 149.579);
+  --stage-rejected: oklch(0.704 0.191 22.216);
+  --stage-closed: oklch(0.707 0.022 261.325);
   --notice: oklch(0.3 0.05 95);
   --notice-border: oklch(0.48 0.08 95);
   --border: oklch(1 0 0 / 10%);

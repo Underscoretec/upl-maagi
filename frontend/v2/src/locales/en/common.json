@@ -45,7 +45,9 @@
     "previous": "Previous",
     "next": "Next",
     "page": "Page {page}",
-    "more": "More pages"
+    "more": "More pages",
+    "rows": "Rows: {size}",
+    "rowsLabel": "Rows per page"
   },
   "leaveGuard": {
     "title": "Leave without saving?",
