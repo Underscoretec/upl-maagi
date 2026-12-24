@@ -803,7 +803,6 @@
     "unknownPayee": "Unknown payee",
     "agencyQueue": "Agency queue",
     "me": "Me",
-    "sortOutSoon": "Sorting out arrives soon",
     "kpi": {
       "label": "Approvals and exceptions figures",
       "approval": "Approvals",
@@ -959,7 +958,96 @@
       "reopenMany": "{count} item reopened | {count} items reopened",
       "approve": "Advance approved and paid out to {name}",
       "reject": "Advance for {name} rejected",
-      "partly": "{done} done, {failed} could not be updated | {done} done, {failed} could not be updated"
+      "partly": "{done} done, {failed} could not be updated | {done} done, {failed} could not be updated",
+      "plan_approve": "Recovery plan for {name} approved",
+      "plan_reject": "Recovery plan for {name} rejected",
+      "plan_proposed": "Recovery plan proposed for {name}. It now waits for the agency owner.",
+      "sortOut": "Line sorted out: {outcome}"
+    },
+    "sortOut": {
+      "title": "Sort out a statement line",
+      "description": "Say what the line was and whose it is.",
+      "question": "What was this line?",
+      "outcome": {
+        "owner_cost": "An expense charged to the owner",
+        "agency_cost": "An expense the agency pays",
+        "owner_advance": "An advance to the owner",
+        "owner_payout": "A payment to the owner",
+        "settled_before_go_live": "Already settled before go-live",
+        "duplicate": "A duplicate of another line"
+      },
+      "outcomeHint": {
+        "owner_cost": "Deducted from what the owner is owed, dated as the line.",
+        "agency_cost": "The agency bears it; the owner is not charged.",
+        "owner_advance": "Recovered from the owner's next rent collections.",
+        "owner_payout": "Recorded as money paid to the owner, dated as the line.",
+        "settled_before_go_live": "The opening balances already include it. Nothing is recorded.",
+        "duplicate": "The same line was imported twice. Nothing is recorded."
+      },
+      "owner": "Owner",
+      "ownerSearch": "Search by name, code, email or phone",
+      "ownerList": "Owners found",
+      "ownersFailed": "The owners could not be loaded. Please try again.",
+      "noOwner": "No owner matches this search.",
+      "lineOwner": "The owner on the line",
+      "category": "Expense category",
+      "method": "How the owner was paid",
+      "note": "Note (optional)",
+      "final": "This is final: the line leaves the queue and its record is created.",
+      "submit": "Sort out",
+      "validation": {
+        "outcome": "Choose what this line was.",
+        "owner": "Choose the owner this line belongs to."
+      },
+      "errors": {
+        "review_owner_required": "Choose the owner this line belongs to.",
+        "review_item_decided": "This line has already been sorted out.",
+        "review_item_not_found": "This line no longer exists.",
+        "invalid_review_outcome": "Choose what this line was.",
+        "invalid_disbursement_method": "Choose how the owner was paid.",
+        "invalid_owner_id": "This owner cannot be found."
+      }
+    },
+    "plan": {
+      "summary": "{amount} over {count} instalment | {amount} over {count} instalments",
+      "proposedOn": "Proposed on {date}",
+      "restDueNow": "The owner owes {owed}; the remaining {amount} stays due now.",
+      "schedule": "Instalments",
+      "dueOn": "Due on",
+      "fallenDue": "due",
+      "missing": "This plan could not be loaded. It may have been decided already: refresh the page.",
+      "approveSubmit": "Approve the plan",
+      "rejectSubmit": "Reject the plan",
+      "back": "Back",
+      "close": "Close"
+    }
+  },
+  "history": {
+    "label": "Finished payments",
+    "period": "Paid between",
+    "from": "From",
+    "to": "To",
+    "dayLabel": "{field}: {date}",
+    "noDay": "any day",
+    "clearPeriod": "Clear the period",
+    "supplierBills": "Supplier bills",
+    "payments": "{count} payment | {count} payments",
+    "billsPaid": "{count} supplier bill paid | {count} supplier bills paid",
+    "showBills": "Show",
+    "billsHint": "Bills paid in the period, most recent first.",
+    "billsEmpty": "No supplier bill was paid in this period.",
+    "billsFailed": "The supplier bills paid could not be loaded.",
+    "paidOn": "Paid on",
+    "loadFailed": "The payment history could not be loaded.",
+    "empty": {
+      "title": "No finished payment yet",
+      "hint": "Payments show here once they are paid, cancelled or failed.",
+      "filtered": "No payment matches these filters.",
+      "clear": "Clear filters"
+    },
+    "table": {
+      "date": "Date",
+      "statements": "Statements of {name}"
     }
   }
 }

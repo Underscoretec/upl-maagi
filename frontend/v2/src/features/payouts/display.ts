@@ -397,3 +397,10 @@ export function handledBy(item: Pick<ApiException, 'assignee_id'>, handler: stri
 
 /** A statement line is closed only by sorting it out, never by resolving or dismissing it. */
 export const canClose = (item: Pick<ApiException, 'kind'>) => item.kind !== 'statement_line'
+
+/* ---------------- History ---------------- */
+
+/** The day the money left, or the payment was stopped (old app: paidOn). */
+export const leftOn = (
+  row: Pick<ApiDisbursementRow, 'deposited_at' | 'confirmed_at' | 'cancelled_at' | 'failed_at'>,
+) => row.deposited_at ?? row.confirmed_at ?? row.cancelled_at ?? row.failed_at ?? ''

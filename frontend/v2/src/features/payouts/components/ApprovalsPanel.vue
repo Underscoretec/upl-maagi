@@ -17,7 +17,7 @@ import {
 } from '@lucide/vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, useRouter, type RouteLocationRaw } from 'vue-router'
+import { useRouter, type RouteLocationRaw } from 'vue-router'
 
 import FilterPill from '@/components/FilterPill.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -72,7 +72,13 @@ import {
   type ExceptionSection,
 } from '../display'
 import type { ApiException, ExceptionAction, ExceptionGroup, ExceptionList } from '../types'
+import { createRecoveryPlan, ownerKeys } from '@/features/owners/api'
+import OwnerRecoveryPlanDialog from '@/features/owners/components/OwnerRecoveryPlanDialog.vue'
+import { ownerErrorKey } from '@/features/owners/composables/useOwnerDetails'
+import type { CreateRecoveryPlanPayload } from '@/features/owners/types'
 import AdvanceDecisionDialog from './AdvanceDecisionDialog.vue'
+import RecoveryPlanReviewDialog from './RecoveryPlanReviewDialog.vue'
+import SortOutSheet from './SortOutSheet.vue'
 import ExceptionAssignDialog from './ExceptionAssignDialog.vue'
 import ExceptionNoteDialog from './ExceptionNoteDialog.vue'
 
@@ -92,6 +98,12 @@ const props = defineProps<{
   error: boolean
   /** PATCH /payment-exceptions and the advance decisions need financial:update. */
   canAct: boolean
+  /** Sorting out a statement line needs financial:review_decide. */
+  canSortOut: boolean
+  /** Approving or rejecting a recovery plan needs financial:advance_approve. */
+  canDecidePlan: boolean
+  /** Proposing a recovery plan needs disbursements:prepare. */
+  canProposePlan: boolean
 }>()
 const section = defineModel<ExceptionSection>('section', { required: true })
 const group = defineModel<ExceptionGroup | null>('group', { required: true })
@@ -228,23 +240,27 @@ const advancePage = (i: ApiException): RouteLocationRaw | null =>
     : null
 
 /**
- * The screen an item is looked at in: the advance, the owner's plan or bank
- * details, the owner's funds, or the disbursement. Null for a statement line
- * (sorting one out comes with the next part).
+ * Where an item is looked at: the advance, the plan's review, the owner's
+ * bank details or funds, the disbursement, or (for whoever may decide) the
+ * statement line's sorting out.
  */
-type Target = { to: RouteLocationRaw } | { disbursement: string } | { funds: string } | null
+type Target =
+  | { to: RouteLocationRaw }
+  | { disbursement: string }
+  | { funds: string }
+  | { plan: ApiException }
+  | { sortOut: ApiException }
+  | null
 function viewTarget(i: ApiException): Target {
   switch (i.kind) {
     case 'statement_line':
-      return null
+      return props.canSortOut && i.entity_id ? { sortOut: i } : null
     case 'advance_approval': {
       const to = advancePage(i)
       return to ? { to } : null
     }
-    case 'recovery_plan': {
-      const to = ownerPage(i, 'disbursements')
-      return to ? { to } : null
-    }
+    case 'recovery_plan':
+      return i.payee_id && i.entity_id ? { plan: i } : null
     case 'owes_agency':
     case 'waiting_clearance':
       return i.payee_id ? { funds: i.payee_id } : null
@@ -259,6 +275,8 @@ function viewTarget(i: ApiException): Target {
 function go(target: Target) {
   if (!target) return
   if ('to' in target) void router.push(target.to)
+  else if ('plan' in target) openPlan(target.plan)
+  else if ('sortOut' in target) openSortOut(target.sortOut)
   else if ('funds' in target) emit('openFunds', target.funds)
   else emit('openDisbursement', target.disbursement)
 }
@@ -422,6 +440,69 @@ async function onDecided(d: 'approve' | 'reject') {
     toast.success(t(`payouts.approvals.done.${d}`, { name: name(item) }), {
       testId: 'approvals-outcome',
     })
+}
+
+/* ---------------- recovery plans and statement lines ---------------- */
+
+const planFor = ref<ApiException | null>(null)
+const planOpen = ref(false)
+function openPlan(i: ApiException) {
+  planFor.value = i
+  planOpen.value = true
+}
+async function onPlanDecided(action: 'approve' | 'reject') {
+  const item = planFor.value
+  await refresh()
+  if (item)
+    toast.success(t(`payouts.approvals.done.plan_${action}`, { name: name(item) }), {
+      testId: 'approvals-outcome',
+    })
+}
+
+/** "Set up a recovery plan" for an owner who owes the agency: the owner page's own form. */
+const proposeFor = ref<ApiException | null>(null)
+const proposeOpen = ref(false)
+function openPropose(i: ApiException) {
+  propose.reset()
+  proposeFor.value = i
+  proposeOpen.value = true
+}
+const propose = useMutation({
+  mutationFn: (payload: CreateRecoveryPlanPayload) =>
+    createRecoveryPlan(proposeFor.value!.payee_id, payload),
+  onSuccess: async () => {
+    const item = proposeFor.value
+    proposeOpen.value = false
+    if (item)
+      await queryClient.invalidateQueries({ queryKey: ownerKeys.recoveryPlans(item.payee_id) })
+    await refresh()
+    if (item)
+      toast.success(t('payouts.approvals.done.plan_proposed', { name: name(item) }), {
+        testId: 'approvals-outcome',
+      })
+  },
+})
+const proposeError = computed(() =>
+  propose.error.value ? ownerErrorKey(propose.error.value, 'plan') : null,
+)
+
+const sortOutFor = ref<ApiException | null>(null)
+const sortOutOpen = ref(false)
+function openSortOut(i: ApiException) {
+  sortOutFor.value = i
+  sortOutOpen.value = true
+}
+async function onSortedOut(outcome: string) {
+  const item = sortOutFor.value
+  // What it records changes the owner's funds too.
+  await queryClient.invalidateQueries({ queryKey: payoutKeys.all })
+  if (item)
+    toast.success(
+      t('payouts.approvals.done.sortOut', {
+        outcome: t(`payouts.approvals.sortOut.outcome.${outcome}`),
+      }),
+      { testId: 'approvals-outcome' },
+    )
 }
 
 const emptyText = computed(() => {
@@ -681,13 +762,6 @@ const emptyText = computed(() => {
                 >
                   {{ primaryLabel(i) }}
                 </Button>
-                <span
-                  v-else-if="i.kind === 'statement_line' && section !== 'closed'"
-                  class="text-xs text-muted-foreground"
-                  :data-testid="`approvals-sortout-soon-${i.key}`"
-                >
-                  {{ t('payouts.approvals.sortOutSoon') }}
-                </span>
                 <DropdownMenu>
                   <DropdownMenuTrigger as-child>
                     <Button
@@ -709,15 +783,11 @@ const emptyText = computed(() => {
                     </DropdownMenuItem>
                     <template v-if="section !== 'closed'">
                       <DropdownMenuItem
-                        v-if="i.kind === 'owes_agency' && ownerPage(i, 'disbursements')"
-                        as-child
+                        v-if="i.kind === 'owes_agency' && canProposePlan && i.payee_id"
+                        :data-testid="`approvals-recovery-${i.key}`"
+                        @select="openPropose(i)"
                       >
-                        <RouterLink
-                          :to="ownerPage(i, 'disbursements')!"
-                          :data-testid="`approvals-recovery-${i.key}`"
-                        >
-                          <CalendarClock />{{ t('payouts.approvals.menu.recoveryPlan') }}
-                        </RouterLink>
+                        <CalendarClock />{{ t('payouts.approvals.menu.recoveryPlan') }}
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         v-if="i.kind === 'advance_approval' && canAct"
@@ -861,6 +931,31 @@ const emptyText = computed(() => {
       :decision="decision.decision"
       :name="name(decision.item)"
       @done="onDecided"
+    />
+
+    <RecoveryPlanReviewDialog
+      v-if="planOpen && planFor"
+      v-model:open="planOpen"
+      :item="planFor"
+      :name="name(planFor)"
+      :can-decide="canDecidePlan"
+      @done="onPlanDecided"
+    />
+    <OwnerRecoveryPlanDialog
+      v-if="proposeFor"
+      v-model:open="proposeOpen"
+      :pending="propose.isPending.value"
+      :error-key="proposeError"
+      :owed="proposeFor.amount"
+      :currency="proposeFor.currency"
+      @submit="propose.mutate($event)"
+    />
+    <SortOutSheet
+      v-if="sortOutOpen && sortOutFor"
+      v-model:open="sortOutOpen"
+      :item="sortOutFor"
+      :owner-name="titledName(t, sortOutFor.payee_name, sortOutFor.payee_salutation)"
+      @done="onSortedOut"
     />
 
     <AlertDialog v-model:open="dismissOpen">

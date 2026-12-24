@@ -4,6 +4,11 @@ import { isAmount, toMinor } from '@/features/leases/create/schema'
 import { PAYMENT_CHANNELS } from '@/features/owners/types'
 import {
   BATCH_METHODS,
+  REVIEW_CATEGORIES,
+  REVIEW_OUTCOMES,
+  REVIEW_PAYOUT_METHODS,
+  reviewIsCost,
+  reviewNeedsOwner,
   DESTINATION_KINDS,
   DISBURSEMENT_METHODS,
   MOBILE_MONEY_PROVIDERS,
@@ -315,3 +320,36 @@ export const advanceRejectSchema = z.object({
     .max(500, 'payouts.approvals.advance.validation.reasonTooLong'),
 })
 export type AdvanceRejectValues = z.infer<typeof advanceRejectSchema>
+
+/**
+ * Sorting out a statement line: what it was; the owner when it belongs to one;
+ * the expense category for a cost; how the owner was paid for a payout.
+ */
+export const sortOutSchema = z
+  .object({
+    outcome: z.enum(REVIEW_OUTCOMES, { error: 'payouts.approvals.sortOut.validation.outcome' }),
+    owner_id: z.string(),
+    category: z.enum(REVIEW_CATEGORIES),
+    method: z.enum(REVIEW_PAYOUT_METHODS),
+    note: z.string().trim().max(1000, 'payouts.approvals.note.validation.tooLong'),
+  })
+  .superRefine((v, c) => {
+    if (reviewNeedsOwner(v.outcome) && !v.owner_id)
+      c.addIssue({
+        code: 'custom',
+        path: ['owner_id'],
+        message: 'payouts.approvals.sortOut.validation.owner',
+      })
+  })
+export type SortOutValues = z.infer<typeof sortOutSchema>
+
+/** The payload for the outcome: only the fields it uses. */
+export function toDecideReviewPayload(v: SortOutValues) {
+  return {
+    outcome: v.outcome,
+    owner_id: reviewNeedsOwner(v.outcome) ? v.owner_id : undefined,
+    category: reviewIsCost(v.outcome) ? v.category : undefined,
+    method: v.outcome === 'owner_payout' ? v.method : undefined,
+    note: v.note || undefined,
+  }
+}

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Hammer, Layers, Plus, Search } from '@lucide/vue'
+import { Layers, Plus, Search } from '@lucide/vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { refDebounced } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
@@ -8,7 +8,6 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useToast } from '@/composables/useToast'
@@ -30,6 +29,7 @@ import DisbursementPaymentDialog from '../components/DisbursementPaymentDialog.v
 import DisbursementSheet from '../components/DisbursementSheet.vue'
 import FundsKpiStrip, { type FundsKpiId } from '../components/FundsKpiStrip.vue'
 import FundsPanel from '../components/FundsPanel.vue'
+import HistoryPanel from '../components/HistoryPanel.vue'
 import NewDisbursementDialog, {
   type DisbursementCreated,
 } from '../components/NewDisbursementDialog.vue'
@@ -435,7 +435,10 @@ async function onBillPaid(bill: ApprovedBill) {
           </TabsTrigger>
         </TabsList>
 
-        <div v-if="tab === 'funds' || tab === 'payables'" class="flex flex-wrap items-center gap-2">
+        <div
+          v-if="tab === 'funds' || tab === 'payables' || tab === 'history'"
+          class="flex flex-wrap items-center gap-2"
+        >
           <InputGroup class="h-9 w-full rounded-full sm:w-64">
             <InputGroupAddon>
               <Search aria-hidden="true" />
@@ -444,19 +447,17 @@ async function onBillPaid(bill: ApprovedBill) {
               v-model="searchText"
               type="search"
               :aria-label="
-                tab === 'payables'
-                  ? t('payouts.payables.searchLabel')
-                  : t('payouts.funds.searchLabel')
+                tab === 'funds' ? t('payouts.funds.searchLabel') : t('payouts.payables.searchLabel')
               "
               :placeholder="
-                tab === 'payables'
-                  ? t('payouts.payables.searchPlaceholder')
-                  : t('payouts.funds.searchPlaceholder')
+                tab === 'funds'
+                  ? t('payouts.funds.searchPlaceholder')
+                  : t('payouts.payables.searchPlaceholder')
               "
               data-testid="payouts-search"
             />
           </InputGroup>
-          <template v-if="canPrepare && !past">
+          <template v-if="canPrepare && !past && tab !== 'history'">
             <Button
               v-if="tab === 'funds'"
               variant="outline-primary"
@@ -536,6 +537,9 @@ async function onBillPaid(bill: ApprovedBill) {
           :loading="exceptions.isPending.value"
           :error="exceptions.isError.value"
           :can-act="canUpdate"
+          :can-sort-out="auth.can('financial:review_decide')"
+          :can-decide-plan="auth.can('financial:advance_approve')"
+          :can-propose-plan="canPrepare"
           @retry="exceptions.refetch()"
           @open-disbursement="setQuery({ d: $event })"
           @open-funds="openOwnerFunds"
@@ -543,16 +547,14 @@ async function onBillPaid(bill: ApprovedBill) {
         />
       </TabsContent>
 
-      <TabsContent v-for="id in TABS.filter((x) => x === 'history')" :key="id" :value="id">
-        <Empty class="border py-14" :data-testid="`payouts-${id}-soon`">
-          <EmptyHeader>
-            <EmptyMedia class="size-12 rounded-full bg-muted text-muted-foreground">
-              <Hammer class="size-6" aria-hidden="true" />
-            </EmptyMedia>
-            <EmptyTitle class="text-base">{{ t(`payouts.tabs.${id}`) }}</EmptyTitle>
-            <EmptyDescription>{{ t('common.comingSoon') }}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+      <TabsContent value="history">
+        <HistoryPanel
+          :search="search"
+          :currency="agencyCurrency"
+          :can-view-statements="auth.can('agency_financials:view')"
+          @view="viewDisbursement"
+          @view-batch="viewBatch"
+        />
       </TabsContent>
     </Tabs>
 

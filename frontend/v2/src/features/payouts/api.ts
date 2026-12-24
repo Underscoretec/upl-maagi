@@ -14,6 +14,7 @@ import type {
   CreateBatchPayload,
   CreateDestinationPayload,
   CreateDisbursementPayload,
+  DecideReviewPayload,
   DisbursementKpis,
   DisbursementListFilters,
   DisbursementPage,
@@ -22,6 +23,8 @@ import type {
   MarkBillPaidPayload,
   OwnerFundsDetail,
   OwnerFundsList,
+  PaidBillFilters,
+  PaidBillPage,
   PayeeType,
   PaymentDestination,
   TeamMember,
@@ -51,6 +54,7 @@ export const payoutKeys = {
   disbursementKpis: (payeeType: string) => ['payouts', 'disbursements', 'kpis', payeeType] as const,
   disbursement: (id: string) => ['payouts', 'disbursements', 'one', id] as const,
   disbursementPayments: (id: string) => ['payouts', 'disbursements', 'payments', id] as const,
+  paidBills: (filters: PaidBillFilters) => ['payouts', 'paid-bills', filters] as const,
   batches: () => ['payouts', 'batches'] as const,
   batch: (id: string) => ['payouts', 'batches', 'one', id] as const,
   exceptions: () => ['payouts', 'exceptions'] as const,
@@ -159,6 +163,25 @@ export function runExceptionAction(key: string, action: ExceptionAction) {
 }
 
 /**
+ * PATCH /financial/review-items/{id} {action: decide} (financial:review_decide):
+ * sorts out an imported statement line, for good. An owner or agency expense,
+ * an advance or a payout to the owner is recorded, dated as the line; a line
+ * settled before go-live or imported twice records nothing. 409
+ * review_item_decided when someone already did.
+ */
+export function decideStatementLine(id: string, payload: DecideReviewPayload) {
+  if (!SAFE_ID.test(id)) throw new Error('invalid review item id')
+  return api.patch<unknown>(`/financial/review-items/${id}`, {
+    action: 'decide',
+    outcome: payload.outcome,
+    owner_id: payload.owner_id || undefined,
+    category: payload.category || undefined,
+    method: payload.method || undefined,
+    note: payload.note?.trim() || undefined,
+  })
+}
+
+/**
  * GET /users (tenant-scoped): the active agency staff an item can be assigned
  * to, by name (owners, renters and vendors have accounts too: never offered).
  * The old app's useTeamMembers reads the same list.
@@ -211,6 +234,8 @@ export async function listDisbursements(filters: DisbursementListFilters, signal
       status: filters.statuses.join(',') || undefined,
       payee_type: filters.payeeType || undefined,
       q: filters.q?.trim() || undefined,
+      paid_from: filters.paidFrom || undefined,
+      paid_to: filters.paidTo || undefined,
       page: filters.page,
       page_size: filters.pageSize,
     },
@@ -271,6 +296,25 @@ export function listApprovedBills(signal?: AbortSignal) {
       signal,
     }),
   )
+}
+
+/**
+ * GET /expenses?status=paid (History): supplier bills paid outside a
+ * disbursement, paid between `paidFrom` and `paidTo` (YYYY-MM-DD, inclusive),
+ * with the total of every bill in the period.
+ */
+export async function listPaidBills(filters: PaidBillFilters, signal?: AbortSignal) {
+  const data = await api.get<PaidBillPage>('/expenses', {
+    query: {
+      status: 'paid',
+      paid_from: filters.paidFrom || undefined,
+      paid_to: filters.paidTo || undefined,
+      page: filters.page,
+      limit: filters.pageSize,
+    },
+    signal,
+  })
+  return { ...data, items: data.items ?? [] }
 }
 
 /** GET /vendors?status=active: vendors, including those with nothing approved to pay. */

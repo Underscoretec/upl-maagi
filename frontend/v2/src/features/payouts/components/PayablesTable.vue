@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Ellipsis, Eye } from '@lucide/vue'
+import { Ellipsis, Eye, FileText } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -23,12 +24,13 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import type { DisbursementAction } from '@/features/owners/types'
-import { formatMoney, formatNumber } from '@/lib/format'
+import { formatDate, formatMoney, formatNumber } from '@/lib/format'
 import {
   actionsFor,
   ageInDays,
   destinationText,
   disbursementVariant,
+  leftOn,
   payeeCode,
   payeeLabel,
 } from '../display'
@@ -38,7 +40,8 @@ import type { ApiDisbursementRow } from '../types'
  * Payables: one row per disbursement still to pay, as the old Payment Center
  * lists them (payee, amount, funding, destination, method, status, age) with
  * the status actions in a menu. Drafts can be ticked to ask for signatures
- * together.
+ * together. In History the payments are finished: no ticks and no steps, and
+ * the day the money left (or the payment was stopped) instead of the age.
  */
 const props = defineProps<{
   rows: ApiDisbursementRow[]
@@ -46,6 +49,10 @@ const props = defineProps<{
   /** May run the status actions (PATCH /disbursements/{id}: financial:update). */
   canAct: boolean
   loading?: boolean
+  /** History: finished payments (paid, cancelled, failed). */
+  history?: boolean
+  /** May open an owner's statements (agency_financials:view): History's owner rows link there. */
+  statements?: boolean
 }>()
 const emit = defineEmits<{
   toggle: [id: string, checked: boolean]
@@ -61,6 +68,8 @@ const money = (row: ApiDisbursementRow, amount = row.amount.amount) =>
   formatMoney({ amount, currency: row.amount.currency }, locale.value)
 const name = (row: ApiDisbursementRow) => payeeLabel(t, row) || t('payouts.payeeTypes.other')
 
+/** Drafts can be ticked only in Payables, by whoever may send them for signature. */
+const ticks = computed(() => props.canAct && !props.history)
 const drafts = computed(() => props.rows.filter((r) => r.status === 'draft'))
 const allState = computed<boolean | 'indeterminate'>(() => {
   const picked = drafts.value.filter((r) => props.selected.has(r.id)).length
@@ -90,10 +99,13 @@ function openRow(event: MouseEvent, row: ApiDisbursementRow) {
 </script>
 
 <template>
-  <Table :aria-label="t('payouts.payables.table.label')" data-testid="payables-table">
+  <Table
+    :aria-label="history ? t('payouts.history.label') : t('payouts.payables.table.label')"
+    data-testid="payables-table"
+  >
     <TableHeader class="bg-muted/50">
       <TableRow class="hover:bg-transparent">
-        <TableHead v-if="canAct" class="w-10 pl-4">
+        <TableHead v-if="ticks" class="w-10 pl-4">
           <Checkbox
             :model-value="allState"
             :disabled="drafts.length === 0"
@@ -102,7 +114,7 @@ function openRow(event: MouseEvent, row: ApiDisbursementRow) {
             @update:model-value="emit('toggleAll', $event === true)"
           />
         </TableHead>
-        <TableHead scope="col" class="text-muted-foreground" :class="!canAct && 'pl-4'">
+        <TableHead scope="col" class="text-muted-foreground" :class="!ticks && 'pl-4'">
           {{ t('payouts.payables.table.payee') }}
         </TableHead>
         <TableHead scope="col" class="text-right text-muted-foreground">
@@ -121,7 +133,7 @@ function openRow(event: MouseEvent, row: ApiDisbursementRow) {
           {{ t('payouts.payables.table.status') }}
         </TableHead>
         <TableHead scope="col" class="hidden text-muted-foreground sm:table-cell">
-          {{ t('payouts.payables.table.age') }}
+          {{ history ? t('payouts.history.table.date') : t('payouts.payables.table.age') }}
         </TableHead>
         <TableHead scope="col" class="pr-4 text-right text-muted-foreground">
           {{ t('payouts.payables.table.actions') }}
@@ -131,7 +143,7 @@ function openRow(event: MouseEvent, row: ApiDisbursementRow) {
 
     <TableBody v-if="loading">
       <TableRow v-for="n in 6" :key="n" data-testid="payables-row-skeleton">
-        <TableCell v-if="canAct" class="pl-4"><Skeleton class="size-4" /></TableCell>
+        <TableCell v-if="ticks" class="pl-4"><Skeleton class="size-4" /></TableCell>
         <TableCell>
           <div class="grid gap-1.5"><Skeleton class="h-4 w-40" /><Skeleton class="h-3 w-24" /></div>
         </TableCell>
@@ -154,7 +166,7 @@ function openRow(event: MouseEvent, row: ApiDisbursementRow) {
         :data-testid="`payables-row-${row.id}`"
         @click="openRow($event, row)"
       >
-        <TableCell v-if="canAct" class="w-10 pl-4">
+        <TableCell v-if="ticks" class="w-10 pl-4">
           <Checkbox
             v-if="row.status === 'draft'"
             :model-value="selected.has(row.id)"
@@ -163,7 +175,7 @@ function openRow(event: MouseEvent, row: ApiDisbursementRow) {
             @update:model-value="emit('toggle', row.id, $event === true)"
           />
         </TableCell>
-        <TableCell :class="!canAct && 'pl-4'">
+        <TableCell :class="!ticks && 'pl-4'">
           <div class="grid min-w-44">
             <span class="max-w-64 truncate font-medium" :title="name(row)">{{ name(row) }}</span>
             <span class="text-xs text-muted-foreground">
@@ -223,7 +235,12 @@ function openRow(event: MouseEvent, row: ApiDisbursementRow) {
           </Badge>
         </TableCell>
         <TableCell class="hidden text-sm whitespace-nowrap text-muted-foreground sm:table-cell">
-          {{ age(row) }}
+          <template v-if="history">
+            <span :data-testid="`payables-left-${row.id}`">{{
+              leftOn(row) ? formatDate(leftOn(row), locale) : '—'
+            }}</span>
+          </template>
+          <template v-else>{{ age(row) }}</template>
         </TableCell>
         <TableCell class="pr-4 text-right">
           <div class="flex items-center justify-end gap-1">
@@ -236,7 +253,26 @@ function openRow(event: MouseEvent, row: ApiDisbursementRow) {
             >
               <Eye />
             </Button>
-            <DropdownMenu v-if="canAct && actionsFor(row.status).length > 0">
+            <Button
+              v-if="history && statements && row.payee_type === 'owner' && row.payee_id"
+              as-child
+              variant="ghost"
+              size="icon-sm"
+            >
+              <RouterLink
+                :to="{
+                  name: 'agency.owners.detail',
+                  params: { id: row.payee_id },
+                  query: { tab: 'statements' },
+                }"
+                :aria-label="t('payouts.history.table.statements', { name: name(row) })"
+                :title="t('payouts.history.table.statements', { name: name(row) })"
+                :data-testid="`payables-statements-${row.id}`"
+              >
+                <FileText />
+              </RouterLink>
+            </Button>
+            <DropdownMenu v-if="ticks && actionsFor(row.status).length > 0">
               <DropdownMenuTrigger as-child>
                 <Button
                   variant="ghost"

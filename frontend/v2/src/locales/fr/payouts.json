@@ -803,11 +803,10 @@
     "unknownPayee": "Bénéficiaire inconnu",
     "agencyQueue": "File de l'agence",
     "me": "Moi",
-    "sortOutSoon": "Le traitement arrive bientôt",
     "kpi": {
       "label": "Chiffres des validations et anomalies",
       "approval": "Validations",
-      "approvalSub": "Avances, plans d'apurement et signatures en attente",
+      "approvalSub": "Avances, plans de remboursement et signatures en attente",
       "exception": "Anomalies",
       "exceptionSub": "RIB manquants, paiements en échec, lignes de relevé",
       "mine": "Qui me sont attribués",
@@ -845,7 +844,7 @@
     },
     "kind": {
       "advance_approval": "Avance à valider",
-      "recovery_plan": "Plan d'apurement à valider",
+      "recovery_plan": "Plan de remboursement à valider",
       "signature": "Signature requise",
       "missing_bank": "Coordonnées bancaires manquantes",
       "failed_payment": "Paiement en échec",
@@ -899,7 +898,7 @@
     "menu": {
       "label": "Autres actions pour {name}",
       "view": "Voir le détail",
-      "recoveryPlan": "Mettre en place un plan d'apurement",
+      "recoveryPlan": "Mettre en place un plan de remboursement",
       "reject": "Refuser l'avance",
       "assignMe": "Me l'attribuer",
       "reassign": "Réattribuer…",
@@ -959,7 +958,96 @@
       "reopenMany": "{count} élément rouvert | {count} éléments rouverts",
       "approve": "Avance validée et versée à {name}",
       "reject": "Avance de {name} refusée",
-      "partly": "{done} fait, {failed} n'a pas pu être mis à jour | {done} faits, {failed} n'ont pas pu être mis à jour"
+      "partly": "{done} fait, {failed} n'a pas pu être mis à jour | {done} faits, {failed} n'ont pas pu être mis à jour",
+      "plan_approve": "Plan de remboursement de {name} approuvé",
+      "plan_reject": "Plan de remboursement de {name} refusé",
+      "plan_proposed": "Plan de remboursement proposé pour {name}. Il attend l'approbation du propriétaire de l'agence.",
+      "sortOut": "Ligne traitée : {outcome}"
+    },
+    "sortOut": {
+      "title": "Traiter une ligne de relevé",
+      "description": "Indiquez ce qu'était la ligne et à qui elle revient.",
+      "question": "Qu'était cette ligne ?",
+      "outcome": {
+        "owner_cost": "Une dépense à la charge du propriétaire",
+        "agency_cost": "Une dépense prise en charge par l'agence",
+        "owner_advance": "Une avance au propriétaire",
+        "owner_payout": "Un versement au propriétaire",
+        "settled_before_go_live": "Déjà réglée avant la mise en service",
+        "duplicate": "Un doublon d'une autre ligne"
+      },
+      "outcomeHint": {
+        "owner_cost": "Déduite de ce qui revient au propriétaire, à la date de la ligne.",
+        "agency_cost": "L'agence la supporte ; le propriétaire n'est pas débité.",
+        "owner_advance": "Récupérée sur les prochains encaissements du propriétaire.",
+        "owner_payout": "Enregistrée comme un versement au propriétaire, à la date de la ligne.",
+        "settled_before_go_live": "Les soldes d'ouverture l'incluent déjà. Rien n'est enregistré.",
+        "duplicate": "La même ligne a été importée deux fois. Rien n'est enregistré."
+      },
+      "owner": "Propriétaire",
+      "ownerSearch": "Rechercher par nom, code, e-mail ou téléphone",
+      "ownerList": "Propriétaires trouvés",
+      "ownersFailed": "Les propriétaires n'ont pas pu être chargés. Réessayez.",
+      "noOwner": "Aucun propriétaire ne correspond à cette recherche.",
+      "lineOwner": "Le propriétaire de la ligne",
+      "category": "Catégorie de dépense",
+      "method": "Mode de versement au propriétaire",
+      "note": "Note (facultatif)",
+      "final": "C'est définitif : la ligne quitte la file et son enregistrement est créé.",
+      "submit": "Traiter",
+      "validation": {
+        "outcome": "Choisissez ce qu'était cette ligne.",
+        "owner": "Choisissez le propriétaire concerné par cette ligne."
+      },
+      "errors": {
+        "review_owner_required": "Choisissez le propriétaire concerné par cette ligne.",
+        "review_item_decided": "Cette ligne a déjà été traitée.",
+        "review_item_not_found": "Cette ligne n'existe plus.",
+        "invalid_review_outcome": "Choisissez ce qu'était cette ligne.",
+        "invalid_disbursement_method": "Choisissez le mode de versement.",
+        "invalid_owner_id": "Ce propriétaire est introuvable."
+      }
+    },
+    "plan": {
+      "summary": "{amount} en {count} échéance | {amount} en {count} échéances",
+      "proposedOn": "Proposé le {date}",
+      "restDueNow": "Le propriétaire doit {owed} ; le reste, {amount}, reste dû tout de suite.",
+      "schedule": "Échéances",
+      "dueOn": "Échéance",
+      "fallenDue": "échue",
+      "missing": "Ce plan n'a pas pu être chargé. Il a peut-être déjà été décidé : actualisez la page.",
+      "approveSubmit": "Approuver le plan",
+      "rejectSubmit": "Refuser le plan",
+      "back": "Retour",
+      "close": "Fermer"
+    }
+  },
+  "history": {
+    "label": "Paiements terminés",
+    "period": "Payés entre le",
+    "from": "Du",
+    "to": "Au",
+    "dayLabel": "{field} : {date}",
+    "noDay": "n'importe quel jour",
+    "clearPeriod": "Effacer la période",
+    "supplierBills": "Factures fournisseurs",
+    "payments": "{count} paiement | {count} paiements",
+    "billsPaid": "{count} facture fournisseur payée | {count} factures fournisseurs payées",
+    "showBills": "Afficher",
+    "billsHint": "Factures payées sur la période, les plus récentes d'abord.",
+    "billsEmpty": "Aucune facture fournisseur n'a été payée sur cette période.",
+    "billsFailed": "Les factures fournisseurs payées n'ont pas pu être chargées.",
+    "paidOn": "Payée le",
+    "loadFailed": "L'historique des paiements n'a pas pu être chargé.",
+    "empty": {
+      "title": "Aucun paiement terminé pour l'instant",
+      "hint": "Les paiements apparaissent ici une fois payés, annulés ou en échec.",
+      "filtered": "Aucun paiement ne correspond à ces filtres.",
+      "clear": "Effacer les filtres"
+    },
+    "table": {
+      "date": "Date",
+      "statements": "Relevés de {name}"
     }
   }
 }

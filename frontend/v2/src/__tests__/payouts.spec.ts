@@ -18,6 +18,8 @@ import {
   batchSendableRows,
 } from '../features/payouts/display'
 import type { ApiBatchRow } from '../features/payouts/types'
+import { listDisbursements, listPaidBills } from '../features/payouts/api'
+import { formatDate } from '../lib/format'
 import { applyBrand } from '../lib/brand'
 import {
   authResponse,
@@ -1645,7 +1647,7 @@ describe('Payouts: Approvals and exceptions', () => {
   it('asks before dismissing, and never closes a statement line', async () => {
     const calls = approvalsApi()
     const { wrapper } = await openApprovals()
-    expect(node('approvals-sortout-soon-statement_line:sl-1')).not.toBeNull()
+    expect(node('approvals-primary-statement_line:sl-1')?.textContent).toContain('Sort out')
     expect(row('statement_line:sl-1')?.textContent).toContain('FRAIS PLOMBERIE COCODY')
     expect(row('statement_line:sl-1')?.textContent).toContain('No import rule matched')
     await wrapper
@@ -1759,6 +1761,230 @@ describe('Payouts: Approvals and exceptions', () => {
   })
 })
 
+const PLAN_ITEM = exception({
+  key: 'recovery_plan:plan-1',
+  kind: 'recovery_plan',
+  entity_id: 'plan-1',
+  amount: 300000,
+  reference: 'ACC-2026-014',
+  detail: '3',
+})
+const PLAN = {
+  id: 'plan-1',
+  owner_id: 'owner-1',
+  currency: 'XOF',
+  total: 300000,
+  debt: 360000,
+  agreement_ref: 'ACC-2026-014',
+  notes: 'Accord signé en agence le 20/12',
+  status: 'requested',
+  created_at: '2026-12-20T10:00:00Z',
+  due_so_far: 0,
+  remaining: 300000,
+  instalments_due: 0,
+  instalments_total: 3,
+  instalments: [
+    { seq: 1, due_on: '2027-01-31', amount: 100000, due: false },
+    { seq: 2, due_on: '2027-02-28', amount: 100000, due: false },
+    { seq: 3, due_on: '2027-03-31', amount: 100000, due: false },
+  ],
+}
+const OWNERS_PAGE = {
+  items: [
+    {
+      id: 'owner-1',
+      owner_type: 'individual',
+      first_name: 'Kouassi',
+      last_name: 'Yao',
+      owner_code: 'P-0012',
+      email: 'k.yao@example.ci',
+      status: 'active',
+    },
+    {
+      id: 'owner-2',
+      owner_type: 'individual',
+      first_name: 'Aminata',
+      last_name: 'Diallo',
+      owner_code: 'P-0031',
+      email: 'a.diallo@example.ci',
+      status: 'active',
+    },
+  ],
+  total: 2,
+  page: 1,
+  page_size: 20,
+  total_pages: 1,
+  has_next: false,
+  has_previous: false,
+}
+
+describe('Payouts: Approvals pass 2 (plans and statement lines)', () => {
+  it("reviews a recovery plan's schedule and approves it", async () => {
+    const calls = approvalsApi({
+      'GET /payment-exceptions': ok({ ...EXCEPTIONS, items: [ADVANCE, PLAN_ITEM] }),
+      'GET /owner-recovery-plans': ok([PLAN]),
+      'PATCH /owner-recovery-plans/plan-1': ok({ ...PLAN, status: 'approved' }),
+    })
+    await openApprovals()
+    expect(row('recovery_plan:plan-1')?.textContent).toContain('Owner debt over 3 instalments')
+    await click('approvals-primary-recovery_plan:plan-1')
+    await vi.waitFor(() => expect(node('plan-review-schedule')).not.toBeNull())
+    const dialog = node('plan-review-dialog')!
+    expect(dialog.textContent).toMatch(/300\D?000 over 3 instalments/)
+    expect(dialog.textContent).toContain('Agreement: ACC-2026-014')
+    expect(dialog.textContent).toContain('Accord signé en agence le 20/12')
+    // The plan covers less than the debt: the rest stays due.
+    expect(node('plan-review-rest')?.textContent).toMatch(/remaining .*60\D?000 stays due/)
+    expect(node('plan-review-schedule')?.querySelectorAll('tbody tr')).toHaveLength(3)
+    await click('plan-review-approve')
+    await vi.waitFor(() =>
+      expect(patches(calls, 'PATCH /owner-recovery-plans/plan-1')).toEqual([{ action: 'approve' }]),
+    )
+    await vi.waitFor(() =>
+      expect(node('approvals-outcome')?.textContent).toContain(
+        'Recovery plan for Mr Kouassi Yao approved',
+      ),
+    )
+  })
+
+  it('rejects a recovery plan with a reason', async () => {
+    const calls = approvalsApi({
+      'GET /payment-exceptions': ok({ ...EXCEPTIONS, items: [ADVANCE, PLAN_ITEM] }),
+      'GET /owner-recovery-plans': ok([PLAN]),
+      'PATCH /owner-recovery-plans/plan-1': ok({ ...PLAN, status: 'rejected' }),
+    })
+    await openApprovals()
+    await click('approvals-primary-recovery_plan:plan-1')
+    await vi.waitFor(() => expect(node('plan-review-reject')).not.toBeNull())
+    await click('plan-review-reject')
+    await type('plan-reject-reason', 'Échéances trop longues, revoir avec le propriétaire')
+    await click('plan-review-reject-confirm')
+    await vi.waitFor(() =>
+      expect(patches(calls, 'PATCH /owner-recovery-plans/plan-1')).toEqual([
+        { action: 'reject', reason: 'Échéances trop longues, revoir avec le propriétaire' },
+      ]),
+    )
+  })
+
+  it('shows the plan but no decision without financial:advance_approve', async () => {
+    approvalsApi(
+      {
+        'GET /payment-exceptions': ok({ ...EXCEPTIONS, items: [ADVANCE, PLAN_ITEM] }),
+        'GET /owner-recovery-plans': ok([PLAN]),
+      },
+      ['financial:view', 'financial:read', 'financial:update', 'disbursements:prepare'],
+    )
+    await openApprovals()
+    await click('approvals-primary-recovery_plan:plan-1')
+    await vi.waitFor(() => expect(node('plan-review-schedule')).not.toBeNull())
+    expect(node('plan-review-approve')).toBeNull()
+    expect(node('plan-review-reject')).toBeNull()
+  })
+
+  it('proposes a recovery plan for an owner who owes the agency', async () => {
+    approvalsApi()
+    const { wrapper } = await openApprovals()
+    await click('approvals-section-monitoring')
+    await menu(
+      wrapper,
+      'approvals-menu-owes_agency:owner-1',
+      'approvals-recovery-owes_agency:owner-1',
+    )
+    await vi.waitFor(() => expect(node('owner-plan-dialog')).not.toBeNull())
+    expect(node('owner-plan-dialog')?.textContent).toMatch(/owes the agency .*60\D?000/)
+  })
+
+  it('sorts out a statement line as an owner expense, for the owner on the line', async () => {
+    const calls = approvalsApi({
+      'GET /owners': ok(OWNERS_PAGE),
+      'PATCH /financial/review-items/sl-1': ok({ id: 'sl-1', status: 'decided' }),
+    })
+    await openApprovals()
+    await click('approvals-primary-statement_line:sl-1')
+    await vi.waitFor(() => expect(node('sort-out-sheet')).not.toBeNull())
+    expect(node('sort-out-line')?.textContent).toContain('FRAIS PLOMBERIE COCODY')
+    expect(node('sort-out-line')?.textContent).toMatch(/42\D?000/)
+    expect(node('sort-out-reason')?.textContent).toContain('No import rule matched')
+    await vi.waitFor(() => expect(node('sort-out-owner-owner-1')).not.toBeNull())
+    expect(node('sort-out-owner-owner-1')?.getAttribute('data-state')).toBe('checked')
+    await type('sort-out-note', 'Facture plombier Cocody, intervention du 15/12')
+    await click('sort-out-submit')
+    await vi.waitFor(() =>
+      expect(patches(calls, 'PATCH /financial/review-items/sl-1')).toEqual([
+        {
+          action: 'decide',
+          outcome: 'owner_cost',
+          owner_id: 'owner-1',
+          category: 'other',
+          note: 'Facture plombier Cocody, intervention du 15/12',
+        },
+      ]),
+    )
+    await vi.waitFor(() =>
+      expect(node('approvals-outcome')?.textContent).toContain(
+        'Line sorted out: An expense charged to the owner',
+      ),
+    )
+  })
+
+  it('asks whose line it is when it has no owner, and sends no owner for an agency expense', async () => {
+    const calls = approvalsApi({
+      'GET /payment-exceptions': ok({
+        ...EXCEPTIONS,
+        items: [ADVANCE, { ...STATEMENT, payee_id: '', payee_name: '', payee_salutation: '' }],
+      }),
+      'GET /owners': ok(OWNERS_PAGE),
+      'PATCH /financial/review-items/sl-1': ok({ id: 'sl-1', status: 'decided' }),
+    })
+    await openApprovals()
+    await click('approvals-primary-statement_line:sl-1')
+    await vi.waitFor(() => expect(node('sort-out-owner-owner-2')).not.toBeNull())
+    await click('sort-out-submit')
+    await vi.waitFor(() =>
+      expect(node('sort-out-form')?.textContent).toContain(
+        'Choose the owner this line belongs to.',
+      ),
+    )
+    expect(patches(calls, 'PATCH /financial/review-items/sl-1')).toEqual([])
+
+    await click('sort-out-outcome-agency_cost')
+    expect(node('sort-out-owner-list')).toBeNull()
+    await click('sort-out-submit')
+    await vi.waitFor(() =>
+      expect(patches(calls, 'PATCH /financial/review-items/sl-1')).toEqual([
+        { action: 'decide', outcome: 'agency_cost', category: 'other' },
+      ]),
+    )
+  })
+
+  it('says when someone already sorted the line out', async () => {
+    approvalsApi({
+      'GET /owners': ok(OWNERS_PAGE),
+      'PATCH /financial/review-items/sl-1': fail(409, 'review_item_decided'),
+    })
+    await openApprovals()
+    await click('approvals-primary-statement_line:sl-1')
+    await vi.waitFor(() => expect(node('sort-out-owner-owner-1')).not.toBeNull())
+    await click('sort-out-outcome-duplicate')
+    await click('sort-out-submit')
+    await vi.waitFor(() =>
+      expect(node('sort-out-error')?.textContent).toContain('already been sorted out'),
+    )
+    expect(node('sort-out-sheet')).not.toBeNull()
+  })
+
+  it('offers no sorting out without financial:review_decide', async () => {
+    approvalsApi({}, [
+      'financial:view',
+      'financial:read',
+      'financial:update',
+      'disbursements:prepare',
+    ])
+    await openApprovals()
+    expect(node('approvals-primary-statement_line:sl-1')).toBeNull()
+  })
+})
+
 describe('Approvals schemas', () => {
   it('takes a note of at most 1000 characters, and a reject reason of 5 to 500', () => {
     expect(exceptionNoteSchema.safeParse({ note: '' }).success).toBe(true)
@@ -1820,5 +2046,214 @@ describe('Payables schemas', () => {
     expect(schema.safeParse({ ...base, paid_at: '2026-12-23' }).success).toBe(true)
     expect(schema.safeParse({ ...base, paid_at: '2026-12-24' }).success).toBe(false)
     expect(schema.safeParse({ ...base, paid_at: '' }).success).toBe(false)
+  })
+})
+
+/* ---------------- History ---------------- */
+
+const PAID = disbursement({
+  id: 'h-1',
+  status: 'confirmed',
+  deposited_at: '2026-12-18T10:00:00Z',
+  confirmed_at: '2026-12-19T09:00:00Z',
+})
+const STOPPED = disbursement({
+  id: 'h-2',
+  payee_type: 'vendor',
+  payee_id: 'vendor-1',
+  payee_snapshot: { display_name: 'Plomberie Akwaba SARL', code: 'V-0004' },
+  payee_salutation: '',
+  amount: { amount: 85000, currency: 'XOF' },
+  method: 'check',
+  status: 'cancelled',
+  cancelled_at: '2026-12-15T16:30:00Z',
+  destination_snapshot: null,
+})
+const BOUNCED = disbursement({
+  id: 'h-3',
+  payee_id: 'owner-2',
+  payee_snapshot: { name: 'Aminata Diallo', code: 'P-0027' },
+  payee_salutation: 'mrs',
+  amount: { amount: 150000, currency: 'XOF' },
+  method: 'mobile_money',
+  status: 'failed',
+  failed_at: '2026-12-12T08:00:00Z',
+  destination_snapshot: { label: 'Orange Money 07 •• 18', kind: 'mobile_money' },
+})
+const PAID_BILL = { ...BILL, id: 'bill-9', paid_date: '2026-12-17' }
+const billPage = (items: unknown[], limit: number) => ({
+  items: items.slice(0, limit),
+  total: items.length,
+  page: 1,
+  page_size: limit,
+  total_pages: items.length ? 1 : 0,
+  has_next: false,
+  has_previous: false,
+  amount_total: (items as { total_amount: { amount: number } }[]).reduce(
+    (s, i) => s + i.total_amount.amount,
+    0,
+  ),
+  currency: 'XOF',
+})
+
+function historyApi(extra: Parameters<typeof mockApi>[0] = {}, permissions?: string[]) {
+  return signedIn(
+    {
+      'GET /disbursements': (_b, _i, query) =>
+        ok(
+          page(
+            [PAID, STOPPED, BOUNCED].filter((d) =>
+              String(query?.status ?? '')
+                .split(',')
+                .includes(d.status as string),
+            ),
+          ),
+        ),
+      'GET /disbursements/kpis': ok(KPIS),
+      'GET /expenses': (_b, _i, query) => ok(billPage([PAID_BILL], Number(query?.limit ?? 20))),
+      ...extra,
+    },
+    permissions,
+  )
+}
+async function openHistory() {
+  const mounted = await mountAt('/en/agency/finance/payouts?tab=history')
+  await vi.waitFor(() => expect(node('payables-row-h-1')).not.toBeNull())
+  await settle()
+  return mounted
+}
+async function pick(wrapper: VueWrapper, pill: string, label: string) {
+  await wrapper.get(`[data-testid="${pill}"]`).trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  const item = await vi.waitFor(() => {
+    const found = [...body().querySelectorAll<HTMLElement>('[role="menuitemradio"]')].find(
+      (e) => e.textContent?.trim() === label,
+    )
+    if (!found) throw new Error(`No ${label} in ${pill}`)
+    return found
+  })
+  item.click()
+  await settle()
+}
+const historyCalls = (calls: ReturnType<typeof mockApi>, route: string) =>
+  calls.filter((c) => c.route === route)
+
+describe('Payouts: History', () => {
+  it('lists the finished payments with the day the money left, their total and nothing to tick', async () => {
+    const calls = historyApi()
+    await openHistory()
+    expect(lastCall(historyCalls(calls, 'GET /disbursements'))!.query.status).toBe(
+      'confirmed,cancelled,failed',
+    )
+    expect(node('payables-status-h-1')?.textContent).toContain('Paid')
+    expect(node('payables-status-h-2')?.textContent).toContain('Cancelled')
+    expect(node('payables-status-h-3')?.textContent).toContain('Failed')
+    expect(node('payables-left-h-1')?.textContent).toBe(formatDate('2026-12-18T10:00:00Z', 'en'))
+    expect(node('payables-left-h-2')?.textContent).toBe(formatDate('2026-12-15T16:30:00Z', 'en'))
+    expect(node('payables-table')?.textContent).toContain('Date')
+    expect(node('payables-select-all')).toBeNull()
+    expect(node('payables-actions-h-1')).toBeNull()
+    expect(node('history-total')?.textContent).toContain('3 payments')
+    expect(node('history-total')?.textContent).toMatch(/535\D?000/)
+    // The supplier bills paid in the period: only their count and total here.
+    const summary = historyCalls(calls, 'GET /expenses').find((c) => c.query.status === 'paid')!
+    expect(summary.query.limit).toBe('1')
+    expect(node('history-bills-summary')?.textContent).toContain('1 supplier bill paid')
+    expect(node('history-bills-summary')?.textContent).toMatch(/85\D?000/)
+  })
+
+  it('narrows by status, payee type and search', async () => {
+    const calls = historyApi()
+    const { wrapper } = await openHistory()
+    await pick(wrapper, 'history-status-filter', 'Failed')
+    await vi.waitFor(() =>
+      expect(lastCall(historyCalls(calls, 'GET /disbursements'))!.query.status).toBe('failed'),
+    )
+    await vi.waitFor(() => expect(node('payables-row-h-1')).toBeNull())
+    expect(node('payables-row-h-3')).not.toBeNull()
+    await pick(wrapper, 'history-type-filter', 'Owner')
+    await vi.waitFor(() =>
+      expect(lastCall(historyCalls(calls, 'GET /disbursements'))!.query.payee_type).toBe('owner'),
+    )
+    await type('payouts-search', 'loyers décembre')
+    await vi.waitFor(() =>
+      expect(lastCall(historyCalls(calls, 'GET /disbursements'))!.query.q).toBe('loyers décembre'),
+    )
+  })
+
+  it('shows the supplier bills paid instead of the payments', async () => {
+    const calls = historyApi()
+    await openHistory()
+    await click('history-bills-show')
+    await vi.waitFor(() => expect(node('history-bill-bill-9')).not.toBeNull())
+    const list = lastCall(historyCalls(calls, 'GET /expenses'))!
+    expect(list.query).toMatchObject({ status: 'paid', page: '1', limit: '20' })
+    expect(node('history-bill-bill-9')?.textContent).toContain('Plomberie Akwaba SARL')
+    expect(node('history-bill-bill-9')?.textContent).toContain('FAC-2026-118')
+    expect(node('history-bill-bill-9')?.textContent).toContain(formatDate('2026-12-17', 'en'))
+    expect(node('history-bills-total')?.textContent).toMatch(/85\D?000/)
+    expect(node('history-status-filter')).toBeNull()
+    expect(node('payables-table')).toBeNull()
+  })
+
+  it('opens a payment from its row and an owner’s statements from theirs', async () => {
+    historyApi()
+    await openHistory()
+    const link = node<HTMLAnchorElement>('payables-statements-h-1')!
+    expect(link.getAttribute('href')).toContain('/owners/owner-1')
+    expect(link.getAttribute('href')).toContain('tab=statements')
+    expect(link.getAttribute('aria-label')).toBe('Statements of Mr Kouassi Yao')
+    // A supplier has no statements here.
+    expect(node('payables-statements-h-2')).toBeNull()
+    await click('payables-view-h-1')
+    expect(router.currentRoute.value.query.d).toBe('h-1')
+  })
+
+  it('offers no statements without agency_financials:view', async () => {
+    historyApi({}, ['financial:view', 'financial:read', 'disbursements:prepare'])
+    await openHistory()
+    expect(node('payables-view-h-1')).not.toBeNull()
+    expect(node('payables-statements-h-1')).toBeNull()
+  })
+
+  it('says when nothing is finished yet', async () => {
+    historyApi({
+      'GET /disbursements': ok(page([])),
+      'GET /expenses': ok(billPage([], 1)),
+    })
+    await mountAt('/en/agency/finance/payouts?tab=history')
+    await vi.waitFor(() => expect(node('history-empty')).not.toBeNull())
+    expect(node('history-empty')?.textContent).toContain('No finished payment yet')
+    expect(node('history-bills-summary')).toBeNull()
+  })
+
+  it('offers a retry when the history cannot load', async () => {
+    historyApi({ 'GET /disbursements': fail(500, 'internal_error') })
+    await mountAt('/en/agency/finance/payouts?tab=history')
+    await vi.waitFor(() => expect(node('history-error')).not.toBeNull())
+    expect(node('history-retry')).not.toBeNull()
+  })
+
+  it('asks for the period the money left in', async () => {
+    const calls = historyApi()
+    await listDisbursements({
+      statuses: ['confirmed', 'cancelled', 'failed'],
+      paidFrom: '2026-12-01',
+      paidTo: '2026-12-24',
+      page: 1,
+      pageSize: 20,
+    })
+    expect(lastCall(historyCalls(calls, 'GET /disbursements'))!.query).toMatchObject({
+      paid_from: '2026-12-01',
+      paid_to: '2026-12-24',
+    })
+    await listPaidBills({ paidFrom: '2026-12-01', paidTo: '2026-12-24', page: 2, pageSize: 50 })
+    expect(lastCall(historyCalls(calls, 'GET /expenses'))!.query).toEqual({
+      status: 'paid',
+      paid_from: '2026-12-01',
+      paid_to: '2026-12-24',
+      page: '2',
+      limit: '50',
+    })
   })
 })

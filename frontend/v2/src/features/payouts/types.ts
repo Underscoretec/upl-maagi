@@ -408,6 +408,9 @@ export interface DisbursementListFilters {
   statuses: readonly string[]
   payeeType?: PayeeType | ''
   q?: string
+  /** History: the day the money left or the payment was stopped, YYYY-MM-DD (inclusive). */
+  paidFrom?: string
+  paidTo?: string
   page: number
   pageSize: number
 }
@@ -513,4 +516,82 @@ export type ExceptionAction =
 export interface TeamMember {
   id: string
   name: string
+}
+
+/* ---------------- Statement lines to sort out ---------------- */
+
+/** What an imported statement line was (PATCH /financial/review-items/{id} {action: decide}). */
+export const REVIEW_OUTCOMES = [
+  'owner_cost',
+  'agency_cost',
+  'owner_advance',
+  'owner_payout',
+  'settled_before_go_live',
+  'duplicate',
+] as const
+export type ReviewOutcome = (typeof REVIEW_OUTCOMES)[number]
+
+/** The outcomes that belong to an owner, and those that are an expense. */
+export const reviewNeedsOwner = (o: string) =>
+  o === 'owner_cost' || o === 'owner_advance' || o === 'owner_payout'
+export const reviewIsCost = (o: string) => o === 'owner_cost' || o === 'agency_cost'
+
+/** The property expense categories the old app offers for a sorted-out line (expense_category.go). */
+export const REVIEW_CATEGORIES = [
+  'repair',
+  'maintenance',
+  'cleaning',
+  'security',
+  'gardening',
+  'utilities',
+  'insurance',
+  'property_tax',
+  'land_tax',
+  'hoa_fees',
+  'professional_legal',
+  'other',
+] as const
+
+/** How the owner was paid, for a line that was a payout (disbursement.go). */
+export const REVIEW_PAYOUT_METHODS = [
+  'mobile_money',
+  'bank_transfer',
+  'cash',
+  'check',
+  'other',
+] as const
+
+export interface DecideReviewPayload {
+  outcome: ReviewOutcome
+  owner_id?: string
+  category?: string
+  method?: string
+  note?: string
+}
+
+/* ---------------- History ---------------- */
+
+export type HistoryStatus = (typeof HISTORY_STATUSES)[number]
+
+/** A supplier bill paid outside a disbursement (GET /expenses?status=paid). */
+export interface PaidBill extends ApprovedBill {
+  paid_date?: string | null
+}
+
+/** GET /expenses?status=paid: one page, with the total of every bill paid in the period. */
+export interface PaidBillPage {
+  items: PaidBill[]
+  total: number
+  page: number
+  page_size: number
+  total_pages: number
+  amount_total?: number
+  currency?: string
+}
+
+export interface PaidBillFilters {
+  paidFrom?: string
+  paidTo?: string
+  page: number
+  pageSize: number
 }
