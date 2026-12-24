@@ -1,17 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import {
-  CircleAlert,
-  CircleCheck,
-  Download,
-  FileText,
-  LoaderCircle,
-  TriangleAlert,
-  Upload,
-  X,
-} from '@lucide/vue'
+import { CircleAlert, CircleCheck, Download, LoaderCircle, TriangleAlert } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
+import CsvFileField from '@/components/import/CsvFileField.vue'
+import ImportStep from '@/components/import/ImportStep.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -67,8 +60,6 @@ const file = ref<File | null>(null)
 const fileProblem = ref<string | null>(null)
 const preview = ref<ImportPreview | null>(null)
 const reading = ref(false)
-const dragging = ref(false)
-const input = ref<HTMLInputElement | null>(null)
 /** Only the latest chosen file may set the preview (a slow read of an older one is dropped). */
 let readToken = 0
 
@@ -78,8 +69,6 @@ function reset() {
   fileProblem.value = null
   preview.value = null
   reading.value = false
-  dragging.value = false
-  if (input.value) input.value.value = ''
 }
 
 // A fresh dialog each time it opens.
@@ -114,34 +103,25 @@ async function choose(chosen: File | null) {
   }
 }
 
-const onPick = (event: Event) => void choose((event.target as HTMLInputElement).files?.[0] ?? null)
+function refuseSeveral() {
+  readToken++
+  file.value = null
+  preview.value = null
+  fileProblem.value = 'oneFile'
+}
 
-function onDragOver(event: DragEvent) {
-  if (props.pending || !event.dataTransfer?.types.includes('Files')) return
-  event.preventDefault()
-  dragging.value = true
-}
-function onDragLeave(event: DragEvent) {
-  // Moving over a child of the zone also fires "leave": stay highlighted then.
-  if (!(event.currentTarget as Node).contains(event.relatedTarget as Node | null)) {
-    dragging.value = false
-  }
-}
-function onDrop(event: DragEvent) {
-  event.preventDefault()
-  dragging.value = false
-  if (props.pending) return
-  const files = event.dataTransfer?.files
-  if (!files || files.length === 0) return
-  if (files.length > 1) {
-    readToken++
-    file.value = null
-    preview.value = null
-    fileProblem.value = 'oneFile'
-    return
-  }
-  void choose(files[0] ?? null)
-}
+const chosenFile = computed(() =>
+  file.value && preview.value
+    ? {
+        name: file.value.name,
+        detail: t(
+          'owners.import.preview.rows',
+          { n: formatNumber(preview.value.rows, locale.value), kb: size.value },
+          preview.value.rows,
+        ),
+      }
+    : null,
+)
 
 /** The reason the chosen file cannot be sent, as an i18n key, or null. */
 const blockedKey = computed(() => {
@@ -279,16 +259,8 @@ const size = computed(() =>
         </Alert>
 
         <!-- 1. Template -->
-        <section class="grid gap-2.5" aria-labelledby="owner-import-step-1">
-          <h3 id="owner-import-step-1" class="flex items-center gap-2 text-sm font-medium">
-            <span
-              class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary"
-              aria-hidden="true"
-              >1</span
-            >
-            {{ t('owners.import.steps.template') }}
-          </h3>
-          <div class="flex flex-wrap items-center justify-between gap-3 pl-8">
+        <ImportStep :step="1" heading-id="owner-import-step-1" :title="t('imports.steps.template')">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <p class="min-w-0 flex-1 basis-64 text-sm text-muted-foreground">
               {{ t('owners.import.templateHint') }}
             </p>
@@ -304,231 +276,131 @@ const size = computed(() =>
               {{ t('owners.import.template') }}
             </Button>
           </div>
-        </section>
+        </ImportStep>
 
         <!-- 2. File -->
-        <section class="grid gap-2.5" aria-labelledby="owner-import-step-2">
-          <h3 id="owner-import-step-2" class="flex items-center gap-2 text-sm font-medium">
-            <span
-              class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary"
-              aria-hidden="true"
-              >2</span
-            >
-            {{ t('owners.import.steps.file') }}
-          </h3>
-          <div class="grid gap-3 pl-8">
-            <!-- The file that was chosen -->
-            <div
-              v-if="file && preview"
-              class="flex items-center gap-3 rounded-xl border bg-muted/30 p-3"
-              data-testid="owner-import-chosen"
-            >
-              <span
-                class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-success/10 text-success"
-                aria-hidden="true"
-              >
-                <FileText class="size-5" />
-              </span>
-              <div class="grid min-w-0 flex-1 gap-0.5 text-sm">
-                <p class="font-medium wrap-break-word" data-testid="owner-import-filename">
-                  {{ file.name }}
-                </p>
-                <p class="text-muted-foreground" data-testid="owner-import-rowcount">
-                  {{
-                    t(
-                      'owners.import.preview.rows',
-                      { n: formatNumber(preview.rows, locale), kb: size },
-                      preview.rows,
-                    )
-                  }}
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                :disabled="pending"
-                :aria-label="t('owners.import.preview.removeFile')"
-                data-testid="owner-import-remove"
-                @click="reset"
-              >
-                <X aria-hidden="true" />
-              </Button>
-            </div>
-
-            <!-- Drop zone: a label for the real file input, so it works with the keyboard too -->
-            <label
-              v-else
-              for="owner-import-file"
-              class="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors focus-within:border-primary focus-within:ring-3 focus-within:ring-ring/50 hover:bg-muted/40 motion-reduce:transition-none"
-              :class="[
-                dragging && 'border-primary bg-primary/5',
-                blockedKey && !dragging && 'border-destructive/60',
-                pending && 'pointer-events-none opacity-60',
-              ]"
-              data-testid="owner-import-dropzone"
-              @dragover="onDragOver"
-              @dragleave="onDragLeave"
-              @drop="onDrop"
-            >
-              <span
-                class="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground"
-                aria-hidden="true"
-              >
-                <LoaderCircle v-if="reading" class="size-5 animate-spin" />
-                <Upload v-else class="size-5" />
-              </span>
-              <span class="text-sm font-medium">
-                {{ dragging ? t('owners.import.drop.release') : t('owners.import.drop.title') }}
-              </span>
-              <span class="text-sm text-muted-foreground">
-                {{ t('owners.import.drop.or') }}
-                <span class="font-medium text-primary underline underline-offset-4">{{
-                  t('owners.import.drop.browse')
-                }}</span>
-              </span>
-              <span class="text-xs text-muted-foreground">
-                {{ t('owners.import.file.hint', { mb, rows: maxRows }) }}
-              </span>
-              <input
-                id="owner-import-file"
-                ref="input"
-                type="file"
-                accept=".csv,text/csv"
-                class="sr-only"
-                :disabled="pending"
-                :aria-label="t('owners.import.file.label')"
-                :aria-invalid="!!blockedKey"
-                data-testid="owner-import-file"
-                @change="onPick"
-              />
-            </label>
-
-            <p v-if="reading" class="text-sm text-muted-foreground" role="status">
-              {{ t('owners.import.file.reading') }}
-            </p>
-            <Alert
-              v-if="blockedKey"
-              variant="destructive"
-              role="alert"
-              data-testid="owner-import-blocked"
-            >
-              <CircleAlert />
-              <AlertDescription>{{ t(blockedKey, { mb, rows: maxRows }) }}</AlertDescription>
-            </Alert>
-          </div>
-        </section>
+        <ImportStep :step="2" heading-id="owner-import-step-2" :title="t('imports.steps.file')">
+          <CsvFileField
+            name="owner-import"
+            :chosen="chosenFile"
+            :hint="t('owners.import.file.hint', { mb, rows: maxRows })"
+            :disabled="pending"
+            :reading="reading"
+            :invalid="!!blockedKey"
+            @choose="choose"
+            @several="refuseSeveral"
+            @remove="reset"
+          />
+          <Alert
+            v-if="blockedKey"
+            variant="destructive"
+            role="alert"
+            data-testid="owner-import-blocked"
+          >
+            <CircleAlert />
+            <AlertDescription>{{ t(blockedKey, { mb, rows: maxRows }) }}</AlertDescription>
+          </Alert>
+        </ImportStep>
 
         <!-- 3. Review -->
-        <section
+        <ImportStep
           v-if="file && preview && !blockedKey"
-          class="grid gap-2.5"
-          aria-labelledby="owner-import-step-3"
+          :step="3"
+          heading-id="owner-import-step-3"
+          :title="t('imports.steps.review')"
           data-testid="owner-import-preview"
         >
-          <h3 id="owner-import-step-3" class="flex items-center gap-2 text-sm font-medium">
-            <span
-              class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary"
-              aria-hidden="true"
-              >3</span
-            >
-            {{ t('owners.import.preview.title') }}
-          </h3>
-          <div class="grid gap-3 pl-8">
-            <Alert v-if="preview.noEmail" role="status" data-testid="owner-import-noemail">
-              <TriangleAlert class="text-warning" />
-              <AlertDescription>{{ t('owners.import.preview.noEmail') }}</AlertDescription>
-            </Alert>
-            <Alert v-if="preview.unread.length" role="status" data-testid="owner-import-unread">
-              <TriangleAlert class="text-warning" />
-              <AlertDescription class="wrap-break-word">
-                {{ t('owners.import.preview.unread', { columns: preview.unread.join(', ') }) }}
-              </AlertDescription>
-            </Alert>
+          <Alert v-if="preview.noEmail" role="status" data-testid="owner-import-noemail">
+            <TriangleAlert class="text-warning" />
+            <AlertDescription>{{ t('owners.import.preview.noEmail') }}</AlertDescription>
+          </Alert>
+          <Alert v-if="preview.unread.length" role="status" data-testid="owner-import-unread">
+            <TriangleAlert class="text-warning" />
+            <AlertDescription class="wrap-break-word">
+              {{ t('owners.import.preview.unread', { columns: preview.unread.join(', ') }) }}
+            </AlertDescription>
+          </Alert>
 
-            <!-- The first rows, as text only. Row numbers are the ones the report uses. -->
-            <div
-              class="overflow-x-auto rounded-lg border focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-              role="region"
-              tabindex="0"
-              :aria-label="t('owners.import.preview.tableLabel')"
-              data-testid="owner-import-table"
-            >
-              <Table>
-                <TableCaption class="sr-only">{{
-                  t('owners.import.preview.tableLabel')
-                }}</TableCaption>
-                <TableHeader>
-                  <TableRow class="bg-muted/40 hover:bg-muted/40">
-                    <TableHead scope="col" class="w-12 text-muted-foreground">
-                      {{ t('owners.import.preview.row') }}
-                    </TableHead>
-                    <TableHead
-                      v-for="(column, c) in preview.columns"
-                      :key="c"
-                      scope="col"
-                      class="whitespace-nowrap"
-                      :class="column.unread && 'font-normal text-muted-foreground'"
-                      :title="column.unread ? t('owners.import.preview.unreadMark') : undefined"
-                      :data-testid="column.unread ? 'owner-import-col-unread' : 'owner-import-col'"
-                    >
-                      {{ column.label }}
-                      <template v-if="column.unread">
-                        <span class="sr-only">({{ t('owners.import.preview.unreadMark') }})</span>
-                        <span aria-hidden="true">*</span>
-                      </template>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  <TableRow
-                    v-for="(row, r) in preview.sample"
-                    :key="r"
-                    class="hover:bg-transparent"
-                    data-testid="owner-import-sample-row"
+          <!-- The first rows, as text only. Row numbers are the ones the report uses. -->
+          <div
+            class="overflow-x-auto rounded-lg border focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            role="region"
+            tabindex="0"
+            :aria-label="t('imports.preview.tableLabel')"
+            data-testid="owner-import-table"
+          >
+            <Table>
+              <TableCaption class="sr-only">{{ t('imports.preview.tableLabel') }}</TableCaption>
+              <TableHeader>
+                <TableRow class="bg-muted/40 hover:bg-muted/40">
+                  <TableHead scope="col" class="w-12 text-muted-foreground">
+                    {{ t('imports.preview.row') }}
+                  </TableHead>
+                  <TableHead
+                    v-for="(column, c) in preview.columns"
+                    :key="c"
+                    scope="col"
+                    class="whitespace-nowrap"
+                    :class="column.unread && 'font-normal text-muted-foreground'"
+                    :title="column.unread ? t('owners.import.preview.unreadMark') : undefined"
+                    :data-testid="column.unread ? 'owner-import-col-unread' : 'owner-import-col'"
                   >
-                    <TableCell class="text-muted-foreground tabular-nums">
-                      {{ formatNumber(r + 1, locale) }}
-                    </TableCell>
-                    <TableCell
-                      v-for="(cell, c) in row"
-                      :key="c"
-                      class="max-w-56 truncate"
-                      :class="preview.columns[c]?.unread && 'text-muted-foreground'"
-                      :title="cell || undefined"
+                    {{ column.label }}
+                    <template v-if="column.unread">
+                      <span class="sr-only">({{ t('owners.import.preview.unreadMark') }})</span>
+                      <span aria-hidden="true">*</span>
+                    </template>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow
+                  v-for="(row, r) in preview.sample"
+                  :key="r"
+                  class="hover:bg-transparent"
+                  data-testid="owner-import-sample-row"
+                >
+                  <TableCell class="text-muted-foreground tabular-nums">
+                    {{ formatNumber(r + 1, locale) }}
+                  </TableCell>
+                  <TableCell
+                    v-for="(cell, c) in row"
+                    :key="c"
+                    class="max-w-56 truncate"
+                    :class="preview.columns[c]?.unread && 'text-muted-foreground'"
+                    :title="cell || undefined"
+                  >
+                    <span
+                      v-if="cell === '' && preview.columns[c]?.isEmail"
+                      class="font-medium text-destructive"
+                      data-testid="owner-import-missing-email"
                     >
-                      <span
-                        v-if="cell === '' && preview.columns[c]?.isEmail"
-                        class="font-medium text-destructive"
-                        data-testid="owner-import-missing-email"
-                      >
-                        {{ t('owners.import.preview.missing') }}
-                      </span>
-                      <template v-else>{{ cell }}</template>
-                    </TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </div>
-            <p class="text-xs text-muted-foreground" data-testid="owner-import-showing">
-              {{
-                t('owners.import.preview.showing', {
-                  shown: formatNumber(preview.sample.length, locale),
-                  total: formatNumber(preview.rows, locale),
-                })
-              }}
-              <template v-if="preview.hiddenColumns > 0">
-                {{
-                  t(
-                    'owners.import.preview.moreColumns',
-                    { n: formatNumber(preview.hiddenColumns, locale) },
-                    preview.hiddenColumns,
-                  )
-                }}
-              </template>
-            </p>
+                      {{ t('owners.import.preview.missing') }}
+                    </span>
+                    <template v-else>{{ cell }}</template>
+                  </TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
           </div>
-        </section>
+          <p class="text-xs text-muted-foreground" data-testid="owner-import-showing">
+            {{
+              t('imports.preview.showing', {
+                shown: formatNumber(preview.sample.length, locale),
+                total: formatNumber(preview.rows, locale),
+              })
+            }}
+            <template v-if="preview.hiddenColumns > 0">
+              {{
+                t(
+                  'imports.preview.moreColumns',
+                  { n: formatNumber(preview.hiddenColumns, locale) },
+                  preview.hiddenColumns,
+                )
+              }}
+            </template>
+          </p>
+        </ImportStep>
       </div>
 
       <DialogFooter class="items-center sm:justify-between">

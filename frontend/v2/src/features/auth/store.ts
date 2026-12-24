@@ -1,6 +1,7 @@
 import { computed, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 
+import type { Locale } from '@/i18n'
 import { isApiError } from '@/lib/api'
 import * as authApi from './api'
 import { hasPermission } from './permissions'
@@ -100,7 +101,14 @@ export const useAuthStore = defineStore('auth', () => {
     refreshTimer = setTimeout(() => void refresh(), Math.max(expiresIn * 800, 10_000))
   }
 
+  /** The account's language, waiting for the router to show the page in it. */
+  let languageDue: Locale | null = null
+
   function setSession(response: ApiAuthResponse) {
+    // Only when a session starts (sign-in, reload): a token renewal must not
+    // move someone who is in the middle of a page.
+    const preferred = response.user.preferred_language
+    if (!user.value && preferred !== undefined) languageDue = preferred === 'fr' ? 'fr' : 'en'
     accessToken.value = response.access_token
     user.value = toSessionUser(response.user, user.value)
     signOutReason.value = null
@@ -119,6 +127,13 @@ export const useAuthStore = defineStore('auth', () => {
     } catch {
       // Storage unavailable: nothing to remove.
     }
+  }
+
+  /** The language to show this new session in, once. No preference means English. */
+  function takeLanguage(): Locale | null {
+    const language = languageDue
+    languageDue = null
+    return language
   }
 
   async function login(credentials: LoginCredentials): Promise<LoginOutcome> {
@@ -226,6 +241,7 @@ export const useAuthStore = defineStore('auth', () => {
     profile,
     homeRouteName,
     can,
+    takeLanguage,
     login,
     refresh,
     restore,

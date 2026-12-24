@@ -189,7 +189,9 @@ Use named route links, preserve the current `:locale`, set translated page-title
 
 `LoginView.vue` orchestrates identifier discovery, optional agency selection, and password submission. Step UI is split among `LoginIdentifierStep.vue`, `LoginAgencyStep.vue`, and `LoginPasswordStep.vue`. `api.ts` calls auth endpoints via the shared client; `schemas.ts` validates input; `types.ts` defines API/session shapes; `errors.ts` maps errors; `permissions.ts` handles permission rules; `workspace.ts` maps user profiles; `store.ts` holds auth state; and `session.ts` wires refresh, restore, logout, query-cache cleanup, and cross-tab behavior.
 
-Password sign-in and session renewal are implemented. SMS OTP, magic link, passkeys, invitations, and forgot/reset-password flows are not implemented as working features yet.
+Password sign-in and session renewal are implemented. SMS OTP, magic link and passkey sign-in are not implemented. Forgot/reset password and invitation acceptance are.
+
+`views/AcceptInvitationView.vue` (`/invitations/accept`) validates the token, then creates an account or joins an existing one. It removes the token from the address bar and keeps it in the tab's history state. `/invitation/accept` and `/rental/invitations/accept` redirect to it, for links in older emails. Team invitation links carry no language; renter links add `?lang=`.
 
 ### Agency context and branding (`features/agency`, `features/branding`) — implemented support modules
 
@@ -221,6 +223,18 @@ Known incomplete areas include owner groups/details, import/export, bulk operati
 - `types.ts`, `display.ts`, `created.ts`, and `placeholders.ts`: API/domain types, display helpers, one-time feedback, and static/demo data.
 
 Known gaps include placeholder KPIs/activity, disabled or incomplete filters/actions, and no visible search field despite query-layer support. Draft status is not confirmed as supported by the backend; check the API contract before extending that behavior.
+
+### Team and invitations (`src/features/team/`) — Operations → Team
+
+`views/TeamView.vue` holds four tabs, kept in `?tab=`: Staff, Owners, Renters, Vendors.
+
+- `components/StaffPanel.vue`, `TeamTable.vue`, `InviteMemberDialog.vue` (+ `InvitePeopleStep.vue`), `EditMemberDialog.vue`: staff accounts and pending invitations.
+- `components/PartyPanel.vue`, `InvitePartyDialog.vue`: owner, renter and vendor invitations. Vendors cannot be invited yet.
+- `composables/useTeamList.ts`: queries plus URL-backed search, filters and paging.
+- `api.ts`, `parties.ts`: requests. Staff use `/users/invitations` (the bulk, resend and revoke routes are deprecated by the server, sunset 31 Dec 2026; the replacements are `POST /invitations/bulk` and `PATCH /invitations/{id}`). Party lists use `/invitations?party_type=`.
+- `members.ts`, `edit.ts`, `invite.ts`, `errors.ts`, `display.ts`, `types.ts`: rules and mapping.
+
+Permissions (`users:read`, `users:write`, `roles:assign`) only hide or disable controls here; the server has to enforce them. The custom message and the first/last names in the invite dialog are collected but not sent.
 
 ### Not implemented as feature modules yet
 

@@ -22,6 +22,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { isApiError } from '@/lib/api'
+import { focusFirstError } from '@/lib/focusFirstError'
 import { formatDate } from '@/lib/format'
 import { toTypedSchema } from '@/lib/zodSchema'
 import * as authApi from '../api'
@@ -32,6 +33,7 @@ import { useAuthStore } from '../store'
 
 /**
  * The page behind the invitation email's link (/invitations/accept?token=).
+ * Renter emails add ?lang= (the router applies it); team emails carry no language.
  *
  * GET /invitations/validate says who is invited, where and as what, and
  * whether the email already has an account:
@@ -51,7 +53,28 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
-const token = computed(() => (typeof route.query.token === 'string' ? route.query.token : ''))
+// The token is a secret, so it leaves the address bar as soon as it is read.
+// It is kept in this tab's history entry, which a reload gives back.
+const TOKEN_STATE = 'invitationToken'
+const storedToken: unknown = window.history.state?.[TOKEN_STATE]
+const token = ref(typeof storedToken === 'string' ? storedToken : '')
+
+watch(
+  () => route.fullPath,
+  async () => {
+    if (route.name !== 'invitation-accept') return
+    const { token: fromLink, ...query } = route.query
+    if (typeof fromLink === 'string' && fromLink) {
+      token.value = fromLink
+      await router.replace({ query, hash: route.hash })
+    }
+    // A language switch makes a new history entry: the token has to follow.
+    if (token.value) {
+      window.history.replaceState({ ...window.history.state, [TOKEN_STATE]: token.value }, '')
+    }
+  },
+  { immediate: true },
+)
 
 // The route is public, so the guard does not restore the session: do it here
 // to notice a browser signed in as someone else.
@@ -153,7 +176,12 @@ const { handleSubmit, submitCount, isSubmitting, resetForm } = useForm({
   initialValues: { firstName: '', lastName: '', password: '', confirmPassword: '' },
 })
 
-// Names the agency already knows (an invited owner) are filled in, still editable.
+// Names the agency already knows (an invited owner) are filled in and locked,
+// as before; with only one of the two, both stay editable.
+const namesKnown = computed(
+  () => !!(details.value?.first_name?.trim() && details.value.last_name?.trim()),
+)
+
 watch(
   details,
   (invited) => {
@@ -170,30 +198,35 @@ watch(
   { immediate: true },
 )
 
-const onSignup = handleSubmit(async ({ firstName, lastName, password }) => {
-  errorKey.value = null
-  let refreshToken: string
-  try {
-    const accepted = await authApi.acceptInvitation({
-      token: token.value,
-      first_name: firstName,
-      last_name: lastName,
-      password,
-    })
-    refreshToken = accepted.refresh_token
-  } catch (error) {
-    onAcceptError(error)
-    return
-  }
-  // The account exists from here on: whatever happens next, the person can sign in.
-  const signedIn = await auth.startSession(refreshToken)
-  const home = auth.homeRouteName
-  if (signedIn && home) {
-    await router.replace({ name: home, params: { locale: route.params.locale } })
-  } else {
-    created.value = true
-  }
-})
+const signupForm = ref<HTMLFormElement | null>(null)
+
+const onSignup = handleSubmit(
+  async ({ firstName, lastName, password }) => {
+    errorKey.value = null
+    let refreshToken: string
+    try {
+      const accepted = await authApi.acceptInvitation({
+        token: token.value,
+        first_name: firstName,
+        last_name: lastName,
+        password,
+      })
+      refreshToken = accepted.refresh_token
+    } catch (error) {
+      onAcceptError(error)
+      return
+    }
+    // The account exists from here on: whatever happens next, the person can sign in.
+    const signedIn = await auth.startSession(refreshToken)
+    const home = auth.homeRouteName
+    if (signedIn && home) {
+      await router.replace({ name: home, params: { locale: route.params.locale } })
+    } else {
+      created.value = true
+    }
+  },
+  () => focusFirstError(signupForm.value),
+)
 
 // --- Existing account
 
@@ -346,7 +379,14 @@ async function signOut() {
         </Button>
       </div>
 
-      <form v-else class="grid gap-4" novalidate data-testid="invitation-signup" @submit="onSignup">
+      <form
+        v-else
+        ref="signupForm"
+        class="grid gap-4"
+        novalidate
+        data-testid="invitation-signup"
+        @submit="onSignup"
+      >
         <div class="grid gap-4 sm:grid-cols-2">
           <FormField
             v-slot="{ componentField }"
@@ -356,7 +396,12 @@ async function signOut() {
             <FormItem>
               <FormLabel>{{ t('auth.invitation.firstName') }}</FormLabel>
               <FormControl>
-                <Input autocomplete="given-name" v-bind="componentField" />
+                <Input
+                  autocomplete="given-name"
+                  v-bind="componentField"
+                  :readonly="namesKnown"
+                  :class="namesKnown && 'bg-muted/50'"
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -369,7 +414,12 @@ async function signOut() {
             <FormItem>
               <FormLabel>{{ t('auth.invitation.lastName') }}</FormLabel>
               <FormControl>
-                <Input autocomplete="family-name" v-bind="componentField" />
+                <Input
+                  autocomplete="family-name"
+                  v-bind="componentField"
+                  :readonly="namesKnown"
+                  :class="namesKnown && 'bg-muted/50'"
+                />
               </FormControl>
               <FormMessage />
             </FormItem>

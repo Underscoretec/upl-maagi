@@ -117,7 +117,7 @@ export const AGENCY_NAV: NavSection[] = [
       { id: 'communication', path: 'operations/communication', released: false },
       { id: 'schedules', path: 'operations/schedules' },
       { id: 'calendar', path: 'operations/calendar' },
-      { id: 'team', path: 'operations/team' },
+      { id: 'team', path: 'operations/team', permission: 'users:read' },
       { id: 'financialReports', path: 'operations/reports/financial', released: false },
       { id: 'performance', path: 'operations/reports/performance', released: false },
     ],

@@ -1,0 +1,295 @@
+{
+  "title": "Équipe et invitations",
+  "invite": "Inviter un membre",
+  "stats": {
+    "total": "Total des membres",
+    "active": "Actifs",
+    "pending": "En attente",
+    "inactive": "Inactifs"
+  },
+  "filters": {
+    "search": "Rechercher",
+    "searchPlaceholder": "Rechercher par nom ou e-mail…",
+    "status": "Statut",
+    "role": "Rôle",
+    "pageSize": "Lignes par page",
+    "perPage": "{count} par page"
+  },
+  "columns": {
+    "member": "Membre",
+    "role": "Rôle",
+    "status": "Statut",
+    "lastActive": "Dernière activité",
+    "actions": "Actions"
+  },
+  "table": {
+    "invitationPending": "Invitation en attente",
+    "noRole": "Aucun rôle attribué",
+    "awaiting": "En attente de réponse",
+    "expires": "Expire le {date}",
+    "expired": "Expirée le {date}",
+    "never": "Jamais"
+  },
+  "statuses": {
+    "active": "Actif",
+    "pending": "En attente",
+    "invited": "Invité",
+    "inactive": "Inactif",
+    "suspended": "Suspendu"
+  },
+  "actions": {
+    "resend": "Renvoyer l’invitation à {email}",
+    "revoke": "Révoquer l’invitation de {email}",
+    "edit": "Modifier {name}",
+    "more": "Autres actions pour {name}",
+    "deactivate": "Désactiver",
+    "activate": "Activer",
+    "resetPassword": "Réinitialiser le mot de passe"
+  },
+  "done": {
+    "resend": "Invitation renvoyée à {email}",
+    "revoke": "Invitation de {email} révoquée"
+  },
+  "revoke": {
+    "title": "Révoquer l’invitation",
+    "description": "Révoquer l’invitation de {email} ? Cette personne ne pourra plus l’accepter.",
+    "confirm": "Révoquer"
+  },
+  "empty": {
+    "title": "Aucun membre du personnel",
+    "description": "Commencez par inviter votre premier membre d’équipe.",
+    "filteredTitle": "Aucun membre correspondant",
+    "filteredDescription": "Essayez une autre recherche ou un autre filtre."
+  },
+  "invitationsFailed": "Les invitations en attente n’ont pas pu être chargées. La liste n’affiche que les comptes.",
+  "errors": {
+    "generic": "Une erreur s’est produite. Veuillez réessayer.",
+    "network": "Aucune connexion. Vérifiez votre réseau et réessayez.",
+    "forbidden": "Vous n’avez pas l’autorisation d’effectuer cette action.",
+    "rateLimited": "Trop de requêtes. Patientez un instant et réessayez.",
+    "changed": "Cette invitation a peut-être changé. La liste a été rechargée.",
+    "server": "Le serveur n’a pas pu répondre. Veuillez réessayer.",
+    "inviteRejected": "Le serveur a refusé ces invitations. Vérifiez les adresses e-mail et réessayez.",
+    "quota": "La limite de membres de votre forfait est atteinte.",
+    "memberGone": "Ce membre n’existe plus. La liste a été rechargée.",
+    "updateRejected": "Le serveur a refusé cette modification. Vérifiez les valeurs et réessayez."
+  },
+  "roles": {
+    "agency_owner": "Propriétaire de l’agence",
+    "agency_admin": "Administrateur d’agence",
+    "agency_manager": "Directeur d’agence",
+    "office_manager": "Responsable de bureau",
+    "team_leader": "Chef d’équipe",
+    "property_manager": "Gestionnaire de biens",
+    "finance_manager": "Responsable financier",
+    "accountant": "Comptable",
+    "compliance_officer": "Responsable conformité",
+    "legal_manager": "Responsable juridique",
+    "senior_property_agent": "Agent immobilier senior",
+    "property_agent": "Agent immobilier",
+    "leasing_agent": "Agent de location",
+    "maintenance_coordinator": "Coordinateur de maintenance",
+    "collections_agent": "Agent de recouvrement",
+    "agency_staff": "Personnel d’agence",
+    "property_owner": "Propriétaire"
+  },
+  "rolesFailed": "La liste des rôles n’a pas pu être chargée.",
+  "inviteDialog": {
+    "title": "Inviter des membres",
+    "subtitle": "Constituez votre équipe en invitant des collaborateurs",
+    "progress": "Étapes de l’invitation",
+    "steps": {
+      "emails": "E-mails",
+      "roles": "Rôles",
+      "message": "Message",
+      "review": "Vérification"
+    },
+    "emailsLabel": "Adresses e-mail des membres",
+    "emailsPlaceholder": "nom{'@'}exemple.com",
+    "emailsHelp": "Appuyez sur Entrée ou virgule après chaque adresse, ou collez une liste.",
+    "found": "{count} adresse | {count} adresses",
+    "rejected": "{count} saisie n’est pas une adresse e-mail et sera ignorée. | {count} saisies ne sont pas des adresses e-mail et seront ignorées.",
+    "rolesHelp": "Attribuez un rôle et des autorisations à chaque membre",
+    "firstName": "Prénom (facultatif)",
+    "lastName": "Nom (facultatif)",
+    "namesHelp": "Les noms ne sont pas encore envoyés : chaque personne saisit le sien en acceptant.",
+    "role": "Rôle",
+    "selectRole": "Choisir un rôle",
+    "remove": "Retirer {email}",
+    "locale": "Langue préférée",
+    "permissions": "Autorisations de ce rôle :",
+    "noRoles": "La liste des rôles n’a pas pu être chargée : il n’est pas encore possible d’inviter.",
+    "messageLabel": "Message de bienvenue personnalisé (facultatif)",
+    "messagePlaceholder": "Ajoutez un message personnel à votre invitation…",
+    "messageHelp": "Pas encore envoyé : l’e-mail d’invitation ne peut pas inclure de message personnel pour le moment.",
+    "ready": "Vous allez envoyer {count} invitation | Vous allez envoyer {count} invitations",
+    "noName": "Aucun nom indiqué",
+    "customMessage": "Message personnalisé (non envoyé)",
+    "back": "Retour",
+    "next": "Suivant",
+    "send": "Envoyer les invitations",
+    "sending": "Envoi…",
+    "cancel": "Annuler",
+    "sentOne": "Invitation envoyée à {email}",
+    "sentMany": "{count} invitation envoyée | {count} invitations envoyées",
+    "failedTitle": "{count} invitation n’a pas pu être envoyée | {count} invitations n’ont pas pu être envoyées",
+    "retry": "Réessayer pour celles-ci",
+    "close": "Fermer",
+    "failure": {
+      "invited": "Une invitation est déjà en attente pour cette adresse.",
+      "exists": "Cette personne a déjà un compte dans votre agence.",
+      "role": "Ce rôle n’est plus disponible.",
+      "generic": "Invitation impossible."
+    },
+    "validation": {
+      "emails": "Saisissez au moins une adresse e-mail valide",
+      "role": "Choisissez un rôle"
+    },
+    "discard": {
+      "title": "Abandonner les invitations ?",
+      "description": "Ce que vous avez saisi sera perdu.",
+      "confirm": "Abandonner"
+    },
+    "unsent": "Invitation créée, mais l’e-mail n’a pas pu être envoyé à {list}. Utilisez « renvoyer » dans la liste."
+  },
+  "inviteFirst": "Inviter le premier membre",
+  "rolePermissions": {
+    "agency_admin": [
+      "Contrôle administratif complet de la configuration de l'agence",
+      "Gérer les membres de l'équipe, les rôles et les permissions",
+      "Accéder à toutes les propriétés, propriétaires, locataires et données financières",
+      "Configurer les paramètres de l'agence, les intégrations et la facturation"
+    ],
+    "agency_manager": [
+      "Accès complet à toutes les fonctionnalités et paramètres de l'agence",
+      "Gérer les membres de l'équipe et attribuer des rôles",
+      "Voir et gérer toutes les propriétés, propriétaires et locataires",
+      "Accéder aux rapports financiers et aux analyses"
+    ],
+    "property_manager": [
+      "Gérer les propriétés et unités assignées",
+      "Traiter les candidatures de locataires et les baux",
+      "Créer et suivre les demandes de maintenance",
+      "Consulter les résumés financiers des propriétés"
+    ],
+    "finance_manager": [
+      "Gérer les factures, paiements et transactions",
+      "Générer des rapports et états financiers",
+      "Traiter les paiements et commissions des propriétaires",
+      "Consulter toutes les données financières des propriétés"
+    ],
+    "maintenance_coordinator": [
+      "Recevoir et gérer les demandes de maintenance",
+      "Attribuer des ordres de travail aux fournisseurs",
+      "Suivre l'achèvement et les coûts de maintenance",
+      "Communiquer avec les locataires et les gestionnaires immobiliers"
+    ],
+    "leasing_agent": [
+      "Lister et commercialiser les propriétés disponibles",
+      "Examiner les candidats locataires potentiels",
+      "Créer et gérer les baux",
+      "Organiser des visites de propriétés"
+    ],
+    "legal_manager": [
+      "Superviser les opérations juridiques et les contrats",
+      "Examiner et gérer les baux",
+      "Assurer la conformité réglementaire",
+      "Gérer la résolution des litiges"
+    ],
+    "property_agent": [
+      "Gérer les annonces immobilières assignées",
+      "Gérer les prospects clients et les visites",
+      "Suivre ses propres commissions",
+      "Communiquer avec les clients"
+    ]
+  },
+  "edit": {
+    "title": "Modifier l’utilisateur",
+    "subtitle": "Mettez à jour les informations et les autorisations",
+    "email": "Adresse e-mail",
+    "emailReadOnly": "L’e-mail ne peut pas être modifié",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "phone": "Numéro de téléphone",
+    "roles": "Rôles",
+    "status": "Statut",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "discard": "Abandonner",
+    "done": "Utilisateur {email} mis à jour",
+    "rolesPartly": "Enregistré, mais tous les rôles n’ont pas pu être modifiés. Vérifiez-les dans la liste.",
+    "keptRoles": "Les rôles supérieurs à votre niveau sont conservés.",
+    "noRolePermission": "Vous n’avez pas l’autorisation de modifier les rôles.",
+    "lock": {
+      "self": "Vous ne pouvez pas modifier votre propre statut ni vos rôles.",
+      "lastOwner": "C’est le seul propriétaire d’agence actif : son statut ne peut pas changer."
+    },
+    "validation": {
+      "firstName": "Le prénom est obligatoire",
+      "lastName": "Le nom est obligatoire",
+      "role": "Le rôle est obligatoire",
+      "status": "Le statut est obligatoire",
+      "phoneKeep": "Le numéro ne peut pas être supprimé, seulement modifié."
+    }
+  },
+  "account": {
+    "deactivate": {
+      "title": "Désactiver l’utilisateur",
+      "description": "Voulez-vous vraiment désactiver {name} ?",
+      "confirm": "Désactiver",
+      "done": "{email} désactivé"
+    },
+    "activate": {
+      "title": "Activer l’utilisateur",
+      "description": "Voulez-vous vraiment activer {name} ?",
+      "confirm": "Activer",
+      "done": "{email} activé"
+    },
+    "reset": {
+      "title": "Réinitialiser le mot de passe",
+      "description": "Envoyer un e-mail de réinitialisation à {email} ?",
+      "confirm": "Envoyer",
+      "done": "E-mail de réinitialisation envoyé à {email}"
+    }
+  },
+  "tabs": {
+    "label": "Catégories d’invitation",
+    "staff": "Personnel",
+    "owners": "Propriétaires",
+    "renters": "Locataires",
+    "vendors": "Prestataires"
+  },
+  "vendors": {
+    "title": "Les prestataires ne sont pas encore actifs",
+    "description": "Les invitations de prestataires seront disponibles une fois leur annuaire activé."
+  },
+  "invitationStatuses": {
+    "pending": "En attente",
+    "accepted": "Acceptée",
+    "expired": "Expirée",
+    "revoked": "Révoquée",
+    "cancelled": "Annulée",
+    "none": "Aucune"
+  },
+  "party": {
+    "total": "Total des invitations",
+    "empty": "Aucune invitation pour le moment",
+    "invite": {
+      "owner": "Inviter des propriétaires",
+      "renter": "Inviter des locataires"
+    },
+    "columns": {
+      "invitee": "Destinataire",
+      "role": "Rôle",
+      "status": "Statut",
+      "sent": "Envoyée"
+    },
+    "selector": {
+      "subtitle": "Seules les personnes actives sans compte sont affichées.",
+      "selectAll": "Tout sélectionner",
+      "selected": "{count} sélectionné(s)",
+      "empty": "Aucune personne à inviter"
+    }
+  }
+}

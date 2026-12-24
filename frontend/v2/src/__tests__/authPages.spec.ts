@@ -395,12 +395,65 @@ describe('accept invitation page', () => {
     mockApi({ 'GET /invitations/validate': ok(invitation()) })
     const { wrapper } = await mountAt('/invitations/accept?token=inv-tok&lang=fr')
 
-    expect(router.currentRoute.value.fullPath).toBe('/fr/invitations/accept?token=inv-tok&lang=fr')
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/fr/invitations/accept?lang=fr'),
+    )
     await vi.waitFor(() =>
       expect(wrapper.get('[data-testid="auth-description"]').text()).toBe(
         'Awa Koné vous invite à rejoindre Abidjan Homes en tant que Agency Manager.',
       ),
     )
     expect(wrapper.text()).toContain('Créer mon compte')
+  })
+
+  it('takes the token out of the address bar and still accepts with it', async () => {
+    const calls = mockApi({
+      'GET /invitations/validate': ok(invitation({ existing_user: true })),
+      'POST /invitations/accept': ok({ user: {}, access_token: 'a', refresh_token: 'r' }),
+    })
+    const { wrapper } = await mountAt('/en/invitations/accept?token=inv-tok')
+
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/en/invitations/accept'),
+    )
+    expect(window.location.search).toBe('')
+    expect(window.history.state.invitationToken).toBe('inv-tok')
+
+    // A language switch keeps it, for the new history entry too.
+    await router.push({ name: 'invitation-accept', params: { locale: 'fr' } })
+    await vi.waitFor(() => expect(window.history.state.invitationToken).toBe('inv-tok'))
+
+    await vi.waitFor(() => wrapper.get('[data-testid="invitation-join-button"]'))
+    await wrapper.get('[data-testid="invitation-join-button"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(callsTo(calls, 'POST /invitations/accept')[0]?.body).toEqual({ token: 'inv-tok' }),
+    )
+  })
+
+  it.each(['/invitation/accept', '/rental/invitations/accept'])(
+    'still opens a link to %s from an older email',
+    async (path) => {
+      mockApi({ 'GET /invitations/validate': ok(invitation()) })
+      const { wrapper } = await mountAt(`${path}?token=inv-tok&lang=fr`)
+
+      await vi.waitFor(() => wrapper.get('[data-testid="invitation-signup"]'))
+      expect(router.currentRoute.value.name).toBe('invitation-accept')
+      expect(router.currentRoute.value.params.locale).toBe('fr')
+    },
+  )
+
+  it.each([
+    ['both names', 'Koné', true],
+    ['only a first name', '', false],
+  ])('locks the names the agency gave only with %s', async (_, last, locked) => {
+    mockApi({
+      'GET /invitations/validate': ok(invitation({ first_name: 'Awa', last_name: last })),
+    })
+    const { wrapper } = await mountAt('/en/invitations/accept?token=inv-tok')
+
+    await vi.waitFor(() => wrapper.get('[data-testid="invitation-signup"]'))
+    const first = wrapper.get('input[autocomplete="given-name"]')
+    expect((first.element as HTMLInputElement).value).toBe('Awa')
+    expect(first.attributes('readonly') !== undefined).toBe(locked)
   })
 })

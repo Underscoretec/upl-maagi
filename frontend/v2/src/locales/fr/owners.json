@@ -185,9 +185,7 @@
     "another": "Importer un autre fichier",
     "done": "Terminé",
     "file": {
-      "label": "Fichier CSV",
       "hint": "Un fichier .csv de {mb} Mo et {rows} propriétaires au maximum. Virgules ou points-virgules, les deux fonctionnent.",
-      "reading": "Lecture du fichier…",
       "notCsv": "Choisissez un fichier qui se termine par .csv.",
       "empty": "Ce fichier est vide.",
       "tooLarge": "Ce fichier est trop volumineux : {mb} Mo au maximum.",
@@ -201,14 +199,8 @@
       "rows": "Aucun propriétaire trouvé | {n} propriétaire trouvé ({kb} Ko) | {n} propriétaires trouvés ({kb} Ko)",
       "noEmail": "Aucune colonne email trouvée : l’import exige un email pour chaque propriétaire.",
       "unread": "Ces colonnes risquent de ne pas être lues : {columns}. Utilisez les noms de colonnes du modèle.",
-      "title": "Vérifiez avant d’importer",
-      "row": "Ligne",
       "missing": "manquant",
-      "unreadMark": "risque d’être ignorée",
-      "removeFile": "Retirer le fichier",
-      "tableLabel": "Premières lignes du fichier",
-      "showing": "Affichage des {shown} premières sur {total}. Les numéros de ligne sont ceux du rapport qui suivra.",
-      "moreColumns": "{n} autre colonne n’est pas affichée. | {n} autres colonnes ne sont pas affichées."
+      "unreadMark": "risque d’être ignorée"
     },
     "result": {
       "none": "Aucun propriétaire n’a été créé.",
@@ -230,16 +222,6 @@
       "failed": "L’import n’a pas pu aboutir. On ne sait pas si des propriétaires ont été créés : vérifiez la liste avant de réessayer.",
       "notCsv": "Choisissez un fichier qui se termine par .csv.",
       "empty": "Ce fichier est vide."
-    },
-    "steps": {
-      "template": "Télécharger le modèle",
-      "file": "Choisir votre fichier"
-    },
-    "drop": {
-      "title": "Déposez votre fichier CSV ici",
-      "release": "Relâchez pour choisir ce fichier",
-      "or": "ou",
-      "browse": "parcourez votre ordinateur"
     },
     "ready": "Aucun propriétaire prêt | {n} propriétaire prêt à importer | {n} propriétaires prêts à importer",
     "notReady": "Choisissez un fichier pour continuer",

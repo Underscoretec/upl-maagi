@@ -15,7 +15,6 @@
   "running": "Import en cours… vous pouvez fermer cette fenêtre, l’import continue.",
   "done": "Import terminé",
   "failed": "L’import a échoué",
-  "summary": "{added} ajoutés, {skipped} ignorés (déjà enregistrés), {failed} en erreur.",
   "rowErrors": "Lignes non importées",
   "row": "Ligne {row}",
   "close": "Terminé",
@@ -28,7 +27,11 @@
   "validation": {
     "fileRequired": "Choisissez un fichier CSV.",
     "csvOnly": "Le fichier doit être au format .csv.",
-    "tooLarge": "Le fichier dépasse 10 Mo."
+    "tooLarge": "Le fichier dépasse 10 Mo.",
+    "notText": "Ce n’est pas un fichier CSV texte. Enregistrez votre feuille au format « CSV », puis choisissez-la à nouveau.",
+    "noRows": "Ce fichier n’a aucune ligne sous sa ligne d’en-tête.",
+    "oneFile": "Déposez un seul fichier à la fois.",
+    "unreadable": "Ce fichier n’a pas pu être lu."
   },
   "errors": {
     "upload": "Le fichier n’a pas pu être envoyé. Réessayez.",
@@ -38,5 +41,32 @@
     "network": "Pas de connexion au serveur. Vérifiez votre réseau et réessayez.",
     "template": "Le modèle n’a pas pu être téléchargé. Réessayez.",
     "status": "L’avancement de l’import n’a pas pu être lu ; il continue en arrière-plan."
+  },
+  "steps": {
+    "template": "Télécharger le modèle",
+    "file": "Choisir votre fichier"
+  },
+  "drop": {
+    "title": "Déposez votre fichier CSV ici",
+    "release": "Relâchez pour choisir ce fichier",
+    "or": "ou",
+    "browse": "parcourez votre ordinateur"
+  },
+  "reading": "Lecture du fichier…",
+  "preview": {
+    "row": "Ligne",
+    "removeFile": "Retirer le fichier",
+    "tableLabel": "Premières lignes du fichier",
+    "showing": "Affichage des {shown} premières sur {total}. Les numéros de ligne sont ceux du rapport qui suivra.",
+    "moreColumns": "{n} autre colonne n’est pas affichée. | {n} autres colonnes ne sont pas affichées.",
+    "rows": "Aucune ligne | {n} ligne ({kb} Ko) | {n} lignes ({kb} Ko)"
+  },
+  "notReady": "Choisissez un fichier pour continuer",
+  "ready": "{n} ligne prête à importer | {n} lignes prêtes à importer",
+  "submitN": "Importer {n} ligne | Importer {n} lignes",
+  "counts": {
+    "added": "Ajoutées",
+    "skipped": "Ignorées (déjà présentes)",
+    "failed": "En erreur"
   }
 }

@@ -62,7 +62,12 @@ const radioValue = computed({
         <ChevronDown class="text-muted-foreground" />
       </ToolbarButton>
     </DropdownMenuTrigger>
-    <DropdownMenuContent align="start" class="min-w-44">
+    <!-- As wide as its longest option; a long list scrolls inside, clear of the window edge. -->
+    <DropdownMenuContent
+      align="start"
+      :collision-padding="12"
+      class="max-h-[min(20rem,var(--reka-dropdown-menu-content-available-height))] w-auto max-w-80 min-w-44"
+    >
       <DropdownMenuLabel v-if="soon" class="text-xs font-normal text-muted-foreground">
         {{ t('common.comingSoon') }}
       </DropdownMenuLabel>

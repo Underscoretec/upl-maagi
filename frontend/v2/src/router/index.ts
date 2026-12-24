@@ -98,6 +98,13 @@ router.beforeEach(async (to) => {
   const auth = useAuthStore()
   await auth.restore()
 
+  // A new session is shown in the account's language (preferred_language).
+  const language = auth.takeLanguage()
+  if (language && language !== locale) {
+    const { name, params, query, hash } = to
+    return { name: name!, params: { ...params, locale: language }, query, hash, replace: true }
+  }
+
   if (requiresAuth && !auth.isAuthenticated) {
     return { name: 'login', params: { locale }, query: { redirect: to.fullPath } }
   }

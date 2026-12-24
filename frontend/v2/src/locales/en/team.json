@@ -1,0 +1,295 @@
+{
+  "title": "Team and invitations",
+  "invite": "Invite member",
+  "stats": {
+    "total": "Total members",
+    "active": "Active",
+    "pending": "Pending",
+    "inactive": "Inactive"
+  },
+  "filters": {
+    "search": "Search",
+    "searchPlaceholder": "Search by name or email…",
+    "status": "Status",
+    "role": "Role",
+    "pageSize": "Rows per page",
+    "perPage": "{count} per page"
+  },
+  "columns": {
+    "member": "Member",
+    "role": "Role",
+    "status": "Status",
+    "lastActive": "Last active",
+    "actions": "Actions"
+  },
+  "table": {
+    "invitationPending": "Invitation pending",
+    "noRole": "No role assigned",
+    "awaiting": "Awaiting response",
+    "expires": "Expires {date}",
+    "expired": "Expired {date}",
+    "never": "Never"
+  },
+  "statuses": {
+    "active": "Active",
+    "pending": "Pending",
+    "invited": "Invited",
+    "inactive": "Inactive",
+    "suspended": "Suspended"
+  },
+  "actions": {
+    "resend": "Resend invitation to {email}",
+    "revoke": "Revoke invitation for {email}",
+    "edit": "Edit {name}",
+    "more": "More actions for {name}",
+    "deactivate": "Deactivate",
+    "activate": "Activate",
+    "resetPassword": "Reset password"
+  },
+  "done": {
+    "resend": "Invitation resent to {email}",
+    "revoke": "Invitation for {email} revoked"
+  },
+  "revoke": {
+    "title": "Revoke invitation",
+    "description": "Revoke the invitation for {email}? They will no longer be able to accept it.",
+    "confirm": "Revoke"
+  },
+  "empty": {
+    "title": "No staff members found",
+    "description": "Get started by inviting your first team member.",
+    "filteredTitle": "No matching members",
+    "filteredDescription": "Try another search or filter."
+  },
+  "invitationsFailed": "Pending invitations could not be loaded. The list shows accounts only.",
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "No connection. Check your network and try again.",
+    "forbidden": "You do not have permission to do this.",
+    "rateLimited": "Too many requests. Wait a moment and try again.",
+    "changed": "This invitation may have changed. The list has been reloaded.",
+    "server": "The server could not answer. Please try again.",
+    "inviteRejected": "The server refused these invitations. Check the email addresses and try again.",
+    "quota": "Your plan’s team member limit has been reached.",
+    "memberGone": "This member no longer exists. The list has been reloaded.",
+    "updateRejected": "The server refused this change. Check the values and try again."
+  },
+  "roles": {
+    "agency_owner": "Agency owner",
+    "agency_admin": "Agency administrator",
+    "agency_manager": "Agency manager",
+    "office_manager": "Office manager",
+    "team_leader": "Team leader",
+    "property_manager": "Property manager",
+    "finance_manager": "Finance manager",
+    "accountant": "Accountant",
+    "compliance_officer": "Compliance officer",
+    "legal_manager": "Legal manager",
+    "senior_property_agent": "Senior property agent",
+    "property_agent": "Property agent",
+    "leasing_agent": "Leasing agent",
+    "maintenance_coordinator": "Maintenance coordinator",
+    "collections_agent": "Collections agent",
+    "agency_staff": "Agency staff",
+    "property_owner": "Property owner"
+  },
+  "rolesFailed": "The role list could not be loaded.",
+  "inviteDialog": {
+    "title": "Invite team members",
+    "subtitle": "Build your team by inviting members to collaborate",
+    "progress": "Invitation steps",
+    "steps": {
+      "emails": "Emails",
+      "roles": "Roles",
+      "message": "Message",
+      "review": "Review"
+    },
+    "emailsLabel": "Team member email addresses",
+    "emailsPlaceholder": "name{'@'}example.com",
+    "emailsHelp": "Press Enter or comma after each address, or paste a whole list.",
+    "found": "{count} address | {count} addresses",
+    "rejected": "{count} entry is not an email address and will be left out. | {count} entries are not email addresses and will be left out.",
+    "rolesHelp": "Assign roles and permissions to each team member",
+    "firstName": "First name (optional)",
+    "lastName": "Last name (optional)",
+    "namesHelp": "Names are not sent yet: each person enters their own when they accept.",
+    "role": "Role",
+    "selectRole": "Select a role",
+    "remove": "Remove {email}",
+    "locale": "Preferred language",
+    "permissions": "Permissions for this role:",
+    "noRoles": "The role list could not be loaded, so nobody can be invited yet.",
+    "messageLabel": "Custom welcome message (optional)",
+    "messagePlaceholder": "Add a personal message to your invitation email…",
+    "messageHelp": "Not sent yet: the invitation email cannot include a personal message at the moment.",
+    "ready": "You're about to send {count} invitation | You're about to send {count} invitations",
+    "noName": "No name provided",
+    "customMessage": "Custom message (not sent)",
+    "back": "Back",
+    "next": "Next",
+    "send": "Send invitations",
+    "sending": "Sending…",
+    "cancel": "Cancel",
+    "sentOne": "Invitation sent successfully to {email}",
+    "sentMany": "{count} invitation sent successfully | {count} invitations sent successfully",
+    "failedTitle": "{count} invitation could not be sent | {count} invitations could not be sent",
+    "retry": "Try these again",
+    "close": "Close",
+    "failure": {
+      "invited": "An invitation is already waiting for this address.",
+      "exists": "This person already has an account in your agency.",
+      "role": "This role is no longer available.",
+      "generic": "Could not be invited."
+    },
+    "validation": {
+      "emails": "Enter at least one valid email address",
+      "role": "Choose a role"
+    },
+    "discard": {
+      "title": "Discard invitations?",
+      "description": "What you typed will be lost.",
+      "confirm": "Discard"
+    },
+    "unsent": "Invited, but the email could not be sent to {list}. Use “resend” in the list."
+  },
+  "inviteFirst": "Invite first member",
+  "rolePermissions": {
+    "agency_admin": [
+      "Full administrative control over agency configuration",
+      "Manage team members, roles, and permissions",
+      "Access all properties, owners, tenants, and financial data",
+      "Configure agency settings, integrations, and billing"
+    ],
+    "agency_manager": [
+      "Full access to all agency features and settings",
+      "Manage team members and assign roles",
+      "View and manage all properties, owners, and tenants",
+      "Access financial reports and analytics"
+    ],
+    "property_manager": [
+      "Manage assigned properties and units",
+      "Handle tenant applications and lease agreements",
+      "Create and track maintenance requests",
+      "View property financial summaries"
+    ],
+    "finance_manager": [
+      "Manage invoices, payments, and transactions",
+      "Generate financial reports and statements",
+      "Process owner payments and commissions",
+      "View all financial data across properties"
+    ],
+    "maintenance_coordinator": [
+      "Receive and manage maintenance requests",
+      "Assign work orders to vendors",
+      "Track maintenance completion and costs",
+      "Communicate with tenants and property managers"
+    ],
+    "leasing_agent": [
+      "List and market available properties",
+      "Screen prospective tenants",
+      "Create and manage lease agreements",
+      "Conduct property showings and tours"
+    ],
+    "legal_manager": [
+      "Oversee legal operations and contracts",
+      "Review and manage lease agreements",
+      "Ensure regulatory compliance",
+      "Handle dispute resolution"
+    ],
+    "property_agent": [
+      "Manage assigned property listings",
+      "Handle client prospects and viewings",
+      "Track own commissions",
+      "Communicate with clients"
+    ]
+  },
+  "edit": {
+    "title": "Edit user",
+    "subtitle": "Update user information and permissions",
+    "email": "Email address",
+    "emailReadOnly": "Email cannot be changed",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "phone": "Phone number",
+    "roles": "Roles",
+    "status": "Status",
+    "cancel": "Cancel",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "discard": "Discard",
+    "done": "User {email} updated successfully",
+    "rolesPartly": "Saved, but the roles could not all be changed. Check them in the list.",
+    "keptRoles": "Roles above your level are kept as they are.",
+    "noRolePermission": "You do not have permission to change roles.",
+    "lock": {
+      "self": "You cannot change your own status or roles.",
+      "lastOwner": "This is the only active agency owner, so the status cannot change."
+    },
+    "validation": {
+      "firstName": "First name is required",
+      "lastName": "Last name is required",
+      "role": "Role is required",
+      "status": "Status is required",
+      "phoneKeep": "The phone number cannot be removed, only changed."
+    }
+  },
+  "account": {
+    "deactivate": {
+      "title": "Deactivate user",
+      "description": "Are you sure you want to deactivate {name}?",
+      "confirm": "Deactivate",
+      "done": "{email} deactivated"
+    },
+    "activate": {
+      "title": "Activate user",
+      "description": "Are you sure you want to activate {name}?",
+      "confirm": "Activate",
+      "done": "{email} activated"
+    },
+    "reset": {
+      "title": "Reset password",
+      "description": "Send a password reset email to {email}?",
+      "confirm": "Send email",
+      "done": "Password reset email sent to {email}"
+    }
+  },
+  "tabs": {
+    "label": "Invitation categories",
+    "staff": "Staff",
+    "owners": "Owners",
+    "renters": "Renters",
+    "vendors": "Vendors"
+  },
+  "vendors": {
+    "title": "Vendors are not active yet",
+    "description": "Vendor invitations will be available once the vendor directory is enabled."
+  },
+  "invitationStatuses": {
+    "pending": "Pending",
+    "accepted": "Accepted",
+    "expired": "Expired",
+    "revoked": "Revoked",
+    "cancelled": "Cancelled",
+    "none": "None"
+  },
+  "party": {
+    "total": "Total invitations",
+    "empty": "No invitations yet",
+    "invite": {
+      "owner": "Invite owners",
+      "renter": "Invite renters"
+    },
+    "columns": {
+      "invitee": "Invitee",
+      "role": "Role",
+      "status": "Status",
+      "sent": "Sent"
+    },
+    "selector": {
+      "subtitle": "Only active parties without an account are shown.",
+      "selectAll": "Select all",
+      "selected": "{count} selected",
+      "empty": "No eligible records to invite"
+    }
+  }
+}

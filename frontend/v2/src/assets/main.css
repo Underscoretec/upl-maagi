@@ -208,6 +208,39 @@
     @apply bg-background text-foreground;
     @apply font-sans;
   }
+  /* Everything clickable shows the hand (Tailwind 4 leaves buttons with the arrow).
+     In the base layer, so a cursor-* class still wins. */
+  :where(
+    button,
+    select,
+    summary,
+    input:is(
+      [type='button'],
+      [type='submit'],
+      [type='reset'],
+      [type='checkbox'],
+      [type='radio'],
+      [type='file']
+    ),
+    [role='button'],
+    [role='tab'],
+    [role='switch'],
+    [role='checkbox'],
+    [role='radio'],
+    [role='option'],
+    [role='menuitem'],
+    [role='menuitemradio'],
+    [role='menuitemcheckbox'],
+    label:has(
+      [role='checkbox'],
+      [role='radio'],
+      [role='switch'],
+      input[type='checkbox'],
+      input[type='radio']
+    )
+  ):not(:disabled, [aria-disabled='true'], [data-disabled]) {
+    cursor: pointer;
+  }
 }
 
 /* Tab content cross-fade (Transition name="tab-fade"); skipped for reduced motion. */

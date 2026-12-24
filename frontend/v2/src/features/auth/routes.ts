@@ -1,4 +1,4 @@
-import type { RouteRecordRaw } from 'vue-router'
+import type { RouteLocation, RouteRecordRaw } from 'vue-router'
 
 /**
  * Auth route group: pages shown before sign-in, in the AuthLayout (no app
@@ -38,6 +38,11 @@ export const authRoutes: RouteRecordRaw[] = [
         component: () => import('./views/AcceptInvitationView.vue'),
         meta: { titleKey: 'auth.invitation.title' },
       },
+      // Addresses in emails already sent (renter invitations used the second).
+      ...['invitation/accept', 'rental/invitations/accept'].map((path) => ({
+        path,
+        redirect: (to: RouteLocation) => ({ ...to, name: 'invitation-accept', path: undefined }),
+      })),
     ],
   },
 ]

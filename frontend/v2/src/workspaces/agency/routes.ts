@@ -16,6 +16,7 @@ const BUILT: Record<string, () => Promise<unknown>> = {
   prospects: () => import('@/features/prospects/views/ProspectsListView.vue'),
   leases: () => import('@/features/leases/views/LeasesListView.vue'),
   renters: () => import('@/features/renters/views/RentersListView.vue'),
+  team: () => import('@/features/team/views/TeamView.vue'),
 }
 
 export const agencyRoutes: RouteRecordRaw[] = [

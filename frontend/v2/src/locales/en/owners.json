@@ -185,9 +185,7 @@
     "another": "Import another file",
     "done": "Done",
     "file": {
-      "label": "CSV file",
       "hint": "A .csv file up to {mb} MB and {rows} owners. Commas or semicolons both work.",
-      "reading": "Reading the file…",
       "notCsv": "Choose a file that ends in .csv.",
       "empty": "This file is empty.",
       "tooLarge": "This file is too large: {mb} MB at most.",
@@ -201,14 +199,8 @@
       "rows": "No owner found | {n} owner found ({kb} KB) | {n} owners found ({kb} KB)",
       "noEmail": "No email column was found: the import needs an email for every owner.",
       "unread": "These columns may not be read: {columns}. Use the template’s column names.",
-      "title": "Review before you import",
-      "row": "Row",
       "missing": "missing",
-      "unreadMark": "may be ignored",
-      "removeFile": "Remove file",
-      "tableLabel": "First rows of the file",
-      "showing": "Showing the first {shown} of {total}. The Row numbers are the ones used in the report afterwards.",
-      "moreColumns": "{n} more column is not shown. | {n} more columns are not shown."
+      "unreadMark": "may be ignored"
     },
     "result": {
       "none": "No owner was created.",
@@ -230,16 +222,6 @@
       "failed": "The import could not be completed. Nothing is known to have been created: check the owners list before trying again.",
       "notCsv": "Choose a file that ends in .csv.",
       "empty": "This file is empty."
-    },
-    "steps": {
-      "template": "Get the template",
-      "file": "Choose your file"
-    },
-    "drop": {
-      "title": "Drop your CSV file here",
-      "release": "Release to choose this file",
-      "or": "or",
-      "browse": "browse your computer"
     },
     "ready": "No owner ready | {n} owner ready to import | {n} owners ready to import",
     "notReady": "Choose a file to continue",

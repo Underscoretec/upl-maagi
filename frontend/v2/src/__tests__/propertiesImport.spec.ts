@@ -63,6 +63,11 @@ describe('import properties', () => {
     input.dispatchEvent(new Event('change'))
     await flushPromises()
     const listsBefore = calls.filter((c) => c.route === 'GET /properties').length
+    // The file is read first: the review shows, then Import can be pressed.
+    await vi.waitFor(() =>
+      expect((inBody('import-submit') as HTMLButtonElement).disabled).toBe(false),
+    )
+    expect(inBody('import-preview')!.textContent).toContain('Villa')
     inBody('import-submit')!.click()
 
     await vi.waitFor(() => expect(inBody('import-done')).not.toBeNull())

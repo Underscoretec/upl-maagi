@@ -40,12 +40,14 @@ interface ErrorBody {
   message?: string
   code?: string
   details?: unknown
+  /** Some endpoints refuse with the success envelope: per-item reasons are here. */
+  data?: unknown
 }
 
 export function toApiError(status: number, body: unknown, statusText = ''): ApiError {
   const b = (typeof body === 'object' && body !== null ? body : {}) as ErrorBody
   const code = b.code || CODE_BY_STATUS[status] || (status >= 500 ? 'server_error' : 'unknown')
-  return new ApiError(status, code, b.message || b.error || statusText || code, b.details)
+  return new ApiError(status, code, b.message || b.error || statusText || code, b.details ?? b.data)
 }
 
 export const networkError = (cause: unknown) =>

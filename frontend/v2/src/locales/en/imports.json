@@ -15,7 +15,6 @@
   "running": "Importing… you can close this window, the import goes on.",
   "done": "Import finished",
   "failed": "The import failed",
-  "summary": "{added} added, {skipped} skipped (already on file), {failed} with problems.",
   "rowErrors": "Rows not imported",
   "row": "Row {row}",
   "close": "Done",
@@ -28,7 +27,11 @@
   "validation": {
     "fileRequired": "Choose a CSV file.",
     "csvOnly": "The file must be a .csv file.",
-    "tooLarge": "The file is larger than 10 MB."
+    "tooLarge": "The file is larger than 10 MB.",
+    "notText": "This is not a text CSV file. Save your spreadsheet as “CSV”, then choose it again.",
+    "noRows": "This file has no rows under its header line.",
+    "oneFile": "Drop one file at a time.",
+    "unreadable": "This file could not be read."
   },
   "errors": {
     "upload": "The file could not be sent. Try again.",
@@ -38,5 +41,32 @@
     "network": "No connection to the server. Check your network and try again.",
     "template": "The template could not be downloaded. Try again.",
     "status": "The import’s progress could not be read; it goes on in the background."
+  },
+  "steps": {
+    "template": "Get the template",
+    "file": "Choose your file"
+  },
+  "drop": {
+    "title": "Drop your CSV file here",
+    "release": "Release to choose this file",
+    "or": "or",
+    "browse": "browse your computer"
+  },
+  "reading": "Reading the file…",
+  "preview": {
+    "row": "Row",
+    "removeFile": "Remove file",
+    "tableLabel": "First rows of the file",
+    "showing": "Showing the first {shown} of {total}. The Row numbers are the ones used in the report afterwards.",
+    "moreColumns": "{n} more column is not shown. | {n} more columns are not shown.",
+    "rows": "No rows | {n} row ({kb} KB) | {n} rows ({kb} KB)"
+  },
+  "notReady": "Choose a file to continue",
+  "ready": "{n} row ready to import | {n} rows ready to import",
+  "submitN": "Import {n} row | Import {n} rows",
+  "counts": {
+    "added": "Added",
+    "skipped": "Skipped (on file)",
+    "failed": "With problems"
   }
 }
