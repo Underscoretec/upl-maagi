@@ -297,6 +297,13 @@
       "confirmTitle": "Modifier la règle d’approbation ?",
       "confirmText": "Modifier la règle d'approbation des conditions de bail",
       "done": "Enregistré"
+    },
+    "legend": {
+      "label": "Légende des couleurs",
+      "milestone": "Toujours inclus",
+      "optional": "Activable ou désactivable",
+      "state": "Défini automatiquement",
+      "off": "Désactivé"
     }
   },
   "noAccess": {

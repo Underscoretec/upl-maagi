@@ -30,6 +30,7 @@ import LeaseApprovalCard from './LeaseApprovalCard.vue'
 import { HIDDEN_WORKFLOWS } from './rules'
 import { useWorkflowNames } from './useWorkflowNames'
 import WorkflowCard from './WorkflowCard.vue'
+import WorkflowLegend from './WorkflowLegend.vue'
 
 /** Settings → Workflows: which steps the agency's processes use, and their documents. */
 const { t } = useI18n()
@@ -244,6 +245,8 @@ const dialog = computed(() => {
       <CircleAlert aria-hidden="true" />
       <AlertDescription>{{ t('settings.workflows.documents.noTemplates') }}</AlertDescription>
     </Alert>
+
+    <WorkflowLegend />
 
     <WorkflowCard
       v-for="card in cards"

@@ -297,6 +297,13 @@
       "confirmTitle": "Change the approval rule?",
       "confirmText": "Change the approval rule for lease terms",
       "done": "Saved"
+    },
+    "legend": {
+      "label": "Colour key",
+      "milestone": "Always included",
+      "optional": "You can turn it on or off",
+      "state": "Set automatically",
+      "off": "Turned off"
     }
   },
   "noAccess": {

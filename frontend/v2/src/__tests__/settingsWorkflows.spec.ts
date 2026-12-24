@@ -384,3 +384,16 @@ describe('lease approval setting', () => {
     expect(has(wrapper, 'approval-off')).toBe(true)
   })
 })
+
+describe('workflows colour key', () => {
+  it('says what each colour of a step means', async () => {
+    admin()
+    const wrapper = await open()
+    await shown('workflow-legend', wrapper)
+    expect(
+      get(wrapper, 'workflow-legend')
+        .findAll('li')
+        .map((li) => li.text().replace(/^Aa/, '').trim()),
+    ).toEqual(['Always included', 'You can turn it on or off', 'Set automatically', 'Turned off'])
+  })
+})
