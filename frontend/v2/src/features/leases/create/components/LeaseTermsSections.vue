@@ -46,6 +46,8 @@ const props = defineProps<{
   defaults: FirstPaymentDefaults
   feeRules: ApiFirstInvoiceFeeRule[]
   feeNames: Record<string, string>
+  /** The parts to show, for a form in steps; the others stay mounted. */
+  show?: ('term' | 'rent' | 'fees')[]
 }>()
 
 const { t, locale } = useI18n()
@@ -102,7 +104,7 @@ const hasDeposit = computed(() => Number(depositMonths.value) > 0)
 </script>
 
 <template>
-  <FormSection :title="t('leases.form.sections.term')">
+  <FormSection v-show="!show || show.includes('term')" :title="t('leases.form.sections.term')">
     <div class="grid items-start gap-4 sm:grid-cols-2">
       <FormField v-slot="{ componentField }" name="start_date">
         <FormItem>
@@ -117,6 +119,7 @@ const hasDeposit = computed(() => Number(depositMonths.value) > 0)
               v-bind="componentField"
             />
           </FormControl>
+          <FormDescription>{{ t('leases.form.hints.startDate') }}</FormDescription>
           <FormMessage />
         </FormItem>
       </FormField>
@@ -156,106 +159,112 @@ const hasDeposit = computed(() => Number(depositMonths.value) > 0)
       </FormField>
     </div>
 
-    <FormField v-slot="{ componentField }" name="lease_type">
-      <FormItem>
-        <FormLabel>{{ t('leases.form.leaseType') }}</FormLabel>
-        <FormControl>
-          <RadioGroup
-            v-bind="componentField"
-            class="flex flex-wrap gap-4"
-            data-testid="lease-form-type"
-          >
-            <Label
-              v-for="type in LEASE_TYPES"
-              :key="type"
-              class="flex cursor-pointer items-center gap-2 font-normal"
+    <div class="grid items-start gap-4 sm:grid-cols-2">
+      <FormField v-slot="{ componentField }" name="lease_type">
+        <FormItem>
+          <FormLabel>{{ t('leases.form.leaseType') }}</FormLabel>
+          <FormControl>
+            <RadioGroup
+              v-bind="componentField"
+              class="flex flex-wrap gap-4"
+              data-testid="lease-form-type"
             >
-              <RadioGroupItem :value="type" :data-testid="`lease-form-type-${type}`" />
-              {{ t(`leases.form.leaseTypes.${type}`) }}
-            </Label>
-          </RadioGroup>
-        </FormControl>
-        <FormDescription>{{ t('leases.form.leaseTypeHint') }}</FormDescription>
-      </FormItem>
-    </FormField>
+              <Label
+                v-for="type in LEASE_TYPES"
+                :key="type"
+                class="flex cursor-pointer items-center gap-2 font-normal"
+              >
+                <RadioGroupItem :value="type" :data-testid="`lease-form-type-${type}`" />
+                {{ t(`leases.form.leaseTypes.${type}`) }}
+              </Label>
+            </RadioGroup>
+          </FormControl>
+          <FormDescription>{{ t('leases.form.leaseTypeHint') }}</FormDescription>
+        </FormItem>
+      </FormField>
 
-    <FormField v-if="hasFormality" v-slot="{ componentField }" name="composition_choice">
-      <FormItem>
-        <FormLabel>{{ t('leases.form.formality.label') }}</FormLabel>
-        <FormControl>
-          <RadioGroup
-            v-bind="componentField"
-            class="flex flex-wrap gap-4"
-            data-testid="lease-form-formality"
-          >
-            <Label class="flex cursor-pointer items-center gap-2 font-normal">
-              <RadioGroupItem value="enregistrement" />
-              {{ t('leases.form.formality.enregistrement') }}
-            </Label>
-            <Label class="flex cursor-pointer items-center gap-2 font-normal">
-              <RadioGroupItem
-                value="legalisation"
-                :disabled="!canLegalise"
-                data-testid="lease-form-formality-legalisation"
-              />
-              {{ t('leases.form.formality.legalisation') }}
-            </Label>
-          </RadioGroup>
-        </FormControl>
-        <FormDescription v-if="!canLegalise">
-          {{ t('leases.form.formality.unavailable') }}
-        </FormDescription>
-      </FormItem>
-    </FormField>
+      <FormField v-if="hasFormality" v-slot="{ componentField }" name="composition_choice">
+        <FormItem>
+          <FormLabel>{{ t('leases.form.formality.label') }}</FormLabel>
+          <FormControl>
+            <RadioGroup
+              v-bind="componentField"
+              class="flex flex-wrap gap-4"
+              data-testid="lease-form-formality"
+            >
+              <Label class="flex cursor-pointer items-center gap-2 font-normal">
+                <RadioGroupItem value="enregistrement" />
+                {{ t('leases.form.formality.enregistrement') }}
+              </Label>
+              <Label class="flex cursor-pointer items-center gap-2 font-normal">
+                <RadioGroupItem
+                  value="legalisation"
+                  :disabled="!canLegalise"
+                  data-testid="lease-form-formality-legalisation"
+                />
+                {{ t('leases.form.formality.legalisation') }}
+              </Label>
+            </RadioGroup>
+          </FormControl>
+          <FormDescription v-if="!canLegalise">
+            {{ t('leases.form.formality.unavailable') }}
+          </FormDescription>
+        </FormItem>
+      </FormField>
+    </div>
   </FormSection>
 
   <FormSection
+    v-show="!show || show.includes('rent')"
     :title="t('leases.form.sections.rent')"
     :description="t('leases.form.rentDescription')"
   >
-    <FormField v-slot="{ componentField }" name="monthly_rent">
-      <FormItem class="sm:max-w-xs">
-        <FormLabel>
-          {{ t('leases.form.monthlyRent') }}<span class="text-destructive">*</span>
-        </FormLabel>
-        <InputGroup>
-          <FormControl>
-            <InputGroupInput
-              inputmode="decimal"
-              autocomplete="off"
-              aria-required="true"
-              data-testid="lease-form-rent"
-              v-bind="componentField"
-            />
-          </FormControl>
-          <InputGroupAddon align="inline-end">
-            <InputGroupText>{{ currency }}</InputGroupText>
-          </InputGroupAddon>
-        </InputGroup>
-        <FormMessage />
-      </FormItem>
-    </FormField>
+    <div class="grid items-start gap-4 sm:grid-cols-2">
+      <FormField v-slot="{ componentField }" name="monthly_rent">
+        <FormItem>
+          <FormLabel>
+            {{ t('leases.form.monthlyRent') }}<span class="text-destructive">*</span>
+          </FormLabel>
+          <InputGroup>
+            <FormControl>
+              <InputGroupInput
+                inputmode="decimal"
+                autocomplete="off"
+                aria-required="true"
+                data-testid="lease-form-rent"
+                v-bind="componentField"
+              />
+            </FormControl>
+            <InputGroupAddon align="inline-end">
+              <InputGroupText>{{ currency }}</InputGroupText>
+            </InputGroupAddon>
+          </InputGroup>
+          <FormDescription>{{ t('leases.form.hints.rent') }}</FormDescription>
+          <FormMessage />
+        </FormItem>
+      </FormField>
 
-    <FormField v-slot="{ componentField }" name="monthly_charges">
-      <FormItem class="sm:max-w-xs">
-        <FormLabel>{{ t('leases.form.charges.label') }}</FormLabel>
-        <InputGroup>
-          <FormControl>
-            <InputGroupInput
-              inputmode="decimal"
-              autocomplete="off"
-              data-testid="lease-form-charges"
-              v-bind="componentField"
-            />
-          </FormControl>
-          <InputGroupAddon align="inline-end">
-            <InputGroupText>{{ currency }}</InputGroupText>
-          </InputGroupAddon>
-        </InputGroup>
-        <FormDescription>{{ t('leases.form.charges.hint') }}</FormDescription>
-        <FormMessage />
-      </FormItem>
-    </FormField>
+      <FormField v-slot="{ componentField }" name="monthly_charges">
+        <FormItem>
+          <FormLabel>{{ t('leases.form.charges.label') }}</FormLabel>
+          <InputGroup>
+            <FormControl>
+              <InputGroupInput
+                inputmode="decimal"
+                autocomplete="off"
+                data-testid="lease-form-charges"
+                v-bind="componentField"
+              />
+            </FormControl>
+            <InputGroupAddon align="inline-end">
+              <InputGroupText>{{ currency }}</InputGroupText>
+            </InputGroupAddon>
+          </InputGroup>
+          <FormDescription>{{ t('leases.form.charges.hint') }}</FormDescription>
+          <FormMessage />
+        </FormItem>
+      </FormField>
+    </div>
 
     <div class="grid items-start gap-4 sm:grid-cols-2">
       <FormField v-slot="{ componentField }" name="deposit_months">
@@ -332,11 +341,12 @@ const hasDeposit = computed(() => Number(depositMonths.value) > 0)
             </Label>
           </RadioGroup>
         </FormControl>
+        <FormDescription>{{ t('leases.form.hints.custody') }}</FormDescription>
       </FormItem>
     </FormField>
   </FormSection>
 
-  <FormSection :title="t('leases.form.sections.fees')">
+  <FormSection v-show="!show || show.includes('fees')" :title="t('leases.form.sections.fees')">
     <LeaseFeesField :currency="currency" :fee-rules="feeRules" :fee-names="feeNames" />
   </FormSection>
 </template>

@@ -266,33 +266,40 @@
     },
     "edit": {
       "button": "Modifier",
-      "title": "Modifier le bail {number}",
-      "description": "Les conditions peuvent être modifiées tant que le bail n’est pas signé. Ensuite, un avenant est nécessaire.",
-      "rent": "Loyer mensuel",
-      "deposit": "Dépôt de garantie",
-      "depositHint": "Le dépôt ne suit pas le loyer : modifiez-le aussi si nécessaire.",
-      "start": "Début",
-      "end": "Fin",
-      "type": "Type de bail",
       "types": {
         "residential": "Habitation",
         "commercial": "Commercial"
       },
       "cancel": "Annuler",
-      "submit": "Enregistrer",
+      "submit": "Mettre à jour le bail",
       "success": "Bail mis à jour.",
       "errors": {
-        "amount": "Saisissez un montant valide.",
-        "date": "Choisissez une date.",
-        "endBeforeStart": "La fin doit être après le début.",
-        "endPast": "La fin doit être après aujourd’hui : un bail terminé ne peut pas être activé.",
-        "type": "Choisissez le type de bail.",
-        "locked": "Ce bail est déjà signé et ne peut plus être modifié. Fermez cette fenêtre pour voir où il en est.",
         "rejected": "Le serveur a refusé ces valeurs. Vérifiez-les et réessayez.",
         "forbidden": "Vous n’êtes pas autorisé à modifier ce bail.",
         "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
         "generic": "Le bail n’a pas pu être enregistré. Réessayez."
-      }
+      },
+      "signedDescription": "Ce bail est signé : l’enregistrement le modifie directement, sans avenant.",
+      "pageTitle": "Modifier le bail",
+      "property": "Bien",
+      "unit": "Lot",
+      "renter": "Locataire",
+      "status": "Statut",
+      "fixed": "Le bien et le lot ne peuvent plus être changés après la création du bail.",
+      "changed": "Modifié",
+      "stepsLabel": "Étapes de modification du bail",
+      "next": "Suivant",
+      "back": "Retour",
+      "changedCount": "Aucune modification | {count} modification à enregistrer | {count} modifications à enregistrer",
+      "steps": {
+        "parties": "Parties",
+        "basics": "Informations",
+        "terms": "Conditions",
+        "fees": "Frais",
+        "review": "Vérification"
+      },
+      "partiesHint": "Pour qui est ce bail.",
+      "renterFixed": "Le locataire ne peut plus être changé après la création du bail."
     },
     "amendments": {
       "title": "Avenants",
@@ -640,6 +647,53 @@
       "removed": "Partie retirée",
       "updated": "Partie mise à jour",
       "shareValue": "Part : {share} %"
+    },
+    "more": {
+      "button": "Plus",
+      "transfer": "Transférer le bail",
+      "reminder": "Envoyer un rappel",
+      "agreement": "Télécharger le contrat",
+      "agreementErrors": {
+        "forbidden": "Vous n’êtes pas autorisé à créer ce document.",
+        "noTemplate": "Aucun modèle de contrat de bail n’est configuré.",
+        "preparing": "Le PDF est encore en préparation. Réessayez dans un instant.",
+        "generic": "Impossible de créer le contrat. Réessayez."
+      },
+      "reminderDialog": {
+        "title": "Envoyer des rappels à tous les locataires ?",
+        "description": "L’envoi ne concerne pas seulement ce bail. Tous les baux actifs de votre agence sont vérifiés et un message est envoyé aux locataires ayant un loyer à échéance, un loyer en retard ou un bail qui se termine bientôt.",
+        "confirm": "Envoyer à tous",
+        "done": "Rappels traités pour tous les baux actifs.",
+        "partial": "Certains rappels n’ont pas pu être traités. Vérifiez avant de renvoyer.",
+        "forbidden": "Vous n’êtes pas autorisé à envoyer des rappels.",
+        "failed": "Impossible d’envoyer les rappels. Certains sont peut-être partis : vérifiez avant de réessayer."
+      }
+    },
+    "end": {
+      "date": "Date de résiliation",
+      "dateHint": "Le jour où le bail prend fin.",
+      "noticeHint": "Ce bail exige {n} jours de préavis : au plus tôt le {date}.",
+      "dateTooEarly": "Choisissez une date plus tardive.",
+      "reason": "Motif",
+      "reasonRequired": "Indiquez le motif.",
+      "keep": "Conserver le bail",
+      "cancel": {
+        "title": "Annuler le bail {number} ?",
+        "description": "Le bail n’a pas commencé. Il sera annulé et le lot libéré. Cette action est définitive.",
+        "confirm": "Annuler le bail",
+        "done": "Bail annulé"
+      },
+      "terminate": {
+        "title": "Résilier le bail {number} ?",
+        "description": "Le bail prend fin à la date ci-dessous. Cette action est définitive.",
+        "confirm": "Résilier le bail",
+        "done": "Bail résilié"
+      },
+      "errors": {
+        "forbidden": "Vous n’êtes pas autorisé à mettre fin à ce bail.",
+        "refused": "Le serveur a refusé. Vérifiez la date et le statut du bail.",
+        "generic": "Impossible de mettre fin au bail. Réessayez."
+      }
     }
   },
   "actions": {
@@ -926,6 +980,20 @@
     "charges": {
       "label": "Charges locatives mensuelles",
       "hint": "Facturées chaque mois avec le loyer. Ne les ajoutez pas une seconde fois dans les frais."
+    },
+    "hints": {
+      "startDate": "Le jour où le bail du locataire commence.",
+      "rent": "Le loyer d’un mois, hors charges.",
+      "custody": "Qui conserve le dépôt de garantie.",
+      "frequency": "La fréquence des factures de loyer.",
+      "basis": "Avant le début de la période, ou après sa fin.",
+      "dueDay": "Le jour où le loyer doit être payé, de 1 à 28.",
+      "grace": "Jours accordés avant la pénalité de retard.",
+      "notice": "Le délai à respecter avant un départ.",
+      "rent_increase": "Ajouté au loyer au renouvellement du bail.",
+      "late_fee_amount": "Montant fixe facturé en cas de retard.",
+      "parking_spaces": "Nombre de places de parking avec le lot.",
+      "utilities": "Cochez ce que le loyer comprend déjà."
     }
   },
   "bulk": {

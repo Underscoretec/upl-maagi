@@ -452,3 +452,25 @@ export function updateLeaseParty(
 export function removeLeaseParty(leaseId: string, partyId: string) {
   return api.delete(partyPath(leaseId, partyId))
 }
+
+/**
+ * PATCH /leases/:id: cancel (a lease that has not started) or terminate (a
+ * running one, from a later day, respecting its notice period).
+ */
+export function endLease(
+  id: string,
+  body:
+    | { action: 'cancel'; reason: string }
+    | { action: 'terminate'; reason: string; termination_date: string; notice_days: number },
+) {
+  return api.patch(`/leases/${encodeURIComponent(id)}`, body)
+}
+
+/**
+ * POST /reminders/process: the rent due, overdue and lease ending reminders.
+ * It takes no lease: it runs for every active lease of the agency. Each type
+ * answers "processed", or a text saying why it failed.
+ */
+export function processReminders() {
+  return api.post<Record<string, string>>('/reminders/process')
+}

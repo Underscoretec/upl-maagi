@@ -1,6 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ArrowLeft, CircleAlert, Info, Pencil } from '@lucide/vue'
+import {
+  ArrowLeft,
+  ArrowLeftRight,
+  Ban,
+  BellRing,
+  CircleAlert,
+  Download,
+  EllipsisVertical,
+  Info,
+  Pencil,
+} from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -12,14 +22,20 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Spinner } from '@/components/ui/spinner'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuthStore } from '@/features/auth/store'
 import { isApiError } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { getLease, leaseKeys } from '../api'
-import { isEditable } from '../edit'
 import { takeLeaseCreatedNotice } from '../created'
-import LeaseEditDialog from '../components/LeaseEditDialog.vue'
 import LeaseAmendmentsCard from '../components/LeaseAmendmentsCard.vue'
 import LeaseDatesCard from '../components/LeaseDatesCard.vue'
 import LeaseFirstPaymentCard from '../components/LeaseFirstPaymentCard.vue'
@@ -33,6 +49,8 @@ import LeasePaymentsCard from '../components/LeasePaymentsCard.vue'
 import LeaseRentCard from '../components/LeaseRentCard.vue'
 import LeaseTransfersCard from '../components/LeaseTransfersCard.vue'
 import LeaseTimelineCard from '../components/LeaseTimelineCard.vue'
+import LeaseEndDialog from '../components/LeaseEndDialog.vue'
+import LeaseReminderDialog from '../components/LeaseReminderDialog.vue'
 import LeaseStageActions from '../components/LeaseStageActions.vue'
 import LeaseSummary from '../components/LeaseSummary.vue'
 import ProgressSteps from '@/components/ProgressSteps.vue'
@@ -44,6 +62,7 @@ import {
   leaseUnitLine,
 } from '../display'
 import { useToast } from '@/composables/useToast'
+import { agreementErrorKey, leaseAgreementUrl } from '../agreement'
 
 /**
  * Leasing → Leases → one lease: where it stands, what the renter pays, its
@@ -89,8 +108,33 @@ const progress = computed(() =>
   })),
 )
 const auth = useAuthStore()
-const editing = ref(false)
-const canEdit = computed(() => !!lease.value && auth.can('leases:write') && isEditable(lease.value))
+const toast = useToast()
+// As in the old app, every lease can be edited.
+const canEdit = computed(() => !!lease.value && auth.can('leases:write'))
+const canTransfer = computed(() => canEdit.value && lease.value?.status === 'active')
+/** Cancel before it starts, terminate once it runs: the old app's "Cancel". */
+const canEnd = computed(
+  () => canEdit.value && ['draft', 'pending', 'active'].includes(lease.value?.status ?? ''),
+)
+const ending = ref(false)
+const reminding = ref(false)
+const downloading = ref(false)
+async function downloadAgreement() {
+  const l = lease.value
+  if (!l || downloading.value) return
+  downloading.value = true
+  try {
+    const link = document.createElement('a')
+    link.href = await leaseAgreementUrl(l.id, `Lease agreement - ${l.lease_number}`)
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+    link.click()
+  } catch (error) {
+    toast.error(t(agreementErrorKey(error)))
+  } finally {
+    downloading.value = false
+  }
+}
 const signedOn = computed(() =>
   lease.value?.signed_date ? formatDate(lease.value.signed_date, locale.value) : '',
 )
@@ -124,7 +168,7 @@ const tab = computed({
   set: (id: string) => void router.replace({ query: { ...route.query, tab: id } }),
 })
 
-useToast().follow(
+toast.follow(
   created,
   ({ leaseNumber }) => ({
     message: t('leases.detail.createdNotice', { number: leaseNumber }),
@@ -180,22 +224,67 @@ useToast().follow(
           <Badge :variant="leaseStatusVariant(lease.status)" data-testid="lease-status">
             {{ leaseStatusLabel(t, te, lease.status) }}
           </Badge>
-          <Button
-            v-if="canEdit"
-            variant="outline"
-            size="sm"
-            class="ml-auto"
-            data-testid="lease-edit"
-            @click="editing = true"
-          >
-            <Pencil />
-            {{ t('leases.detail.edit.button') }}
-          </Button>
+          <div v-if="canEdit" class="ml-auto flex gap-2">
+            <Button variant="outline" size="sm" as-child>
+              <RouterLink
+                :to="{ name: 'agency.leases.edit', params: { id: lease.id } }"
+                data-testid="lease-edit"
+              >
+                <Pencil />
+                {{ t('leases.detail.edit.button') }}
+              </RouterLink>
+            </Button>
+            <DropdownMenu v-if="canEnd">
+              <DropdownMenuTrigger as-child>
+                <Button variant="outline" size="sm" data-testid="lease-more">
+                  <Spinner v-if="downloading" />
+                  <EllipsisVertical v-else />
+                  {{ t('leases.detail.more.button') }}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" class="w-64">
+                <DropdownMenuItem
+                  v-if="canTransfer"
+                  data-testid="lease-more-reminder"
+                  @select="reminding = true"
+                >
+                  <BellRing />
+                  {{ t('leases.detail.more.reminder') }}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  :disabled="downloading"
+                  data-testid="lease-more-agreement"
+                  @select="downloadAgreement"
+                >
+                  <Download />
+                  {{ t('leases.detail.more.agreement') }}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  v-if="canTransfer"
+                  data-testid="lease-more-transfer"
+                  @select="tab = 'transfers'"
+                >
+                  <ArrowLeftRight />
+                  {{ t('leases.detail.more.transfer') }}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator v-if="canTransfer" />
+                <DropdownMenuItem
+                  variant="destructive"
+                  data-testid="lease-more-end"
+                  @select="ending = true"
+                >
+                  <Ban />
+                  {{ t('common.cancel') }}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
         <p class="truncate text-sm text-muted-foreground">{{ subtitle }}</p>
       </header>
 
-      <LeaseEditDialog v-if="editing" :lease="lease" @close="editing = false" />
+      <LeaseEndDialog v-if="ending" :lease="lease" @close="ending = false" />
+      <LeaseReminderDialog v-if="reminding" @close="reminding = false" />
 
       <LeaseSummary :lease="lease" />
 

@@ -11,7 +11,6 @@ import {
   updateLease,
   uploadSignedContract,
 } from '../api'
-import { isEditable, NotEditableError } from '../edit'
 import type { LeaseChanges } from '../types'
 import { activateErrorKey, NotSignableError } from '../sign'
 
@@ -69,7 +68,7 @@ export function useActivateLease() {
   })
 }
 
-/** Saves edited terms, if the lease is still unsigned. Failures reject. */
+/** Saves edited terms. Failures reject. */
 export function useEditLease() {
   const { t } = useI18n()
   const toast = useToast()
@@ -77,7 +76,6 @@ export function useEditLease() {
 
   return useMutation({
     mutationFn: async ({ leaseId, changes }: { leaseId: string; changes: LeaseChanges }) => {
-      if (!isEditable(await getLease(leaseId))) throw new NotEditableError()
       await updateLease(leaseId, changes)
     },
     onSuccess: async () => {

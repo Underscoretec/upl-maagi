@@ -433,13 +433,21 @@ export interface FirstInvoicePreviewInput {
 }
 
 /** The fields of PATCH /leases/:id that the edit form changes (PatchLeaseRequest). */
-export interface LeaseChanges {
-  monthly_rent?: Money
-  security_deposit?: Money
-  start_date?: string
-  end_date?: string
-  lease_type?: LeaseType
-}
+export type LeaseChanges = Partial<
+  Pick<
+    CreateLeasePayload,
+    | 'monthly_rent'
+    | 'security_deposit'
+    | 'deposit_custody'
+    | 'start_date'
+    | 'end_date'
+    | 'lease_type'
+    | 'composition_choice'
+    | 'lease_terms'
+    | 'rental_conditions'
+    | 'settings'
+  >
+>
 
 /** The amendments v2 makes: the two that change the lease itself on approval. */
 export const AMENDMENT_TYPES = ['rent_change', 'term_extension'] as const

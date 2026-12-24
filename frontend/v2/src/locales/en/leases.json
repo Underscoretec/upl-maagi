@@ -266,33 +266,40 @@
     },
     "edit": {
       "button": "Edit",
-      "title": "Edit lease {number}",
-      "description": "Terms can be changed until the lease is signed. After that, a change needs an amendment.",
-      "rent": "Monthly rent",
-      "deposit": "Security deposit",
-      "depositHint": "The deposit does not change with the rent: update it too if needed.",
-      "start": "Start",
-      "end": "End",
-      "type": "Lease type",
       "types": {
         "residential": "Residential",
         "commercial": "Commercial"
       },
       "cancel": "Cancel",
-      "submit": "Save changes",
+      "submit": "Update lease",
       "success": "Lease updated.",
       "errors": {
-        "amount": "Enter a valid amount.",
-        "date": "Choose a date.",
-        "endBeforeStart": "The end must be after the start.",
-        "endPast": "The end must be after today: a lease that has ended can't be activated.",
-        "type": "Choose the lease type.",
-        "locked": "This lease is already signed and can no longer be edited. Close this window to see where it stands.",
         "rejected": "The server refused these values. Check them and try again.",
         "forbidden": "You are not allowed to edit this lease.",
         "network": "No connection. Check your network and try again.",
         "generic": "The lease could not be saved. Try again."
-      }
+      },
+      "signedDescription": "This lease is signed: saving changes it directly, without an amendment.",
+      "pageTitle": "Edit lease",
+      "property": "Property",
+      "unit": "Unit",
+      "renter": "Renter",
+      "status": "Status",
+      "fixed": "The property and unit cannot be changed after the lease is created.",
+      "changed": "Changed",
+      "stepsLabel": "Steps to edit the lease",
+      "next": "Next",
+      "back": "Back",
+      "changedCount": "No changes yet | {count} change to save | {count} changes to save",
+      "steps": {
+        "parties": "Parties",
+        "basics": "Basic info",
+        "terms": "Terms",
+        "fees": "Fees",
+        "review": "Review"
+      },
+      "partiesHint": "Who this lease is for.",
+      "renterFixed": "The renter cannot be changed after the lease is created."
     },
     "amendments": {
       "title": "Amendments",
@@ -640,6 +647,53 @@
       "removed": "Party removed",
       "updated": "Party updated",
       "shareValue": "Share: {share}%"
+    },
+    "more": {
+      "button": "More",
+      "transfer": "Transfer lease",
+      "reminder": "Send reminder",
+      "agreement": "Download agreement",
+      "agreementErrors": {
+        "forbidden": "You are not allowed to create this document.",
+        "noTemplate": "No lease agreement template is set up.",
+        "preparing": "The PDF is still being prepared. Try again in a moment.",
+        "generic": "Could not create the agreement. Please try again."
+      },
+      "reminderDialog": {
+        "title": "Send reminders to all renters?",
+        "description": "This does not send to this lease only. It checks every active lease of your agency and messages the renters who have rent due, overdue rent or a lease ending soon.",
+        "confirm": "Send to all",
+        "done": "Reminders processed for all active leases.",
+        "partial": "Some reminders could not be processed. Check before sending again.",
+        "forbidden": "You are not allowed to send reminders.",
+        "failed": "Could not send the reminders. Some may have been sent, so check before trying again."
+      }
+    },
+    "end": {
+      "date": "Termination date",
+      "dateHint": "The day the lease ends.",
+      "noticeHint": "This lease needs {n} days’ notice: {date} at the earliest.",
+      "dateTooEarly": "Pick a later date.",
+      "reason": "Reason",
+      "reasonRequired": "Say why.",
+      "keep": "Keep the lease",
+      "cancel": {
+        "title": "Cancel lease {number}?",
+        "description": "The lease has not started. It will be cancelled and the unit freed. This cannot be undone.",
+        "confirm": "Cancel the lease",
+        "done": "Lease cancelled"
+      },
+      "terminate": {
+        "title": "Terminate lease {number}?",
+        "description": "The lease ends on the date below. This cannot be undone.",
+        "confirm": "Terminate the lease",
+        "done": "Lease terminated"
+      },
+      "errors": {
+        "forbidden": "You are not allowed to end this lease.",
+        "refused": "The server refused. Check the date and the lease’s status.",
+        "generic": "Could not end the lease. Please try again."
+      }
     }
   },
   "actions": {
@@ -926,6 +980,20 @@
     "charges": {
       "label": "Monthly service charges",
       "hint": "Billed with the rent every month. Do not add it again under the fees."
+    },
+    "hints": {
+      "startDate": "The day the renter’s lease begins.",
+      "rent": "The rent for one month, without service charges.",
+      "custody": "Who keeps the security deposit.",
+      "frequency": "How often a rent invoice is made.",
+      "basis": "Before the period starts, or after it ends.",
+      "dueDay": "The day the rent must be paid, from 1 to 28.",
+      "grace": "Extra days to pay before a late fee applies.",
+      "notice": "How long before leaving either side must say so.",
+      "rent_increase": "Added to the rent when the lease renews.",
+      "late_fee_amount": "A set amount charged when the rent is late.",
+      "parking_spaces": "How many parking places come with the unit.",
+      "utilities": "Tick what the rent already covers."
     }
   },
   "bulk": {

@@ -1,5 +1,6 @@
+import DatePicker from '@/components/DatePicker.vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DOMWrapper } from '@vue/test-utils'
+import { DOMWrapper, flushPromises } from '@vue/test-utils'
 
 import { REFRESH_TOKEN_KEY } from '../features/auth/store'
 import { leaseStage } from '../features/leases/display'
@@ -119,6 +120,18 @@ const PAYMENTS: ApiLeasePaymentRow[] = [
 ]
 
 type Handlers = Parameters<typeof mockApi>[0]
+
+/** The agency's first-payment rules, which the edit form starts from. */
+const RULES = {
+  billing_role: 'first',
+  rules_only: true,
+  currency: 'XOF',
+  deposit_months: 2,
+  prepaid_months: 2,
+  profile_rules: [],
+  fee_rules: [],
+  lines: [],
+}
 
 function signedIn(extra: Handlers = {}) {
   localStorage.setItem(REFRESH_TOKEN_KEY, 'stored-refresh')
@@ -645,38 +658,107 @@ describe('sign and activate', () => {
     )
   })
 
-  async function openEdit(extra: Parameters<typeof signedIn>[0] = {}) {
-    const opened = await open(unsigned(), extra)
-    await opened.wrapper.get('[data-testid="lease-edit"]').trigger('click')
-    await vi.waitFor(() => body().get('#lease-edit-form'))
-    return opened
+  async function openEdit(lease = unsigned(), extra: Parameters<typeof signedIn>[0] = {}) {
+    const all = signedIn({
+      'GET /leases/lease-1': ok({ lease }),
+      'GET /settings/config/first-invoice': ok(RULES),
+      ...extra,
+    })
+    const opened = await mountAt('/en/agency/leases/lease-1/edit')
+    await vi.waitFor(() => opened.wrapper.get('[data-testid="lease-edit-form"]'))
+    return { ...opened, all }
   }
-  const submitEdit = () => body().get('#lease-edit-form').trigger('submit')
 
-  it('saves only the fields that changed', async () => {
-    const { all } = await openEdit({ 'PATCH /leases/lease-1': ok({}) })
-    await body().get('[data-testid="lease-edit-rent"]').setValue('175000')
-    await submitEdit()
-    await vi.waitFor(() => expect(document.body.textContent).toContain('Lease updated.'))
-    expect(calls(all, 'PATCH /leases/lease-1')[0]!.body).toEqual({ monthly_rent: XOF(175000) })
+  it('opens Edit as its own page, with the place and renter fixed', async () => {
+    const { wrapper } = await openEdit()
+    expect(wrapper.get('[data-testid="lease-edit-fixed"]').text()).toContain('Status')
   })
 
-  it('refuses a rent that is not an amount, and sends nothing unchanged', async () => {
-    const { all } = await openEdit()
-    await body().get('[data-testid="lease-edit-rent"]').setValue('0')
-    await submitEdit()
-    await vi.waitFor(() => expect(document.body.textContent).toContain('Enter a valid amount.'))
-    await body().get('[data-testid="lease-edit-rent"]').setValue('150000')
-    await submitEdit()
-    await vi.waitFor(() =>
-      expect(body().find('[data-testid="lease-edit-dialog"]').exists()).toBe(false),
-    )
+  /** A lease with saved terms, fees and billing: the ones an edit could overwrite. */
+  const detailed = () =>
+    ready({
+      status: 'active',
+      lease_terms: { payment_day: 5, grace_period_days: 3, late_fee_percentage: 200 },
+      rental_conditions: {
+        fees: {
+          recurring_fees: [{ name: 'Maintenance', amount: XOF(10000), fee_type: 'recurring' }],
+        },
+      },
+      settings: { payment_profile: { due_day: 5 } },
+    } as Partial<ApiLease>)
+
+  const submitForm = (wrapper: Awaited<ReturnType<typeof openEdit>>['wrapper']) =>
+    wrapper.get('[data-testid="lease-edit-form"]').trigger('submit')
+
+  type Page = Awaited<ReturnType<typeof openEdit>>['wrapper']
+  const route = (wrapper: Page) => wrapper.vm.$router.currentRoute.value.name
+  const heading = (wrapper: Page) =>
+    wrapper.get('[data-testid="lease-edit-form"]').attributes('data-step')
+  const next = async (wrapper: Page) => {
+    const from = heading(wrapper)
+    await wrapper.get('[data-testid="lease-edit-next"]').trigger('click')
+    await vi.waitFor(() => expect(heading(wrapper)).not.toBe(from))
+  }
+  const goToReview = async (wrapper: Page) => {
+    for (let i = 0; i < 4; i++) await next(wrapper)
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-edit-review"]'))
+  }
+  const setEnd = async (wrapper: Page, day: string) => {
+    wrapper.findAllComponents(DatePicker)[1]!.vm.$emit('update:modelValue', day)
+    await flushPromises()
+  }
+
+  it('walks the old app’s steps, and saves nothing when nothing changed', async () => {
+    const { wrapper, all } = await openEdit(detailed())
+    expect(heading(wrapper)).toBe('parties')
+    await goToReview(wrapper)
+    expect(wrapper.get('[data-testid="lease-edit-review"]').text()).toContain('No changes yet')
+    expect(wrapper.get('[data-testid="lease-edit-submit"]').attributes('disabled')).toBeDefined()
+    await submitForm(wrapper)
+    await vi.waitFor(() => expect(route(wrapper)).toBe('agency.leases.view'))
     expect(calls(all, 'PATCH /leases/lease-1')).toHaveLength(0)
   })
 
-  it('does not offer to edit a signed lease', async () => {
+  it('stops on the step with a mistake', async () => {
+    const { wrapper } = await openEdit(detailed())
+    await next(wrapper)
+    await wrapper.get('[data-testid="lease-form-rent"]').setValue('0')
+    await wrapper.get('[data-testid="lease-edit-next"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Enter an amount above zero'))
+    expect(heading(wrapper)).toBe('basics')
+  })
+
+  it('shows the old and new value on Review, then sends only the change', async () => {
+    const { wrapper, all } = await openEdit(detailed(), { 'PATCH /leases/lease-1': ok({}) })
+    await setEnd(wrapper, '2099-06-30')
+    await goToReview(wrapper)
+    const review = wrapper.get('[data-testid="lease-edit-review"]').text()
+    expect(review).toContain('1 change to save')
+    expect(review).toContain('2099')
+    expect(calls(all, 'PATCH /leases/lease-1')).toHaveLength(0)
+    await submitForm(wrapper)
+    await vi.waitFor(() => expect(route(wrapper)).toBe('agency.leases.view'))
+    expect(calls(all, 'PATCH /leases/lease-1')[0]!.body).toEqual({
+      end_date: '2099-06-30T00:00:00Z',
+    })
+  })
+
+  it('stays on the page and says why when the server refuses', async () => {
+    const { wrapper } = await openEdit(detailed(), {
+      'PATCH /leases/lease-1': fail(400, 'bad'),
+    })
+    await setEnd(wrapper, '2099-06-30')
+    await goToReview(wrapper)
+    await submitForm(wrapper)
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-edit-error"]'))
+    expect(route(wrapper)).toBe('agency.leases.edit')
+  })
+
+  it('links to Edit from a signed lease too', async () => {
     const { wrapper } = await open(ready())
-    expect(wrapper.find('[data-testid="lease-edit"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="lease-edit"]').attributes('href')).toContain(
+      '/leases/lease-1/edit',
+    )
   })
 
   const active = () => ready({ status: 'active', sub_status: 'active' })
@@ -960,5 +1042,64 @@ describe('lease parties', () => {
     )
     document.querySelector<HTMLElement>('[data-testid="confirm-action-confirm"]')!.click()
     await vi.waitFor(() => expect(calls(all, 'DELETE /leases/lease-1/parties/p1')).toHaveLength(1))
+  })
+
+  it('terminates a running lease with a reason and a date', async () => {
+    const all = signedIn({
+      'GET /leases/lease-1': ok({ lease: lease({ status: 'active' }) }),
+      'PATCH /leases/lease-1': ok({}),
+    })
+    const { wrapper } = await mountAt('/en/agency/leases/lease-1')
+    const body = () => new DOMWrapper(document.body)
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-more"]'))
+    await wrapper.get('[data-testid="lease-more"]').trigger('keydown', { key: 'Enter' })
+    await vi.waitFor(() => body().get('[data-testid="lease-more-end"]'))
+    await body().get('[data-testid="lease-more-end"]').trigger('keydown', { key: 'Enter' })
+    await vi.waitFor(() => body().get('#lease-end-form'))
+    await body().get('[data-testid="lease-end-reason"]').setValue('Moving out')
+    await body().get('#lease-end-form').trigger('submit')
+    await vi.waitFor(() => expect(calls(all, 'PATCH /leases/lease-1')).toHaveLength(1))
+    expect(calls(all, 'PATCH /leases/lease-1')[0]!.body).toMatchObject({
+      action: 'terminate',
+      reason: 'Moving out',
+    })
+  })
+
+  it('downloads the agreement the server builds from the lease', async () => {
+    const all = signedIn({
+      'GET /leases/lease-1': ok({ lease: lease({ status: 'active' }) }),
+      'POST /documents/generate': ok({ document_id: 'doc-1', download_url: 'https://files/x.pdf' }),
+    })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const { wrapper } = await mountAt('/en/agency/leases/lease-1')
+    const body = () => new DOMWrapper(document.body)
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-more"]'))
+    await wrapper.get('[data-testid="lease-more"]').trigger('keydown', { key: 'Enter' })
+    await vi.waitFor(() => body().get('[data-testid="lease-more-agreement"]'))
+    await body().get('[data-testid="lease-more-agreement"]').trigger('keydown', { key: 'Enter' })
+    await vi.waitFor(() => expect(click).toHaveBeenCalled())
+    expect(calls(all, 'POST /documents/generate')[0]!.body).toMatchObject({
+      document_type: 'lease',
+      entity_ref: 'lease:lease-1',
+    })
+    click.mockRestore()
+  })
+
+  it('sends reminders only after saying they go to every active lease', async () => {
+    const all = signedIn({
+      'GET /leases/lease-1': ok({ lease: lease({ status: 'active' }) }),
+      'POST /reminders/process': ok({ rent_due: 'processed', overdue: 'processed' }),
+    })
+    const { wrapper } = await mountAt('/en/agency/leases/lease-1')
+    const body = () => new DOMWrapper(document.body)
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-more"]'))
+    await wrapper.get('[data-testid="lease-more"]').trigger('keydown', { key: 'Enter' })
+    await vi.waitFor(() => body().get('[data-testid="lease-more-reminder"]'))
+    await body().get('[data-testid="lease-more-reminder"]').trigger('keydown', { key: 'Enter' })
+    await vi.waitFor(() => body().get('[data-testid="confirm-action"]'))
+    expect(body().get('[data-testid="confirm-action"]').text()).toContain('every active lease')
+    expect(calls(all, 'POST /reminders/process')).toHaveLength(0)
+    await body().get('[data-testid="confirm-action-confirm"]').trigger('click')
+    await vi.waitFor(() => expect(calls(all, 'POST /reminders/process')).toHaveLength(1))
   })
 })

@@ -35,6 +35,8 @@ import { PAYMENT_FREQUENCIES } from '../../types'
 const props = defineProps<{
   currency: string
   noWithholding?: boolean
+  /** An existing lease: the commission is changed on its own card. */
+  noCommission?: boolean
   /** Saved terms: the server doesn't say which commission they hold. */
   commissionKept?: boolean
 }>()
@@ -80,6 +82,7 @@ watch(canWithhold, (can) => {
               </SelectItem>
             </SelectContent>
           </Select>
+          <FormDescription>{{ t('leases.form.hints.frequency') }}</FormDescription>
         </FormItem>
       </FormField>
       <FormField v-slot="{ componentField }" name="billing_basis">
@@ -95,6 +98,7 @@ watch(canWithhold, (can) => {
               <SelectItem value="arrears">{{ t('leases.form.extra.bases.arrears') }}</SelectItem>
             </SelectContent>
           </Select>
+          <FormDescription>{{ t('leases.form.hints.basis') }}</FormDescription>
         </FormItem>
       </FormField>
       <FormField v-slot="{ componentField }" name="due_day">
@@ -109,6 +113,7 @@ watch(canWithhold, (can) => {
               v-bind="componentField"
             />
           </FormControl>
+          <FormDescription>{{ t('leases.form.hints.dueDay') }}</FormDescription>
           <FormMessage />
         </FormItem>
       </FormField>
@@ -123,10 +128,11 @@ watch(canWithhold, (can) => {
               v-bind="componentField"
             />
           </FormControl>
+          <FormDescription>{{ t('leases.form.hints.grace') }}</FormDescription>
           <FormMessage />
         </FormItem>
       </FormField>
-      <FormField v-slot="{ componentField }" name="commission_type">
+      <FormField v-if="!noCommission" v-slot="{ componentField }" name="commission_type">
         <FormItem>
           <FormLabel>{{ t('leases.form.extra.commission') }}</FormLabel>
           <Select v-bind="componentField">

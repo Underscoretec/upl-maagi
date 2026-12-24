@@ -7,7 +7,14 @@ import { useI18n } from 'vue-i18n'
 import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
+import {
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -60,6 +67,7 @@ const inputs = computed(() => ['rent_increase', 'late_fee_amount', 'parking_spac
                   </SelectItem>
                 </SelectContent>
               </Select>
+              <FormDescription>{{ t('leases.form.hints.notice') }}</FormDescription>
               <FormMessage />
             </FormItem>
           </FormField>
@@ -69,6 +77,7 @@ const inputs = computed(() => ['rent_increase', 'late_fee_amount', 'parking_spac
               <FormControl>
                 <Input inputmode="decimal" autocomplete="off" v-bind="componentField" />
               </FormControl>
+              <FormDescription>{{ t(`leases.form.hints.${name}`) }}</FormDescription>
               <FormMessage />
             </FormItem>
           </FormField>
@@ -77,6 +86,7 @@ const inputs = computed(() => ['rent_increase', 'late_fee_amount', 'parking_spac
         <FormField v-slot="{ value, handleChange }" name="utilities">
           <FormItem>
             <FormLabel>{{ t('leases.form.more.utilities') }}</FormLabel>
+            <FormDescription>{{ t('leases.form.hints.utilities') }}</FormDescription>
             <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <label v-for="u in UTILITIES" :key="u" class="flex items-center gap-2 text-sm">
                 <Checkbox

@@ -252,6 +252,8 @@ export interface LeaseFormRules {
    * is linked when the prospect is converted, so the form has none.
    */
   requireRenter?: boolean
+  /** Editing a lease: its place is fixed, and its own dates stay acceptable. */
+  saved?: { start_date: string; end_date: string }
 }
 
 const always = { when: () => true }
@@ -264,9 +266,9 @@ export function leaseFormSchema(rules: LeaseFormRules) {
   const { currency } = rules
   return z
     .object({
-      engagement_id: z.string().min(1, { error: 'leases.form.validation.propertyRequired' }),
+      engagement_id: z.string(),
       property_id: z.string(),
-      unit_id: z.string().min(1, { error: 'leases.form.validation.unitRequired' }),
+      unit_id: z.string(),
       /** A lease with no renter yet. */
       save_draft: z.boolean(),
       send_portal_invite: z.boolean(),
@@ -361,6 +363,11 @@ export function leaseFormSchema(rules: LeaseFormRules) {
       const issue = (path: (string | number)[], message: string) =>
         ctx.addIssue({ code: 'custom', path, message })
 
+      if (!rules.saved) {
+        if (!v.engagement_id) issue(['engagement_id'], 'leases.form.validation.propertyRequired')
+        if (!v.unit_id) issue(['unit_id'], 'leases.form.validation.unitRequired')
+      }
+
       if (v.commission_type === 'percent') {
         const rate = parseAmount(v.commission_value)
         if (!(rate >= 0 && rate <= 100))
@@ -393,11 +400,19 @@ export function leaseFormSchema(rules: LeaseFormRules) {
       }
 
       const limits = leaseDateLimits(rules.today)
-      if (isDay(v.start_date) && v.start_date < limits.earliestStart)
+      if (
+        isDay(v.start_date) &&
+        v.start_date < limits.earliestStart &&
+        v.start_date !== rules.saved?.start_date
+      )
         issue(['start_date'], 'leases.form.validation.startTooEarly')
       if (isDay(v.start_date) && isDay(v.end_date) && v.end_date <= v.start_date)
         issue(['end_date'], 'leases.form.validation.endBeforeStart')
-      else if (isDay(v.end_date) && v.end_date <= rules.today)
+      else if (
+        isDay(v.end_date) &&
+        v.end_date <= rules.today &&
+        v.end_date !== rules.saved?.end_date
+      )
         issue(['end_date'], 'leases.form.validation.endPast')
 
       const floor = rules.defaultDepositMonths > 0 ? 1 : 0

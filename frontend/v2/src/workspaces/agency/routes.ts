@@ -140,6 +140,17 @@ export const agencyRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'leases/:id/edit',
+        name: 'agency.leases.edit',
+        component: () => import('@/features/leases/views/LeaseEditView.vue'),
+        props: true,
+        meta: {
+          titleKey: 'leases.detail.edit.pageTitle',
+          permissions: ['leases:write'],
+          navRoute: 'agency.leases',
+        },
+      },
+      {
         path: 'leases/:id',
         name: 'agency.leases.view',
         component: () => import('@/features/leases/views/LeaseDetailView.vue'),
