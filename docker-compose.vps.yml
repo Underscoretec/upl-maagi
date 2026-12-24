@@ -10,7 +10,7 @@ services:
   # Handles TLS termination (via Tailscale), routing, and load balancing
   traefik:
     logging: *default-logging
-    image: traefik:v3.8.0
+    image: traefik:v3.8.3
     container_name: maagi-traefik
     restart: unless-stopped
     security_opt:
@@ -296,7 +296,7 @@ services:
   # NATS JetStream
   nats:
     logging: *default-logging
-    image: nats:2.15.3-alpine
+    image: nats:2.15.4-alpine
     container_name: maagi-nats
     restart: unless-stopped
     command: "--jetstream --store_dir=/data --http_port=8222"
