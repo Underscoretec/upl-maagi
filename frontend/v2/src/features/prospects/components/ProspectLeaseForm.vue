@@ -12,6 +12,8 @@ import { Spinner } from '@/components/ui/spinner'
 import { useLeaveGuard } from '@/composables/useLeaveGuard'
 import type { ApiEngagement } from '@/features/engagements/types'
 import { todayUtc } from '@/features/engagements/display'
+import LeaseAdditionalTerms from '@/features/leases/create/components/LeaseAdditionalTerms.vue'
+import LeaseExtraTerms from '@/features/leases/create/components/LeaseExtraTerms.vue'
 import LeaseFirstInvoicePreview from '@/features/leases/create/components/LeaseFirstInvoicePreview.vue'
 import LeaseTermsSections from '@/features/leases/create/components/LeaseTermsSections.vue'
 import LeaseUnitField from '@/features/leases/create/components/LeaseUnitField.vue'
@@ -19,6 +21,7 @@ import { useFirstInvoicePreview } from '@/features/leases/create/composables/use
 import {
   defaultEndDate,
   emptyLeaseForm,
+  keepSavedTerms,
   leaseDateLimits,
   leaseFormSchema,
   leaseToFormValues,
@@ -32,6 +35,7 @@ import { actOnProforma, prospectErrorKey, saveLeaseTerms } from '../api'
 import { toDay } from '../display'
 import type { ApiProforma, ApiProspectDetail, ProformaStatus } from '../types'
 import ProformaPanel from './ProformaPanel.vue'
+import { useToast } from '@/composables/useToast'
 
 /**
  * The terms offered to an approved prospect, as on New Lease but without the
@@ -100,6 +104,7 @@ const OPEN_FOR_EDIT: (ProformaStatus | null)[] = [
 ]
 const editable = computed(() => OPEN_FOR_EDIT.includes(props.proforma.current?.status ?? null))
 
+const moreOpen = ref(false)
 const errorKey = ref<string | null>(null)
 const saved = ref(false)
 const guard = useLeaveGuard(
@@ -114,39 +119,50 @@ const { preview, waitingForRent, feeRules, feeNames } = useFirstInvoicePreview(
 
 /** Save the terms, then send them to the prospect when asked. */
 function save(send: boolean) {
-  return handleSubmit(async (v) => {
-    errorKey.value = null
-    saved.value = false
-    let view: ApiProforma
-    try {
-      view = await saveLeaseTerms(
-        props.prospect.id,
-        toCreateLeasePayload(v, props.currency, defaults, false),
-      )
-    } catch (error) {
-      errorKey.value = prospectErrorKey(error)
-      window.scrollTo({ top: 0, behavior: 'smooth' })
-      return
-    }
-    resetForm({ values: v })
-    emit('changed', view)
-    if (!send) {
-      saved.value = true
-      return
-    }
-    try {
-      emit('changed', await actOnProforma(props.prospect.id, 'issue'))
-    } catch (error) {
-      errorKey.value = prospectErrorKey(error)
-      window.scrollTo({ top: 0, behavior: 'smooth' })
-    }
-  })()
+  return handleSubmit(
+    async (v) => {
+      errorKey.value = null
+      saved.value = false
+      let view: ApiProforma
+      const payload = toCreateLeasePayload(v, props.currency, defaults, false)
+      try {
+        view = await saveLeaseTerms(
+          props.prospect.id,
+          props.lease ? keepSavedTerms(payload, v, props.currency, props.lease) : payload,
+        )
+      } catch (error) {
+        errorKey.value = prospectErrorKey(error)
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+        return
+      }
+      resetForm({ values: v })
+      emit('changed', view)
+      if (!send) {
+        saved.value = true
+        return
+      }
+      try {
+        emit('changed', await actOnProforma(props.prospect.id, 'issue'))
+      } catch (error) {
+        errorKey.value = prospectErrorKey(error)
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }
+      // A refused field may sit in the closed section: show it.
+    },
+    () => (moreOpen.value = true),
+  )()
 }
 
 function onLeaseCreated() {
   guard.release()
   emit('leaseCreated')
 }
+
+useToast().follow(
+  () => saved.value && !meta.value.dirty && !errorKey.value,
+  () => ({ message: t('prospects.proforma.saved'), testId: 'proforma-saved' }),
+  () => (saved.value = false),
+)
 </script>
 
 <template>
@@ -154,9 +170,6 @@ function onLeaseCreated() {
     <Alert v-if="errorKey" variant="destructive" role="alert" data-testid="proforma-error">
       <CircleAlert />
       <AlertDescription>{{ t(errorKey) }}</AlertDescription>
-    </Alert>
-    <Alert v-else-if="saved && !meta.dirty" role="status" data-testid="proforma-saved">
-      <AlertDescription>{{ t('prospects.proforma.saved') }}</AlertDescription>
     </Alert>
 
     <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -176,6 +189,11 @@ function onLeaseCreated() {
             :fee-rules="feeRules"
             :fee-names="feeNames"
           />
+
+          <!-- No rent withholding in an offer: it is set on the lease. -->
+          <LeaseExtraTerms :currency="currency" no-withholding :commission-kept="!!props.lease" />
+
+          <LeaseAdditionalTerms v-model:open="moreOpen" :currency="currency" />
         </fieldset>
 
         <div v-if="editable" class="flex flex-wrap items-center justify-end gap-2">

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ArrowLeft, CircleAlert, CircleCheck, Pencil, X } from '@lucide/vue'
+import { ArrowLeft, CircleAlert, FileText, Pencil } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 
@@ -20,10 +20,10 @@ import { getProspect, prospectKeys } from '../api'
 import ProspectActionsCard from '../components/ProspectActionsCard.vue'
 import ProspectApplicationCard from '../components/ProspectApplicationCard.vue'
 import ProspectFormDialog from '../components/ProspectFormDialog.vue'
-import ProspectLeaseRow from '../components/ProspectLeaseRow.vue'
 import ProspectHistoryCard from '../components/ProspectHistoryCard.vue'
 import ProspectVettingCard from '../components/ProspectVettingCard.vue'
 import ProspectPropertyLink from '../components/ProspectPropertyLink.vue'
+import ProspectLeaseRow from '../components/ProspectLeaseRow.vue'
 import {
   prospectBudget,
   prospectEnumLabel,
@@ -33,6 +33,7 @@ import {
 } from '../display'
 import { takeProspectSavedNotice } from '../notice'
 import type { ApiProspect } from '../types'
+import { useToast } from '@/composables/useToast'
 
 /**
  * Leasing → Prospects → one prospect: who they are, what they want, their
@@ -82,16 +83,33 @@ const contact = computed(() => {
   const p = prospect.value
   if (!p) return []
   return [
-    { id: 'email', value: p.email, copy: true },
-    { id: 'phone', value: formatPhone(p.phone_number), copy: true },
-    { id: 'source', value: prospectEnumLabel(t, te, 'sources', p.source), copy: false },
-    { id: 'added', value: day(p.created_at), copy: false },
+    { id: 'email', value: p.email, copy: true, href: p.email ? `mailto:${p.email}` : '' },
+    {
+      id: 'phone',
+      value: formatPhone(p.phone_number),
+      copy: true,
+      href: p.phone_number ? `tel:${p.phone_number}` : '',
+    },
+    { id: 'source', value: prospectEnumLabel(t, te, 'sources', p.source), copy: false, href: '' },
+    { id: 'added', value: day(p.created_at), copy: false, href: '' },
   ]
 })
 const notes = computed(() => prospect.value?.notes?.trim() ?? '')
 const hasApplication = computed(() => !!prospect.value?.application_submitted_at)
 const hasVetting = computed(
   () => !!prospect.value?.vetting_started_at || prospect.value?.status === 'in_vetting',
+)
+
+// Once the prospect (and so their name) has loaded.
+useToast().follow(
+  () => (prospect.value ? saved.value : null),
+  ({ action }) => ({
+    message: t(`prospects.detail.notice.${action}`, {
+      name: prospectName(t, te, prospect.value!),
+    }),
+    testId: 'prospect-saved',
+  }),
+  () => (saved.value = null),
 )
 </script>
 
@@ -174,23 +192,6 @@ const hasVetting = computed(
         </Button>
       </header>
 
-      <Alert v-if="saved" role="status" data-testid="prospect-saved">
-        <CircleCheck class="text-success" />
-        <AlertDescription class="flex items-center justify-between gap-3">
-          <span>{{
-            t(`prospects.detail.notice.${saved.action}`, { name: prospectName(t, te, prospect) })
-          }}</span>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            :aria-label="t('prospects.detail.dismiss')"
-            @click="saved = null"
-          >
-            <X />
-          </Button>
-        </AlertDescription>
-      </Alert>
-
       <!--
         Two columns from lg. Narrower, one column in reading order: the next
         step first, then who they are, and the history last.
@@ -214,9 +215,14 @@ const hasVetting = computed(
                     {{ t(`prospects.detail.contact.${item.id}`) }}
                   </dt>
                   <dd class="flex min-w-0 items-center gap-1 font-medium">
-                    <span class="truncate" :data-testid="`prospect-${item.id}`">{{
-                      item.value || '—'
-                    }}</span>
+                    <component
+                      :is="item.href ? 'a' : 'span'"
+                      :href="item.href || undefined"
+                      class="truncate rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      :class="item.href && 'hover:underline'"
+                      :data-testid="`prospect-${item.id}`"
+                      >{{ item.value || '—' }}</component
+                    >
                     <CopyButton v-if="item.copy && item.value" :value="item.value" />
                   </dd>
                 </div>
@@ -237,7 +243,6 @@ const hasVetting = computed(
                   :key="propertyId"
                   :id="propertyId"
                 />
-                <ProspectLeaseRow v-if="prospect.lease_id" :id="prospect.lease_id" />
                 <p
                   v-if="!prospect.interested_properties?.length"
                   class="text-sm text-muted-foreground"
@@ -245,6 +250,11 @@ const hasVetting = computed(
                 >
                   {{ t('prospects.detail.noProperty') }}
                 </p>
+                <ProspectLeaseRow
+                  v-if="prospect.lease_id"
+                  :key="prospect.lease_id"
+                  :id="prospect.lease_id"
+                />
               </div>
               <dl class="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
                 <div class="grid content-start gap-1">
@@ -318,6 +328,20 @@ const hasVetting = computed(
             <ProspectActionsCard :prospect="prospect" />
             <ProspectVettingCard v-if="hasVetting" :prospect-id="prospect.id" />
 
+            <Button
+              v-if="prospect.lease_id"
+              variant="outline"
+              class="w-full justify-start rounded-full"
+              as-child
+            >
+              <RouterLink
+                :to="{ name: 'agency.leases.view', params: { id: prospect.lease_id } }"
+                data-testid="prospect-lease"
+              >
+                <FileText />
+                {{ t('prospects.detail.openLease') }}
+              </RouterLink>
+            </Button>
           </div>
 
           <ProspectHistoryCard class="order-3 lg:order-none" :prospect="prospect" />

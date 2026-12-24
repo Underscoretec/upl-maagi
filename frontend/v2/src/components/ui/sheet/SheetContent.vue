@@ -7,6 +7,7 @@ import { reactiveOmit } from '@vueuse/core'
 import { cn } from 'cn'
 import { DialogClose, DialogContent, DialogPortal, useForwardPropsEmits } from 'reka-ui'
 import { Button } from '@/components/ui/button'
+import { keepOpenOnToast } from '@/composables/useToast'
 import SheetOverlay from './SheetOverlay.vue'
 
 interface SheetContentProps extends DialogContentProps {
@@ -43,6 +44,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
         )
       "
       v-bind="{ ...$attrs, ...forwarded }"
+      @interact-outside="keepOpenOnToast"
     >
       <slot />
 

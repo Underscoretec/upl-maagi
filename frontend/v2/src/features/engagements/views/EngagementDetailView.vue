@@ -6,13 +6,11 @@ import {
   CalendarClock,
   CalendarX2,
   CircleAlert,
-  CircleCheck,
   CircleX,
   Lock,
   Pause,
   Pencil,
   Play,
-  X,
   type LucideIcon,
 } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
@@ -58,6 +56,7 @@ import {
   typeVariant,
   type EngagementActionId,
 } from '../display'
+import { useToast } from '@/composables/useToast'
 
 /**
  * Portfolio → Engagements → one engagement: what was agreed with the owner
@@ -182,6 +181,16 @@ const bands = computed(() => {
     return { label, rate: percent(tier.rate) }
   })
 })
+
+useToast().follow(
+  notice,
+  ({ error, text }) => ({
+    kind: error ? 'error' : 'success',
+    message: text,
+    testId: 'engagement-notice',
+  }),
+  dismissNotice,
+)
 </script>
 
 <template>
@@ -277,27 +286,6 @@ const bands = computed(() => {
           </Button>
         </div>
       </header>
-
-      <Alert
-        v-if="notice"
-        :variant="notice.error ? 'destructive' : 'default'"
-        :role="notice.error ? 'alert' : 'status'"
-        data-testid="engagement-notice"
-      >
-        <CircleAlert v-if="notice.error" />
-        <CircleCheck v-else class="text-success" />
-        <AlertDescription class="flex items-center justify-between gap-3">
-          <span>{{ notice.text }}</span>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            :aria-label="t('engagements.notice.dismiss')"
-            @click="dismissNotice"
-          >
-            <X />
-          </Button>
-        </AlertDescription>
-      </Alert>
 
       <Alert v-if="!isEditable(engagement)" role="status" data-testid="engagement-closed">
         <Lock />

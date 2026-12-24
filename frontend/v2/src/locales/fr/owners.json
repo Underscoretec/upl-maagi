@@ -4,6 +4,7 @@
     "groups": "Groupes de propriétaires"
   },
   "kpi": {
+    "viewDetailsOf": "Voir les détails : {label}",
     "label": "Chiffres des propriétaires",
     "total": "Total",
     "active": "Actifs",

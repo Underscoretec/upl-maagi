@@ -168,12 +168,48 @@ export interface ApiLease extends ApiLeaseListItem {
     payment_frequency?: string
     grace_period_days?: number
     special_conditions?: string[] | null
+    auto_renewal?: boolean
+    pets_allowed?: boolean
+    sublet_allowed?: boolean
+    utilities_included?: string[] | null
+    termination_notice_days?: number
+    late_fee_percentage?: number
+    late_fee_amount?: Money | null
+    rent_increase_on_renewal?: number
+  } | null
+  /** The lease's own billing overrides (lease_settings); absent fields follow the agency. */
+  settings?: {
+    payment_profile?: {
+      basis?: string
+      frequency?: string
+      due_day?: number
+      grace_days?: number
+      first_payment?: {
+        deposit_months?: number
+        prepaid_rent_months?: number | null
+        fee_codes?: string[] | null
+      } | null
+      [other: string]: unknown
+    } | null
+    first_payment?: {
+      fee_quantities?: Record<string, number> | null
+      fee_amounts?: Record<string, number> | null
+      [other: string]: unknown
+    } | null
   } | null
   rental_conditions?: {
+    pet_deposit?: Money | null
+    pet_rent_surcharge?: Money | null
+    allowed_pet_types?: string[] | null
+    parking_spaces?: number
+    storage_included?: boolean
     fees?: { one_time_fees?: ApiRentalFee[] | null; recurring_fees?: ApiRentalFee[] | null } | null
   } | null
   created_at: string
   updated_at: string
+  first_payment_composition_choice?: string
+  /** The days the renter keeps the owner's tax instalment back; no `to` = open-ended. */
+  rent_withholding?: { from: string; to?: string | null } | null
 }
 
 /**
@@ -217,6 +253,8 @@ export interface ApiLeasePaymentRow {
   /** "pending" while a cheque or transfer waits to clear. */
   clearance_status?: string
   pending_amount?: number
+  /** The staged payment while it clears: what clear and reverse act on. */
+  payment_id?: string | null
 }
 
 // --- New lease -------------------------------------------------------------------
@@ -265,7 +303,11 @@ export interface RentalFeePayload {
 
 /** The renter created with the lease (renter_service.go CreateRenterProfileRequest). */
 export interface NewRenterPayload {
-  renter_type: 'individual' | 'company'
+  renter_type: string
+  salutation?: string
+  registration_number?: string
+  id_type?: string
+  id_number?: string
   first_name: string
   last_name: string
   company_name?: string
@@ -281,20 +323,48 @@ export interface CreateLeasePayload {
   engagement_id: string
   renter_id?: string
   new_renter?: NewRenterPayload
+  /** An approved prospect: the server converts them to the renter. */
+  prospect_id?: string
   monthly_rent: Money
   security_deposit: Money
   deposit_custody?: (typeof DEPOSIT_CUSTODIES)[number]
   start_date: string
   end_date: string
   lease_type: LeaseType
-  /** lease_terms.go LeaseTerms; left out, the backend applies its own defaults. */
-  lease_terms?: LeaseTermsPayload
+  composition_choice?: 'enregistrement' | 'legalisation'
   rental_conditions?: {
-    fees?: { one_time_fees: RentalFeePayload[]; recurring_fees: RentalFeePayload[] }
     utilities_included?: string[]
     pet_deposit?: Money
     pet_rent_surcharge?: Money
+    allowed_pet_types?: string[]
+    parking_included?: boolean
+    parking_spaces?: number
+    storage_included?: boolean
+    fees?: { one_time_fees: RentalFeePayload[]; recurring_fees: RentalFeePayload[] }
   }
+  /** Replaces the server's default terms as a whole (lease_crud.go), so it is sent complete. */
+  lease_terms?: {
+    payment_day: number
+    payment_frequency: (typeof PAYMENT_FREQUENCIES)[number]
+    grace_period_days: number
+    late_fee_percentage: number
+    renewal_notice_period: number
+    max_occupants: number
+    auto_renewal: boolean
+    pets_allowed: boolean
+    smoking_allowed: boolean
+    utilities_included: string[]
+    special_conditions: string[]
+    late_fee_grace_days?: number
+    renewable?: boolean
+    termination_notice_days?: number
+    security_deposit_refundable?: boolean
+    sublet_allowed?: boolean
+    late_fee_amount?: Money
+    rent_increase_on_renewal?: number
+  }
+  commission_override?: { type: 'percent'; rate_percent: number } | { type: 'fixed'; amount: Money }
+  rent_withholding?: { from: string }
   settings?: {
     payment_profile?: {
       basis?: BillingBasis
@@ -310,10 +380,6 @@ export interface CreateLeasePayload {
       skip?: boolean
     }
   }
-  /** The renter withholds the owner's tax from the rent from this day (lease_rent_withholding.go). */
-  rent_withholding?: { from: string | null }
-  /** A per-lease agency commission (lease_commission_override.go). */
-  commission_override?: CommissionOverridePayload
 }
 
 /** rent is due at the start (advance) or the end (arrears) of its period (payment_profile.go). */
@@ -326,8 +392,13 @@ export interface LeaseTermsPayload {
   payment_day: number
   payment_frequency: PaymentFrequency
   grace_period_days: number
+  /** Basis points; 0 when a fixed late_fee_amount is set. */
+  late_fee_percentage: number
   auto_renewal: boolean
   termination_notice_days: number
+  smoking_allowed: boolean
+  utilities_included: string[]
+  special_conditions: string[]
   /** Basis points: 500 = 5 %. */
   rent_increase_on_renewal?: number
   late_fee_amount?: Money
@@ -366,13 +437,6 @@ export interface ApiFinancialDefaults {
   first_payment: {
     effective: { deposit_months?: number; prepaid_rent_months?: number }
   }
-}
-
-/** GET /commission-rules/effective (commission_rule.go): null when no rule is authored. */
-export interface ApiCommissionRule {
-  calc_type: 'percentage' | 'fixed' | 'tiered' | string
-  rate_percent?: number
-  amount?: Money
 }
 
 /** GET /leases/withholding-rule: who may withhold the owner's tax from the rent. */
@@ -425,10 +489,118 @@ export interface FirstInvoicePreviewInput {
   rent?: number
   currency: string
   leaseType: LeaseType
+  compositionChoice?: 'enregistrement' | 'legalisation'
   termMonths?: number
   depositMonths?: number
   prepaidMonths?: number
   feeQuantities?: Record<string, number>
   feeAmounts?: Record<string, number>
   customLines?: { label: string; amount: number; discount: boolean }[]
+}
+
+/** The fields of PATCH /leases/:id that the edit form changes (PatchLeaseRequest). */
+export type LeaseChanges = Partial<
+  Pick<
+    CreateLeasePayload,
+    | 'monthly_rent'
+    | 'security_deposit'
+    | 'deposit_custody'
+    | 'start_date'
+    | 'end_date'
+    | 'lease_type'
+    | 'composition_choice'
+    | 'lease_terms'
+    | 'rental_conditions'
+    | 'settings'
+  >
+>
+
+/** The amendments v2 makes: the two that change the lease itself on approval. */
+export const AMENDMENT_TYPES = ['rent_change', 'term_extension'] as const
+export type AmendmentType = (typeof AMENDMENT_TYPES)[number]
+
+/** GET /leases/:id/amendments → data[] (lease_amendment.go). */
+export interface ApiLeaseAmendment {
+  id: string
+  amendment_number: string
+  amendment_type: AmendmentType | string
+  status: 'draft' | 'pending_approval' | 'approved' | 'rejected' | 'superseded' | string
+  effective_date: string
+  description: string
+  previous_rent?: Money | null
+  new_rent?: Money | null
+  previous_end_date?: string | null
+  new_end_date?: string | null
+  rejection_reason?: string
+}
+
+/** POST /leases/:id/amendments: dates are days (YYYY-MM-DD), not timestamps. */
+export interface CreateAmendmentPayload {
+  amendment_type: AmendmentType
+  effective_date: string
+  description: string
+  new_rent?: Money
+  new_end_date?: string
+}
+
+export const TRANSFER_TYPES = ['full_transfer', 'sublease', 'assignment'] as const
+export const DEPOSIT_ACTIONS = ['transfer', 'refund_and_collect', 'retain'] as const
+
+/** GET /leases/:id/transfers → data[] (lease_transfer.go). */
+export interface ApiLeaseTransfer {
+  id: string
+  from_renter_id: string
+  to_renter_id: string
+  transfer_type: string
+  status: string
+  effective_date: string
+  description: string
+  deposit_action: string
+  new_monthly_rent?: Money | null
+  transfer_fee?: Money | null
+  rejection_reason?: string
+}
+
+/** POST /leases/:id/transfers: the date is a day (YYYY-MM-DD). */
+export interface CreateTransferPayload {
+  to_renter_id: string
+  transfer_type: (typeof TRANSFER_TYPES)[number]
+  deposit_action: (typeof DEPOSIT_ACTIONS)[number]
+  effective_date: string
+  description: string
+  new_monthly_rent?: Money
+  transfer_fee?: Money
+}
+
+/** /commission-rules (commission_rule_handler.go); only what the lease page uses. */
+export interface ApiCommissionRule {
+  id: string
+  scope: 'tenant' | 'engagement' | 'property' | 'unit' | 'lease' | string
+  calc_type: 'percentage' | 'fixed' | 'tiered' | string
+  rate_percent?: number
+  amount?: Money | null
+  effective_from?: string | null
+  effective_to?: string | null
+}
+
+export type CommissionRulePayload = {
+  scope: 'lease'
+  scope_id: string
+  kind: 'management'
+  effective_from?: string
+} & ({ calc_type: 'percentage'; rate_percent: number } | { calc_type: 'fixed'; amount: Money })
+
+/** GET /leases/:id/parties → data.parties[] (lease_party.go). */
+export interface ApiLeaseParty {
+  id: string
+  /** None for a person who is not a renter. */
+  renter_id?: string | null
+  full_name?: string | null
+  phone?: string | null
+  email?: string | null
+  responsible_share?: number | null
+  notes?: string | null
+  role: string
+  renter_name?: string | null
+  renter_code?: string | null
 }

@@ -7,7 +7,12 @@ export interface ApiFile {
   file_name: string
   file_size: number
   mime_type: string
+  content_type?: string
   uploaded_at: string
+  /** Stands in when the server leaves `uploaded_at` empty. */
+  created_at?: string
+  /** User id of the uploader: only they (or an `admin`) may delete the file. */
+  uploaded_by?: string
 }
 
 export interface EntityFilesQuery {
@@ -19,6 +24,7 @@ export interface EntityFilesQuery {
 }
 
 export const fileKeys = {
+  all: ['files'] as const,
   entity: (q: EntityFilesQuery) => ['files', 'entity', q] as const,
 }
 
@@ -39,13 +45,25 @@ export async function listEntityFiles(q: EntityFilesQuery, signal?: AbortSignal)
   return data.files ?? []
 }
 
-/** GET /files/:id/download with the session's token, saved under the file's name. */
+export const fileName = (file: ApiFile) => file.original_name || file.file_name
+
+/** GET /files/:id/download with the session's token: the token never goes in a URL. */
+export function fetchFileContent(file: ApiFile, signal?: AbortSignal) {
+  return api.blob(`/files/${encodeURIComponent(file.id)}/download`, { signal })
+}
+
+/** Saves the file under its own name. */
 export async function downloadFile(file: ApiFile) {
-  const blob = await api.blob(`/files/${encodeURIComponent(file.id)}/download`)
+  const blob = await fetchFileContent(file)
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = file.original_name || file.file_name
+  link.download = fileName(file)
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** DELETE /files/:id: removes the stored file and its record. Permanent. */
+export function deleteFile(id: string) {
+  return api.delete(`/files/${encodeURIComponent(id)}`)
 }

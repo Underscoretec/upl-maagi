@@ -97,8 +97,22 @@
         var brand = JSON.parse(localStorage.getItem('maagi.brand') || 'null')
         var hex = /^#[0-9a-f]{6}$/i
         var vars = function (v) {
-          if (!v || !hex.test(v.primary) || !hex.test(v.primaryForeground)) throw 0
-          return '--primary:' + v.primary + ';--primary-foreground:' + v.primaryForeground + ';'
+          if (
+            !v ||
+            !hex.test(v.primary) ||
+            !hex.test(v.primaryForeground) ||
+            !hex.test(v.primaryAccent)
+          )
+            throw 0
+          return (
+            '--primary:' +
+            v.primary +
+            ';--primary-foreground:' +
+            v.primaryForeground +
+            ';--primary-accent:' +
+            v.primaryAccent +
+            ';'
+          )
         }
         if (brand) {
           var style = document.createElement('style')

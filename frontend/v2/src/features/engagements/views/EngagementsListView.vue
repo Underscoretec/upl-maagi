@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { CircleAlert, CircleCheck, Handshake, X } from '@lucide/vue'
+import { CircleAlert, Handshake } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
@@ -24,6 +24,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
+import { useToast } from '@/composables/useToast'
 
 /** Portfolio → Engagements: counts, filters and the paginated list of the agency's engagements. */
 const { t } = useI18n()
@@ -65,33 +66,22 @@ const errorKey = computed(() =>
 function clearFilters() {
   void router.replace({ query: {} })
 }
+
+useToast().follow(
+  notice,
+  ({ error, text }) => ({
+    kind: error ? 'error' : 'success',
+    message: text,
+    testId: 'engagement-notice',
+  }),
+  dismissNotice,
+)
 </script>
 
 <template>
   <!-- grid-cols-1 is minmax(0, 1fr): the wide table scrolls in its box instead of widening the page. -->
   <div class="grid grid-cols-1 gap-5 py-2">
     <h1 class="sr-only">{{ t('agency.nav.pages.engagements') }}</h1>
-
-    <Alert
-      v-if="notice"
-      :variant="notice.error ? 'destructive' : 'default'"
-      :role="notice.error ? 'alert' : 'status'"
-      data-testid="engagement-notice"
-    >
-      <CircleAlert v-if="notice.error" />
-      <CircleCheck v-else class="text-success" />
-      <AlertDescription class="flex items-center justify-between gap-3">
-        <span>{{ notice.text }}</span>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          :aria-label="t('engagements.notice.dismiss')"
-          @click="dismissNotice"
-        >
-          <X />
-        </Button>
-      </AlertDescription>
-    </Alert>
 
     <EngagementKpiCards />
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { CircleAlert, CircleCheck, TriangleAlert, UsersRound, X } from '@lucide/vue'
+import { CircleAlert, UsersRound } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -34,6 +34,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
+import { useToast } from '@/composables/useToast'
 
 /** Portfolio → Owners: KPIs, filters and the paginated list of the agency's owners. */
 const { t } = useI18n()
@@ -196,6 +197,40 @@ function cancelBulkStatus() {
   bulkTarget.value = null
   bulkErrorKey.value = null
 }
+
+const toast = useToast()
+toast.follow(
+  notice,
+  ({ invitation, owner }) => {
+    const testId = 'owner-notice'
+    if (invitation === 'sent') {
+      return { message: `${noticeText.value} ${t('owners.created.invitationSent')}`, testId }
+    }
+    if (invitation === 'failed') {
+      return {
+        kind: 'warning',
+        message: `${noticeText.value} ${t('owners.created.invitationFailed')}`,
+        testId,
+        action: {
+          label: t('owners.created.inviteAgain'),
+          onClick: () =>
+            void router.push({ name: 'agency.owners.detail', params: { id: owner.id } }),
+        },
+      }
+    }
+    return { message: noticeText.value, testId }
+  },
+  () => (notice.value = null),
+)
+toast.follow(
+  bulkNotice,
+  ({ kind, key, params, count }) => ({
+    kind,
+    message: t(key, params ?? {}, count ?? 1),
+    testId: 'owner-bulk-notice',
+  }),
+  () => (bulkNotice.value = null),
+)
 </script>
 
 <template>
@@ -210,57 +245,6 @@ function cancelBulkStatus() {
       </TabsList>
 
       <TabsContent value="owners" class="mt-4 grid min-w-0 grid-cols-1 gap-5">
-        <Alert v-if="notice" role="status" data-testid="owner-notice">
-          <TriangleAlert v-if="notice.invitation === 'failed'" class="text-warning" />
-          <CircleCheck v-else class="text-success" />
-          <AlertDescription class="flex items-center justify-between gap-3">
-            <span>
-              {{ noticeText }}
-              <template v-if="notice.invitation === 'sent'">
-                {{ t('owners.created.invitationSent') }}
-              </template>
-              <template v-else-if="notice.invitation === 'failed'">
-                {{ t('owners.created.invitationFailed') }}
-                <RouterLink
-                  :to="{ name: 'agency.owners.detail', params: { id: notice.owner.id } }"
-                  class="rounded-sm font-medium underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                  data-testid="owner-notice-invite"
-                >
-                  {{ t('owners.created.inviteAgain') }}
-                </RouterLink>
-              </template>
-            </span>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              :aria-label="t('owners.created.dismiss')"
-              @click="notice = null"
-            >
-              <X />
-            </Button>
-          </AlertDescription>
-        </Alert>
-        <Alert
-          v-if="bulkNotice"
-          role="status"
-          :variant="bulkNotice.kind === 'error' ? 'destructive' : 'default'"
-          data-testid="owner-bulk-notice"
-        >
-          <CircleAlert v-if="bulkNotice.kind === 'error'" />
-          <TriangleAlert v-else-if="bulkNotice.kind === 'warning'" class="text-warning" />
-          <CircleCheck v-else class="text-success" />
-          <AlertDescription class="flex items-center justify-between gap-3">
-            <span>{{ t(bulkNotice.key, bulkNotice.params ?? {}, bulkNotice.count ?? 1) }}</span>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              :aria-label="t('owners.created.dismiss')"
-              @click="bulkNotice = null"
-            >
-              <X />
-            </Button>
-          </AlertDescription>
-        </Alert>
         <OwnerKpiCards />
 
         <OwnersToolbar

@@ -48,4 +48,6 @@ export interface PaymentTarget {
   /** What is left to pay, minor units. */
   remaining: Money
   dueDate?: string
+  /** Already recorded and waiting to be confirmed, minor units. */
+  pending?: number
 }

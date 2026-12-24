@@ -22,15 +22,16 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { engagementKeys, listEngagements } from '@/features/engagements/api'
+import {
+  engagementKeys,
+  listEngagements,
+  listEngagementsOfProperty,
+} from '@/features/engagements/api'
 import { engagementLocation, engagementReference } from '@/features/engagements/display'
 import type { ApiEngagement } from '@/features/engagements/types'
 import { listPropertyUnits, propertyKeys } from '@/features/properties/api'
 import type { ApiUnit } from '@/features/properties/types'
 import { suggestedLeaseType } from '../schema'
-
-/** Unit statuses free to let. */
-const FREE_UNIT = new Set(['available', 'vacant'])
 
 /**
  * Where the lease is: a property the agency rents out (an active rental
@@ -39,13 +40,7 @@ const FREE_UNIT = new Set(['available', 'vacant'])
  * a unit also suggests the lease type from its space. Given `options` (a
  * prospect's properties), the choice is limited to them and not searched.
  */
-const props = defineProps<{
-  options?: ApiEngagement[]
-  /** Offer only units free to let (the old New Lease's list: available or vacant). */
-  onlyAvailable?: boolean
-}>()
-/** The engagement chosen (its commission is the lease's default). */
-const chosenEngagement = defineModel<ApiEngagement | null>('engagement', { default: null })
+const props = defineProps<{ options?: ApiEngagement[]; presetPropertyId?: string }>()
 const { t, te } = useI18n()
 const engagementId = useFieldValue<string>('engagement_id')
 const propertyId = useFieldValue<string>('property_id')
@@ -59,7 +54,6 @@ const picked = ref<ApiEngagement | null>(null)
 const chosen = computed(
   () => picked.value ?? props.options?.find((item) => item.id === engagementId.value) ?? null,
 )
-watch(chosen, (item) => (chosenEngagement.value = item), { immediate: true })
 const changing = ref(false)
 const picking = computed(() => changing.value || !engagementId.value)
 
@@ -96,19 +90,36 @@ function choose(id: string) {
   changing.value = false
 }
 
+// --- a property named in the address ("New lease" on its page) --------------------
+const preset = useQuery({
+  queryKey: computed(() => engagementKeys.ofProperty(props.presetPropertyId ?? '')),
+  queryFn: ({ signal }) => listEngagementsOfProperty(props.presetPropertyId!, signal),
+  enabled: computed(() => !!props.presetPropertyId && !engagementId.value),
+})
+watch(
+  preset.data,
+  (all) => {
+    if (engagementId.value) return
+    // Chosen only when there is no doubt; otherwise the user picks.
+    const rentals = (all ?? []).filter(
+      (e) => e.engagement_type === 'rental' && e.status === 'active',
+    )
+    const only = rentals.length === 1 ? rentals[0] : undefined
+    if (!only) return
+    picked.value = only
+    setEngagementId(only.id)
+    setPropertyId(only.property_id)
+  },
+  { immediate: true },
+)
+
 // --- units of the chosen property -------------------------------------------------
 const units = useQuery({
   queryKey: computed(() => propertyKeys.units(propertyId.value)),
   queryFn: ({ signal }) => listPropertyUnits(propertyId.value, signal),
   enabled: computed(() => !!propertyId.value),
 })
-const unitId = useFieldValue<string>('unit_id')
-const unitOptions = computed<ApiUnit[]>(() => {
-  const all = units.data.value ?? []
-  if (!props.onlyAvailable) return all
-  // The unit already chosen stays listed even if no longer free.
-  return all.filter((u) => FREE_UNIT.has(u.status) || u.id === unitId.value)
-})
+const unitOptions = computed<ApiUnit[]>(() => units.data.value ?? [])
 
 // A property with one unit (a house) needs no choice.
 watch(unitOptions, (options) => {
@@ -293,7 +304,7 @@ const unitLabel = (unit: ApiUnit) =>
         class="text-sm text-muted-foreground"
         data-testid="lease-form-no-units"
       >
-        {{ t(onlyAvailable ? 'leases.form.noFreeUnits' : 'leases.form.noUnits') }}
+        {{ t('leases.form.noUnits') }}
       </p>
       <Select
         v-else

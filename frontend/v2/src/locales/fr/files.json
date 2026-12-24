@@ -1,5 +1,27 @@
 {
   "loadError": "Les documents n’ont pas pu être chargés.",
   "download": "Télécharger {name}",
-  "downloadError": "Le fichier n’a pas pu être téléchargé. Réessayez."
+  "downloadError": "Le fichier n’a pas pu être téléchargé. Réessayez.",
+  "preview": "Aperçu de {name}",
+  "delete": "Supprimer {name}",
+  "previewDialog": {
+    "description": "Aperçu du document",
+    "loading": "Chargement de l’aperçu…",
+    "unsupported": "Ce type de fichier ne peut pas être prévisualisé. Téléchargez-le pour l’ouvrir.",
+    "tooLarge": "Ce fichier est trop volumineux pour être prévisualisé. Téléchargez-le pour l’ouvrir.",
+    "noViewer": "Ce navigateur ne peut pas afficher les fichiers PDF ici. Téléchargez le fichier pour l’ouvrir.",
+    "gone": "Ce document n’existe plus.",
+    "forbidden": "Vous n’avez pas accès à ce document.",
+    "error": "L’aperçu n’a pas pu être chargé.",
+    "download": "Télécharger"
+  },
+  "deleteDialog": {
+    "title": "Supprimer ce document ?",
+    "description": "« {name} » sera définitivement supprimé. Cette action est irréversible.",
+    "confirm": "Supprimer le document"
+  },
+  "deleted": "Document supprimé.",
+  "alreadyDeleted": "Ce document avait déjà été supprimé.",
+  "deleteForbidden": "Seule la personne qui a importé ce document ou un administrateur peut le supprimer.",
+  "deleteError": "Le document n’a pas pu être supprimé. Réessayez."
 }

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { ArrowDown, ArrowUp, ArrowUpDown, ArrowUpRight } from '@lucide/vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -27,8 +29,22 @@ const props = defineProps<{
   sort?: LeaseSort
   /** First load: skeleton rows. */
   loading?: boolean
+  /** Show a checkbox per lease that can still change status. */
+  selectable?: boolean
 }>()
 const emit = defineEmits<{ sort: [field: LeaseSortField] }>()
+const selected = defineModel<string[]>('selected', { default: () => [] })
+
+const canSelect = (lease: ApiLeaseListItem) => ['draft', 'pending', 'active'].includes(lease.status)
+const selectableIds = computed(() => props.leases.filter(canSelect).map((l) => l.id))
+const allSelected = computed(
+  () =>
+    selectableIds.value.length > 0 &&
+    selectableIds.value.every((id) => selected.value.includes(id)),
+)
+function toggle(id: string, on: boolean) {
+  selected.value = on ? [...selected.value, id] : selected.value.filter((other) => other !== id)
+}
 
 const { t, te, locale } = useI18n()
 const router = useRouter()
@@ -39,7 +55,7 @@ const router = useRouter()
  * text, do their own thing; Ctrl/Cmd+click opens it in a new tab.
  */
 function openRow(event: MouseEvent, lease: ApiLeaseListItem) {
-  if ((event.target as Element).closest('a, button')) return
+  if ((event.target as Element).closest('a, button, [data-select-cell]')) return
   if (window.getSelection()?.toString()) return
   const to = { name: 'agency.leases.view', params: { id: lease.id } }
   if (event.metaKey || event.ctrlKey) window.open(router.resolve(to).href, '_blank', 'noopener')
@@ -77,6 +93,15 @@ const date = (iso: string) => (iso ? formatDate(iso, locale.value) : '—')
     <Table>
       <TableHeader class="bg-muted/50">
         <TableRow class="hover:bg-transparent">
+          <TableHead v-if="selectable" scope="col" class="w-10 pl-4">
+            <Checkbox
+              :model-value="allSelected"
+              :disabled="!selectableIds.length"
+              :aria-label="t('leases.bulk.selectAll')"
+              data-testid="lease-select-all"
+              @update:model-value="selected = $event === true ? selectableIds : []"
+            />
+          </TableHead>
           <TableHead
             v-for="column in COLUMNS"
             :key="column.id"
@@ -105,6 +130,7 @@ const date = (iso: string) => (iso ? formatDate(iso, locale.value) : '—')
 
       <TableBody v-if="loading">
         <TableRow v-for="n in 6" :key="n" data-testid="lease-row-skeleton">
+          <TableCell v-if="selectable" class="pl-4"><Skeleton class="size-4" /></TableCell>
           <TableCell class="pl-4"><Skeleton class="h-4 w-24" /></TableCell>
           <TableCell>
             <div class="grid gap-1.5">
@@ -129,6 +155,15 @@ const date = (iso: string) => (iso ? formatDate(iso, locale.value) : '—')
           data-testid="lease-row"
           @click="openRow($event, lease)"
         >
+          <TableCell v-if="selectable" class="pl-4" data-select-cell>
+            <Checkbox
+              v-if="canSelect(lease)"
+              :model-value="selected.includes(lease.id)"
+              :aria-label="t('leases.bulk.select', { number: lease.lease_number })"
+              data-testid="lease-select"
+              @update:model-value="toggle(lease.id, $event === true)"
+            />
+          </TableCell>
           <TableCell class="pl-4 whitespace-nowrap">
             <RouterLink
               :to="{ name: 'agency.leases.view', params: { id: lease.id } }"

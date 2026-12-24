@@ -16,7 +16,9 @@
     "draft": "Brouillons à finir",
     "monthlyRent": "Loyer mensuel (actifs)",
     "viewDetails": "Voir le détail",
-    "viewDetailsOf": "Voir les baux : {label}"
+    "viewDetailsOf": "Voir les baux : {label}",
+    "terminated": "Résiliés",
+    "occupancy": "Occupation des lots"
   },
   "filters": {
     "search": "Rechercher des baux",
@@ -132,7 +134,11 @@
       "notYet": "Pas encore",
       "terminated": "Résilié le",
       "reason": "Motif de résiliation",
-      "conditions": "Conditions particulières"
+      "conditions": "Conditions particulières",
+      "duration": "Durée",
+      "remaining": "Temps restant",
+      "months": "{n} mois | {n} mois",
+      "days": "{n} jour | {n} jours"
     },
     "first": {
       "deposit": "Dépôt de garantie",
@@ -163,7 +169,10 @@
       "pendingAmount": "{amount} à l’encaissement",
       "empty": "Pas encore de facture.",
       "summaryError": "Les chiffres de facturation n’ont pas pu être chargés.",
-      "listError": "Les factures n’ont pas pu être chargées."
+      "listError": "Les factures n’ont pas pu être chargées.",
+      "record": "Enregistrer un paiement",
+      "recorded": "Paiement enregistré.",
+      "savedPending": "Paiement sauvegardé. Il comptera dès que la réception de l’argent sera confirmée."
     },
     "parties": {
       "name": "Nom",
@@ -176,7 +185,517 @@
     },
     "createdNotice": "Le bail {number} a été créé en brouillon.",
     "dismiss": "Fermer",
-    "partiesFailed": "{n} autre partie n’a pas pu être ajoutée. Ajoutez-la depuis la carte Parties. | {n} autres parties n’ont pas pu être ajoutées. Ajoutez-les depuis la carte Parties."
+    "partiesFailed": "{n} autre partie n’a pas pu être ajoutée. Ajoutez-la depuis la carte Parties. | {n} autres parties n’ont pas pu être ajoutées. Ajoutez-les depuis la carte Parties.",
+    "sign": {
+      "button": "Signer le bail",
+      "title": "Signer le bail {number}",
+      "description": "Importez le contrat signé par toutes les parties. Le bail est enregistré comme signé aujourd’hui.",
+      "file": "Contrat signé",
+      "fileHint": "PDF, JPG ou PNG, 10 Mo au maximum.",
+      "cancel": "Annuler",
+      "submit": "Marquer comme signé",
+      "success": "Bail signé.",
+      "errors": {
+        "fileRequired": "Choisissez le contrat signé.",
+        "fileType": "Utilisez un fichier PDF, JPG ou PNG.",
+        "fileEmpty": "Ce fichier est vide.",
+        "fileTooBig": "Le fichier dépasse 10 Mo.",
+        "alreadySigned": "Ce bail est déjà signé ou ne peut plus l’être. Fermez cette fenêtre pour voir où il en est.",
+        "forbidden": "Vous n’êtes pas autorisé à signer ce bail.",
+        "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+        "generic": "Le bail n’a pas pu être signé. Réessayez."
+      }
+    },
+    "activate": {
+      "button": "Activer le bail",
+      "title": "Activer le bail {number} ?",
+      "description": "Le bail prend effet et le lot est marqué comme occupé.",
+      "confirm": "Activer",
+      "success": "Bail activé.",
+      "notStarted": "Il pourra être activé à partir du {date}, au début du bail.",
+      "ended": "Sa date de fin est passée : il ne peut plus être activé.",
+      "errors": {
+        "firstPayment": "Le premier paiement n’a pas encore été encaissé.",
+        "forbidden": "Vous n’êtes pas autorisé à activer ce bail.",
+        "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+        "generic": "Le bail n’a pas pu être activé. Vérifiez son statut et réessayez."
+      }
+    },
+    "documents": {
+      "title": "Documents",
+      "empty": "Aucun document pour le moment."
+    },
+    "firstPayment": {
+      "button": "Enregistrer le premier paiement",
+      "success": "Paiement enregistré.",
+      "clearing": "Un paiement est en attente d’encaissement. Le bail pourra être activé une fois celui-ci encaissé.",
+      "noInvoice": "Ce bail n’a aucune facture impayée sur laquelle enregistrer un paiement.",
+      "noRenter": "Ajoutez un locataire à ce bail avant d’enregistrer un paiement.",
+      "loadError": "Les factures n’ont pas pu être chargées. Réessayez.",
+      "savedPending": "Paiement enregistré. Confirmez-le à l’arrivée de l’argent.",
+      "waiting": "Un paiement de {amount} est enregistré et attend d’être confirmé.",
+      "confirm": "Confirmer la réception",
+      "cancel": "Annuler ce paiement"
+    },
+    "clearance": {
+      "clear": {
+        "button": "Marquer encaissé",
+        "title": "Marquer le paiement comme encaissé",
+        "description": "Confirmez que {amount} est arrivé sur le compte de l’agence. Le montant est alors imputé à la facture.",
+        "submit": "Marquer encaissé",
+        "success": "Paiement encaissé."
+      },
+      "reverse": {
+        "button": "Annuler le paiement",
+        "title": "Annuler le paiement",
+        "description": "{amount} sera annulé et ne sera pas imputé à la facture. Cette action est irréversible.",
+        "submit": "Annuler le paiement",
+        "success": "Paiement annulé."
+      },
+      "reference": "Référence bancaire",
+      "notes": "Notes",
+      "reason": "Motif",
+      "cancel": "Fermer",
+      "errors": {
+        "reasonRequired": "Indiquez pourquoi le paiement est annulé.",
+        "tooLong": "Ce texte est trop long.",
+        "changed": "Ce paiement a déjà été encaissé ou annulé. Fermez cette fenêtre pour voir où il en est.",
+        "forbidden": "Vous n’êtes pas autorisé à faire cela.",
+        "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+        "generic": "Le paiement n’a pas pu être mis à jour. Réessayez."
+      }
+    },
+    "edit": {
+      "button": "Modifier",
+      "types": {
+        "residential": "Habitation",
+        "commercial": "Commercial"
+      },
+      "cancel": "Annuler",
+      "submit": "Mettre à jour le bail",
+      "success": "Bail mis à jour.",
+      "errors": {
+        "rejected": "Le serveur a refusé ces valeurs. Vérifiez-les et réessayez.",
+        "forbidden": "Vous n’êtes pas autorisé à modifier ce bail.",
+        "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+        "generic": "Le bail n’a pas pu être enregistré. Réessayez."
+      },
+      "signedDescription": "Ce bail est signé : l’enregistrement le modifie directement, sans avenant.",
+      "pageTitle": "Modifier le bail",
+      "property": "Bien",
+      "unit": "Lot",
+      "renter": "Locataire",
+      "status": "Statut",
+      "fixed": "Le bien et le lot ne peuvent plus être changés après la création du bail.",
+      "changed": "Modifié",
+      "stepsLabel": "Étapes de modification du bail",
+      "next": "Suivant",
+      "back": "Retour",
+      "changedCount": "Aucune modification | {count} modification à enregistrer | {count} modifications à enregistrer",
+      "steps": {
+        "parties": "Parties",
+        "basics": "Informations",
+        "terms": "Conditions",
+        "fees": "Frais",
+        "review": "Vérification"
+      },
+      "partiesHint": "Pour qui est ce bail.",
+      "renterFixed": "Le locataire ne peut plus être changé après la création du bail."
+    },
+    "amendments": {
+      "title": "Avenants",
+      "new": "Nouvel avenant",
+      "empty": "Aucun avenant pour le moment.",
+      "loadError": "Les avenants n’ont pas pu être chargés.",
+      "types": {
+        "rent_change": "Changement de loyer",
+        "term_extension": "Prolongation"
+      },
+      "statuses": {
+        "draft": "En attente d’approbation",
+        "pending_approval": "En attente d’approbation",
+        "approved": "Approuvé",
+        "rejected": "Rejeté",
+        "superseded": "Remplacé"
+      },
+      "effective": "Prend effet le {date}",
+      "rent": "Loyer : {from} → {to}",
+      "end": "Fin : {from} → {to}",
+      "rejectedBecause": "Rejeté : {reason}",
+      "outdated": "Le bail court déjà jusqu’au {date} ou au-delà : cette prolongation ne peut plus être approuvée.",
+      "form": {
+        "title": "Nouvel avenant",
+        "description": "Il ne change rien tant qu’il n’est pas approuvé.",
+        "type": "Ce qui change",
+        "rent": "Nouveau loyer mensuel",
+        "end": "Nouvelle date de fin",
+        "effective": "Date d’effet",
+        "reason": "Description",
+        "cancel": "Annuler",
+        "submit": "Créer l’avenant"
+      },
+      "approve": {
+        "button": "Approuver",
+        "title": "Approuver l’avenant {number} ?",
+        "description": "Le bail change immédiatement, même si la date d’effet est ultérieure. Cette action est irréversible.",
+        "success": "Avenant approuvé et appliqué."
+      },
+      "reject": {
+        "button": "Rejeter",
+        "title": "Rejeter l’avenant {number}",
+        "description": "Le bail reste inchangé.",
+        "reason": "Motif",
+        "cancel": "Annuler",
+        "submit": "Rejeter l’avenant",
+        "success": "Avenant rejeté."
+      },
+      "created": "Avenant créé. Il doit maintenant être approuvé.",
+      "errors": {
+        "amount": "Saisissez un montant valide.",
+        "sameRent": "Le nouveau loyer est identique à l’actuel.",
+        "date": "Choisissez une date.",
+        "notLater": "Choisissez une date postérieure à la fin actuelle.",
+        "effective": "Choisissez une date comprise dans le bail.",
+        "required": "Ce champ est obligatoire.",
+        "tooLong": "Ce texte est trop long.",
+        "changed": "Le bail ou l’avenant a changé. Fermez cette fenêtre pour voir où il en est.",
+        "forbidden": "Vous n’êtes pas autorisé à faire cela.",
+        "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+        "generic": "L’opération a échoué. Réessayez."
+      }
+    },
+    "transfers": {
+      "title": "Transferts",
+      "new": "Nouveau transfert",
+      "empty": "Aucun transfert pour le moment.",
+      "loadError": "Les transferts n’ont pas pu être chargés.",
+      "types": {
+        "full_transfer": "Transfert complet",
+        "sublease": "Sous-location",
+        "assignment": "Cession"
+      },
+      "deposits": {
+        "transfer": "Passe au nouveau locataire",
+        "refund_and_collect": "Rembourser l’ancien, encaisser auprès du nouveau",
+        "retain": "Conserver tel quel"
+      },
+      "statuses": {
+        "draft": "En attente d’approbation",
+        "pending_approval": "En attente d’approbation",
+        "approved": "Approuvé",
+        "completed": "Terminé",
+        "rejected": "Rejeté",
+        "cancelled": "Annulé"
+      },
+      "renters": "{from} → {to}",
+      "unknownRenter": "Locataire inconnu",
+      "newRent": "Nouveau loyer : {amount}",
+      "fee": "Frais de transfert : {amount}",
+      "stale": "Le locataire du bail a changé depuis la création : ce transfert ne peut plus être approuvé.",
+      "form": {
+        "title": "Nouveau transfert",
+        "description": "Rien ne change tant qu’il n’est pas approuvé. Le dépôt et les frais sont seulement enregistrés : aucun argent ne circule.",
+        "search": "Trouver le nouveau locataire",
+        "noRenters": "Aucun autre locataire actif trouvé.",
+        "type": "Type",
+        "deposit": "Dépôt de garantie",
+        "rent": "Nouveau loyer mensuel (facultatif)",
+        "fee": "Frais de transfert (facultatif)",
+        "effective": "Date d’effet",
+        "reason": "Description",
+        "cancel": "Annuler",
+        "submit": "Créer le transfert"
+      },
+      "approve": {
+        "button": "Approuver",
+        "title": "Approuver ce transfert ?",
+        "description": "Le bail passe à {to} immédiatement, même si la date d’effet est ultérieure, et aussi pour une sous-location. Cette action est irréversible.",
+        "success": "Transfert approuvé et appliqué."
+      },
+      "reject": {
+        "title": "Rejeter ce transfert",
+        "description": "Le bail reste inchangé.",
+        "success": "Transfert rejeté."
+      },
+      "cancel": {
+        "button": "Annuler le transfert",
+        "title": "Annuler ce transfert ?",
+        "description": "Il ne sera pas appliqué au bail.",
+        "success": "Transfert annulé."
+      },
+      "created": "Transfert créé. Il doit maintenant être approuvé.",
+      "errors": {
+        "renter": "Choisissez le nouveau locataire.",
+        "amount": "Saisissez un montant valide.",
+        "effective": "Choisissez une date comprise dans le bail.",
+        "required": "Ce champ est obligatoire.",
+        "tooLong": "Ce texte est trop long.",
+        "changed": "Le bail ou le transfert a changé. Fermez cette fenêtre pour voir où il en est.",
+        "forbidden": "Vous n’êtes pas autorisé à faire cela.",
+        "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+        "generic": "L’opération a échoué. Réessayez."
+      }
+    },
+    "autoRenewal": {
+      "title": "Renouvellement automatique",
+      "on": "Activé",
+      "off": "Désactivé",
+      "onHint": "Ce bail se renouvelle automatiquement à son terme.",
+      "offHint": "Ce bail ne se renouvelle pas automatiquement. Il prend fin à sa date de fin.",
+      "turnOff": "Désactiver",
+      "dialogTitle": "Désactiver le renouvellement automatique ?",
+      "dialogDescription": "Le bail prendra fin à sa date de fin. Vous ne pourrez pas réactiver le renouvellement ici.",
+      "success": "Renouvellement automatique désactivé.",
+      "errors": {
+        "changed": "Le bail a changé. Fermez cette fenêtre pour voir où il en est.",
+        "forbidden": "Vous n’êtes pas autorisé à faire cela.",
+        "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+        "generic": "L’opération a échoué. Réessayez."
+      }
+    },
+    "payLink": {
+      "title": "Lien de paiement",
+      "intro": "Le locataire paie le solde de ce bail depuis un lien sécurisé, sans se connecter.",
+      "empty": "Aucun lien pour le moment.",
+      "sendBy": "Envoyer par",
+      "channels": {
+        "none": "Lien à copier",
+        "email": "E-mail",
+        "sms": "SMS",
+        "whatsapp": "WhatsApp"
+      },
+      "states": {
+        "active": "Actif",
+        "used": "Payé",
+        "expired": "Expiré",
+        "revoked": "Retiré"
+      },
+      "created": "Créé le {date}",
+      "opened": "ouvert le {date}",
+      "notOpened": "pas encore ouvert",
+      "paid": "Payé le {date}",
+      "expires": "Expire le {date}",
+      "create": "Créer un lien",
+      "replace": "Créer un nouveau lien",
+      "replaceNote": "Un nouveau lien remplace le lien actif.",
+      "revoke": "Retirer le lien",
+      "revoked": "Lien retiré.",
+      "sent": "Lien envoyé à {to}.",
+      "copyHint": "Copiez le lien maintenant. Il n’est affiché qu’une fois.",
+      "url": "Lien de paiement",
+      "copy": "Copier le lien",
+      "copied": "Lien copié.",
+      "copyFailed": "Copie impossible. Sélectionnez le lien et copiez-le vous-même.",
+      "errors": {
+        "channel": "Ce mode d’envoi n’est pas configuré. Choisissez-en un autre.",
+        "recipient": "Le locataire n’a pas de contact pour cela. Choisissez un autre mode, ou ajoutez-le au locataire.",
+        "delivery": "Le message n’a pas pu être remis. Réessayez, ou copiez le lien.",
+        "changed": "Le bail ou le lien a changé. Rechargez la page.",
+        "unavailable": "Les liens de paiement ne sont pas disponibles sur ce serveur.",
+        "forbidden": "Vous n’êtes pas autorisé à faire cela.",
+        "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+        "generic": "L’opération a échoué. Réessayez."
+      }
+    },
+    "tabs": {
+      "label": "Sections du bail",
+      "information": "Informations du bail",
+      "payments": "Paiements",
+      "amendments": "Avenants",
+      "transfers": "Transferts",
+      "documents": "Documents",
+      "timeline": "Historique"
+    },
+    "timeline": {
+      "created": "Bail créé",
+      "signed": "Bail signé",
+      "started": "Début du bail",
+      "terminated": "Bail résilié",
+      "expired": "Bail expiré",
+      "renewed": "Bail renouvelé",
+      "paymentReceived": "Paiement reçu",
+      "paymentDue": "Paiement à venir",
+      "paymentOverdue": "Paiement en retard"
+    },
+    "withholding": {
+      "title": "Retenue sur loyer",
+      "description": "Le locataire retient l’acompte d’impôt du propriétaire sur le loyer.",
+      "none": "Le locataire paie le loyer entier : rien n’est retenu.",
+      "since": "Retenue depuis le {from}.",
+      "between": "Retenue du {from} au {to}.",
+      "change": "Modifier",
+      "stop": "Arrêter la retenue",
+      "stopTitle": "Arrêter la retenue ?",
+      "stopDescription": "La période de retenue est retirée de ce bail.",
+      "from": "Date de début",
+      "to": "Date de fin (facultative)",
+      "fromRequired": "Choisissez une date de début",
+      "afterEnd": "La date de début est après la fin du bail",
+      "endBeforeStart": "La date de fin est avant la date de début",
+      "save": "Enregistrer",
+      "saved": "Retenue enregistrée",
+      "stopped": "Retenue retirée",
+      "errors": {
+        "notAllowed": "Ce locataire ne peut pas faire de retenue sur ce bail.",
+        "dates": "Ces dates ne sont pas acceptées.",
+        "forbidden": "Vous n’êtes pas autorisé à modifier ceci.",
+        "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+        "generic": "Enregistrement impossible. Réessayez."
+      },
+      "rateOne": "Retenue de {rate} du loyer, versée à l'administration fiscale par le locataire.",
+      "rateByOwner": "Retenue de {low} ou {high} du loyer selon le propriétaire, versée à l'administration fiscale par le locataire."
+    },
+    "commission": {
+      "title": "Commission",
+      "description": "Le taux que l’agence prélève sur ce bail.",
+      "appliesNow": "Appliqué actuellement",
+      "none": "Aucun taux n’est défini, à aucun niveau.",
+      "set": "Définir un taux",
+      "change": "Nouveau taux",
+      "dialogTitle": "Taux de commission de ce bail",
+      "from": "Applicable à partir du",
+      "allHint": "Laissez vide pour l’appliquer à toutes les périodes.",
+      "fromHint": "Le taux précédent se termine la veille.",
+      "fromRequired": "Choisissez la date de début du nouveau taux",
+      "save": "Enregistrer le taux",
+      "saved": "Taux de commission enregistré",
+      "always": "Toutes les périodes",
+      "since": "Depuis le {from}",
+      "until": "Jusqu’au {to}",
+      "between": "Du {from} au {to}",
+      "tiered": "Taux par tranches",
+      "remove": "Retirer",
+      "removeLabel": "Retirer le taux {rate}",
+      "removeTitle": "Retirer ce taux ?",
+      "removeDescription": "Le bail suit alors le prochain taux applicable.",
+      "removed": "Taux de commission retiré",
+      "retry": "Réessayer",
+      "sources": {
+        "lease": "Défini sur ce bail",
+        "unit": "Hérité du lot",
+        "property": "Hérité du bien",
+        "engagement": "Hérité du mandat",
+        "tenant": "Taux de l’agence"
+      },
+      "errors": {
+        "load": "Impossible de charger la commission.",
+        "window": "Choisissez une date de début postérieure au taux actuel.",
+        "gone": "Ce taux n’existe plus.",
+        "forbidden": "Vous n’êtes pas autorisé à modifier la commission.",
+        "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+        "generic": "Enregistrement impossible. Réessayez."
+      }
+    },
+    "summary": {
+      "withCharges": "{amount} avec charges"
+    },
+    "progress": {
+      "label": "Avancement du bail",
+      "draft": "Brouillon",
+      "signature": "Signature",
+      "payment": "Premier paiement",
+      "activation": "Activation"
+    },
+    "partyList": {
+      "title": "Parties",
+      "description": "Les locataires et les autres personnes liées à ce bail.",
+      "empty": "Aucune partie sur ce bail pour le moment.",
+      "add": "Ajouter une partie",
+      "added": "Partie ajoutée",
+      "search": "Rechercher un locataire par nom, e-mail ou téléphone",
+      "loadError": "Impossible de charger les parties.",
+      "errors": {
+        "already": "Cette personne est déjà sur le bail.",
+        "forbidden": "Vous n’êtes pas autorisé à ajouter une partie.",
+        "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+        "generic": "La partie n’a pas pu être ajoutée. Réessayez.",
+        "renters": "Impossible de charger les locataires.",
+        "rejected": "Le serveur a refusé cette personne. Vérifiez le rôle et les autres champs.",
+        "nameRequired": "Saisissez le nom complet.",
+        "remove": "Impossible de retirer cette partie. Réessayez."
+      },
+      "who": "Qui est-ce ?",
+      "existing": "Locataire existant",
+      "another": "Autre personne",
+      "noResults": "Aucun locataire trouvé.",
+      "changePerson": "Changer",
+      "share": "Part de responsabilité (%)",
+      "notes": "Notes",
+      "save": "Enregistrer",
+      "roles": {
+        "primary_renter": "Locataire principal",
+        "co_renter": "Colocataire",
+        "occupant": "Occupant",
+        "guarantor": "Garant",
+        "cosigner": "Cosignataire",
+        "authorized_agent": "Mandataire autorisé",
+        "legal_representative": "Représentant légal",
+        "authorized_signatory": "Signataire autorisé",
+        "third_party_payer": "Tiers payeur",
+        "billing_contact": "Contact de facturation"
+      },
+      "salutation": "Civilité",
+      "noSalutation": "Sans civilité",
+      "fullName": "Nom complet",
+      "phone": "Téléphone",
+      "email": "E-mail",
+      "edit": "Modifier",
+      "remove": "Retirer",
+      "editName": "Modifier {name}",
+      "removeName": "Retirer {name}",
+      "removeTitle": "Retirer {name} ?",
+      "removeDescription": "Cette personne ne sera plus rattachée au bail.",
+      "removed": "Partie retirée",
+      "updated": "Partie mise à jour",
+      "shareValue": "Part : {share} %"
+    },
+    "more": {
+      "button": "Plus",
+      "transfer": "Transférer le bail",
+      "reminder": "Envoyer un rappel",
+      "agreement": "Télécharger le contrat",
+      "agreementErrors": {
+        "forbidden": "Vous n’êtes pas autorisé à créer ce document.",
+        "noTemplate": "Aucun modèle de contrat de bail n’est configuré.",
+        "preparing": "Le PDF est encore en préparation. Réessayez dans un instant.",
+        "generic": "Impossible de créer le contrat. Réessayez."
+      },
+      "reminderDialog": {
+        "title": "Envoyer des rappels à tous les locataires ?",
+        "description": "L’envoi ne concerne pas seulement ce bail. Tous les baux actifs de votre agence sont vérifiés et un message est envoyé aux locataires ayant un loyer à échéance, un loyer en retard ou un bail qui se termine bientôt.",
+        "confirm": "Envoyer à tous",
+        "done": "Rappels traités pour tous les baux actifs.",
+        "partial": "Certains rappels n’ont pas pu être traités. Vérifiez avant de renvoyer.",
+        "forbidden": "Vous n’êtes pas autorisé à envoyer des rappels.",
+        "failed": "Impossible d’envoyer les rappels. Certains sont peut-être partis : vérifiez avant de réessayer."
+      }
+    },
+    "end": {
+      "date": "Date de résiliation",
+      "dateHint": "Le jour où le bail prend fin.",
+      "noticeHint": "Ce bail exige {n} jours de préavis : au plus tôt le {date}.",
+      "dateTooEarly": "Choisissez une date plus tardive.",
+      "reason": "Motif",
+      "reasonRequired": "Indiquez le motif.",
+      "keep": "Conserver le bail",
+      "cancel": {
+        "title": "Annuler le bail {number} ?",
+        "description": "Le bail n’a pas commencé. Il sera annulé et le lot libéré. Cette action est définitive.",
+        "confirm": "Annuler le bail",
+        "done": "Bail annulé"
+      },
+      "terminate": {
+        "title": "Résilier le bail {number} ?",
+        "description": "Le bail prend fin à la date ci-dessous. Cette action est définitive.",
+        "confirm": "Résilier le bail",
+        "done": "Bail résilié"
+      },
+      "errors": {
+        "forbidden": "Vous n’êtes pas autorisé à mettre fin à ce bail.",
+        "refused": "Le serveur a refusé. Vérifiez la date et le statut du bail.",
+        "generic": "Impossible de mettre fin au bail. Réessayez."
+      }
+    }
   },
   "actions": {
     "new": "Nouveau bail"
@@ -229,16 +748,33 @@
     "changeRenter": "Changer",
     "keepRenter": "Garder le locataire choisi",
     "newRenter": {
-      "type": "Le locataire est",
-      "types": {
-        "individual": "Une personne",
-        "company": "Une société"
-      },
+      "category": "Catégorie",
       "firstName": "Prénom",
       "lastName": "Nom",
       "companyName": "Raison sociale",
       "email": "E-mail",
-      "phone": "Téléphone"
+      "phone": "Téléphone",
+      "title": "Civilité",
+      "none": "Non précisé",
+      "titles": {
+        "mr": "M.",
+        "mrs": "Mme",
+        "miss": "Mlle",
+        "dr": "Dr",
+        "me": "Me",
+        "pr": "Pr"
+      },
+      "registration": "Numéro d’immatriculation",
+      "contact": "Personne à contacter",
+      "idType": "Type de pièce",
+      "idNumber": "Numéro de pièce",
+      "idTypes": {
+        "national_id": "Carte nationale d’identité",
+        "passport": "Passeport",
+        "drivers_license": "Permis de conduire",
+        "residence_permit": "Carte de séjour",
+        "other": "Autre"
+      }
     },
     "startDate": "Premier jour",
     "endDate": "Dernier jour",
@@ -277,7 +813,8 @@
       "catalogHint": "Les autres frais de l’agence s’ajoutent d’eux-mêmes ; voir le premier paiement.",
       "quantityOf": "{name} : quantité",
       "defaultQuantity": "Par défaut : {n}.",
-      "operatorInputHint": "Facturé seulement si un montant est saisi."
+      "operatorInputHint": "Facturé seulement si un montant est saisi.",
+      "fixedHint": "Laissez vide pour garder le montant de l’agence."
     },
     "catalogFees": {
       "key_money": "Pas-de-porte",
@@ -318,7 +855,7 @@
       "depositAtLeastOne": "Au moins 1 mois : un bail ne peut pas encore se passer du dépôt de l’agence.",
       "feeNameRequired": "Saisissez un libellé.",
       "quantityInvalid": "Saisissez un nombre entier.",
-      "prospectRequired": "Choisissez un prospect approuvé.",
+      "prospectRequired": "Choisissez un prospect.",
       "partyRenterRequired": "Choisissez un locataire.",
       "partyDuplicate": "Ce locataire est déjà sur le bail.",
       "withholdingAfterEnd": "La retenue ne peut pas commencer après la fin du bail.",
@@ -326,7 +863,14 @@
       "graceInvalid": "Saisissez un nombre entier de jours, de 0 à 31.",
       "depositMonthsInvalid": "Saisissez un nombre entier de mois, de 0 à 24.",
       "percentInvalid": "Saisissez un pourcentage de 0 à 100.",
-      "amountNotValid": "Saisissez un montant valide."
+      "amountNotValid": "Saisissez un montant valide.",
+      "dueDay": "Saisissez un jour de 1 à 28.",
+      "grace": "Saisissez un nombre de jours de 0 à 31.",
+      "percent": "Saisissez un pourcentage de 0 à 100.",
+      "conditions": "20 conditions de 500 caractères au maximum.",
+      "partyRequired": "Choisissez une personne ou retirez cette ligne.",
+      "parking": "Saisissez un nombre de 0 à 50.",
+      "tooLong": "Ce texte est trop long."
     },
     "errors": {
       "load": "Les réglages de bail de l’agence n’ont pas pu être chargés.",
@@ -337,7 +881,10 @@
       "unitTaken": "Ce lot a déjà un bail pour ces dates.",
       "forbidden": "Vous n’avez pas le droit de créer des baux.",
       "network": "Le serveur est injoignable. Vérifiez la connexion et réessayez.",
-      "generic": "Le bail n’a pas pu être créé. Vérifiez les dates du lot et le locataire, puis réessayez."
+      "generic": "Le bail n’a pas pu être créé. Vérifiez les dates du lot et le locataire, puis réessayez.",
+      "withholding": "La retenue sur le loyer ne s’applique pas à ce bail.",
+      "renterCreate": "Le locataire n’a pas pu être ajouté. Vérifiez qu’aucun locataire n’utilise déjà cet e-mail ou ce téléphone (sinon, choisissez « Locataire existant »).",
+      "renterForbidden": "Vous n’êtes pas autorisé à ajouter des locataires. Choisissez un locataire existant."
     },
     "noProspectProperties": "Aucun des biens du prospect n’est activement mis en location par l’agence. Modifiez d’abord le prospect ou le mandat.",
     "directDescription": "Définissez les conditions et les frais du bail. La création du bail génère aussi le contrat, sans proforma ni 1re facture.",
@@ -346,24 +893,40 @@
     "asDraft": "Créer comme brouillon (assigner le locataire plus tard)",
     "asDraftHint": "Enregistrer le bail sans assigner de locataire maintenant. Vous pourrez ajouter un locataire plus tard avant d’activer le bail.",
     "renterModeLabel": "Comment souhaitez-vous ajouter le locataire ?",
-    "prospect": "Prospect approuvé",
+    "prospect": {
+      "label": "Prospect approuvé",
+      "loadError": "Les prospects n’ont pas pu être chargés.",
+      "none": "Aucun prospect approuvé. Un prospect apparaît ici une fois sa candidature approuvée.",
+      "hasOffer": "A déjà une offre de bail.",
+      "open": "Continuer depuis sa fiche",
+      "signedHint": "Créer le bail à partir d’un prospect le marque comme signé immédiatement. L’étape suivante est le premier paiement."
+    },
     "prospectPlaceholder": "Sélectionner un prospect approuvé…",
     "prospectsLoadError": "Les prospects approuvés n’ont pas pu être chargés.",
     "noProspects": "Aucun prospect approuvé disponible.",
     "parties": {
-      "title": "Parties supplémentaires",
-      "none": "Aucune partie supplémentaire ajoutée.",
-      "add": "Ajouter une partie",
+      "title": "Autres personnes",
+      "none": "Personne d’autre.",
+      "add": "Ajouter une personne",
       "renter": "Partie {n}",
       "renterPlaceholder": "Sélectionner un locataire",
       "role": "Rôle",
       "pays": "Responsable financièrement",
       "occupies": "Occupe le logement",
-      "remove": "Retirer la partie {n}"
+      "remove": "Retirer cette personne",
+      "person": "Personne",
+      "choose": "Choisir un locataire",
+      "roles": {
+        "co_renter": "Colocataire",
+        "occupant": "Occupant",
+        "guarantor": "Garant",
+        "cosigner": "Cosignataire",
+        "authorized_agent": "Mandataire"
+      }
     },
     "noFreeUnits": "Aucune unité disponible sur ce bien.",
     "effectiveDate": "Date de prise d’effet",
-    "duration": "Durée",
+    "duration": "{n} mois",
     "durationCustom": "Autre",
     "years": "{n} an | {n} ans",
     "endsOn": "Fin le {date}",
@@ -400,7 +963,10 @@
       "tiered": "L’engagement a une commission par paliers. Saisissez une valeur seulement pour la remplacer sur ce bail.",
       "differs": "Différente du défaut de l’agence."
     },
-    "charges": "Charges / mois",
+    "charges": {
+      "label": "Charges locatives mensuelles",
+      "hint": "Facturées chaque mois avec le loyer. Ne les ajoutez pas une seconde fois dans les frais."
+    },
     "perMonth": "{currency} / mois",
     "chargesHint": "Ajoutées à chaque période de loyer comme charge mensuelle récurrente (Charges locatives).",
     "recurringFees": {
@@ -467,6 +1033,100 @@
         "discount": "Remise",
         "customFee": "Frais personnalisé"
       }
+    },
+    "extra": {
+      "title": "Échéancier et autres conditions",
+      "description": "Tout est facultatif. Laissez un champ tel quel pour garder la valeur par défaut de l’agence.",
+      "default": "Valeur de l’agence",
+      "frequency": "Facturation",
+      "basis": "Le loyer est dû",
+      "bases": {
+        "advance": "D’avance",
+        "arrears": "À terme échu"
+      },
+      "dueDay": "Jour d’échéance dans le mois",
+      "grace": "Délai de grâce (jours)",
+      "commission": "Commission d’agence",
+      "commissionTypes": {
+        "percent": "Pourcentage du loyer",
+        "fixed": "Montant fixe"
+      },
+      "commissionValue": "Commission",
+      "conditions": "Conditions particulières",
+      "conditionsHint": "Une condition par ligne.",
+      "withholding": "Le locataire pratique une retenue à la source sur le loyer, dès le début du bail",
+      "withholdingFrom": "Retenue à partir du",
+      "withholdingFromHint": "Laisser vide pour commencer au premier jour.",
+      "commissionKept": "Une commission déjà enregistrée est conservée. Choisissez un type seulement pour la modifier."
+    },
+    "renterSaved": "Le locataire est déjà enregistré : un nouvel essai ne l’ajoutera pas deux fois.",
+    "draft": {
+      "label": "Créer en brouillon (ajouter le locataire plus tard)",
+      "hint": "Enregistrez le bail sans locataire. Ajoutez-en un avant de l’activer."
+    },
+    "invite": {
+      "label": "Envoyer l’invitation au portail",
+      "hint": "Inviter le locataire à son portail à l’activation du bail."
+    },
+    "more": {
+      "title": "Conditions supplémentaires",
+      "hint": "Renouvellement, pénalité de retard, services, animaux, parking. Tout est facultatif.",
+      "notice": "Préavis",
+      "days": "{n} jours",
+      "rent_increase": "Augmentation au renouvellement (%)",
+      "late_fee_amount": "Pénalité de retard fixe ({currency})",
+      "parking_spaces": "Places de parking",
+      "utilities": "Services compris",
+      "utilityNames": {
+        "water": "Eau",
+        "electricity": "Électricité",
+        "gas": "Gaz",
+        "internet": "Internet",
+        "trash": "Ordures ménagères",
+        "sewage": "Assainissement",
+        "heating": "Chauffage",
+        "cooling": "Climatisation"
+      },
+      "pets_allowed": "Animaux autorisés",
+      "auto_renewal": "Renouvellement automatique",
+      "sublet_allowed": "Sous-location autorisée",
+      "storage": "Box de rangement compris",
+      "pet_deposit": "Dépôt pour animaux ({currency})",
+      "pet_fee": "Supplément mensuel animaux ({currency})",
+      "pet_types": "Animaux autorisés (séparés par des virgules)"
+    },
+    "extrasFailed": "Le bail a été créé, mais certains ajouts n’ont pas été enregistrés. Vérifiez les personnes du bail.",
+    "refused": {
+      "late_fee_amount": "Le serveur n’a pas accepté cette pénalité de retard. Modifiez-la ou laissez le champ vide.",
+      "due_day": "Le serveur n’a pas accepté ce jour de paiement.",
+      "grace_days": "Le serveur n’a pas accepté ce délai de grâce.",
+      "notice_days": "Le serveur n’a pas accepté ce préavis.",
+      "unit_id": "Ce lot n’est pas disponible à ces dates. Choisissez un autre lot ou changez les dates.",
+      "renter_id": "Ce locataire ne peut pas recevoir un nouveau bail. Choisissez-en un autre.",
+      "end_date": "La date de fin doit être après la date de début.",
+      "monthly_rent": "Saisissez un loyer supérieur à zéro.",
+      "deposit_months": "Le dépôt de garantie ne peut pas être négatif."
+    },
+    "problems": "Veuillez corriger ces champs :",
+    "formality": {
+      "label": "Formalité",
+      "enregistrement": "Enregistrement",
+      "legalisation": "Légalisation",
+      "unavailable": "La légalisation est réservée aux loyers mensuels inférieurs à 500 000."
+    },
+    "hints": {
+      "startDate": "Le jour où le bail du locataire commence.",
+      "rent": "Le loyer d’un mois, hors charges.",
+      "custody": "Qui conserve le dépôt de garantie.",
+      "frequency": "La fréquence des factures de loyer.",
+      "basis": "Avant le début de la période, ou après sa fin.",
+      "dueDay": "Le jour où le loyer doit être payé, de 1 à 28.",
+      "grace": "Jours accordés avant la pénalité de retard.",
+      "notice": "Le délai à respecter avant un départ.",
+      "rent_increase": "Ajouté au loyer au renouvellement du bail.",
+      "late_fee_amount": "Montant fixe facturé en cas de retard.",
+      "parking_spaces": "Nombre de places de parking avec le lot.",
+      "utilities": "Cochez ce que le loyer comprend déjà."
     }
   },
   "partyRoles": {
@@ -476,5 +1136,69 @@
     "guarantor": "Garant",
     "cosigner": "Cosignataire",
     "authorized_agent": "Mandataire"
+  },
+  "bulk": {
+    "selectAll": "Sélectionner tous les baux de la page",
+    "select": "Sélectionner le bail {number}",
+    "selected": "{n} sélectionné(s)",
+    "clear": "Effacer la sélection",
+    "mixed": "Sélectionnez des baux de même statut pour agir sur eux.",
+    "activate": {
+      "button": "Activer",
+      "title": "Activer {n} bail(aux) ?",
+      "description": "Chacun doit être signé, payé et dans ses dates. Les autres restent inchangés.",
+      "submit": "Activer"
+    },
+    "cancel": {
+      "button": "Annuler les baux",
+      "title": "Annuler {n} bail(aux) ?",
+      "description": "Un bail annulé ne peut pas être rouvert.",
+      "submit": "Annuler les baux"
+    },
+    "terminate": {
+      "button": "Résilier",
+      "title": "Résilier {n} bail(aux) ?",
+      "description": "La résiliation met fin à un bail en cours. Cette action est irréversible.",
+      "submit": "Résilier"
+    },
+    "reason": "Motif",
+    "date": "Date de résiliation",
+    "notice": "Préavis donné (jours)",
+    "close": "Fermer",
+    "done": "{n} bail(aux) mis à jour.",
+    "partial": "{ok} mis à jour. Inchangés : {numbers}. Ouvrez chacun pour voir pourquoi.",
+    "none": "Aucun bail n’a pu être modifié. Ouvrez chacun pour voir pourquoi.",
+    "errors": {
+      "required": "Ce champ est obligatoire.",
+      "tooLong": "Ce texte est trop long.",
+      "future": "Choisissez une date postérieure à aujourd’hui.",
+      "days": "Saisissez un nombre entier de jours.",
+      "forbidden": "Vous n’êtes pas autorisé à faire cela.",
+      "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+      "generic": "L’opération a échoué. Réessayez."
+    }
+  },
+  "export": {
+    "open": "Exporter",
+    "title": "Exporter les baux",
+    "description": "Un fichier CSV des baux de votre agence (10 000 au maximum). La recherche et le filtre « arrivant à échéance » ne s’appliquent pas.",
+    "statusOnly": "Un fichier CSV des baux au statut « {status} » (10 000 au maximum). La recherche et le filtre « arrivant à échéance » ne s’appliquent pas.",
+    "fields": {
+      "activeOnly": "Baux actifs seulement",
+      "includeRenter": "Informations du locataire",
+      "includeProperty": "Bien et lot",
+      "includeOwner": "Informations du propriétaire",
+      "includeLegacyIds": "Identifiants de l’ancien système"
+    },
+    "cancel": "Annuler",
+    "button": "Télécharger le CSV",
+    "success": "Baux exportés.",
+    "truncated": "Le fichier contient seulement les 10 000 baux les plus récents. Les plus anciens n’y sont pas.",
+    "errors": {
+      "empty": "Aucun bail à exporter avec ces choix.",
+      "forbidden": "Vous n’êtes pas autorisé à exporter cela.",
+      "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+      "generic": "L’export a échoué. Réessayez."
+    }
   }
 }

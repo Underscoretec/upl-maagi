@@ -1,162 +1,252 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef, nextTick, useTemplateRef } from 'vue'
 import { CircleAlert } from '@lucide/vue'
-import { useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useToast } from '@/composables/useToast'
+import { useAuthStore } from '@/features/auth/store'
+import { useRoute, useRouter } from 'vue-router'
 
 import ConfirmLeaveDialog from '@/components/ConfirmLeaveDialog.vue'
+import FormSection from '@/components/FormSection.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { useLeaveGuard } from '@/composables/useLeaveGuard'
 import { todayUtc } from '@/features/engagements/display'
-import type { ApiEngagement } from '@/features/engagements/types'
 import { propertyKeys } from '@/features/properties/api'
 import { toTypedSchema } from '@/lib/zodSchema'
 import {
-  addLeaseParty,
   createLease,
+  createLeaseRenter,
+  createRenterErrorKey,
   createLeaseErrorKey,
-  getEffectiveCommission,
+  createLeaseRefusedField,
   leaseKeys,
 } from '../../api'
 import { leaseCreatedNotice } from '../../created'
-import type { ApiRenterOption } from '../../types'
+import { leaseRelease } from '../../release'
+import type { ApiFirstInvoicePreview } from '../../types'
+import { useFirstInvoicePreview } from '../composables/useFirstInvoicePreview'
 import {
-  directLeaseSchema,
-  emptyDirectLease,
-  resolveDefaultCommission,
-  toDirectLeasePayload,
-  type DirectLeaseDefaults,
-} from '../direct'
-import LeaseAdditionalTermsSection from './direct/LeaseAdditionalTermsSection.vue'
-import LeaseChargesSection from './direct/LeaseChargesSection.vue'
-import LeaseDirectSummary from './direct/LeaseDirectSummary.vue'
-import LeaseFinancialSection from './direct/LeaseFinancialSection.vue'
-import LeasePartiesSection from './direct/LeasePartiesSection.vue'
-import LeasePaymentTermsSection from './direct/LeasePaymentTermsSection.vue'
-import LeaseTypeTermsSection from './direct/LeaseTypeTermsSection.vue'
+  emptyLeaseForm,
+  leaseFormSchema,
+  toCreateLeasePayload,
+  type FirstPaymentDefaults,
+} from '../schema'
+import { addLeaseExtras } from '../afterCreate'
+import LeaseAdditionalTerms from './LeaseAdditionalTerms.vue'
+import LeaseExtraTerms from './LeaseExtraTerms.vue'
+import { isRenterId } from '@/features/renters/api'
+import LeaseFirstInvoicePreview from './LeaseFirstInvoicePreview.vue'
+import LeaseRenterField from './LeaseRenterField.vue'
+import LeaseTermsSections from './LeaseTermsSections.vue'
+import LeaseUnitField from './LeaseUnitField.vue'
 
 /**
- * New Lease (the old app's direct lease): parties and property, type and
- * term, payment terms, rent, deposit and commission, charges and fees, and
- * optional terms. It is created as a draft with no first invoice: billing
- * starts with the first rent period. The contract, signing and activation
- * follow on the lease's page.
+ * New Lease: where, who, when, the rent and what the renter pays first. The
+ * lease is created as a draft; signing, the first payment and activation
+ * follow on its page. The first payment is previewed live from the agency's
+ * rules as the form changes.
  */
 const props = defineProps<{
   currency: string
-  defaults: DirectLeaseDefaults
+  /** The agency's rules with no rent yet: the defaults, the billing rhythm, the catalog fees. */
+  rules: ApiFirstInvoicePreview
 }>()
+const defaults: FirstPaymentDefaults = {
+  depositMonths: props.rules.deposit_months,
+  prepaidMonths: props.rules.prepaid_months,
+}
 
 const { t } = useI18n()
 const router = useRouter()
+const toast = useToast()
+const route = useRoute()
 const queryClient = useQueryClient()
+const auth = useAuthStore()
+const allowNewRenter = leaseRelease.newRenterInline && auth.can('renters:create')
+/** A renter already saved by an attempt whose lease then failed: never saved twice. */
+const savedRenter = shallowRef<{ email: string; id: string } | null>(null)
+
 const today = todayUtc()
 
-const { handleSubmit, values, meta, isSubmitting } = useForm({
-  validationSchema: toTypedSchema(directLeaseSchema({ currency: props.currency, today })),
-  initialValues: emptyDirectLease(today, props.defaults),
-  // Sections fold and pickers unmount as choices change: keep what was entered.
+const { handleSubmit, values, meta, isSubmitting, setFieldError } = useForm({
+  validationSchema: toTypedSchema(
+    leaseFormSchema({
+      currency: props.currency,
+      defaultDepositMonths: defaults.depositMonths,
+      today,
+    }),
+  ),
+  initialValues: {
+    ...emptyLeaseForm(),
+    renter_id: isRenterId(route.query.renterId) ? route.query.renterId : '',
+    deposit_months: String(defaults.depositMonths),
+    prepaid_months: String(defaults.prepaidMonths),
+  },
+  // The lists and the new-renter inputs unmount as choices change: keep what was entered.
   keepValuesOnUnmount: true,
 })
 
 const errorKey = ref<string | null>(null)
+
+// --- what is wrong, and where ----------------------------------------------------
+const form = useTemplateRef<HTMLFormElement>('form')
+const moreOpen = ref(false)
+const problems = shallowRef<{ label: string; message: string; item: HTMLElement }[]>([])
+
+/** Reads the fields showing a message, so the top of the form can name them. */
+async function listProblems() {
+  await nextTick()
+  const items = form.value?.querySelectorAll<HTMLElement>('[data-slot="form-item"]') ?? []
+  problems.value = [...items].flatMap((item) => {
+    const message = item.querySelector(':scope > [data-slot="form-message"]')?.textContent?.trim()
+    const label = item.querySelector('[data-slot="form-label"]')?.textContent?.replace('*', '')
+    return message ? [{ label: label?.trim() ?? '', message, item }] : []
+  })
+}
+
+async function goTo(item: HTMLElement) {
+  if (item.closest('[data-slot="collapsible-content"]')) moreOpen.value = true
+  await nextTick()
+  item.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+  item.querySelector<HTMLElement>('input, button, textarea')?.focus({ preventScroll: true })
+}
 const guard = useLeaveGuard(computed(() => meta.value.dirty && !isSubmitting.value))
 
-const renter = ref<ApiRenterOption | null>(null)
-const engagement = ref<ApiEngagement | null>(null)
-const renterType = computed(() => {
-  if (values.as_draft) return undefined
-  if (values.renter_mode === 'new') return values.new_renter?.renter_type
-  if (values.renter_mode === 'existing') return renter.value?.renter_type
-  return undefined
-})
+// --- the live first-payment preview ------------------------------------------------
+const { preview, waitingForRent, feeRules, feeNames } = useFirstInvoicePreview(
+  values,
+  props.currency,
+  props.rules,
+)
 
-// --- the commission billing would apply: an authored rule, else the engagement's ---------
-const chain = computed(() => ({
-  propertyId: values.property_id ?? '',
-  unitId: values.unit_id || undefined,
-  engagementId: values.engagement_id || undefined,
-}))
-const rule = useQuery({
-  queryKey: computed(() => leaseKeys.commission(chain.value)),
-  queryFn: ({ signal }) => getEffectiveCommission(chain.value, signal),
-  enabled: computed(() => !!chain.value.propertyId),
-  retry: false,
-})
-const defaultCommission = computed(() => {
-  if (!chain.value.propertyId || !engagement.value) return undefined
-  if (rule.isPending.value) return undefined
-  return resolveDefaultCommission(rule.data.value ?? null, engagement.value, props.currency)
-})
-
-const submit = handleSubmit(async (formValues) => {
-  errorKey.value = null
-  const { payload, parties } = toDirectLeasePayload(formValues, {
-    currency: props.currency,
-    defaultCommission: defaultCommission.value ?? null,
-    defaultGraceDays: props.defaults.graceDays,
-    labels: {
-      fee: t('leases.form.recurringFees.fee'),
-      discount: t('leases.form.recurringFees.discount'),
-    },
-  })
-  let lease
-  try {
-    lease = await createLease(payload)
-  } catch (error) {
-    errorKey.value = createLeaseErrorKey(error)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-    return
-  }
-  // The other renters go on once the lease exists (POST /leases/:id/parties).
-  const added = await Promise.allSettled(parties.map((party) => addLeaseParty(lease.id, party)))
-  const partiesFailed = added.filter((r) => r.status === 'rejected').length
-  guard.release()
-  // The unit is now reserved and the renter has a lease: their lists reload.
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: leaseKeys.all }),
-    queryClient.invalidateQueries({ queryKey: propertyKeys.all }),
-    queryClient.invalidateQueries({ queryKey: ['renters'] }),
-  ])
-  leaseCreatedNotice.value = { id: lease.id, leaseNumber: lease.lease_number, partiesFailed }
-  await router.push({ name: 'agency.leases.view', params: { id: lease.id } })
-})
+const submit = handleSubmit(
+  async (formValues) => {
+    errorKey.value = null
+    problems.value = []
+    const fail = (key: string) => {
+      errorKey.value = key
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+    const payload = toCreateLeasePayload(formValues, props.currency, defaults)
+    const { new_renter: newRenter, ...body } = payload
+    if (newRenter) {
+      if (savedRenter.value?.email !== newRenter.email) {
+        try {
+          const id = await createLeaseRenter(newRenter)
+          savedRenter.value = { email: newRenter.email, id }
+        } catch (error) {
+          return fail(createRenterErrorKey(error))
+        }
+        await queryClient.invalidateQueries({ queryKey: ['renters'] })
+      }
+      body.renter_id = savedRenter.value.id
+    }
+    let lease
+    try {
+      lease = await createLease(body)
+    } catch (error) {
+      const field = createLeaseRefusedField(error)
+      if (!field) return fail(createLeaseErrorKey(error))
+      setFieldError(field, `leases.form.refused.${field}`)
+      await listProblems()
+      const first = problems.value[0]
+      // A field not on screen (a draft has no renter): say it at the top.
+      if (!first) return fail(`leases.form.refused.${field}`)
+      return goTo(first.item)
+    }
+    guard.release()
+    const missed = await addLeaseExtras(lease.id, formValues)
+    if (missed) toast.warning(t('leases.form.extrasFailed'))
+    // The unit is now reserved and the renter has a lease: their lists reload.
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: leaseKeys.all }),
+      queryClient.invalidateQueries({ queryKey: propertyKeys.all }),
+      queryClient.invalidateQueries({ queryKey: ['renters'] }),
+    ])
+    leaseCreatedNotice.value = { id: lease.id, leaseNumber: lease.lease_number }
+    await router.push({ name: 'agency.leases.view', params: { id: lease.id } })
+  },
+  async () => {
+    errorKey.value = null
+    await listProblems()
+    if (problems.value[0]) await goTo(problems.value[0].item)
+  },
+)
 </script>
 
 <template>
   <div class="grid gap-5">
     <Alert v-if="errorKey" variant="destructive" role="alert" data-testid="lease-form-error">
       <CircleAlert />
-      <AlertDescription>{{ t(errorKey) }}</AlertDescription>
+      <AlertDescription>
+        {{ t(errorKey) }}
+        <p v-if="savedRenter">{{ t('leases.form.renterSaved') }}</p>
+      </AlertDescription>
+    </Alert>
+
+    <Alert
+      v-if="problems.length"
+      variant="destructive"
+      role="alert"
+      data-testid="lease-form-problems"
+    >
+      <CircleAlert />
+      <AlertDescription>
+        <p>{{ t('leases.form.problems') }}</p>
+        <ul class="grid justify-items-start gap-1">
+          <li v-for="(problem, i) in problems" :key="i">
+            <Button
+              type="button"
+              variant="link"
+              class="h-auto p-0 text-left whitespace-normal text-destructive"
+              @click="goTo(problem.item)"
+            >
+              {{ problem.label ? `${problem.label}: ` : '' }}{{ problem.message }}
+            </Button>
+          </li>
+        </ul>
+      </AlertDescription>
     </Alert>
 
     <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <form class="grid min-w-0 gap-5" novalidate data-testid="lease-form" @submit="submit">
-        <LeasePartiesSection v-model:renter="renter" v-model:engagement="engagement" />
-        <LeaseTypeTermsSection :renter-type="renterType" />
-        <LeasePaymentTermsSection
-          v-if="values.lease_type !== 'commercial'"
-          :default-grace-days="defaults.graceDays"
-        />
-        <LeaseFinancialSection
-          :currency="currency"
-          :default-deposit-months="defaults.depositMonths"
-          :default-custody="defaults.custody"
-          :default-commission="defaultCommission"
-        />
-        <LeaseChargesSection :currency="currency" />
-        <LeasePaymentTermsSection
-          v-if="values.lease_type === 'commercial'"
-          :default-grace-days="defaults.graceDays"
-        />
-        <LeaseAdditionalTermsSection :currency="currency" />
+      <form
+        ref="form"
+        class="grid min-w-0 gap-5"
+        novalidate
+        data-testid="lease-form"
+        @submit="submit"
+      >
+        <FormSection
+          :title="t('leases.form.sections.property')"
+          :description="t('leases.form.propertyDescription')"
+        >
+          <LeaseUnitField
+            :preset-property-id="
+              isRenterId(route.query.propertyId) ? route.query.propertyId : undefined
+            "
+          />
+        </FormSection>
 
-        <div class="flex flex-wrap items-center justify-end gap-3">
-          <p class="mr-auto text-xs text-muted-foreground">{{ t('leases.form.footer') }}</p>
+        <FormSection :title="t('leases.form.sections.renter')">
+          <LeaseRenterField :allow-new="allowNewRenter" />
+        </FormSection>
+
+        <LeaseTermsSections
+          :currency="currency"
+          :defaults="defaults"
+          :fee-rules="feeRules"
+          :fee-names="feeNames"
+        />
+
+        <LeaseExtraTerms :currency="currency" />
+
+        <LeaseAdditionalTerms v-model:open="moreOpen" :currency="currency" />
+
+        <div class="flex flex-wrap items-center justify-end gap-2">
           <Button variant="outline" class="rounded-full" as-child>
             <RouterLink :to="{ name: 'agency.leases' }">{{ t('leases.form.cancel') }}</RouterLink>
           </Button>
@@ -167,16 +257,18 @@ const submit = handleSubmit(async (formValues) => {
             data-testid="lease-form-submit"
           >
             <Spinner v-if="isSubmitting" />
-            {{ t('leases.form.submitDirect') }}
+            {{ t('leases.form.submit') }}
           </Button>
         </div>
       </form>
 
-      <LeaseDirectSummary
-        :values="values"
-        :currency="currency"
-        :default-deposit-months="defaults.depositMonths"
-        :default-commission="defaultCommission"
+      <LeaseFirstInvoicePreview
+        :preview="waitingForRent ? rules : preview.data.value"
+        :waiting-for-rent="waitingForRent"
+        :loading="preview.isPending.value"
+        :error="preview.isError.value"
+        :updating="preview.isFetching.value"
+        @retry="preview.refetch()"
       />
     </div>
 

@@ -515,6 +515,7 @@ export function toDirectLeasePayload(
     payment_day: Number(v.due_day),
     payment_frequency: v.frequency,
     grace_period_days: grace,
+    late_fee_percentage: money(v.late_fee, currency) > 0 ? 0 : 200,
     auto_renewal: v.auto_renewal,
     termination_notice_days: Number(v.notice_days),
     ...(optional(v.rent_increase)
@@ -522,6 +523,9 @@ export function toDirectLeasePayload(
       : { rent_increase_on_renewal: Math.round(parseAmount(v.rent_increase) * 100) }),
     ...(money(v.late_fee, currency) > 0 ? { late_fee_amount: amountOf(v.late_fee) } : {}),
     pets_allowed: v.pets_allowed,
+    smoking_allowed: false,
+    utilities_included: [...v.utilities],
+    special_conditions: [],
     sublet_allowed: v.sublet_allowed,
     renewable: v.auto_renewal,
     renewal_notice_period: 30,

@@ -30,8 +30,8 @@ describe('Button', () => {
     expect(css({ variant: 'outline-primary' })).toContain('text-primary-accent')
     expect(css({ variant: 'outline-destructive' })).toContain('text-destructive-accent')
     const solid = css({ variant: 'solid-primary' })
-    expect(solid).toContain('bg-primary-accent')
-    expect(solid).toContain('text-primary-accent-foreground')
+    expect(solid).toMatch(/(^| )bg-primary( |$)/)
+    expect(solid).toContain('text-primary-foreground')
   })
 })
 

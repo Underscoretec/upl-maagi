@@ -67,7 +67,7 @@ export async function getProspectStats(signal?: AbortSignal): Promise<ProspectSt
 /**
  * The search as GET /prospects takes it: text with "@" (or no digits) is
  * matched in the email, a number in the phone (both "contains", any case).
- * Names can't be searched yet (backend request #16).
+ * Names are searched here instead (searchByName).
  */
 export function searchQuery(search?: string): { email?: string; phone?: string } {
   const text = search?.trim()
@@ -78,12 +78,78 @@ export function searchQuery(search?: string): { email?: string; phone?: string }
 }
 
 /**
+ * The server searches email and phone only (backend request #16). Other text
+ * may be a name: it is matched here, over the prospects the other filters give.
+ */
+export function isNameSearch(search?: string): boolean {
+  const text = search?.trim() ?? ''
+  return !!text && !text.includes('@') && !searchQuery(text).phone
+}
+
+/** Lower case, without accents: "Koné" is found by "kone". */
+const plain = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+
+/** Every word typed is in the name or the email, in any order. */
+export function matchesName(
+  prospect: Pick<ApiProspect, 'first_name' | 'last_name' | 'email'>,
+  search: string,
+): boolean {
+  const text = plain(`${prospect.first_name} ${prospect.last_name} ${prospect.email}`)
+  return plain(search)
+    .split(/\s+/)
+    .every((word) => text.includes(word))
+}
+
+/** The most a name search reads: 10 requests of 100. */
+const NAME_SEARCH_PAGES = 10
+const NAME_SEARCH_LIMIT = 100
+
+async function searchByName(filters: ProspectListFilters, signal?: AbortSignal) {
+  const found: ApiProspectPage['prospects'] = []
+  let truncated = false
+  for (let page = 1; ; page++) {
+    const data = await api.get<ApiProspectPage>('/prospects', {
+      query: {
+        page,
+        limit: NAME_SEARCH_LIMIT,
+        status: filters.status,
+        source: filters.source,
+      },
+      signal,
+    })
+    const rows = data.prospects ?? []
+    found.push(...rows.filter((p) => matchesName(p, filters.search!)))
+    // `total` ignores the filters (#29): a short page is the only end.
+    if (rows.length < NAME_SEARCH_LIMIT) break
+    if (page === NAME_SEARCH_PAGES) {
+      truncated = true
+      break
+    }
+  }
+  const start = (filters.page - 1) * PROSPECTS_PAGE_SIZE
+  return {
+    items: found.slice(start, start + PROSPECTS_PAGE_SIZE),
+    total: found.length,
+    page: filters.page,
+    pageSize: PROSPECTS_PAGE_SIZE,
+    totalPages: Math.max(1, Math.ceil(found.length / PROSPECTS_PAGE_SIZE)),
+    hasNext: found.length > start + PROSPECTS_PAGE_SIZE,
+    truncated,
+  }
+}
+
+/**
  * GET /prospects → { prospects, total, page, page_size }. Query: page, limit
  * (not page_size), status, source, email, phone.
  * `total` counts every prospect of the agency, whatever the filters (backend
  * request #29): the page count is shown as the server gives it.
  */
 export async function listProspects(filters: ProspectListFilters, signal?: AbortSignal) {
+  if (isNameSearch(filters.search)) return searchByName(filters, signal)
   const data = await api.get<ApiProspectPage>('/prospects', {
     query: {
       page: filters.page,
@@ -101,6 +167,9 @@ export async function listProspects(filters: ProspectListFilters, signal?: Abort
     page: data.page || filters.page,
     pageSize: data.page_size || PROSPECTS_PAGE_SIZE,
     totalPages: Math.max(1, Math.ceil(total / (data.page_size || PROSPECTS_PAGE_SIZE))),
+    /** Not known here: the view goes by whether the page is full. */
+    hasNext: undefined,
+    truncated: false,
   }
 }
 

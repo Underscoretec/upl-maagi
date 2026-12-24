@@ -60,15 +60,17 @@ const rule = useQuery({
   queryFn: ({ signal }) => getWithholdingRule(`${ruleYear.value}-01-01`, signal),
   staleTime: Infinity,
 })
+// GET /leases/withholding-rule answers { available, rule }.
+const ruleOf = computed(() => (rule.data.value?.available ? (rule.data.value.rule ?? null) : null))
 const allowed = computed(() =>
-  withholdingAllowed(rule.data.value ?? null, props.renterType, leaseType.value ?? 'residential'),
+  withholdingAllowed(ruleOf.value, props.renterType, leaseType.value ?? 'residential'),
 )
 // A renter or lease type the rule refuses turns it off, so nothing is sent.
 watch(allowed, (ok) => {
   if (!ok && withholds.value) setWithholds(false)
 })
 const rates = computed(() => {
-  const bps = (rule.data.value?.rates ?? []).map((r) => r.rate_bps)
+  const bps = (ruleOf.value?.rates ?? []).map((r) => r.rate_bps)
   if (bps.length === 0) return null
   const pct = (n: number) =>
     new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 2 }).format(

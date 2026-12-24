@@ -17,7 +17,8 @@ import { formatNumber } from '@/lib/format'
 /**
  * "Showing 21–40 of 134", then the shadcn pagination (previous, pages, next).
  * Hidden when there are no rows. With `pageSizes`, a "Rows: 20" picker follows
- * the summary.
+ * the summary; the default slot sits after it (e.g. a page-size control of
+ * the list's own).
  */
 const props = defineProps<{
   page: number
@@ -65,6 +66,7 @@ const range = computed(() => ({
           </SelectContent>
         </Select>
       </template>
+      <slot />
     </div>
     <Pagination
       v-slot="{ page: current }"

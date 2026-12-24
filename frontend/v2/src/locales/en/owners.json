@@ -4,6 +4,7 @@
     "groups": "Owner groups"
   },
   "kpi": {
+    "viewDetailsOf": "View details: {label}",
     "label": "Owner figures",
     "total": "Total",
     "active": "Active",

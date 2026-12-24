@@ -153,13 +153,8 @@ const reference = (d: ApiDisbursement) =>
         :icon="card.icon"
         :class="card.tone"
         :data-testid="`owner-disbursement-kpi-${card.id}`"
-      >
-        <template #action>
-          <span class="text-muted-foreground">
-            {{ card.id === 'paid' ? paidCaption : t(`owners.disbursements.captions.${card.id}`) }}
-          </span>
-        </template>
-      </StatCard>
+        :hint="card.id === 'paid' ? paidCaption : t(`owners.disbursements.captions.${card.id}`)"
+      />
     </section>
     <p
       v-if="fundsNoAccount"

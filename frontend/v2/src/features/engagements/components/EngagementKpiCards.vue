@@ -1,13 +1,6 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
-import {
-  ArrowUpRight,
-  CalendarClock,
-  CircleCheck,
-  ClipboardList,
-  FilePen,
-  Hourglass,
-} from '@lucide/vue'
+import { CalendarClock, CircleCheck, ClipboardList, FilePen, Hourglass } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import type { LocationQueryRaw } from 'vue-router'
@@ -71,19 +64,9 @@ const value = computed(() => (kpi: Kpi) => {
       :value="value(kpi)"
       :icon="kpi.icon"
       :data-testid="`engagement-kpi-${kpi.id}`"
-    >
-      <template #action>
-        <RouterLink
-          :to="{ name: 'agency.engagements', query: kpi.filter }"
-          class="ml-auto inline-flex items-center gap-0.5 rounded-sm text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-          :aria-label="
-            t('engagements.kpi.viewDetailsOf', { label: t(`engagements.kpi.${kpi.id}`) })
-          "
-        >
-          {{ t('engagements.kpi.viewDetails') }}
-          <ArrowUpRight class="size-3" aria-hidden="true" />
-        </RouterLink>
-      </template>
-    </StatCard>
+      :link-text="t('engagements.kpi.viewDetails')"
+      :to="{ name: 'agency.engagements', query: kpi.filter }"
+      :link-label="t('engagements.kpi.viewDetailsOf', { label: t(`engagements.kpi.${kpi.id}`) })"
+    />
   </section>
 </template>

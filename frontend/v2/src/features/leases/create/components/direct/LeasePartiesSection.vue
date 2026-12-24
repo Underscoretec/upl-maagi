@@ -87,7 +87,6 @@ function renterName(r: ApiRenterOption): string {
       v-if="!asDraft"
       v-model:renter="renter"
       :allow-new="leaseRelease.newRenterInline"
-      :allow-prospect="leaseRelease.prospectInline"
     />
 
     <div class="grid gap-3 border-t pt-4">

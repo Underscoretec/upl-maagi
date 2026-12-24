@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, shallowRef } from 'vue'
 import { CircleAlert, Hourglass } from '@lucide/vue'
-import { useQuery } from '@tanstack/vue-query'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -17,10 +17,15 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useToast } from '@/composables/useToast'
+import { useAuthStore } from '@/features/auth/store'
+import RecordPaymentDialog from '@/features/payments/components/RecordPaymentDialog.vue'
+import type { PaymentTarget } from '@/features/payments/types'
 import { formatDate, formatMoney, formatPercent } from '@/lib/format'
 import { getLeasePaymentSummary, leaseKeys, listLeasePayments } from '../api'
 import { leaseEnumLabel, paymentStatusVariant } from '../display'
-import type { ApiLeasePaymentRow } from '../types'
+import type { ApiLease, ApiLeasePaymentRow } from '../types'
+import ClearanceDialog from './ClearanceDialog.vue'
 
 /**
  * The lease's billing so far: what was billed and collected from its start to
@@ -28,17 +33,17 @@ import type { ApiLeasePaymentRow } from '../types'
  * paid on it, and payments recorded without an invoice (GET /leases/:id/payments).
  * Each part loads and fails on its own, without blocking the rest of the page.
  */
-const props = defineProps<{ leaseId: string }>()
+const props = defineProps<{ lease: ApiLease }>()
 
 const { t, te, locale } = useI18n()
 
 const summary = useQuery({
-  queryKey: computed(() => leaseKeys.paymentSummary(props.leaseId)),
-  queryFn: ({ signal }) => getLeasePaymentSummary(props.leaseId, signal),
+  queryKey: computed(() => leaseKeys.paymentSummary(props.lease.id)),
+  queryFn: ({ signal }) => getLeasePaymentSummary(props.lease.id, signal),
 })
 const payments = useQuery({
-  queryKey: computed(() => leaseKeys.payments(props.leaseId, locale.value)),
-  queryFn: ({ signal }) => listLeasePayments(props.leaseId, signal),
+  queryKey: computed(() => leaseKeys.payments(props.lease.id, locale.value)),
+  queryFn: ({ signal }) => listLeasePayments(props.lease.id, signal),
 })
 
 /** The summary's figures: minor units sent as numbers, in the lease's currency. */
@@ -69,14 +74,64 @@ function periodOf(row: ApiLeasePaymentRow) {
   return '—'
 }
 const clearing = (row: ApiLeasePaymentRow) => row.clearance_status === 'pending'
+
+const auth = useAuthStore()
+const canSettle = (row: ApiLeasePaymentRow) =>
+  clearing(row) && !!row.payment_id && auth.can('financial:update')
+/** A payment needs the renter who pays: on any lease, against one invoice or none. */
+const canRecord = computed(() => !!props.lease.renter_id && auth.can('financial:create'))
+const UNPAID = ['pending', 'overdue', 'partial']
+const canPay = (row: ApiLeasePaymentRow) =>
+  canRecord.value && !!row.invoice_id && UNPAID.includes(row.status)
+
+const paying = shallowRef(false)
+const target = shallowRef<PaymentTarget | null>(null)
+const currency = computed(
+  () => target.value?.remaining.currency ?? props.lease.monthly_rent.currency,
+)
+/** Without a row, the server pays the renter's oldest open invoices first. */
+function record(row?: ApiLeasePaymentRow) {
+  target.value = row
+    ? {
+        invoiceId: row.invoice_id!,
+        label: row.invoice_number || row.period?.label || '—',
+        remaining: {
+          amount: Math.max(0, row.amount_due.amount - row.amount_paid.amount),
+          currency: row.amount_due.currency,
+        },
+        dueDate: row.due_date,
+        pending: clearing(row) ? row.pending_amount : undefined,
+      }
+    : null
+  paying.value = true
+}
+
+const toast = useToast()
+const queryClient = useQueryClient()
+async function recorded({ pending }: { pending: boolean }) {
+  await queryClient.invalidateQueries({ queryKey: leaseKeys.all })
+  if (pending) toast.warning(t('leases.detail.payments.savedPending'))
+  else toast.success(t('leases.detail.payments.recorded'))
+}
+
+const settling = shallowRef<{ row: ApiLeasePaymentRow; action: 'clear' | 'reverse' } | null>(null)
 </script>
 
 <template>
   <Card class="py-4 sm:py-6" data-testid="lease-payments">
-    <CardHeader class="px-4 sm:px-6">
+    <CardHeader class="flex flex-row flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
       <CardTitle>
         <h2 class="text-base">{{ t('leases.detail.sections.payments') }}</h2>
       </CardTitle>
+      <Button
+        v-if="canRecord"
+        variant="outline"
+        size="sm"
+        data-testid="lease-payments-record"
+        @click="record()"
+      >
+        {{ t('leases.detail.payments.record') }}
+      </Button>
     </CardHeader>
     <CardContent class="grid gap-5 px-4 sm:px-6">
       <!-- The figures -->
@@ -211,12 +266,56 @@ const clearing = (row: ApiLeasePaymentRow) => row.clearance_status === 'pending'
                     <Hourglass aria-hidden="true" />
                     {{ t('leases.detail.payments.clearing') }}
                   </Badge>
+                  <Button
+                    v-if="canPay(row)"
+                    variant="outline"
+                    size="sm"
+                    data-testid="lease-payment-record"
+                    @click="record(row)"
+                  >
+                    {{ t('leases.detail.payments.record') }}
+                  </Button>
+                  <div v-if="canSettle(row)" class="flex flex-wrap gap-1">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      data-testid="lease-payment-clear"
+                      @click="settling = { row, action: 'clear' }"
+                    >
+                      {{ t('leases.detail.clearance.clear.button') }}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      class="text-destructive hover:text-destructive"
+                      data-testid="lease-payment-reverse"
+                      @click="settling = { row, action: 'reverse' }"
+                    >
+                      {{ t('leases.detail.clearance.reverse.button') }}
+                    </Button>
+                  </div>
                 </div>
               </TableCell>
             </TableRow>
           </TableBody>
         </Table>
       </div>
+
+      <RecordPaymentDialog
+        v-if="canRecord"
+        v-model:open="paying"
+        :client-id="lease.renter_id!"
+        :lease-id="lease.id"
+        :currency="currency"
+        :target="target"
+        @recorded="recorded"
+      />
+      <ClearanceDialog
+        v-if="settling"
+        :row="settling.row"
+        :action="settling.action"
+        @close="settling = null"
+      />
     </CardContent>
   </Card>
 </template>

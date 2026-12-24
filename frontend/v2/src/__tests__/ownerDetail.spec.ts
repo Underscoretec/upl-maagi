@@ -150,7 +150,7 @@ describe('owner details page', () => {
     signedIn()
     const { wrapper } = await open()
     expect(byId(wrapper, 'owner-identity-approve').classes()).toEqual(
-      expect.arrayContaining(['bg-primary-accent', 'text-primary-accent-foreground']),
+      expect.arrayContaining(['bg-primary', 'text-primary-foreground']),
     )
     expect(byId(wrapper, 'owner-identity-reject').classes()).toEqual(
       expect.arrayContaining(['border-destructive-accent', 'text-destructive-accent']),

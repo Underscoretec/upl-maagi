@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { formatDate, formatMoney, formatNumber, formatPercent, type Money } from '@/lib/format'
 import type { ApiProperty } from '../../types'
 import type { OccupancyView } from '../occupancy'
-import { Card } from '@/components/ui/card'
+import StatCard from '@/components/StatCard.vue'
 
 /**
  * The property's four figures, as compact cards (the mockup).
@@ -68,35 +68,16 @@ const cards = computed(() => [
     :aria-label="t('properties.detail.kpi.label')"
     data-testid="property-kpis"
   >
-    <Card
+    <StatCard
       v-for="card in cards"
       :key="card.id"
-      class="flex min-w-0 flex-col gap-2 px-3 py-3.5"
+      class="min-w-0"
+      :label="t(`properties.detail.kpi.${card.id}`)"
+      :value="card.value"
+      :icon="CircleCheck"
+      :hint="card.hint"
+      :hint-testid="`kpi-${card.id}-hint`"
       :data-testid="`kpi-${card.id}`"
-    >
-      <div class="flex items-start justify-between gap-1.5">
-        <p
-          class="min-w-0 truncate pt-0.5 text-[0.625rem] leading-tight font-medium text-muted-foreground uppercase"
-          :title="t(`properties.detail.kpi.${card.id}`)"
-        >
-          {{ t(`properties.detail.kpi.${card.id}`) }}
-        </p>
-        <span
-          class="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
-          aria-hidden="true"
-        >
-          <CircleCheck class="size-3.5" />
-        </span>
-      </div>
-      <p class="truncate text-xl leading-none tabular-nums" :title="card.value">{{ card.value }}</p>
-      <p
-        v-if="card.hint"
-        class="truncate text-xs text-muted-foreground"
-        :title="card.hint"
-        :data-testid="`kpi-${card.id}-hint`"
-      >
-        {{ card.hint }}
-      </p>
-    </Card>
+    />
   </section>
 </template>

@@ -324,12 +324,12 @@ describe('prospect helpers', () => {
       (schema.safeParse(v).error?.issues ?? []).map((i) => `${i.path.join('.')}:${i.message}`)
     expect(issues(filled)).toEqual([])
     // Born less than 18 years ago; no consent.
-    expect(
-      issues({ ...filled, date_of_birth: '2009-01-01', consent_credit_check: false }),
-    ).toEqual([
-      'consent_credit_check:prospects.validation.consentRequired',
-      'date_of_birth:prospects.validation.adultOnly',
-    ])
+    expect(issues({ ...filled, date_of_birth: '2009-01-01', consent_credit_check: false })).toEqual(
+      [
+        'consent_credit_check:prospects.validation.consentRequired',
+        'date_of_birth:prospects.validation.adultOnly',
+      ],
+    )
     expect(issues({ ...filled, references: [] })).toEqual([
       'references:prospects.validation.referenceRequired',
     ])
@@ -479,6 +479,9 @@ describe('prospects list', () => {
     })
     // Stays on the list.
     expect(router.currentRoute.value.name).toBe('agency.prospects')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="prospect-saved"]').text()).toContain('were saved.'),
+    )
   })
 
   it('runs a workflow step and rejects from the row menu', async () => {
@@ -799,9 +802,97 @@ describe('prospect page', () => {
         ['prospect', 'receipts', undefined],
       ]),
     )
-    await wrapper.get('[data-testid="entity-file"] button').trigger('click')
+    await wrapper.get('[aria-label="Download receipt-0001.pdf"]').trigger('click')
     await vi.waitFor(() => expect(callsTo(calls, 'GET /files/file-1/download')).toHaveLength(1))
     await vi.waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1))
+  })
+
+  describe('document preview and delete', () => {
+    const doc = (over: Record<string, unknown> = {}) => ({
+      id: 'file-1',
+      original_name: 'receipt-0001.pdf',
+      file_name: 'f1.pdf',
+      file_size: 20480,
+      mime_type: 'application/pdf',
+      uploaded_at: '2026-12-21T10:00:00Z',
+      uploaded_by: 'user-1',
+      ...over,
+    })
+    const body = () => new DOMWrapper(document.body)
+
+    async function openWith(file: ReturnType<typeof doc>, extra: Handlers = {}) {
+      const revoke = vi.fn<(url: string) => void>()
+      const createObjectURL = vi.fn<(blob: Blob) => string>(() => 'blob:preview')
+      vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: revoke }))
+      const calls = signedIn({
+        'GET /files': (_b, _i, query) =>
+          ok({ files: query.type === 'receipts' ? [file] : [], total: 0 }),
+        ...extra,
+      })
+      const wrapper = await openProspect()
+      await vi.waitFor(() => wrapper.get('[data-testid="entity-file"]'))
+      return { wrapper, calls, createObjectURL, revoke }
+    }
+
+    it('previews a PDF from an object URL and revokes it on close', async () => {
+      const { wrapper, createObjectURL, revoke } = await openWith(doc(), {
+        'GET /files/file-1/download': ok('%PDF'),
+      })
+      await wrapper.get('[aria-label="Preview receipt-0001.pdf"]').trigger('click')
+      await vi.waitFor(() =>
+        expect(body().get('[data-testid="file-preview"] iframe').attributes('src')).toBe(
+          'blob:preview',
+        ),
+      )
+      // The type comes from the allowlist, whatever the response claimed.
+      expect(createObjectURL.mock.calls[0]![0].type).toBe('application/pdf')
+      await body().get('[data-slot="dialog-close"]').trigger('click')
+      await vi.waitFor(() => expect(revoke).toHaveBeenCalledWith('blob:preview'))
+    })
+
+    it('never loads a type that could run script', async () => {
+      const { wrapper, calls, createObjectURL } = await openWith(
+        doc({ original_name: 'logo.svg', mime_type: 'image/svg+xml' }),
+      )
+      await wrapper.get('[aria-label="Preview logo.svg"]').trigger('click')
+      await vi.waitFor(() =>
+        expect(body().get('[data-testid="file-preview"]').text()).toContain('cannot be previewed'),
+      )
+      expect(callsTo(calls, 'GET /files/file-1/download')).toHaveLength(0)
+      expect(createObjectURL).not.toHaveBeenCalled()
+    })
+
+    it('deletes after confirmation and reloads the list', async () => {
+      const { wrapper, calls } = await openWith(doc(), { 'DELETE /files/file-1': ok(null) })
+      const listed = callsTo(calls, 'GET /files').length
+      await wrapper.get('[aria-label="Delete receipt-0001.pdf"]').trigger('click')
+      expect(callsTo(calls, 'DELETE /files/file-1')).toHaveLength(0)
+      await vi.waitFor(() => body().get('[data-testid="confirm-action-confirm"]'))
+      await body().get('[data-testid="confirm-action-confirm"]').trigger('click')
+      await vi.waitFor(() => expect(document.body.textContent).toContain('Document deleted.'))
+      expect(callsTo(calls, 'DELETE /files/file-1')).toHaveLength(1)
+      expect(callsTo(calls, 'GET /files').length).toBeGreaterThan(listed)
+    })
+
+    it.each([
+      [403, 'Only the person who uploaded this document'],
+      [404, 'already deleted'],
+      [500, 'could not be deleted'],
+    ])('reports a %i on delete', async (status, message) => {
+      const { wrapper } = await openWith(doc(), {
+        'DELETE /files/file-1': fail(status, 'x', 'x'),
+      })
+      await wrapper.get('[aria-label="Delete receipt-0001.pdf"]').trigger('click')
+      await vi.waitFor(() => body().get('[data-testid="confirm-action-confirm"]'))
+      await body().get('[data-testid="confirm-action-confirm"]').trigger('click')
+      await vi.waitFor(() => expect(document.body.textContent).toContain(message))
+    })
+
+    it('offers no delete on a document someone else uploaded', async () => {
+      const { wrapper } = await openWith(doc({ uploaded_by: 'user-2' }))
+      expect(wrapper.find('[aria-label="Delete receipt-0001.pdf"]').exists()).toBe(false)
+      expect(wrapper.find('[aria-label="Preview receipt-0001.pdf"]').exists()).toBe(true)
+    })
   })
 
   it('shows the application and the vetting result', async () => {
@@ -988,7 +1079,8 @@ describe('prospect page', () => {
         ok({
           current_status: status,
           workflow_type: 'prospect_to_renter',
-          transitions: status === 'applicant' ? ['start_vetting', 'rejected'] : ['approve', 'rejected'],
+          transitions:
+            status === 'applicant' ? ['start_vetting', 'rejected'] : ['approve', 'rejected'],
         }),
       'PATCH /prospects/prospect-1': () => {
         status = 'in_vetting'
@@ -1222,6 +1314,68 @@ describe('lease offer page', () => {
     expect(callsTo(calls, 'PATCH /prospects/prospect-1/proforma')).toHaveLength(0)
   })
 
+  it('loads the saved terms back and keeps them when saved again', async () => {
+    const money = (amount: number) => ({ amount, currency: 'XOF' })
+    const calls = leasePage({
+      'GET /leases/lease-1': ok({
+        lease: {
+          ...DRAFT_LEASE,
+          lease_terms: {
+            payment_day: 5,
+            smoking_allowed: true,
+            late_fee_percentage: 0,
+            late_fee_amount: money(5000),
+            special_conditions: ['No sign on the front wall'],
+          },
+          rental_conditions: { parking_spaces: 2, parking_included: true, max_pets: 1 },
+          settings: {
+            payment_profile: {
+              due_day: 5,
+              lead_time_days: 7,
+              first_payment: { prepaid_rent_months: 3, fee_codes: ['agency_fee'] },
+            },
+          },
+        },
+      }),
+      'GET /prospects/prospect-1/proforma': ok(
+        proformaAt({ lease_id: 'lease-1', current: { ...VERSION, status: 'draft' } }),
+      ),
+      'PUT /prospects/prospect-1/lease-terms': ok(
+        proformaAt({ lease_id: 'lease-1', current: { ...VERSION, status: 'draft' } }),
+      ),
+    })
+    const wrapper = await openLeasePage()
+    const field = (testid: string) =>
+      (wrapper.get(`[data-testid="${testid}"]`).element as HTMLInputElement).value
+    expect(field('lease-form-due-day')).toBe('5')
+    expect(field('lease-form-conditions')).toBe('No sign on the front wall')
+
+    await wrapper.get('[data-testid="proforma-save"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(callsTo(calls, 'PUT /prospects/prospect-1/lease-terms')).toHaveLength(1),
+    )
+    const body = callsTo(calls, 'PUT /prospects/prospect-1/lease-terms')[0]!.body
+    expect(body).toMatchObject({
+      lease_terms: {
+        payment_day: 5,
+        smoking_allowed: true,
+        late_fee_percentage: 0,
+        late_fee_amount: money(5000),
+        special_conditions: ['No sign on the front wall'],
+      },
+      rental_conditions: { parking_spaces: 2, parking_included: true, max_pets: 1 },
+      settings: {
+        payment_profile: {
+          due_day: 5,
+          lead_time_days: 7,
+          first_payment: { prepaid_rent_months: 3, fee_codes: ['agency_fee'] },
+        },
+      },
+    })
+    expect(body).not.toHaveProperty('commission_override')
+    expect(body).not.toHaveProperty('rent_withholding')
+  })
+
   it('locks sent terms; accepting terms that differ asks a justification', async () => {
     const DIFF = [
       { section: 'each_period', code: 'rent', label: 'Rent', default: 160000, proposed: 150000 },
@@ -1325,5 +1479,50 @@ describe('lease offer page', () => {
     const { wrapper } = await mountAt('/en/agency/prospects/prospect-1/lease')
     await vi.waitFor(() => wrapper.get('[data-testid="proforma-unavailable"]'))
     expect(wrapper.text()).toContain('A lease can be offered once the prospect is approved.')
+  })
+})
+
+describe('rejected offer', () => {
+  it('shows why the owner rejected the version before this draft', async () => {
+    const rejected = {
+      ...VERSION,
+      status: 'superseded' as const,
+      approval: { required: true, decision: 'rejected' as const, note: 'Rent is too low' },
+    }
+    const current = { ...VERSION, id: 'proforma-2', version: 2, status: 'draft' as const }
+    leasePage({
+      'GET /prospects/prospect-1/proforma': ok(
+        proformaAt({ lease_id: 'lease-1', current, history: [current, rejected] }),
+      ),
+    })
+    const wrapper = await openLeasePage()
+    expect(wrapper.get('[data-testid="proforma-rejected"]').text()).toContain('Rent is too low')
+  })
+})
+
+describe('interested property', () => {
+  it('shows the property’s code, type, status and size', async () => {
+    signedIn({
+      'GET /properties/property-1': ok({
+        property: {
+          id: 'property-1',
+          title: 'Test villa',
+          city: 'Abidjan',
+          property_code: 'WKX2P-SL3WB-J',
+          property_type: 'villa',
+          property_status: 'fully_rented',
+          characteristics: { total_area: 300, bedrooms: 0, bathrooms: 0 },
+        },
+      }),
+    })
+    const { wrapper } = await mountAt('/en/agency/prospects/prospect-1')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="prospect-property"]').text()).toContain('WKX2P-SL3WB-J'),
+    )
+    const text = wrapper.get('[data-testid="prospect-property"]').text()
+    expect(text).toContain('Villa')
+    expect(text).toContain('Fully rented')
+    expect(text).toContain('300 m²')
+    expect(text).not.toContain('bath')
   })
 })

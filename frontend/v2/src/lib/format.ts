@@ -54,17 +54,20 @@ export function formatRelativeTime(iso: string, locale: string, now = Date.now()
   return format.format(Math.round(days / 365), 'year')
 }
 
+/** Not a date, or the API's empty one (year 1, "0001-01-01T00:00:00Z"). */
+const isUnset = (date: Date) => Number.isNaN(date.getTime()) || date.getUTCFullYear() <= 1
+
 /** "Nov 4, 2026" / "4 nov. 2026": a date from the API (UTC) in the reader's language. */
 export function formatDate(iso: string, locale: string): string {
   const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
+  if (isUnset(date)) return ''
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(date)
 }
 
 /** "Nov 29, 2026, 11:59 PM": a moment from the API in the reader's language, in UTC like formatDate. */
 export function formatDateTime(iso: string, locale: string): string {
   const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
+  if (isUnset(date)) return ''
   return new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',

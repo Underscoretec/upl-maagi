@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
+import { useToast } from '@/composables/useToast'
 import ListPagination from '@/components/ListPagination.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -25,6 +26,7 @@ import ProspectsTable from '../components/ProspectsTable.vue'
 import ProspectsToolbar from '../components/ProspectsToolbar.vue'
 import { PROSPECTS_PAGE_SIZE, prospectKeys } from '../api'
 import { useProspectList } from '../composables/useProspectList'
+import { prospectName } from '../display'
 import { prospectSavedNotice } from '../notice'
 import type { ApiProspect } from '../types'
 
@@ -33,7 +35,8 @@ import type { ApiProspect } from '../types'
  * interested in renting, searched and filtered, newest first. New prospects
  * are added in a dialog, or imported from a CSV.
  */
-const { t } = useI18n()
+const { t, te } = useI18n()
+const toast = useToast()
 const router = useRouter()
 const queryClient = useQueryClient()
 const { currency: agencyCurrency, loaded: agencyLoaded } = useAgencyCurrency()
@@ -65,7 +68,10 @@ async function openReject(prospect: ApiProspect) {
   runner.value?.openReject()
 }
 /** Saved from the list: the row shows the change (as in the old app). */
-function onEdited() {
+function onEdited(prospect: ApiProspect) {
+  toast.success(t('prospects.detail.notice.updated', { name: prospectName(t, te, prospect) }), {
+    testId: 'prospect-saved',
+  })
   void queryClient.invalidateQueries({ queryKey: prospectKeys.lists() })
 }
 
@@ -80,7 +86,9 @@ const empty = computed(() => !!data.value && data.value.items.length === 0 && da
  * #29): with a filter on, the total is wrong, so the list pages by previous and
  * next only (another page may follow when this one is full) and shows no count.
  */
-const hasNext = computed(() => (data.value?.items.length ?? 0) >= PROSPECTS_PAGE_SIZE)
+const hasNext = computed(
+  () => data.value?.hasNext ?? (data.value?.items.length ?? 0) >= PROSPECTS_PAGE_SIZE,
+)
 
 function clearFilters() {
   void router.replace({ query: {} })
@@ -195,6 +203,14 @@ function onImported() {
           @reject="openReject"
         />
       </div>
+      <p
+        v-if="data?.truncated"
+        class="text-sm text-muted-foreground"
+        role="note"
+        data-testid="prospects-search-truncated"
+      >
+        {{ t('prospects.searchTruncated') }}
+      </p>
       <nav
         v-if="data && hasFilters && (data.page > 1 || hasNext)"
         class="flex items-center justify-end gap-2 text-sm"

@@ -118,6 +118,15 @@ const money = (amount: number | null | undefined) =>
   amount == null ? '—' : formatMoney({ amount, currency: props.currency }, locale.value)
 const day = (iso?: string | null) => (iso ? formatDate(iso, locale.value) : '')
 const older = computed(() => props.proforma.history.filter((v) => v.id !== current.value?.id))
+/**
+ * The version before this draft, when the owner rejected it: the rejection
+ * opens a new draft, so the reason is on the old version.
+ */
+const rejected = computed(() => {
+  if (status.value !== 'draft') return null
+  const before = older.value.find((v) => v.version === current.value!.version - 1)
+  return before?.approval?.decision === 'rejected' ? before : null
+})
 </script>
 
 <template>
@@ -140,6 +149,20 @@ const older = computed(() => props.proforma.history.filter((v) => v.id !== curre
       <p class="text-muted-foreground" data-testid="proforma-hint">
         {{ t(`prospects.proforma.hints.${status ?? 'none'}`, { days: proforma.validity_days }) }}
       </p>
+
+      <div
+        v-if="rejected"
+        class="grid gap-1 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2"
+        role="note"
+        data-testid="proforma-rejected"
+      >
+        <p class="font-medium">
+          {{ t('prospects.proforma.rejectedTitle', { n: rejected.version }) }}
+        </p>
+        <p v-if="rejected.approval?.note" class="whitespace-pre-line">
+          {{ rejected.approval.note }}
+        </p>
+      </div>
 
       <dl v-if="current" class="grid grid-cols-2 gap-x-4 gap-y-2">
         <template v-if="current.issued_at">
@@ -242,6 +265,12 @@ const older = computed(() => props.proforma.history.filter((v) => v.id !== curre
                   {{ t(`prospects.proforma.statuses.${v.status}`) }}
                 </Badge>
               </span>
+              <p v-if="v.approval?.note" class="w-full text-muted-foreground">
+                <template v-if="v.approval.decision === 'rejected'">
+                  {{ t('prospects.proforma.rejectedBy') }}:
+                </template>
+                {{ v.approval.note }}
+              </p>
             </li>
           </ul>
         </CollapsibleContent>

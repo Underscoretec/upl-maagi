@@ -9,17 +9,13 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { getProperty, propertyKeys } from '@/features/properties/api'
 import { propertyAddress, statusVariant, typeVariant } from '@/features/properties/display'
 
-/**
- * One property the prospect wants (as the old app shows it): name and code,
- * place, type and status, rooms and area, linking to its page.
- */
+/** One property the prospect wants: name, code, place, type, status and size. */
 const props = defineProps<{ id: string }>()
 
-const { t, te, locale } = useI18n()
-const label = (group: string, value: string) => {
-  const key = `properties.${group}.${value}`
-  return te(key) ? t(key) : value
-}
+const { t, te } = useI18n()
+/** A properties.* label, else the raw value. */
+const label = (group: string, value: string) =>
+  te(`properties.${group}.${value}`) ? t(`properties.${group}.${value}`) : value
 
 const {
   data: property,
@@ -28,16 +24,6 @@ const {
 } = useQuery({
   queryKey: computed(() => propertyKeys.detail(props.id)),
   queryFn: ({ signal }) => getProperty(props.id, signal),
-})
-
-const rooms = computed(() => {
-  const c = property.value?.characteristics
-  if (!c?.bedrooms) return null
-  return t('prospects.detail.property.rooms', { bedrooms: c.bedrooms, bathrooms: c.bathrooms ?? 0 })
-})
-const area = computed(() => {
-  const m2 = property.value?.characteristics?.total_area
-  return m2 ? `${new Intl.NumberFormat(locale.value).format(m2)} m²` : null
 })
 </script>
 
@@ -60,35 +46,46 @@ const area = computed(() => {
       <div class="flex min-w-0 flex-wrap items-center gap-2">
         <RouterLink
           :to="{ name: 'agency.properties.view', params: { id: property.id } }"
-          class="truncate text-sm font-medium text-primary underline-offset-4 hover:underline"
+          class="truncate text-sm font-medium underline-offset-4 hover:underline"
         >
           {{ property.title || t('prospects.form.untitledProperty') }}
         </RouterLink>
         <Badge v-if="property.property_code" variant="muted" class="font-mono">
-          # {{ property.property_code }}
+          {{ property.property_code }}
         </Badge>
       </div>
       <span class="truncate text-xs text-muted-foreground">{{ propertyAddress(property) }}</span>
-      <div class="flex flex-wrap gap-1.5">
-        <Badge :variant="typeVariant(property.property_type)" data-testid="prospect-property-type">
+      <div class="flex flex-wrap gap-2">
+        <Badge v-if="property.property_type" :variant="typeVariant(property.property_type)">
           {{ label('types', property.property_type) }}
         </Badge>
-        <Badge
-          v-if="property.property_status"
-          :variant="statusVariant(property.property_status)"
-          data-testid="prospect-property-status"
-        >
+        <Badge v-if="property.property_status" :variant="statusVariant(property.property_status)">
           {{ label('statuses', property.property_status) }}
         </Badge>
       </div>
-      <dl v-if="rooms || area" class="mt-1 grid grid-cols-2 gap-3 border-l-2 pl-3 text-sm sm:grid-cols-3">
-        <div v-if="rooms" class="grid gap-0.5">
-          <dt class="text-xs text-muted-foreground">{{ t('prospects.detail.property.roomsLabel') }}</dt>
-          <dd class="font-medium" data-testid="prospect-property-rooms">{{ rooms }}</dd>
+      <dl class="mt-1 grid grid-cols-3 gap-3 border-l-2 pl-3 text-sm">
+        <div>
+          <dt class="text-xs text-muted-foreground">{{ t('prospects.detail.property.unit') }}</dt>
+          <dd class="font-medium break-all">
+            {{ property.property_code || property.id.slice(0, 8) }}
+          </dd>
         </div>
-        <div v-if="area" class="grid gap-0.5">
-          <dt class="text-xs text-muted-foreground">{{ t('prospects.detail.property.area') }}</dt>
-          <dd class="font-medium tabular-nums" data-testid="prospect-property-area">{{ area }}</dd>
+        <div v-if="property.characteristics?.bedrooms">
+          <dt class="text-xs text-muted-foreground">{{ t('prospects.detail.property.rooms') }}</dt>
+          <dd class="font-medium">
+            {{
+              t('prospects.detail.property.roomsValue', {
+                bedrooms: property.characteristics.bedrooms,
+                bathrooms: property.characteristics.bathrooms || 0,
+              })
+            }}
+          </dd>
+        </div>
+        <div v-if="property.characteristics?.total_area">
+          <dt class="text-xs text-muted-foreground">
+            {{ t('prospects.detail.property.surface') }}
+          </dt>
+          <dd class="font-medium tabular-nums">{{ property.characteristics.total_area }} m²</dd>
         </div>
       </dl>
     </div>

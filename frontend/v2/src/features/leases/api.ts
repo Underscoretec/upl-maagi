@@ -1,9 +1,18 @@
+import type { ApiProspect } from '@/features/prospects/types'
 import { api, isApiError, toPaginated, type ApiPaginatedData } from '@/lib/api'
 import type {
   ApiCommissionRule,
   ApiFinancialDefaults,
   ApiFirstInvoicePreview,
   ApiLease,
+  ApiLeaseAmendment,
+  ApiLeaseParty,
+  CommissionRulePayload,
+  ApiLeaseTransfer,
+  NewRenterPayload,
+  ApiRenterOption,
+  CreateTransferPayload,
+  CreateAmendmentPayload,
   ApiLeaseListItem,
   ApiLeasePaymentRow,
   ApiLeasePaymentSummary,
@@ -12,8 +21,8 @@ import type {
   ApiWithholdingRule,
   CreateLeasePayload,
   FirstInvoicePreviewInput,
+  LeaseChanges,
   LeaseListFilters,
-  PartyRole,
 } from './types'
 
 /**
@@ -34,6 +43,9 @@ export const leaseKeys = {
   list: (filters: LeaseListFilters) => [...leaseKeys.lists(), filters] as const,
   stats: () => [...leaseKeys.all, 'stats'] as const,
   detail: (id: string) => [...leaseKeys.all, 'detail', id] as const,
+  amendments: (id: string) => [...leaseKeys.detail(id), 'amendments'] as const,
+  transfers: (id: string) => [...leaseKeys.detail(id), 'transfers'] as const,
+  occupancy: () => [...leaseKeys.all, 'occupancy'] as const,
   paymentSummary: (id: string) => [...leaseKeys.detail(id), 'payment-summary'] as const,
   /** With the language: the rows carry period labels the server writes in it. */
   payments: (id: string, locale: string) => [...leaseKeys.detail(id), 'payments', locale] as const,
@@ -96,6 +108,150 @@ export async function listLeasePayments(id: string, signal?: AbortSignal) {
   return data.payments ?? []
 }
 
+/**
+ * PATCH /payments/invoice-settlement/:paymentId, for a cheque or transfer still
+ * clearing (needs financial:update). `clear` settles the invoice; `reverse`
+ * cancels a payment that will not clear.
+ */
+export function settlePendingPayment(
+  paymentId: string,
+  body:
+    { action: 'clear'; reference?: string; notes?: string } | { action: 'reverse'; reason: string },
+) {
+  return api.patch(`/payments/invoice-settlement/${encodeURIComponent(paymentId)}`, body)
+}
+
+/** PATCH /leases/:id without an action: only the fields sent change. */
+export function updateLease(id: string, changes: LeaseChanges) {
+  return api.patch(`/leases/${encodeURIComponent(id)}`, changes)
+}
+
+const amendmentsPath = (leaseId: string) => `/leases/${encodeURIComponent(leaseId)}/amendments`
+
+export async function listAmendments(leaseId: string, signal?: AbortSignal) {
+  const data = await api.get<ApiLeaseAmendment[] | null>(amendmentsPath(leaseId), { signal })
+  return data ?? []
+}
+
+export function createAmendment(leaseId: string, body: CreateAmendmentPayload) {
+  return api.post<ApiLeaseAmendment>(amendmentsPath(leaseId), body)
+}
+
+/** Applies the change to the lease at once, whatever its effective date. */
+export function approveAmendment(leaseId: string, amendmentId: string) {
+  return api.post(`${amendmentsPath(leaseId)}/${encodeURIComponent(amendmentId)}/approve`, {})
+}
+
+export function rejectAmendment(leaseId: string, amendmentId: string, reason: string) {
+  return api.post(`${amendmentsPath(leaseId)}/${encodeURIComponent(amendmentId)}/reject`, {
+    reason,
+  })
+}
+
+/**
+ * GET /leases/withholding-rule → whether renters may withhold tax from the
+ * rent in the agency's country on that day.
+ */
+export function getWithholdingRule(date: string, signal?: AbortSignal) {
+  return api.get<{ available: boolean; rule?: ApiWithholdingRule | null }>(
+    '/leases/withholding-rule',
+    { query: { date }, signal },
+  )
+}
+
+export type BulkLeaseAction =
+  | { status: 'active' }
+  | { status: 'cancelled'; reason: string }
+  | { status: 'terminated'; reason: string; termination_date: string; notice_days: number }
+
+/**
+ * POST /leases/bulk/status: each lease goes through its normal rules. 200 all
+ * done, 207 some (both answer results), 400 LEASE_BULK_ALL_FAILED none.
+ */
+export function bulkLeaseStatus(leaseIds: string[], action: BulkLeaseAction) {
+  return api.post<{ results: { lease_id: string; success: boolean }[] }>('/leases/bulk/status', {
+    lease_ids: leaseIds,
+    ...action,
+  })
+}
+
+/** Turns auto-renewal off; only an active lease that renews by itself accepts it. */
+export function optOutRenewal(leaseId: string, reason: string) {
+  return api.post(`/leases/${encodeURIComponent(leaseId)}/opt-out-renewal`, { reason })
+}
+
+/**
+ * GET /reporting/kpi-dashboard → unit_stats (kpi_tracker_service.go): the share
+ * of the agency's units that are rented, as a percent. Null when it has no unit.
+ */
+export async function getOccupancyRate(signal?: AbortSignal) {
+  const data = await api.get<{ unit_stats?: { total_units?: number; occupancy_rate?: number } }>(
+    '/reporting/kpi-dashboard',
+    { signal },
+  )
+  const stats = data.unit_stats
+  return stats?.total_units && typeof stats.occupancy_rate === 'number'
+    ? stats.occupancy_rate
+    : null
+}
+
+/**
+ * POST /renters → { renter }: an active renter, for a lease about to be made.
+ * Deprecated, used because new_renter on POST /leases fails (release.ts).
+ */
+export async function createLeaseRenter(payload: NewRenterPayload) {
+  const data = await api.post<{ renter: { id: string } }>('/renters', payload)
+  return data.renter.id
+}
+
+export function createRenterErrorKey(error: unknown): string {
+  if (!isApiError(error)) return 'leases.form.errors.renterCreate'
+  if (error.status === 403) return 'leases.form.errors.renterForbidden'
+  if (error.code === 'network_error') return 'leases.form.errors.network'
+  return 'leases.form.errors.renterCreate'
+}
+
+/** Prospects ready to become renters (the first 100, as the old app lists them). */
+export async function listApprovedProspects(signal?: AbortSignal) {
+  const data = await api.get<{ prospects?: ApiProspect[] | null }>('/prospects', {
+    query: { status: 'approved', page: 1, limit: 100 },
+    signal,
+  })
+  return data.prospects ?? []
+}
+
+const transfersPath = (leaseId: string) => `/leases/${encodeURIComponent(leaseId)}/transfers`
+
+export async function listTransfers(leaseId: string, signal?: AbortSignal) {
+  const data = await api.get<ApiLeaseTransfer[] | null>(transfersPath(leaseId), { signal })
+  return data ?? []
+}
+
+export function createTransfer(leaseId: string, body: CreateTransferPayload) {
+  return api.post<ApiLeaseTransfer>(transfersPath(leaseId), body)
+}
+
+/** approve applies the new renter (and rent) to the lease at once. */
+export function actOnTransfer(
+  leaseId: string,
+  transferId: string,
+  action: 'approve' | 'reject' | 'cancel',
+  reason?: string,
+) {
+  return api.post(
+    `${transfersPath(leaseId)}/${encodeURIComponent(transferId)}/${action}`,
+    reason ? { reason } : {},
+  )
+}
+
+/** GET /renters/:id → { renter }: for showing a name. */
+export async function getRenter(id: string, signal?: AbortSignal) {
+  const data = await api.get<{ renter: ApiRenterOption }>(`/renters/${encodeURIComponent(id)}`, {
+    signal,
+  })
+  return data.renter
+}
+
 /** Renters the New Lease picker lists per search. */
 export const RENTER_OPTIONS_PAGE_SIZE = 20
 
@@ -135,6 +291,7 @@ export function previewFirstInvoice(input: FirstInvoicePreviewInput, signal?: Ab
       rent: input.rent && input.rent > 0 ? input.rent : undefined,
       currency: input.currency,
       lease_type: input.leaseType,
+      composition_choice: input.compositionChoice,
       term_months: input.termMonths,
       deposit_months: input.depositMonths,
       prepaid_rent_months: input.prepaidMonths,
@@ -155,6 +312,32 @@ export async function createLease(payload: CreateLeasePayload) {
   return data.lease
 }
 
+/** POST /files, filed under the lease: the signed contract joins the lease's documents. */
+export async function uploadSignedContract(leaseId: string, file: File) {
+  const form = new FormData()
+  form.append('file', file)
+  form.append('entity_type', 'lease')
+  form.append('entity_id', leaseId)
+  const data = await api.post<{ file: { id: string } }>('/files', form)
+  return data.file.id
+}
+
+/**
+ * PATCH /leases/:id {action: "sign"}. The contract is recorded by its API
+ * address, which needs a signed-in user and never expires (a storage URL does).
+ */
+export function signLease(id: string, contractFileId: string) {
+  return api.patch(`/leases/${encodeURIComponent(id)}`, {
+    action: 'sign',
+    signed_contract_url: `/api/v1/files/${encodeURIComponent(contractFileId)}/download`,
+  })
+}
+
+/** PATCH /leases/:id {action: "activate"}: 409 while the first payment is not collected. */
+export function activateLease(id: string) {
+  return api.patch(`/leases/${encodeURIComponent(id)}`, { action: 'activate' })
+}
+
 /**
  * Failures of POST /leases that have a sentence. Some come as a code, some
  * only as the message (backend request #18 asks codes for them all).
@@ -165,12 +348,37 @@ const CREATE_ERRORS: Record<string, string> = {
   INVALID_FIRST_PAYMENT_INPUTS: 'firstPaymentInputs',
 }
 
+/**
+ * The field a refusal is about. Most come only as the server's sentence, which
+ * is matched here and never shown.
+ */
+const FIELD_REFUSALS = [
+  [/late fee/i, 'late_fee_amount'],
+  [/payment day/i, 'due_day'],
+  [/grace period/i, 'grace_days'],
+  [/termination notice/i, 'notice_days'],
+  [/overlaps with the requested period|unit not found|unit does not belong/i, 'unit_id'],
+  [/cannot be assigned to new leases|renter profile/i, 'renter_id'],
+  [/end.date must be after/i, 'end_date'],
+  [/monthly rent must be/i, 'monthly_rent'],
+  [/security deposit cannot/i, 'deposit_months'],
+] as const
+
+export type RefusedField = (typeof FIELD_REFUSALS)[number][1]
+
+export function createLeaseRefusedField(error: unknown): RefusedField | null {
+  if (!isApiError(error)) return null
+  const text = `${error.message} ${typeof error.details === 'string' ? error.details : ''}`
+  return FIELD_REFUSALS.find(([pattern]) => pattern.test(text))?.[1] ?? null
+}
+
 /** The i18n key of a failed lease creation. Never the backend's own text. */
 export function createLeaseErrorKey(error: unknown): string {
   if (!isApiError(error)) return 'leases.form.errors.generic'
   const known = CREATE_ERRORS[error.code] ?? CREATE_ERRORS[error.message]
   if (known) return `leases.form.errors.${known}`
   if (error.status === 409) return 'leases.form.errors.unitTaken'
+  if (error.code.startsWith('rental.lease.withholding')) return 'leases.form.errors.withholding'
   if (error.status === 403) return 'leases.form.errors.forbidden'
   if (error.code === 'network_error') return 'leases.form.errors.network'
   return 'leases.form.errors.generic'
@@ -208,14 +416,45 @@ export interface CommissionChain {
   engagementId?: string
 }
 
+/** PATCH /leases/:id: a `from` of null ends the withholding altogether. */
+export function setRentWithholding(id: string, value: { from: string; to?: string } | null) {
+  return api.patch(`/leases/${encodeURIComponent(id)}`, {
+    rent_withholding: value ?? { from: null },
+  })
+}
+
+/** The lease's own management rates, ended ones included. */
+export async function listLeaseCommissions(leaseId: string, signal?: AbortSignal) {
+  const data = await api.get<ApiCommissionRule[] | null>('/commission-rules', {
+    query: { scope: 'lease', scope_id: leaseId, kind: 'management', include_expired: true },
+    signal,
+  })
+  return data ?? []
+}
+
 /**
  * GET /commission-rules/effective?kind=management: the agency commission
- * rule that applies to a unit's rent (lease, unit, property, engagement…).
- * null when none is authored (the answer then has no data).
+ * rule that applies, looked for on the lease, the unit, the property, the
+ * engagement, then the agency. Takes a lease (its detail page) or, before the
+ * lease exists, the unit/property/engagement chain (New Lease). null when
+ * none is authored (the answer then has no data).
  */
-export async function getEffectiveCommission(chain: CommissionChain, signal?: AbortSignal) {
+export async function getEffectiveCommission(
+  target: CommissionChain | ApiLease,
+  signal?: AbortSignal,
+) {
+  const chain: CommissionChain & { leaseId?: string } =
+    'id' in target
+      ? {
+          leaseId: target.id,
+          propertyId: target.property_id,
+          unitId: target.unit_id ?? undefined,
+          engagementId: target.engagement_id ?? undefined,
+        }
+      : target
   const data = await api.get<ApiCommissionRule | null | undefined>('/commission-rules/effective', {
     query: {
+      lease_id: chain.leaseId || undefined,
       property_id: chain.propertyId,
       unit_id: chain.unitId || undefined,
       engagement_id: chain.engagementId || undefined,
@@ -226,20 +465,68 @@ export async function getEffectiveCommission(chain: CommissionChain, signal?: Ab
   return data && typeof data === 'object' && 'calc_type' in data ? data : null
 }
 
-/**
- * GET /leases/withholding-rule?date=: the country's rule for the renter
- * withholding the owner's tax from the rent, for the year of `date`. null
- * when the country has none.
- */
-export async function getWithholdingRule(date: string | undefined, signal?: AbortSignal) {
-  const data = await api.get<{ available: boolean; rule?: ApiWithholdingRule }>(
-    '/leases/withholding-rule',
-    { query: { date: date || undefined }, signal },
-  )
-  return data.available && data.rule ? data.rule : null
+/** The server ends the earlier period just before the new one starts. */
+export function createCommissionRule(body: CommissionRulePayload) {
+  return api.post<ApiCommissionRule>('/commission-rules', body)
 }
 
-/** POST /leases/:id/parties: another renter on the lease (co-renter, guarantor…). */
-export function addLeaseParty(leaseId: string, party: { renter_id: string; role: PartyRole }) {
-  return api.post<unknown>(`/leases/${leaseId}/parties`, party)
+export function deleteCommissionRule(id: string) {
+  return api.delete(`/commission-rules/${encodeURIComponent(id)}`)
+}
+
+const partiesPath = (leaseId: string) => `/leases/${encodeURIComponent(leaseId)}/parties`
+
+export async function listLeaseParties(leaseId: string, signal?: AbortSignal) {
+  const data = await api.get<{ parties: ApiLeaseParty[] | null }>(partiesPath(leaseId), { signal })
+  return data.parties ?? []
+}
+
+export function addLeaseParty(
+  leaseId: string,
+  body: { role: string; responsible_share?: number; notes?: string } & (
+    | { renter_id: string }
+    // A person who is not a renter, as the old app sends them.
+    | { full_name: string; phone?: string; email?: string; salutation?: string }
+  ),
+) {
+  return api.post(partiesPath(leaseId), body)
+}
+
+const partyPath = (leaseId: string, partyId: string) =>
+  `/leases/${encodeURIComponent(leaseId)}/parties/${encodeURIComponent(partyId)}`
+
+/** PATCH takes the role, share and notes only; a field left out is kept. */
+export function updateLeaseParty(
+  leaseId: string,
+  partyId: string,
+  body: { role: string; responsible_share?: number; notes: string },
+) {
+  return api.patch(partyPath(leaseId, partyId), body)
+}
+
+/** A soft delete: the server keeps the history. */
+export function removeLeaseParty(leaseId: string, partyId: string) {
+  return api.delete(partyPath(leaseId, partyId))
+}
+
+/**
+ * PATCH /leases/:id: cancel (a lease that has not started) or terminate (a
+ * running one, from a later day, respecting its notice period).
+ */
+export function endLease(
+  id: string,
+  body:
+    | { action: 'cancel'; reason: string }
+    | { action: 'terminate'; reason: string; termination_date: string; notice_days: number },
+) {
+  return api.patch(`/leases/${encodeURIComponent(id)}`, body)
+}
+
+/**
+ * POST /reminders/process: the rent due, overdue and lease ending reminders.
+ * It takes no lease: it runs for every active lease of the agency. Each type
+ * answers "processed", or a text saying why it failed.
+ */
+export function processReminders() {
+  return api.post<Record<string, string>>('/reminders/process')
 }

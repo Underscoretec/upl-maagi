@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 
 import { REFRESH_TOKEN_KEY } from '../features/auth/store'
-import { createLeaseErrorKey } from '../features/leases/api'
+import { createLeaseErrorKey, createLeaseRefusedField } from '../features/leases/api'
 import { firstInvoiceLineLabel } from '../features/leases/display'
 import { leaseRelease } from '../features/leases/release'
 import {
@@ -22,6 +22,7 @@ import { ApiError } from '../lib/api'
 import { formatMoney } from '../lib/format'
 import { i18n } from '../i18n'
 import {
+  fail,
   authResponse,
   lastCall,
   mockApi,
@@ -58,8 +59,6 @@ const ENGAGEMENT: ApiEngagement = {
   owner_id: 'owner-1',
   engagement_type: 'rental',
   status: 'active',
-  commission_type: 'percent',
-  commission_rate: 10,
   property_title: 'Résidence Test',
   property_city: 'Abidjan',
   owner_name: 'Aya Test',
@@ -73,16 +72,6 @@ const UNIT = {
   bedrooms: 2,
   bathrooms: 1,
   status: 'available',
-}
-const COMPANY = {
-  id: 'renter-2',
-  renter_code: 'RNT-0002',
-  renter_type: 'company',
-  full_name: 'Société Test SARL',
-  company_name: 'Société Test SARL',
-  email: 'compta@example.com',
-  phone: '+2250700000001',
-  status: 'active',
 }
 const RENTER = {
   id: 'renter-1',
@@ -162,14 +151,6 @@ function preview(query: Record<string, string>): ApiFirstInvoicePreview {
   }
 }
 
-/** GET /settings/financial/effective: the agency's payment terms and first payment. */
-const FINANCIAL = {
-  payment_profile: {
-    effective: { basis: 'advance', due_day: 1, frequency: 'monthly', grace_days: 5 },
-  },
-  first_payment: { effective: { deposit_months: 2, prepaid_rent_months: 2 } },
-}
-
 type Handlers = Parameters<typeof mockApi>[0]
 
 function signedIn(extra: Handlers = {}, permissions: string[] = ['*:*']) {
@@ -185,23 +166,6 @@ function signedIn(extra: Handlers = {}, permissions: string[] = ['*:*']) {
     'GET /settings/brand': ok({}),
     'GET /tenants/current': ok({ id: 'tenant-1', name: 'MAAGI Demo Company', currency: 'XOF' }),
     'GET /settings/config/first-invoice': (_body, _init, query) => ok(preview(query)),
-    'GET /settings/financial/effective': ok(FINANCIAL),
-    'GET /settings/config/effective': ok({
-      knobs: [{ key: 'leasing.deposit_custody_default', value: 'held_by_agency' }],
-    }),
-    'GET /commission-rules/effective': ok(null),
-    'GET /leases/withholding-rule': ok({
-      available: true,
-      rule: {
-        renter_types: ['company'],
-        lease_types: [],
-        rates: [
-          { rate_category: 'individual', rate_bps: 1200 },
-          { rate_category: 'legal_entity', rate_bps: 1500 },
-        ],
-      },
-    }),
-    'POST /leases/lease-9/parties': [201, { success: true, message: 'ok', data: {} }],
     'GET /engagements': ok({
       items: [ENGAGEMENT],
       total: 1,
@@ -212,7 +176,7 @@ function signedIn(extra: Handlers = {}, permissions: string[] = ['*:*']) {
       has_previous: false,
     }),
     'GET /properties/property-1/units': ok({ units: [UNIT] }),
-    'GET /renters': ok({ renter_profiles: [RENTER, COMPANY], total: 2, page: 1, page_size: 20 }),
+    'GET /renters': ok({ renter_profiles: [RENTER], total: 1, page: 1, page_size: 20 }),
     'POST /leases': [
       201,
       {
@@ -276,18 +240,6 @@ async function pickDate(testid: string, day: string) {
     await flushPromises()
   }
   calendar().querySelector<HTMLElement>(`[data-value="${day}"]:not([data-outside-view])`)!.click()
-  await flushPromises()
-}
-
-/** Choose an option of a shadcn Select: open it from the keyboard, then pick by its text. */
-async function chooseOption(wrapper: VueWrapper, testid: string, text: string) {
-  await wrapper.get(`[data-testid="${testid}"]`).trigger('keydown', { key: 'Enter' })
-  await flushPromises()
-  const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((o) =>
-    o.textContent?.includes(text),
-  )
-  if (!option) throw new Error(`No option "${text}" in ${testid}`)
-  option.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
   await flushPromises()
 }
 
@@ -409,7 +361,9 @@ describe('new lease helpers', () => {
         deposit_months: '3',
         prepaid_months: '0',
         deposit_custody: 'held_by_owner',
-        recurring_fees: [{ name: ' Service charges ', amount: '15000', frequency: 'monthly' }],
+        recurring_fees: [
+          { name: ' Service charges ', amount: '15000', frequency: 'monthly', discount: false },
+        ],
         one_time_fees: [{ name: 'Welcome discount', amount: '5000', discount: true }],
         fee_quantities: { stamp_duty: '10' },
         fee_amounts: { key_money: '' },
@@ -442,6 +396,36 @@ describe('new lease helpers', () => {
     })
   })
 
+  it('sends the extra terms only when they are set', () => {
+    const payload = toCreateLeasePayload(
+      values({
+        payment_frequency: 'quarterly',
+        billing_basis: 'arrears',
+        due_day: '5',
+        commission_type: 'percent',
+        commission_value: '7,5',
+        special_conditions: 'No pets\n\n  No subletting  ',
+        withholding: true,
+      }),
+      'XOF',
+      { depositMonths: 2, prepaidMonths: 2 },
+    )
+    expect(payload.settings?.payment_profile).toEqual({
+      frequency: 'quarterly',
+      basis: 'arrears',
+      due_day: 5,
+    })
+    expect(payload.lease_terms).toMatchObject({
+      payment_day: 5,
+      payment_frequency: 'quarterly',
+      grace_period_days: 3,
+      late_fee_percentage: 200,
+      special_conditions: ['No pets', 'No subletting'],
+    })
+    expect(payload.commission_override).toEqual({ type: 'percent', rate_percent: 7.5 })
+    expect(payload.rent_withholding).toEqual({ from: '2027-01-01T00:00:00Z' })
+  })
+
   it('sends a new renter instead of an existing one', () => {
     const payload = toCreateLeasePayload(
       values({
@@ -449,6 +433,11 @@ describe('new lease helpers', () => {
         renter_id: '',
         new_renter: {
           renter_type: 'company',
+          salutation: '',
+          registration_number: '',
+          contact_person_name: '',
+          id_type: '',
+          id_number: '',
           first_name: 'ignored',
           last_name: '',
           company_name: ' Test SARL ',
@@ -467,6 +456,31 @@ describe('new lease helpers', () => {
       company_name: 'Test SARL',
       email: 'contact@example.com',
       phone: '+2250700000001',
+    })
+  })
+
+  it('sends a fixed late fee without the percentage', () => {
+    const payload = toCreateLeasePayload(values({ late_fee_amount: '5000' }), 'XOF', {
+      depositMonths: 2,
+      prepaidMonths: 2,
+    })
+    expect(payload.lease_terms).toMatchObject({
+      late_fee_percentage: 0,
+      late_fee_amount: { amount: 5000, currency: 'XOF' },
+    })
+  })
+
+  it('bills the service charges monthly and on the first invoice, and sends the formality', () => {
+    const payload = toCreateLeasePayload(
+      values({ monthly_charges: '5000', composition_choice: 'legalisation' }),
+      'XOF',
+      { depositMonths: 2, prepaidMonths: 2 },
+    )
+    expect(payload.composition_choice).toBe('legalisation')
+    expect(payload.settings?.first_payment?.fee_amounts).toEqual({ recurring_fees: 5000 })
+    expect(payload.rental_conditions?.fees?.recurring_fees[0]).toMatchObject({
+      name: 'Charges locatives',
+      amount: { amount: 5000, currency: 'XOF' },
     })
   })
 
@@ -524,32 +538,15 @@ describe('new lease form', () => {
     expect(wrapper.find('[data-testid="lease-form"]').exists()).toBe(false)
   })
 
-  it('starts from the agency’s payment terms and deposit, and asks only active renters', async () => {
+  it('starts from the agency’s deposit and advance, and asks only active renters', async () => {
     const api = signedIn()
     const wrapper = await openForm()
     expect(document.title).toBe('New lease · MAAGI')
 
-    // The old New Lease's sections, in its order (residential: payment terms after the term).
-    const titles = wrapper.findAll('h2').map((h) => h.text())
-    expect(titles).toEqual([
-      'Parties & property',
-      'Lease type & terms',
-      'Payment terms',
-      'Financial terms',
-      'Fees & charges',
-      'Additional terms (optional)',
-    ])
-
-    expect(wrapper.get('[data-testid="lease-form-frequency"]').text()).toContain('Monthly')
-    expect(wrapper.get('[data-testid="lease-form-basis"]').text()).toContain('In advance')
-    expect(wrapper.get('[data-testid="lease-form-due-day"]').text()).toContain('1')
-    expect(wrapper.get<HTMLInputElement>('input[name="grace_days"]').element.value).toBe('5')
     expect(wrapper.get<HTMLInputElement>('input[name="deposit_months"]').element.value).toBe('2')
-    expect(wrapper.get('[data-testid="lease-form-custody"]').text()).toContain('Held by the agency')
-    // Effective today, for a year.
-    expect(wrapper.get('[data-testid="lease-form-ends"]').text()).toBe('Ends Dec 21, 2027')
-    // No first invoice is previewed: a direct lease has none.
-    expect(calls(api, 'GET /settings/config/first-invoice')).toHaveLength(0)
+    expect(wrapper.get<HTMLInputElement>('input[name="prepaid_months"]').element.value).toBe('2')
+    expect(wrapper.get('[data-testid="lease-form-cadence"]').text()).toContain('Monthly')
+    expect(wrapper.find('[data-testid="lease-form-preview-waiting"]').exists()).toBe(true)
 
     // Only properties under an active rental engagement; only active renters.
     await vi.waitFor(() => expect(calls(api, 'GET /engagements')).not.toHaveLength(0))
@@ -560,29 +557,34 @@ describe('new lease form', () => {
     await vi.waitFor(() => expect(calls(api, 'GET /renters')).not.toHaveLength(0))
     expect(lastCall(calls(api, 'GET /renters'))?.query).toMatchObject({ status: 'active' })
 
-    // "New renter" (#22) and "Approved prospect" (#23) are switched off.
-    expect(wrapper.find('[data-testid="lease-form-renter-mode"]').exists()).toBe(false)
+    // "New renter" is switched off in these tests; the other two ways are offered.
+    expect(wrapper.find('[data-testid="lease-form-renter-mode-new"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="lease-form-renter-mode-prospect"]').exists()).toBe(true)
   })
 
-  it('creates a direct lease with no first invoice and opens it', async () => {
+  it('creates a draft lease and opens it', async () => {
     const api = signedIn()
     const wrapper = await openForm()
     await fillIn(wrapper)
 
-    // The engagement's commission is the default; the summary prices one period.
-    await vi.waitFor(() =>
-      expect(wrapper.get<HTMLInputElement>('input[name="commission_value"]').element.value).toBe(
-        '10',
-      ),
-    )
-    expect(wrapper.get('[data-testid="lease-form-deposit-total"]').text()).toContain(
+    // The last day follows the first; the term shows.
+    expect(wrapper.get('[data-testid="lease-form-term"]').text()).toBe('12 months')
+    expect(wrapper.get('[data-testid="lease-form-deposit-amount"]').text()).toBe(
       `${fcfa(300000)} in all.`,
     )
-    expect(wrapper.get('[data-testid="lease-summary-billed"]').text()).toBe(fcfa(150000))
-    expect(wrapper.get('[data-testid="lease-summary-commission"]').text()).toBe(fcfa(15000))
-    expect(wrapper.get('[data-testid="lease-summary-approval"]').text()).toContain(
-      'Matches the agency defaults',
-    )
+
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-preview-total"]'), {
+      timeout: 2000,
+    })
+    expect(wrapper.get('[data-testid="lease-form-preview-total"]').text()).toBe(fcfa(607500))
+    expect(lastCall(calls(api, 'GET /settings/config/first-invoice'))?.query).toMatchObject({
+      rent: '150000',
+      currency: 'XOF',
+      lease_type: 'residential',
+      term_months: '12',
+      deposit_months: '2',
+      prepaid_rent_months: '2',
+    })
 
     await wrapper.get('[data-testid="lease-form"]').trigger('submit')
     await vi.waitFor(() => expect(calls(api, 'POST /leases')).toHaveLength(1))
@@ -593,35 +595,10 @@ describe('new lease form', () => {
       renter_id: 'renter-1',
       monthly_rent: { amount: 150000, currency: 'XOF' },
       security_deposit: { amount: 300000, currency: 'XOF' },
-      deposit_custody: 'held_by_agency',
       start_date: '2027-01-01T00:00:00Z',
       end_date: '2027-12-31T00:00:00Z',
       lease_type: 'residential',
-      lease_terms: {
-        payment_day: 1,
-        payment_frequency: 'monthly',
-        grace_period_days: 5,
-        auto_renewal: false,
-        termination_notice_days: 30,
-        pets_allowed: false,
-        sublet_allowed: false,
-        renewable: false,
-        renewal_notice_period: 30,
-        max_occupants: 1,
-        security_deposit_refundable: true,
-      },
-      rental_conditions: { utilities_included: [] },
-      settings: {
-        payment_profile: {
-          basis: 'advance',
-          frequency: 'monthly',
-          due_day: 1,
-          first_payment: { deposit_months: 2 },
-        },
-        first_payment: { skip: true },
-      },
     })
-    expect(calls(api, 'POST /leases/lease-9/parties')).toHaveLength(0)
 
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('agency.leases.view'))
     expect(router.currentRoute.value.params.id).toBe('lease-9')
@@ -631,165 +608,29 @@ describe('new lease form', () => {
     )
   })
 
-  it('sends the terms that differ, the fees, the optional terms and the other parties', async () => {
+  it('previews and sends a different deposit', async () => {
     const api = signedIn()
     const wrapper = await openForm()
     await fillIn(wrapper)
-
-    await chooseOption(wrapper, 'lease-form-frequency', 'Quarterly')
-    await wrapper.get('input[name="grace_days"]').setValue('10')
-    await wrapper.get('input[name="deposit_months"]').setValue('0')
-    await vi.waitFor(() =>
-      expect(wrapper.get('[data-testid="lease-form-custody"]').text()).toContain(
-        'No deposit required',
-      ),
-    )
-    await vi.waitFor(() =>
-      expect(wrapper.get<HTMLInputElement>('input[name="commission_value"]').element.value).toBe(
-        '10',
-      ),
-    )
-    await wrapper.get('input[name="commission_value"]').setValue('8')
-    await wrapper.get('input[name="charges"]').setValue('10000')
-    await wrapper.get('[data-testid="lease-form-add-fee"]').trigger('click')
-    await wrapper.get('input[name="fees[0].name"]').setValue('Remise fidélité')
-    await wrapper.get('input[name="fees[0].amount"]').setValue('2000')
-    await chooseOption(wrapper, 'lease-form-fee-kind-0', 'Discount')
-
-    await wrapper.get('[data-testid="lease-form-add-party"]').trigger('click')
-    await chooseOption(wrapper, 'lease-form-party-renter-0', 'Société Test SARL')
-    await chooseOption(wrapper, 'lease-form-party-role-0', 'Guarantor')
-
-    await wrapper.get('[data-testid="lease-form-additional-terms"]').trigger('click')
-    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-auto-renewal"]'))
-    await wrapper.get('[data-testid="lease-form-auto-renewal"]').trigger('click')
-    await wrapper.get('input[name="rent_increase"]').setValue('5')
-    await wrapper.get('input[name="late_fee"]').setValue('5000')
-    await wrapper.get('[data-testid="lease-form-utility-water"]').trigger('click')
-    await wrapper.get('[data-testid="lease-form-pets"]').trigger('click')
-    await vi.waitFor(() => wrapper.get('input[name="pet_deposit"]'))
-    await wrapper.get('input[name="pet_deposit"]').setValue('20000')
+    await wrapper.get('input[name="deposit_months"]').setValue('3')
     await flushPromises()
 
-    // (150 000 + 10 000 − 2 000) × 3 months.
-    expect(wrapper.get('[data-testid="lease-summary-billed"]').text()).toBe(fcfa(474000))
-    const approval = wrapper.get('[data-testid="lease-summary-approval"]').text()
-    expect(approval).toContain('Agency-owner approval required')
-    expect(approval).toContain('Deposit changed')
-    expect(approval).toContain('Commission changed')
-    expect(approval).toContain('Discount · Remise fidélité')
+    await vi.waitFor(
+      () =>
+        expect(
+          lastCall(calls(api, 'GET /settings/config/first-invoice'))?.query.deposit_months,
+        ).toBe('3'),
+      { timeout: 2000 },
+    )
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="lease-form-preview-total"]').text()).toBe(fcfa(757500)),
+    )
 
     await wrapper.get('[data-testid="lease-form"]').trigger('submit')
     await vi.waitFor(() => expect(calls(api, 'POST /leases')).toHaveLength(1))
     expect(lastCall(calls(api, 'POST /leases'))?.body).toMatchObject({
-      security_deposit: { amount: 0, currency: 'XOF' },
-      deposit_custody: 'no_deposit_required',
-      lease_terms: {
-        payment_frequency: 'quarterly',
-        grace_period_days: 10,
-        auto_renewal: true,
-        renewable: true,
-        rent_increase_on_renewal: 500,
-        late_fee_amount: { amount: 5000, currency: 'XOF' },
-        pets_allowed: true,
-        max_occupants: 1,
-      },
-      rental_conditions: {
-        utilities_included: ['water'],
-        pet_deposit: { amount: 20000, currency: 'XOF' },
-        fees: {
-          one_time_fees: [],
-          recurring_fees: [
-            expect.objectContaining({
-              name: 'Charges locatives',
-              amount: { amount: 10000, currency: 'XOF' },
-              fee_type: 'recurring',
-              frequency: 'monthly',
-            }),
-            expect.objectContaining({
-              name: 'Remise fidélité',
-              amount: { amount: 2000, currency: 'XOF' },
-              discount: true,
-            }),
-          ],
-        },
-      },
-      settings: {
-        payment_profile: {
-          frequency: 'quarterly',
-          grace_days: 10,
-          first_payment: { deposit_months: 0 },
-        },
-        first_payment: { skip: true },
-      },
-      commission_override: { type: 'percent', rate_percent: 8 },
-    })
-    // The other party goes on once the lease exists.
-    await vi.waitFor(() => expect(calls(api, 'POST /leases/lease-9/parties')).toHaveLength(1))
-    expect(lastCall(calls(api, 'POST /leases/lease-9/parties'))?.body).toEqual({
-      renter_id: 'renter-2',
-      role: 'guarantor',
-    })
-  })
-
-  it('puts payment terms last on a commercial lease', async () => {
-    signedIn()
-    const wrapper = await openForm()
-    await wrapper.get('[data-testid="lease-form-type-commercial"]').trigger('click')
-    await flushPromises()
-    const titles = wrapper.findAll('h2').map((h) => h.text())
-    expect(titles.indexOf('Payment terms')).toBe(titles.indexOf('Fees & charges') + 1)
-  })
-
-  it('creates a draft without a renter', async () => {
-    const api = signedIn()
-    const wrapper = await openForm()
-    await wrapper.get('[data-testid="lease-form-as-draft"]').trigger('click')
-    await flushPromises()
-    expect(wrapper.find('[data-testid="lease-form-renter-search"]').exists()).toBe(false)
-
-    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-property-eng-1"]'))
-    await wrapper.get('[data-testid="lease-form-property-eng-1"]').trigger('click')
-    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-unit"]'))
-    await wrapper.get('input[name="monthly_rent"]').setValue('150000')
-    await flushPromises()
-    await wrapper.get('[data-testid="lease-form"]').trigger('submit')
-    await vi.waitFor(() => expect(calls(api, 'POST /leases')).toHaveLength(1))
-    const body = lastCall(calls(api, 'POST /leases'))?.body as Record<string, unknown>
-    expect(body.renter_id).toBeUndefined()
-    expect(body.new_renter).toBeUndefined()
-    expect(body.prospect_id).toBeUndefined()
-    expect(body.start_date).toBe('2026-12-22T00:00:00Z')
-    expect(body.end_date).toBe('2027-12-21T00:00:00Z')
-  })
-
-  it('offers the renter withholding only to a renter the country’s rule allows', async () => {
-    const api = signedIn()
-    const wrapper = await openForm()
-    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-renter-renter-1"]'))
-    await wrapper.get('[data-testid="lease-form-renter-renter-1"]').trigger('click')
-    await flushPromises()
-    expect(wrapper.find('[data-testid="lease-form-withholding"]').exists()).toBe(false)
-
-    await wrapper.get('[data-testid="lease-form-change-renter"]').trigger('click')
-    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-renter-renter-2"]'))
-    await wrapper.get('[data-testid="lease-form-renter-renter-2"]').trigger('click')
-    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-withholding"]'))
-    expect(wrapper.get('[data-testid="lease-form-withholding"]').text()).toContain(
-      'Withheld at 12% or 15% of the rent',
-    )
-    await wrapper.get('[data-testid="lease-form-withholds"]').trigger('click')
-
-    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-property-eng-1"]'))
-    await wrapper.get('[data-testid="lease-form-property-eng-1"]').trigger('click')
-    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-unit"]'))
-    await wrapper.get('input[name="monthly_rent"]').setValue('150000')
-    await flushPromises()
-    await wrapper.get('[data-testid="lease-form"]').trigger('submit')
-    await vi.waitFor(() => expect(calls(api, 'POST /leases')).toHaveLength(1))
-    expect(lastCall(calls(api, 'POST /leases'))?.body).toMatchObject({
-      renter_id: 'renter-2',
-      rent_withholding: { from: '2026-12-22T00:00:00Z' },
+      security_deposit: { amount: 450000, currency: 'XOF' },
+      settings: { payment_profile: { first_payment: { deposit_months: 3 } } },
     })
   })
 
@@ -803,18 +644,31 @@ describe('new lease form', () => {
 
     const text = wrapper.get('[data-testid="lease-form"]').text()
     expect(text).toContain('Choose a renter.')
+    expect(text).toContain('Choose the first day.')
     expect(text).toContain('Enter the monthly rent.')
     expect(calls(api, 'POST /leases')).toHaveLength(0)
   })
 
-  it('refuses a lease that has already ended', async () => {
+  it('refuses a deposit below one month when the agency asks one', async () => {
     const api = signedIn()
     const wrapper = await openForm()
     await fillIn(wrapper)
-    await pickDate('lease-form-start', '2025-06-01')
+    await wrapper.get('input[name="deposit_months"]').setValue('0')
     await wrapper.get('[data-testid="lease-form"]').trigger('submit')
-    await vi.waitFor(() => expect(wrapper.text()).toContain('a lease that has ended'))
+    await vi.waitFor(() => expect(wrapper.text()).toContain('At least 1 month'))
     expect(calls(api, 'POST /leases')).toHaveLength(0)
+  })
+
+  it('names the wrong fields at the top of the form', async () => {
+    signedIn()
+    const wrapper = await openForm()
+    await wrapper.get('[data-testid="lease-form-submit"]').trigger('click')
+    await wrapper.get('[data-testid="lease-form"]').trigger('submit')
+    await vi.waitFor(() =>
+      expect(
+        wrapper.get('[data-testid="lease-form-problems"]').findAll('li').length,
+      ).toBeGreaterThan(1),
+    )
   })
 
   it('says why the backend refused the lease and keeps what was entered', async () => {
@@ -841,11 +695,11 @@ describe('new lease form', () => {
     )
   })
 
-  it('cannot start without the agency’s payment terms, and retries', async () => {
+  it('cannot start without the agency’s rules, and retries', async () => {
     let fails = true
     signedIn({
-      'GET /settings/financial/effective': () =>
-        fails ? [500, { error: 'Internal Server Error' }] : ok(FINANCIAL),
+      'GET /settings/config/first-invoice': (_b, _i, query) =>
+        fails ? [500, { error: 'Internal Server Error' }] : ok(preview(query)),
     })
     const { wrapper } = await mountAt('/en/agency/leases/new')
     await vi.waitFor(() => wrapper.get('[data-testid="lease-form-load-error"]'), { timeout: 5000 })
@@ -857,10 +711,14 @@ describe('new lease form', () => {
   })
 })
 
-describe('new lease with a new renter (switched off until backend request #22)', () => {
-  it('creates the renter with the lease when switched on', async () => {
+describe('new lease with a new renter', () => {
+  it('creates the renter first, and only once when the lease fails', async () => {
     leaseRelease.newRenterInline = true
-    const api = signedIn({ 'GET /renters': ok({ renter_profiles: [], total: 0 }) })
+    const api = signedIn({
+      'GET /renters': ok({ renter_profiles: [], total: 0 }),
+      'POST /renters': ok({ renter: { id: 'renter-new' } }),
+      'POST /leases': fail(409, 'conflict'),
+    })
     const wrapper = await openForm()
 
     await vi.waitFor(() => wrapper.get('[data-testid="lease-form-no-renters"]'))
@@ -882,13 +740,113 @@ describe('new lease with a new renter (switched off until backend request #22)',
     await wrapper.get('[data-testid="lease-form"]').trigger('submit')
     await vi.waitFor(() => expect(calls(api, 'POST /leases')).toHaveLength(1))
     const body = lastCall(calls(api, 'POST /leases'))?.body as Record<string, unknown>
-    expect(body.renter_id).toBeUndefined()
-    expect(body.new_renter).toEqual({
-      renter_type: 'individual',
-      first_name: 'Adjoua',
-      last_name: 'Test',
-      email: 'adjoua@example.com',
-      phone: '+2250700000002',
+    expect(body.renter_id).toBe('renter-new')
+    expect(body.new_renter).toBeUndefined()
+    expect(calls(api, 'POST /renters')[0]!.body).toMatchObject({ email: 'adjoua@example.com' })
+
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="lease-form-error"]').text()).toContain('already saved'),
+    )
+    await wrapper.get('[data-testid="lease-form"]').trigger('submit')
+    await vi.waitFor(() => expect(calls(api, 'POST /leases')).toHaveLength(2))
+    expect(calls(api, 'POST /renters')).toHaveLength(1)
+  })
+
+  it('makes the lease for an approved prospect, not one who already has an offer', async () => {
+    const person = (id: string, extra: Record<string, unknown> = {}) => ({
+      id,
+      first_name: 'Awa',
+      last_name: id,
+      email: `${id}@example.com`,
+      status: 'approved',
+      ...extra,
     })
+    const api = signedIn({
+      'GET /prospects': ok({ prospects: [person('p-1'), person('p-2', { lease_id: 'l-9' })] }),
+    })
+    const wrapper = await openForm()
+
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-renter-mode-prospect"]'))
+    await wrapper.get('[data-testid="lease-form-renter-mode-prospect"]').trigger('click')
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-prospect-p-1"]'))
+    expect(
+      wrapper.get('[data-testid="lease-form-prospect-p-2"]').attributes('disabled'),
+    ).toBeDefined()
+    await wrapper.get('[data-testid="lease-form-prospect-p-1"]').trigger('click')
+
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-property-eng-1"]'))
+    await wrapper.get('[data-testid="lease-form-property-eng-1"]').trigger('click')
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-unit"]'))
+    await pickDate('lease-form-start', '2027-01-01')
+    await wrapper.get('input[name="monthly_rent"]').setValue('150000')
+    await flushPromises()
+    await wrapper.get('[data-testid="lease-form"]').trigger('submit')
+
+    await vi.waitFor(() => expect(calls(api, 'POST /leases')).toHaveLength(1))
+    const body = lastCall(calls(api, 'POST /leases'))?.body as Record<string, unknown>
+    expect(body.prospect_id).toBe('p-1')
+    expect(body.renter_id).toBeUndefined()
+  })
+
+  it('saves a draft with no renter, with the additional terms', async () => {
+    const api = signedIn()
+    const wrapper = await openForm()
+    await wrapper.get('[data-testid="lease-form-draft"]').trigger('click')
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-property-eng-1"]'))
+    await wrapper.get('[data-testid="lease-form-property-eng-1"]').trigger('click')
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-unit"]'))
+    await pickDate('lease-form-start', '2027-01-01')
+    await wrapper.get('input[name="monthly_rent"]').setValue('150000')
+    await wrapper.get('[data-testid="lease-form-more-terms"]').trigger('click')
+    await wrapper.get('input[name="parking_spaces"]').setValue('2')
+    await wrapper.get('input[name="rent_increase"]').setValue('5')
+    await flushPromises()
+    await wrapper.get('[data-testid="lease-form"]').trigger('submit')
+
+    await vi.waitFor(() => expect(calls(api, 'POST /leases')).toHaveLength(1))
+    const body = lastCall(calls(api, 'POST /leases'))?.body as Record<string, unknown>
+    expect(body.renter_id).toBeUndefined()
+    expect(body.rental_conditions).toMatchObject({ parking_included: true, parking_spaces: 2 })
+    expect(body.lease_terms).toMatchObject({
+      late_fee_percentage: 200,
+      rent_increase_on_renewal: 500,
+    })
+  })
+})
+
+describe('createLeaseRefusedField', () => {
+  const refused = (details: string) =>
+    createLeaseRefusedField(new ApiError(500, 'server_error', 'Failed to create lease', details))
+
+  it('names the field of a server refusal', () => {
+    expect(
+      refused('invalid lease terms: cannot specify both late fee percentage and fixed amount'),
+    ).toBe('late_fee_amount')
+    expect(refused('unit already has a lease that overlaps with the requested period')).toBe(
+      'unit_id',
+    )
+    expect(refused('database is down')).toBeNull()
+  })
+})
+
+describe('new lease from a property', () => {
+  const open = async (engagements: object[]) => {
+    signedIn({ 'GET /properties/property-1/engagements': ok(engagements) })
+    const { wrapper } = await mountAt('/en/agency/leases/new?propertyId=property-1')
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-form"]'))
+    return wrapper
+  }
+
+  it('chooses the property’s only active rental engagement', async () => {
+    const wrapper = await open([ENGAGEMENT])
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="lease-form-change-property"]').exists()).toBe(true),
+    )
+  })
+
+  it('leaves the choice to the user when none is active', async () => {
+    const wrapper = await open([{ ...ENGAGEMENT, status: 'terminated' }])
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-form-property-eng-1"]'))
+    expect(wrapper.find('[data-testid="lease-form-change-property"]').exists()).toBe(false)
   })
 })

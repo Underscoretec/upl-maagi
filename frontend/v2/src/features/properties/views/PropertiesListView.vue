@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Building2, CircleAlert, CircleCheck, TriangleAlert, X } from '@lucide/vue'
+import { Building2, CircleAlert } from '@lucide/vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -28,6 +28,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
+import { useToast } from '@/composables/useToast'
+import ImportDialog from '@/features/imports/components/ImportDialog.vue'
 
 /** Portfolio → Properties: KPIs, filters and the paginated list of the agency's properties. */
 const { t, locale } = useI18n()
@@ -53,6 +55,13 @@ const queryClient = useQueryClient()
 function refresh() {
   void refetch()
   void queryClient.invalidateQueries({ queryKey: propertyKeys.stats() })
+}
+
+// --- Import properties (POST /imports/jobs) ---------------------------------------
+const importOpen = ref(false)
+/** The new properties change the list, the counts and possibly the owners' names. */
+function onImported() {
+  void queryClient.invalidateQueries({ queryKey: propertyKeys.all })
 }
 
 // --- Export all (GET /properties/export) ------------------------------------------
@@ -120,6 +129,28 @@ const errorKey = computed(() =>
 function clearFilters() {
   void router.replace({ query: {} })
 }
+
+const toast = useToast()
+toast.follow(
+  notice,
+  ({ action, property, failedPhotos }) => {
+    const text = t(`properties.notice.${action}`, { title: property.title })
+    const testId = 'property-notice'
+    if (!failedPhotos) return { message: text, testId }
+    const failed = t('properties.notice.failedPhotos', failedPhotos)
+    return { kind: 'warning', message: `${text} ${failed}`, testId }
+  },
+  () => (notice.value = null),
+)
+toast.follow(
+  exportNotice,
+  ({ kind, key, params, count }) => ({
+    kind,
+    message: t(key, params ?? {}, count ?? 1),
+    testId: 'property-export-notice',
+  }),
+  () => (exportNotice.value = null),
+)
 </script>
 
 <template>
@@ -127,57 +158,15 @@ function clearFilters() {
   <div class="grid grid-cols-1 gap-5 py-2">
     <h1 class="sr-only">{{ t('agency.nav.pages.properties') }}</h1>
 
-    <Alert v-if="notice" role="status" data-testid="property-notice">
-      <TriangleAlert v-if="notice.failedPhotos" class="text-warning" />
-      <CircleCheck v-else class="text-success" />
-      <AlertDescription class="flex items-center justify-between gap-3">
-        <span>
-          {{ t(`properties.notice.${notice.action}`, { title: notice.property.title }) }}
-          <template v-if="notice.failedPhotos">
-            {{ t('properties.notice.failedPhotos', notice.failedPhotos) }}
-          </template>
-        </span>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          :aria-label="t('properties.notice.dismiss')"
-          @click="notice = null"
-        >
-          <X />
-        </Button>
-      </AlertDescription>
-    </Alert>
-
     <PropertiesActions
       :refreshing="isFetching && !isPending"
       :exporting="propertyExport.exporting.value"
       @refresh="refresh"
       @export="exportProperties"
+      @import="importOpen = true"
     />
 
     <PropertyKpiCards />
-
-    <Alert
-      v-if="exportNotice"
-      role="status"
-      :variant="exportNotice.kind === 'error' ? 'destructive' : 'default'"
-      data-testid="property-export-notice"
-    >
-      <CircleAlert v-if="exportNotice.kind === 'error'" />
-      <TriangleAlert v-else-if="exportNotice.kind === 'warning'" class="text-warning" />
-      <CircleCheck v-else class="text-success" />
-      <AlertDescription class="flex items-center justify-between gap-3">
-        <span>{{ t(exportNotice.key, exportNotice.params ?? {}, exportNotice.count ?? 1) }}</span>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          :aria-label="t('properties.notice.dismiss')"
-          @click="exportNotice = null"
-        >
-          <X />
-        </Button>
-      </AlertDescription>
-    </Alert>
 
     <PropertiesToolbar
       :status="filters.status ?? null"
@@ -283,5 +272,13 @@ function clearFilters() {
         @update:page="setPage"
       />
     </template>
+
+    <ImportDialog
+      v-model:open="importOpen"
+      type="properties"
+      columns-key="imports.columns.properties"
+      description-key="imports.descriptions.properties"
+      @done="onImported"
+    />
   </div>
 </template>

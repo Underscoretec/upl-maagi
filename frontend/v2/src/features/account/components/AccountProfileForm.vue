@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { CircleAlert, CircleCheck } from '@lucide/vue'
+import { CircleAlert } from '@lucide/vue'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
@@ -18,6 +18,7 @@ import { toTypedSchema } from '@/lib/zodSchema'
 import { accountKeys, updateProfile } from '../api'
 import { profileSchema } from '../schemas'
 import type { ApiAccountProfile } from '../types'
+import { useToast } from '@/composables/useToast'
 
 /** Name and phone, edited in place. Email is the sign-in: read only. */
 const props = defineProps<{ profile: ApiAccountProfile }>()
@@ -82,6 +83,11 @@ function discard() {
 watch(dirty, (value) => {
   if (value) saved.value = false
 })
+
+useToast().follow(saved, () => ({
+  message: t('account.profile.saved'),
+  testId: 'account-profile-saved',
+}))
 </script>
 
 <template>
@@ -89,10 +95,6 @@ watch(dirty, (value) => {
     <Alert v-if="errorKey" variant="destructive" role="alert" data-testid="account-profile-error">
       <CircleAlert />
       <AlertDescription>{{ t(errorKey) }}</AlertDescription>
-    </Alert>
-    <Alert v-else-if="saved" role="status" data-testid="account-profile-saved">
-      <CircleCheck />
-      <AlertDescription>{{ t('account.profile.saved') }}</AlertDescription>
     </Alert>
 
     <div class="grid gap-4 sm:grid-cols-2">

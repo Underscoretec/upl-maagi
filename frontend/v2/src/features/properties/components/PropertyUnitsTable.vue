@@ -48,6 +48,7 @@ import {
 } from '../unitRows'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Separator } from '@/components/ui/separator'
+import { useToast } from '@/composables/useToast'
 
 /**
  * A property's units with their current tenant and lease, on the list (a
@@ -196,6 +197,18 @@ const COLUMNS = [
 const SORTABLE: readonly string[] = ['status', 'tenant', 'moveIn'] satisfies UnitSortKey[]
 /** The column's sort key, or null when it does not sort. */
 const sortKey = (column: string) => (SORTABLE.includes(column) ? (column as UnitSortKey) : null)
+
+useToast().follow(
+  notice,
+  ({ action, done, failed, kept }) => {
+    const parts = [t(`properties.unitTable.done.${action}`, done)]
+    if (failed) parts.push(t('properties.unitTable.done.failed', failed))
+    if (kept) parts.push(t('properties.unitTable.done.rentedKept', kept))
+    const kind = failed ? (done ? 'warning' : 'error') : 'success'
+    return { kind, message: parts.join(' '), testId: 'units-notice' }
+  },
+  () => (notice.value = null),
+)
 </script>
 
 <template>
@@ -260,16 +273,6 @@ const sortKey = (column: string) => (SORTABLE.includes(column) ? (column as Unit
         </Button>
       </div>
     </div>
-
-    <p v-if="notice" class="text-sm" role="status" data-testid="units-notice">
-      {{ t(`properties.unitTable.done.${notice.action}`, notice.done) }}
-      <template v-if="notice.failed">
-        {{ t('properties.unitTable.done.failed', notice.failed) }}
-      </template>
-      <template v-if="notice.kept">
-        {{ t('properties.unitTable.done.rentedKept', notice.kept) }}
-      </template>
-    </p>
 
     <div class="overflow-hidden rounded-xl border bg-background dark:bg-input/10">
       <Table class="min-w-[60rem]">

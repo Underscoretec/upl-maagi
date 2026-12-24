@@ -96,7 +96,15 @@ function renterName(lease: ApiLease): string {
           </TableHeader>
           <TableBody>
             <TableRow v-for="lease in leases" :key="lease.id" data-testid="engagement-lease-row">
-              <TableCell class="font-mono text-xs">{{ lease.lease_number }}</TableCell>
+              <TableCell class="font-mono text-xs">
+                <RouterLink
+                  :to="{ name: 'agency.leases.view', params: { id: lease.id } }"
+                  class="rounded-sm underline underline-offset-4 hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  data-testid="lease-link"
+                >
+                  {{ lease.lease_number }}
+                </RouterLink>
+              </TableCell>
               <TableCell>{{ renterName(lease) }}</TableCell>
               <TableCell class="text-right tabular-nums">
                 {{ lease.monthly_rent ? formatMoney(lease.monthly_rent, locale) : '—' }}
