@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/empty'
 import { useToast } from '@/composables/useToast'
 import ImportDialog from '@/features/imports/components/ImportDialog.vue'
+import LeasingTabs from '@/features/leases/components/LeasingTabs.vue'
 import { downloadBlob } from '@/lib/download'
 import { exportRentersCsv, renterKeys } from '../api'
 import RenterDeleteDialog from '../components/RenterDeleteDialog.vue'
@@ -75,6 +76,8 @@ async function exportRenters() {
     </header>
 
     <RenterKpiCards :summary="data?.summary" />
+
+    <LeasingTabs :count="data?.summary?.total_renters" />
 
     <RentersToolbar
       :filters="filters"

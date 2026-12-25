@@ -73,8 +73,20 @@
     "openLease": "Ouvrir le bail"
   },
   "upcoming": {
-    "title": "30 prochains jours",
-    "empty": "Rien de prévu dans les 30 prochains jours."
+    "title": "À venir (30 prochains jours)",
+    "empty": "Rien de prévu dans les 30 prochains jours.",
+    "allClear": "Tout est à jour",
+    "incomplete": "Certains éléments n’ont pas pu être chargés : cette liste peut être incomplète."
   },
-  "leasesTruncated": "Seules les 100 premières fins de bail sont affichées."
+  "leasesTruncated": "Seules les 100 premières fins de bail sont affichées.",
+  "tabs": {
+    "label": "Location",
+    "title": "Calendrier des locations",
+    "renters": "Locataires",
+    "leases": "Baux",
+    "calendar": "Calendrier"
+  },
+  "filter": {
+    "type": "Tous les types"
+  }
 }

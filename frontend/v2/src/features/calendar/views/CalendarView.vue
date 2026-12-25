@@ -11,6 +11,8 @@ import { Card } from '@/components/ui/card'
 import { Spinner } from '@/components/ui/spinner'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { localDay } from '@/features/schedules/dates'
+import FilterPill from '@/components/FilterPill.vue'
+import LeasingTabs from '@/features/leases/components/LeasingTabs.vue'
 import { calendarErrorKey } from '../api'
 import CalendarBoard from '../components/CalendarBoard.vue'
 import EventDetailDialog from '../components/EventDetailDialog.vue'
@@ -18,10 +20,13 @@ import EventFormDialog from '../components/EventFormDialog.vue'
 import UpcomingPanel from '../components/UpcomingPanel.vue'
 import { useCalendarItems } from '../composables/useCalendarItems'
 import { SOURCE_MARK, SOURCES } from '../display'
-import type { CalendarItem, CalendarRange } from '../types'
+import { EVENT_TYPES, type CalendarItem, type CalendarRange, type EventType } from '../types'
 import { CALENDAR_VIEWS, shiftDate, type CalendarViewName } from '../views'
 
-/** Operations → Calendar. The view and the date shown live in the URL. */
+/**
+ * Operations → Calendar, and the Leasing → Calendar tab (events and lease
+ * expiries only). The view, date and type shown live in the URL.
+ */
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -39,7 +44,17 @@ const date = computed(() => {
   const real = /^\d{4}-\d{2}-\d{2}$/.test(asked) && !Number.isNaN(time)
   return real && new Date(time).toISOString().startsWith(asked) ? asked : localDay(new Date())
 })
-const show = (query: { view?: string; date?: string }) =>
+const leasing = computed(() => route.name === 'agency.leasing.calendar')
+const type = computed<EventType | null>(
+  () => EVENT_TYPES.find((value) => value === route.query.type) ?? null,
+)
+const typeOptions = computed(() =>
+  EVENT_TYPES.map((value) => ({ value, label: t(`calendar.types.${value}`) })),
+)
+const sources = computed(() =>
+  SOURCES.filter((source) => !leasing.value || source !== 'maintenance'),
+)
+const show = (query: { view?: string; date?: string; type?: string }) =>
   void router.replace({ query: { ...route.query, ...query } })
 
 const range = shallowRef<CalendarRange | null>(null)
@@ -49,7 +64,10 @@ function onRange(next: CalendarRange, label: string) {
   if (range.value?.from !== next.from || range.value.to !== next.to) range.value = next
 }
 
-const { items, events, maintenance, leases } = useCalendarItems(range)
+const { items, events, maintenance, leases } = useCalendarItems(range, {
+  type,
+  maintenance: () => !leasing.value,
+})
 const fetching = computed(
   () => events.isFetching.value || maintenance.isFetching.value || leases.isFetching.value,
 )
@@ -79,7 +97,11 @@ const picked = shallowRef<CalendarItem | null>(null)
 
 <template>
   <div class="grid grid-cols-1 gap-4 py-2">
-    <h1 class="sr-only">{{ t('agency.nav.pages.calendar') }}</h1>
+    <h1 class="sr-only">
+      {{ t(leasing ? 'calendar.tabs.title' : 'agency.nav.pages.calendar') }}
+    </h1>
+
+    <LeasingTabs v-if="leasing" />
 
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2">
@@ -115,6 +137,13 @@ const picked = shallowRef<CalendarItem | null>(null)
         <Spinner v-if="fetching" />
       </div>
       <div class="flex flex-wrap items-center gap-2">
+        <FilterPill
+          :model-value="type"
+          :label="t('calendar.filter.type')"
+          :options="typeOptions"
+          data-testid="calendar-type"
+          @update:model-value="show({ type: $event ?? undefined })"
+        />
         <ToggleGroup
           type="single"
           :spacing="1"
@@ -171,13 +200,13 @@ const picked = shallowRef<CalendarItem | null>(null)
         <ul
           class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-4 py-2.5 text-xs text-muted-foreground"
         >
-          <li v-for="source in SOURCES" :key="source" class="flex items-center gap-1.5">
+          <li v-for="source in sources" :key="source" class="flex items-center gap-1.5">
             <span class="h-3.5 border-l-4" :class="SOURCE_MARK[source]" aria-hidden="true" />
             {{ t(`calendar.legend.${source}`) }}
           </li>
         </ul>
       </Card>
-      <UpcomingPanel @pick="(item) => (picked = item)" @create="creating = {}" />
+      <UpcomingPanel :leasing="leasing" @pick="(item) => (picked = item)" @create="creating = {}" />
     </div>
 
     <EventFormDialog v-if="creating" :day="creating.day" @close="creating = null" />

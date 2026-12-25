@@ -7,21 +7,29 @@ import type {
   ApiMaintenanceActivity,
   CalendarRange,
   CreateEventPayload,
+  EventType,
 } from './types'
 
 export const calendarKeys = {
   all: ['calendar'] as const,
-  events: (range: CalendarRange) => [...calendarKeys.all, 'events', range] as const,
+  events: (range: CalendarRange, type: EventType | null = null) =>
+    [...calendarKeys.all, 'events', range, type] as const,
   maintenance: (range: CalendarRange) => [...calendarKeys.all, 'maintenance', range] as const,
   leases: (days: number) => [...calendarKeys.all, 'leases', days] as const,
 }
 
-export async function listCalendarEvents(range: CalendarRange, signal?: AbortSignal) {
+export async function listCalendarEvents(
+  range: CalendarRange,
+  signal?: AbortSignal,
+  type?: EventType | null,
+) {
   const data = await api.get<ApiCalendarEvent[] | null>('/schedules/calendar', {
     // A day either side, so no time zone cuts the first or last day off.
     query: {
       start_date: joinMoment(addDays(range.from, -1), '00:00'),
       end_date: joinMoment(addDays(range.to, 1), '00:00'),
+      // Not in the API yet: the backend team is adding it.
+      event_type: type ?? undefined,
     },
     signal,
   })

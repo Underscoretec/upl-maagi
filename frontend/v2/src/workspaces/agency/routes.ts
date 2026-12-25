@@ -143,6 +143,13 @@ export const agencyRoutes: RouteRecordRaw[] = [
           navRoute: 'agency.prospects',
         },
       },
+      // The third Leasing tab, beside Renters and Leases.
+      {
+        path: 'leasing/calendar',
+        name: 'agency.leasing.calendar',
+        component: () => import('@/features/calendar/views/CalendarView.vue'),
+        meta: { titleKey: 'calendar.tabs.title', navRoute: 'agency.leases' },
+      },
       {
         path: 'leases/new',
         name: 'agency.leases.new',

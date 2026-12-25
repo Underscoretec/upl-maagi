@@ -20,6 +20,7 @@ import { isApiError } from '@/lib/api'
 import LeaseBulkBar from '../components/LeaseBulkBar.vue'
 import LeaseExportDialog from '../components/LeaseExportDialog.vue'
 import LeaseKpiCards from '../components/LeaseKpiCards.vue'
+import LeasingTabs from '../components/LeasingTabs.vue'
 import LeasesTable from '../components/LeasesTable.vue'
 import LeasesToolbar from '../components/LeasesToolbar.vue'
 import { useLeaseList } from '../composables/useLeaseList'
@@ -65,6 +66,8 @@ function clearFilters() {
     <h1 class="sr-only">{{ t('agency.nav.pages.leases') }}</h1>
 
     <LeaseKpiCards />
+
+    <LeasingTabs :count="hasFilters ? undefined : data?.total" />
 
     <LeasesToolbar
       :status="filters.status ?? null"
