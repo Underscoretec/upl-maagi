@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Building2, MapPin } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
@@ -21,6 +21,13 @@ const props = defineProps<{
 }>()
 
 const { t, te } = useI18n()
+
+/** A cover that cannot be loaded leaves the building icon, not a broken image. */
+const coverFailed = ref(false)
+watch(
+  () => props.coverUrl,
+  () => (coverFailed.value = false),
+)
 
 const label = (group: 'types' | 'statuses', value: string) =>
   te(`properties.${group}.${value}`) ? t(`properties.${group}.${value}`) : value
@@ -49,12 +56,13 @@ const mapUrl = computed(() => {
         class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary/10 text-primary"
       >
         <img
-          v-if="coverUrl"
+          v-if="coverUrl && !coverFailed"
           :src="coverUrl"
           alt=""
           width="44"
           height="44"
           class="size-full object-cover"
+          @error="coverFailed = true"
         />
         <Building2 v-else class="size-5" aria-hidden="true" />
       </span>

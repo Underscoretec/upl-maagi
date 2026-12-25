@@ -33,7 +33,10 @@ const tab = computed<Tab>({
 
     <Tabs v-model="tab" class="min-w-0 gap-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <TabsList :aria-label="t('team.tabs.label')">
+        <TabsList
+          class="max-w-full justify-start overflow-x-auto overflow-y-hidden [scrollbar-width:none]"
+          :aria-label="t('team.tabs.label')"
+        >
           <TabsTrigger v-for="name in TABS" :key="name" :value="name" :data-testid="`tab-${name}`">
             {{ t(`team.tabs.${name}`) }}
           </TabsTrigger>

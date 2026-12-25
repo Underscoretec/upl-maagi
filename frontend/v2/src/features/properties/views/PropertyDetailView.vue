@@ -212,7 +212,7 @@ const errorKey = computed(() => {
     </div>
   </div>
 
-  <div v-else-if="property" class="grid gap-4 py-2" data-testid="property-detail">
+  <div v-else-if="property" class="grid grid-cols-1 gap-4 py-2" data-testid="property-detail">
     <PropertyDetailHeader :property="property" :cover-url="photos[0]?.url ?? ''" />
 
     <Tabs v-model="tab" class="gap-4">

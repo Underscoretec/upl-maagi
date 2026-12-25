@@ -69,6 +69,18 @@ describe('renter account statement', () => {
     expect(text()).toContain('Choose a lease above.')
   })
 
+  it('asks for a lease too when the server answers 500 "no active lease", without Retry', async () => {
+    const { wrapper } = await open({
+      [`GET /renters/${ID}/account-statement`]: () =>
+        fail(500, 'server_error', `renter ${ID} has no active lease`),
+    })
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="statement-error"]').exists()).toBe(true),
+    )
+    expect(text()).toContain('Choose a lease above.')
+    expect(wrapper.get('[data-testid="statement-error"]').text()).not.toContain('Try again')
+  })
+
   it('makes one document, even when the PDF is asked for twice', async () => {
     const { wrapper, calls } = await open({
       'POST /documents/generate': () => ok({ document_id: 'doc-1', status: 'ready' }),

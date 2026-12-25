@@ -445,6 +445,7 @@
     },
     "engagement": {
       "title": "Ajouter un autre mandat",
+      "firstTitle": "Ajouter un mandat",
       "description": "Ce bien peut avoir d’autres types de mandat. Vous pourrez les ajouter plus tard depuis cette page.",
       "add": "Ajouter un mandat : {type}"
     },

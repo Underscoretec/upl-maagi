@@ -47,13 +47,19 @@ const statement = useQuery({
   retry: false,
 })
 const data = computed(() => statement.data.value)
+/**
+ * Without an active lease the server needs to be told which one. It should say
+ * so with a 400; it currently answers 500 "renter … has no active lease".
+ */
+const needsLease = computed(() => {
+  const error = statement.error.value
+  if (!isApiError(error) || filters.value.leaseId) return false
+  return error.status === 400 || /no active lease/i.test(String(error.details))
+})
 const errorKey = computed(() => {
   const error = statement.error.value
   if (!error) return null
-  // Without an active lease the server needs to be told which one.
-  return isApiError(error) && error.status === 400 && !filters.value.leaseId
-    ? 'renters.statement.chooseLease'
-    : renterErrorKey(error)
+  return needsLease.value ? 'renters.statement.chooseLease' : renterErrorKey(error)
 })
 
 const previewing = ref(false)
@@ -109,7 +115,7 @@ const fileName = computed(
       <AlertDescription class="flex flex-wrap items-center justify-between gap-3">
         {{ t(errorKey) }}
         <Button
-          v-if="isRetryable(statement.error.value)"
+          v-if="!needsLease && isRetryable(statement.error.value)"
           variant="outline"
           size="sm"
           @click="statement.refetch()"

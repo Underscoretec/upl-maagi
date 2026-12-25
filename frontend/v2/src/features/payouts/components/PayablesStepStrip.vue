@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Filter, PenLine, Receipt, Send, Signature } from '@lucide/vue'
+import { PenLine, Receipt, Send, Signature } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
+import StatCard from '@/components/StatCard.vue'
 import { formatMoney, formatNumber } from '@/lib/format'
 import { getDisbursementKpis, listApprovedBills, payoutKeys } from '../api'
 import { STEP_KPIS } from '../display'
@@ -59,90 +57,45 @@ function toggleStep(id: PayableStatus) {
 </script>
 
 <template>
-  <Card
-    class="grid grid-cols-1 gap-0 divide-y py-0 sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x"
+  <div
+    class="grid grid-cols-2 gap-3 lg:grid-cols-4"
     role="group"
     :aria-label="t('payouts.tabs.payables')"
     data-testid="payables-steps"
   >
-    <div
+    <StatCard
       v-for="card in steps"
       :key="card.id"
-      class="flex flex-col gap-2 px-4 py-4"
-      :class="step === card.id && 'bg-muted/50'"
+      :label="t(`payouts.payables.steps.${card.id}`)"
+      :value="card.amount"
+      :icon="card.icon"
+      :loading="kpis.isPending.value"
+      :action-text="card.sub"
+      :pressed="step === card.id"
+      :link-label="
+        t('payouts.payables.steps.filterBy', { step: t(`payouts.payables.steps.${card.id}`) })
+      "
+      :value-testid="`payables-step-${card.id}-value`"
+      :action-testid="`payables-step-${card.id}-filter`"
       :data-testid="`payables-step-${card.id}`"
-    >
-      <div class="flex items-start justify-between gap-2">
-        <p class="pt-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-          {{ t(`payouts.payables.steps.${card.id}`) }}
-        </p>
-        <span
-          class="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
-          aria-hidden="true"
-        >
-          <component :is="card.icon" class="size-3.5" />
-        </span>
-      </div>
-      <Skeleton v-if="kpis.isPending.value" class="h-8 w-40" />
-      <p
-        v-else
-        class="text-3xl leading-none tracking-tight tabular-nums"
-        :class="card.count === 0 && 'text-muted-foreground'"
-        :data-testid="`payables-step-${card.id}-value`"
-      >
-        {{ card.amount }}
-      </p>
-      <Button
-        variant="link"
-        size="xs"
-        class="h-auto self-start p-0 text-xs font-normal text-muted-foreground hover:text-foreground"
-        :aria-pressed="step === card.id"
-        :aria-label="
-          t('payouts.payables.steps.filterBy', { step: t(`payouts.payables.steps.${card.id}`) })
-        "
-        :data-testid="`payables-step-${card.id}-filter`"
-        @click="toggleStep(card.id)"
-      >
-        {{ card.sub }}
-        <Filter class="size-3" aria-hidden="true" />
-      </Button>
-    </div>
-    <div class="flex flex-col gap-2 px-4 py-4" data-testid="payables-step-bills">
-      <div class="flex items-start justify-between gap-2">
-        <p class="pt-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-          {{ t('payouts.payables.steps.bills') }}
-        </p>
-        <span
-          class="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
-          aria-hidden="true"
-        >
-          <Receipt class="size-3.5" />
-        </span>
-      </div>
-      <Skeleton v-if="bills.isPending.value" class="h-8 w-40" />
-      <p
-        v-else
-        class="text-3xl leading-none tracking-tight tabular-nums"
-        :class="billRows.length === 0 ? 'text-muted-foreground' : 'text-warning'"
-        data-testid="payables-step-bills-value"
-      >
-        {{ money(billsTotal, billRows[0]?.total_amount.currency || kpiCurrency) }}
-      </p>
-      <Button
-        variant="link"
-        size="xs"
-        class="h-auto self-start p-0 text-xs font-normal text-muted-foreground hover:text-foreground"
-        data-testid="payables-step-bills-show"
-        @click="emit('showBills')"
-      >
-        {{
-          t(
-            'payouts.payables.steps.billCount',
-            { count: formatNumber(billRows.length, locale) },
-            billRows.length,
-          )
-        }}
-      </Button>
-    </div>
-  </Card>
+      @action="toggleStep(card.id)"
+    />
+    <StatCard
+      :label="t('payouts.payables.steps.bills')"
+      :value="money(billsTotal, billRows[0]?.total_amount.currency || kpiCurrency)"
+      :icon="Receipt"
+      :loading="bills.isPending.value"
+      :action-text="
+        t(
+          'payouts.payables.steps.billCount',
+          { count: formatNumber(billRows.length, locale) },
+          billRows.length,
+        )
+      "
+      value-testid="payables-step-bills-value"
+      action-testid="payables-step-bills-show"
+      data-testid="payables-step-bills"
+      @action="emit('showBills')"
+    />
+  </div>
 </template>
