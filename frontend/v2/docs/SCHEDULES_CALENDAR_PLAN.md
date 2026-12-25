@@ -218,14 +218,20 @@ Seen in code, not tested against a server. The first is serious and should be ra
 6. The list has no search or failure filter.
 7. The spec has no request or response schemas for Scheduling and Preventive Maintenance.
 
-## 9. Open questions
+## 9. Decisions (2026-12-25)
 
-| # | Question | Proposed answer |
-| --- | --- | --- |
-| 1 | Search has no server support. Filter in the browser, or drop search until the API has it? | Filter in the browser |
-| 2 | Invoice generation schedules belong to leases. Offer them in the create form? | No; still list them |
-| 3 | A "one-time" schedule never reaches the calendar, and its time cannot really be changed. Keep the option? | Keep, as the old app does, and report issue 5 |
-| 4 | The old app had two calendars; only the one under Leasing had the "Upcoming" panel and lease expiries. Include them on the one v2 calendar? | Yes, expiries only for users who may read leases |
-| 5 | The old platform admin menu also had Schedules. Build it in the admin workspace? | Not now |
-| 6 | "Run now" needs `force=true` to do anything before the due time. Use it, behind a confirmation? | Yes |
-| 7 | Who may see these two pages in v2? | All agency staff, as today, until the server has permissions |
+These replace anything above that says otherwise.
+
+| Topic | Decision |
+| --- | --- |
+| Search, "with failures" filter and count | Held: the API cannot do it, and filtering is server side only |
+| Calendar event type filter | Held for the same reason (the calendar API has no type parameter) |
+| Invoice generation | Listed; not offered in the create form (it needs structured `invoice_config`). The old app has no working way to create it from a lease |
+| "One-time" option | Kept, as in the old app. Such schedules never appear on the calendar |
+| "Upcoming 30 days" and lease expiries | Built; expiries need `leases:read`, and only future ones exist |
+| Platform admin | `admin.schedules` and `admin.schedules.view`, linked from the admin home page |
+| "Run now" | `force=true`, behind a confirmation |
+| Who sees the pages | All agency staff, until the server has permissions |
+
+Phase 0 (checking the response shapes against a running server) is **not done**: no
+test account was available. The shapes in §2 come from the server code.

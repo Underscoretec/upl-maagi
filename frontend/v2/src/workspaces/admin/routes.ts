@@ -14,6 +14,19 @@ export const adminRoutes: RouteRecordRaw[] = [
         props: { workspace: 'admin' },
         meta: { titleKey: 'workspace.names.admin' },
       },
+      {
+        path: 'schedules',
+        name: 'admin.schedules',
+        component: () => import('@/features/schedules/views/SchedulesListView.vue'),
+        meta: { titleKey: 'agency.nav.pages.schedules' },
+      },
+      {
+        path: 'schedules/:id',
+        name: 'admin.schedules.view',
+        component: () => import('@/features/schedules/views/ScheduleDetailView.vue'),
+        props: true,
+        meta: { titleKey: 'schedules.detail.pageTitle' },
+      },
     ],
   },
 ]

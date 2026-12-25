@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { CalendarClock } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useAuthStore } from '@/features/auth/store'
 
@@ -31,6 +33,20 @@ const details = computed(() =>
         {{ t('workspace.welcome', { name: auth.user?.fullName ?? '' }) }}
       </h1>
     </div>
+
+    <!-- Platform admin has no menu: its pages are linked from here. -->
+    <Button
+      v-if="props.workspace === 'admin'"
+      variant="outline"
+      shape="pill"
+      class="justify-self-start"
+      as-child
+    >
+      <RouterLink :to="{ name: 'admin.schedules' }" data-testid="admin-schedules-link">
+        <CalendarClock />
+        {{ t('agency.nav.pages.schedules') }}
+      </RouterLink>
+    </Button>
 
     <Card>
       <CardHeader>

@@ -1,0 +1,80 @@
+{
+  "views": {
+    "dayGridMonth": "Mois",
+    "timeGridWeek": "Semaine",
+    "timeGridDay": "Jour",
+    "listMonth": "Liste"
+  },
+  "toolbar": {
+    "today": "Aujourd’hui",
+    "previous": "Période précédente",
+    "next": "Période suivante",
+    "view": "Vue du calendrier"
+  },
+  "new": "Nouvel événement",
+  "legend": {
+    "event": "Événement",
+    "maintenance": "Maintenance préventive",
+    "lease": "Fin de bail"
+  },
+  "types": {
+    "viewing": "Visite",
+    "interview": "Entretien",
+    "inspection": "Inspection",
+    "deadline": "Échéance",
+    "meeting": "Réunion",
+    "follow_up": "Suivi",
+    "contract_signing": "Signature de contrat",
+    "delivery": "Livraison"
+  },
+  "leaseTitle": "Fin de bail : {name}",
+  "allDay": "Toute la journée",
+  "more": "+{count} de plus",
+  "noEvents": "Aucun événement sur cette période.",
+  "errors": {
+    "load": "Impossible de charger les événements.",
+    "maintenance": "Impossible de charger les visites de maintenance.",
+    "leases": "Impossible de charger les fins de bail.",
+    "create": "Impossible de créer l’événement. Vérifiez les valeurs et réessayez.",
+    "network": "Pas de connexion au serveur. Réessayez.",
+    "forbidden": "Vous n’êtes pas autorisé à faire cela.",
+    "noType": "Impossible de créer des événements : aucun type d’événement n’est configuré."
+  },
+  "form": {
+    "title": "Nouvel événement",
+    "subtitle": "Ajoutez-le au calendrier.",
+    "type": "Type",
+    "name": "Titre",
+    "allDay": "Toute la journée",
+    "date": "Date",
+    "endDate": "Date de fin",
+    "start": "Heure de début",
+    "end": "Heure de fin",
+    "location": "Lieu",
+    "description": "Description",
+    "create": "Créer l’événement",
+    "created": "Événement créé.",
+    "past": "Cette date est déjà passée."
+  },
+  "validation": {
+    "required": "Ce champ est obligatoire.",
+    "tooLong": "Ce texte est trop long.",
+    "endBeforeStart": "La fin doit être après le début."
+  },
+  "detail": {
+    "when": "Quand",
+    "location": "Lieu",
+    "description": "Description",
+    "type": "Type",
+    "status": "Statut",
+    "property": "Bien",
+    "renter": "Locataire",
+    "openSchedule": "Ouvrir la planification",
+    "openLease": "Ouvrir le bail"
+  },
+  "upcoming": {
+    "title": "30 prochains jours",
+    "empty": "Rien de prévu dans les 30 prochains jours."
+  },
+  "leasesTruncated": "Seules les 100 premières fins de bail sont affichées."
+}

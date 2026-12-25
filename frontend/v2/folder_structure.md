@@ -236,6 +236,13 @@ Known gaps include placeholder KPIs/activity, disabled or incomplete filters/act
 
 Permissions (`users:read`, `users:write`, `roles:assign`) only hide or disable controls here; the server has to enforce them. The custom message and the first/last names in the invite dialog are collected but not sent.
 
+### Schedules and Calendar (`src/features/schedules/`, `src/features/calendar/`)
+
+Operations → Schedules (also `/admin/schedules` for platform admins) and Operations → Calendar. Plan and decisions: `docs/SCHEDULES_CALENDAR_PLAN.md`.
+
+- `schedules/`: `views/SchedulesListView.vue`, `views/ScheduleDetailView.vue`; form fields are built from each type's `config_schema` (`config.ts`), rules in `schemas.ts`, cron in `cron.ts`.
+- `calendar/`: `views/CalendarView.vue` (FullCalendar, loaded only by this route). `composables/useCalendarItems.ts` merges calendar events, preventive maintenance and lease expiries (`events.ts`). View and date are kept in the URL.
+
 ### Not implemented as feature modules yet
 
 No dedicated feature folders currently exist for engagements/leases, renters, vendors, finance, tax, maintenance, documents, or platform administration. Their presence in the navigation or workspace route groups is not evidence that the underlying business feature is implemented; most currently display generic placeholder views.

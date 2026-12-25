@@ -1,0 +1,80 @@
+{
+  "views": {
+    "dayGridMonth": "Month",
+    "timeGridWeek": "Week",
+    "timeGridDay": "Day",
+    "listMonth": "List"
+  },
+  "toolbar": {
+    "today": "Today",
+    "previous": "Previous period",
+    "next": "Next period",
+    "view": "Calendar view"
+  },
+  "new": "New event",
+  "legend": {
+    "event": "Event",
+    "maintenance": "Preventive maintenance",
+    "lease": "Lease expiry"
+  },
+  "types": {
+    "viewing": "Viewing",
+    "interview": "Interview",
+    "inspection": "Inspection",
+    "deadline": "Deadline",
+    "meeting": "Meeting",
+    "follow_up": "Follow-up",
+    "contract_signing": "Contract signing",
+    "delivery": "Delivery"
+  },
+  "leaseTitle": "Lease ends: {name}",
+  "allDay": "All day",
+  "more": "+{count} more",
+  "noEvents": "No events in this period.",
+  "errors": {
+    "load": "Events could not be loaded.",
+    "maintenance": "Maintenance visits could not be loaded.",
+    "leases": "Lease expiries could not be loaded.",
+    "create": "The event could not be created. Check the values and try again.",
+    "network": "No connection to the server. Try again.",
+    "forbidden": "You are not allowed to do this.",
+    "noType": "Events cannot be created: no calendar event type is set up."
+  },
+  "form": {
+    "title": "New event",
+    "subtitle": "Add it to the calendar.",
+    "type": "Type",
+    "name": "Title",
+    "allDay": "All day",
+    "date": "Date",
+    "endDate": "End date",
+    "start": "Start time",
+    "end": "End time",
+    "location": "Location",
+    "description": "Description",
+    "create": "Create event",
+    "created": "Event created.",
+    "past": "This date has already passed."
+  },
+  "validation": {
+    "required": "This field is required.",
+    "tooLong": "This is too long.",
+    "endBeforeStart": "The end must be after the start."
+  },
+  "detail": {
+    "when": "When",
+    "location": "Location",
+    "description": "Description",
+    "type": "Type",
+    "status": "Status",
+    "property": "Property",
+    "renter": "Renter",
+    "openSchedule": "Open schedule",
+    "openLease": "Open lease"
+  },
+  "upcoming": {
+    "title": "Upcoming 30 days",
+    "empty": "Nothing planned in the next 30 days."
+  },
+  "leasesTruncated": "Only the first 100 lease expiries are shown."
+}

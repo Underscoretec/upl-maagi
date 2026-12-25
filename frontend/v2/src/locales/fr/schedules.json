@@ -1,0 +1,283 @@
+{
+  "counts": {
+    "total": "Total des planifications",
+    "active": "Actives",
+    "paused": "En pause"
+  },
+  "filter": {
+    "label": "Filtrer par statut",
+    "all": "Toutes"
+  },
+  "actions": {
+    "new": "Nouvelle planification",
+    "edit": "Modifier",
+    "run": "Exécuter maintenant",
+    "pause": "Mettre en pause",
+    "resume": "Reprendre",
+    "delete": "Supprimer"
+  },
+  "columns": {
+    "name": "Nom",
+    "type": "Type",
+    "frequency": "Fréquence",
+    "status": "Statut",
+    "nextRun": "Prochaine exécution",
+    "success": "Taux de réussite"
+  },
+  "table": {
+    "actions": "Actions",
+    "selectAll": "Sélectionner toutes les planifications de la page",
+    "select": "Sélectionner {name}",
+    "view": "Voir {name}",
+    "actionsOf": "Actions pour {name}",
+    "neverRun": "Jamais exécutée",
+    "failing": "{count} échec d’affilée | {count} échecs d’affilée",
+    "selected": "{count} planification sélectionnée | {count} planifications sélectionnées",
+    "noResult": "Pas encore de résultat"
+  },
+  "empty": {
+    "filteredTitle": "Aucune planification avec ce statut",
+    "filteredDescription": "Choisissez un autre statut pour voir vos planifications.",
+    "showAll": "Tout afficher",
+    "noneTitle": "Aucune planification",
+    "noneDescription": "Les planifications envoient rappels, factures et rapports pour vous.",
+    "searchTitle": "Aucune planification ne correspond à votre recherche",
+    "searchDescription": "Vérifiez l’orthographe ou essayez moins de mots."
+  },
+  "statuses": {
+    "active": "Active",
+    "paused": "En pause",
+    "completed": "Terminée",
+    "cancelled": "Annulée",
+    "success": "Réussie",
+    "failed": "Échouée",
+    "partial": "Partielle",
+    "processing": "En cours",
+    "triggered": "Déclenchée"
+  },
+  "frequency": {
+    "once": "Une seule fois",
+    "hourly": "Toutes les heures",
+    "daily": "Chaque jour à 09:00",
+    "weekly": "Le lundi à 09:00",
+    "monthly": "Le 1er du mois à 09:00",
+    "weekdays": "En semaine à 09:00",
+    "every15min": "Toutes les 15 minutes",
+    "custom": "Personnalisée"
+  },
+  "form": {
+    "createTitle": "Nouvelle planification",
+    "editTitle": "Modifier la planification",
+    "subtitle": "Choisissez ce qui s’exécute et quand.",
+    "type": "Type de planification",
+    "typePlaceholder": "Choisir un type",
+    "occurrence": "Occurrence",
+    "recurring": "Récurrente",
+    "oneTime": "Une seule fois",
+    "name": "Nom",
+    "description": "Description",
+    "frequency": "Fréquence",
+    "cron": "Expression cron",
+    "cronHelp": "Cinq champs : minute, heure, jour du mois, mois, jour de la semaine.",
+    "timezone": "Fuseau horaire",
+    "when": "Date",
+    "start": "Date de début",
+    "end": "Date de fin",
+    "startTime": "Heure de début",
+    "endTime": "Heure de fin",
+    "localTimeHelp": "Les dates et heures sont à votre heure locale.",
+    "fixedMoment": "Planification unique, prévue le {date}. Sa date ne peut pas être modifiée.",
+    "default": "Par défaut",
+    "addValue": "Ajouter une valeur",
+    "removeValue": "Retirer {value}",
+    "create": "Créer la planification",
+    "save": "Enregistrer",
+    "created": "Planification créée.",
+    "updated": "Planification mise à jour.",
+    "clearDate": "Effacer la date",
+    "savedDateHelp": "Une date enregistrée peut être modifiée mais pas supprimée.",
+    "pastOneTime": "Cette date est déjà passée.",
+    "pastEnd": "La date de fin est déjà passée : cette planification ne s’exécutera pas."
+  },
+  "validation": {
+    "required": "Ce champ est obligatoire.",
+    "tooLong": "Ce texte est trop long.",
+    "cron": "Saisissez une expression cron valide à cinq champs.",
+    "cannotClear": "Cette date peut être modifiée mais pas supprimée.",
+    "endBeforeStart": "La fin doit être après le début.",
+    "tooFew": "Ajoutez d’autres valeurs.",
+    "tooMany": "Trop de valeurs.",
+    "integer": "Saisissez uniquement des nombres entiers.",
+    "range": "Une valeur est hors limites.",
+    "format": "Ce format n’est pas accepté.",
+    "email": "Saisissez des adresses e-mail valides."
+  },
+  "errors": {
+    "load": "Impossible de charger les planifications.",
+    "save": "Impossible d’enregistrer la planification. Vérifiez les valeurs et réessayez.",
+    "action": "L’action a échoué.",
+    "network": "Pas de connexion au serveur. Réessayez.",
+    "forbidden": "Vous n’êtes pas autorisé à faire cela.",
+    "notFound": "Cette planification est introuvable.",
+    "conflict": "La planification a changé entre-temps. Réessayez.",
+    "duplicate": "Une planification de ce type existe déjà.",
+    "definitions": "Impossible de charger les types de planification.",
+    "history": "Impossible de charger l’historique.",
+    "notRunnable": "Elle n’est pas active et ne peut pas être exécutée."
+  },
+  "done": {
+    "pause": "{count} planification mise en pause. | {count} planifications mises en pause.",
+    "resume": "{count} planification reprise. | {count} planifications reprises.",
+    "run": "{count} planification lancée. | {count} planifications lancées.",
+    "delete": "{count} planification supprimée. | {count} planifications supprimées.",
+    "failed": "{count} échec : | {count} échecs :"
+  },
+  "confirm": {
+    "delete": {
+      "title": "Supprimer cette planification ? | Supprimer {count} planifications ?",
+      "description": "{names} ne s’exécutera plus. Cette action est irréversible.",
+      "confirm": "Supprimer"
+    },
+    "run": {
+      "title": "Exécuter maintenant ? | Exécuter {count} planifications maintenant ?",
+      "description": "{names} s’exécutera immédiatement. Les messages sont réellement envoyés et les factures réellement créées.",
+      "confirm": "Exécuter"
+    },
+    "recipients": {
+      "title": "Envoyer les rapports à ces adresses ?",
+      "description": "Les rapports financiers seront envoyés à : {names}",
+      "confirm": "Confirmer et enregistrer"
+    }
+  },
+  "detail": {
+    "pageTitle": "Planification",
+    "back": "Retour aux planifications",
+    "information": "Détails",
+    "settings": "Paramètres",
+    "yes": "Oui",
+    "no": "Non"
+  },
+  "metrics": {
+    "total": "Exécutions",
+    "successful": "Réussies",
+    "failed": "Échouées",
+    "rate": "Taux de réussite"
+  },
+  "facts": {
+    "type": "Type",
+    "frequency": "Fréquence",
+    "timezone": "Fuseau horaire",
+    "start": "Début",
+    "end": "Fin",
+    "nextRun": "Prochaine exécution",
+    "lastRun": "Dernière exécution",
+    "created": "Créée le"
+  },
+  "history": {
+    "title": "Historique des exécutions",
+    "empty": "Cette planification n’a pas encore été exécutée.",
+    "items": "{processed} traités, {succeeded} réussis, {failed} échoués",
+    "duration": "{ms} ms",
+    "more": "Charger plus"
+  },
+  "unknownType": "Type inconnu",
+  "types": {
+    "calendar_close_date": "Date de clôture",
+    "calendar_contract_signing": "Signature de contrat",
+    "calendar_deadline": "Rappel d’échéance",
+    "calendar_follow_up": "Tâche de suivi",
+    "calendar_inspection": "Inspection du bien",
+    "calendar_interview": "Entretien",
+    "calendar_meeting": "Réunion",
+    "calendar_viewing": "Visite du bien",
+    "invoice_generation": "Génération récurrente de factures",
+    "lease_expiry_notice": "Avis d’expiration de bail",
+    "maintenance_update": "Notifications de maintenance",
+    "monthly_financial_report": "Rapport financier mensuel",
+    "monthly_owner_statements": "Relevés mensuels des propriétaires",
+    "monthly_rental_invoices": "Factures de loyer mensuelles",
+    "payment_confirmation": "Confirmations de paiement",
+    "rent_reminder": "Rappels de loyer",
+    "tax_due_reminder": "Rappels d’échéance fiscale",
+    "tax_escalation": "Escalade fiscale",
+    "tax_overdue_reminder": "Relances d’impôts en retard"
+  },
+  "config": {
+    "time": "Heure d’envoi",
+    "channels": "Canaux",
+    "days_before": "Jours avant",
+    "template_id": "Identifiant du modèle de message",
+    "include_owners": "Notifier aussi les propriétaires",
+    "status_changes": "Changements de statut à notifier",
+    "format": "Format du rapport",
+    "recipients": "Destinataires",
+    "report_types": "Types de rapports",
+    "period": "Période de facturation",
+    "language": "Langue des documents",
+    "include_receipt": "Joindre le reçu",
+    "reminder_days": "Jours de rappel",
+    "include_payment_link": "Inclure un lien de paiement",
+    "notify_agency": "Notifier aussi le personnel de l’agence",
+    "escalation_days": "Jours d’escalade",
+    "escalation_levels": "Niveaux d’escalade",
+    "create_legal_proceeding": "Créer une procédure judiciaire",
+    "max_days_overdue": "Retard maximal (jours)",
+    "min_days_overdue": "Retard minimal (jours)",
+    "include_penalty_info": "Inclure les pénalités"
+  },
+  "configHelp": {
+    "time": "Format 24 h, HH:MM.",
+    "days_before": "Nombre de jours avant la date. Appuyez sur Entrée après chacun.",
+    "period": "AAAA-MM. Vide : le mois précédent.",
+    "recipients": "Adresses e-mail. Appuyez sur Entrée après chacune."
+  },
+  "options": {
+    "email": "E-mail",
+    "sms": "SMS",
+    "whatsapp": "WhatsApp",
+    "in_app": "Dans l’application",
+    "submitted": "Soumise",
+    "assigned": "Assignée",
+    "in_progress": "En cours",
+    "on_hold": "En attente",
+    "completed": "Terminée",
+    "cancelled": "Annulée",
+    "pdf": "PDF",
+    "excel": "Excel",
+    "both": "Les deux",
+    "income_statement": "Compte de résultat",
+    "balance_sheet": "Bilan",
+    "cash_flow": "Flux de trésorerie",
+    "rent_roll": "État locatif",
+    "en": "Anglais",
+    "fr": "Français"
+  },
+  "search": {
+    "label": "Rechercher des planifications",
+    "placeholder": "Rechercher par nom ou description"
+  },
+  "upcoming": {
+    "title": "Prochaines exécutions",
+    "window": "Période",
+    "day": "24 prochaines heures",
+    "week": "7 prochains jours",
+    "empty": "Rien n’est prévu sur cette période.",
+    "due": "À exécuter maintenant",
+    "more": "et {count} de plus",
+    "error": "Impossible de charger les prochaines exécutions."
+  },
+  "runDue": {
+    "action": "Exécuter les échéances",
+    "title": "Exécuter toutes les planifications échues ?",
+    "description": "Toutes les planifications échues s’exécutent maintenant, peut-être pour plusieurs agences, et peuvent envoyer de vrais messages. Cette action est irréversible.",
+    "done": "Les planifications échues ont été lancées."
+  },
+  "cronStatus": {
+    "title": "État du planificateur",
+    "empty": "Le serveur n’a renvoyé aucun état.",
+    "error": "Impossible de charger l’état du planificateur.",
+    "refresh": "Actualiser",
+    "yes": "Oui",
+    "no": "Non"
+  }
+}

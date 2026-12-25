@@ -18,6 +18,8 @@ const BUILT: Record<string, () => Promise<unknown>> = {
   payouts: () => import('@/features/payouts/views/PayoutsView.vue'),
   renters: () => import('@/features/renters/views/RentersListView.vue'),
   team: () => import('@/features/team/views/TeamView.vue'),
+  schedules: () => import('@/features/schedules/views/SchedulesListView.vue'),
+  calendar: () => import('@/features/calendar/views/CalendarView.vue'),
   settings: () => import('@/features/settings/views/SettingsView.vue'),
 }
 
@@ -105,6 +107,14 @@ export const agencyRoutes: RouteRecordRaw[] = [
         component: () => import('@/features/engagements/views/EngagementEditView.vue'),
         props: true,
         meta: { titleKey: 'engagements.form.pageTitle', navRoute: 'agency.engagements' },
+      },
+      // Schedules: the backend checks no permission on them.
+      {
+        path: 'operations/schedules/:id',
+        name: 'agency.schedules.view',
+        component: () => import('@/features/schedules/views/ScheduleDetailView.vue'),
+        props: true,
+        meta: { titleKey: 'schedules.detail.pageTitle', navRoute: 'agency.schedules' },
       },
       // Prospects: the backend checks no permission on them (backend request #4).
       // New and edit open in a dialog; the long forms have their own page.

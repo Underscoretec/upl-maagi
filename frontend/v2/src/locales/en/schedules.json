@@ -1,0 +1,283 @@
+{
+  "counts": {
+    "total": "Total schedules",
+    "active": "Active",
+    "paused": "Paused"
+  },
+  "filter": {
+    "label": "Filter by status",
+    "all": "All"
+  },
+  "actions": {
+    "new": "New schedule",
+    "edit": "Edit",
+    "run": "Run now",
+    "pause": "Pause",
+    "resume": "Resume",
+    "delete": "Delete"
+  },
+  "columns": {
+    "name": "Name",
+    "type": "Type",
+    "frequency": "Frequency",
+    "status": "Status",
+    "nextRun": "Next run",
+    "success": "Success rate"
+  },
+  "table": {
+    "actions": "Actions",
+    "selectAll": "Select all schedules on this page",
+    "select": "Select {name}",
+    "view": "View {name}",
+    "actionsOf": "Actions for {name}",
+    "neverRun": "Never run",
+    "failing": "{count} failure in a row | {count} failures in a row",
+    "selected": "{count} schedule selected | {count} schedules selected",
+    "noResult": "No result yet"
+  },
+  "empty": {
+    "filteredTitle": "No schedules with this status",
+    "filteredDescription": "Choose another status to see your schedules.",
+    "showAll": "Show all",
+    "noneTitle": "No schedules yet",
+    "noneDescription": "Schedules run reminders, invoices and reports for you.",
+    "searchTitle": "No schedules match your search",
+    "searchDescription": "Check the spelling or try fewer words."
+  },
+  "statuses": {
+    "active": "Active",
+    "paused": "Paused",
+    "completed": "Completed",
+    "cancelled": "Cancelled",
+    "success": "Success",
+    "failed": "Failed",
+    "partial": "Partial",
+    "processing": "Processing",
+    "triggered": "Triggered"
+  },
+  "frequency": {
+    "once": "One time",
+    "hourly": "Every hour",
+    "daily": "Daily at 09:00",
+    "weekly": "Mondays at 09:00",
+    "monthly": "1st of the month at 09:00",
+    "weekdays": "Weekdays at 09:00",
+    "every15min": "Every 15 minutes",
+    "custom": "Custom"
+  },
+  "form": {
+    "createTitle": "New schedule",
+    "editTitle": "Edit schedule",
+    "subtitle": "Choose what runs and when.",
+    "type": "Schedule type",
+    "typePlaceholder": "Choose a type",
+    "occurrence": "Occurrence",
+    "recurring": "Recurring",
+    "oneTime": "One time",
+    "name": "Name",
+    "description": "Description",
+    "frequency": "Frequency",
+    "cron": "Cron expression",
+    "cronHelp": "Five fields: minute, hour, day of month, month, day of week.",
+    "timezone": "Time zone",
+    "when": "Date",
+    "start": "Start date",
+    "end": "End date",
+    "startTime": "Start time",
+    "endTime": "End time",
+    "localTimeHelp": "Dates and times are in your local time.",
+    "fixedMoment": "One-time schedule, set for {date}. Its date cannot be changed.",
+    "default": "Default",
+    "addValue": "Add a value",
+    "removeValue": "Remove {value}",
+    "create": "Create schedule",
+    "save": "Save changes",
+    "created": "Schedule created.",
+    "updated": "Schedule updated.",
+    "clearDate": "Clear date",
+    "savedDateHelp": "A saved date can be changed but not removed.",
+    "pastOneTime": "This date has already passed.",
+    "pastEnd": "The end date has already passed, so this schedule will not run."
+  },
+  "validation": {
+    "required": "This field is required.",
+    "tooLong": "This is too long.",
+    "cron": "Enter a valid five-field cron expression.",
+    "cannotClear": "This date can be changed but not removed.",
+    "endBeforeStart": "The end must be after the start.",
+    "tooFew": "Add more values.",
+    "tooMany": "Too many values.",
+    "integer": "Enter whole numbers only.",
+    "range": "A value is out of range.",
+    "format": "This format is not accepted.",
+    "email": "Enter valid email addresses."
+  },
+  "errors": {
+    "load": "Schedules could not be loaded.",
+    "save": "The schedule could not be saved. Check the values and try again.",
+    "action": "The action failed.",
+    "network": "No connection to the server. Try again.",
+    "forbidden": "You are not allowed to do this.",
+    "notFound": "This schedule was not found.",
+    "conflict": "The schedule changed in the meantime. Try again.",
+    "duplicate": "A schedule of this type already exists.",
+    "definitions": "Schedule types could not be loaded.",
+    "history": "The history could not be loaded.",
+    "notRunnable": "It is not active, so it cannot run now."
+  },
+  "done": {
+    "pause": "{count} schedule paused. | {count} schedules paused.",
+    "resume": "{count} schedule resumed. | {count} schedules resumed.",
+    "run": "{count} schedule started. | {count} schedules started.",
+    "delete": "{count} schedule deleted. | {count} schedules deleted.",
+    "failed": "{count} failed: | {count} failed:"
+  },
+  "confirm": {
+    "delete": {
+      "title": "Delete this schedule? | Delete {count} schedules?",
+      "description": "{names} will stop running. This cannot be undone.",
+      "confirm": "Delete"
+    },
+    "run": {
+      "title": "Run now? | Run {count} schedules now?",
+      "description": "{names} will run immediately. Messages are really sent and invoices really created.",
+      "confirm": "Run now"
+    },
+    "recipients": {
+      "title": "Send reports to these addresses?",
+      "description": "Financial reports will be emailed to: {names}",
+      "confirm": "Confirm and save"
+    }
+  },
+  "detail": {
+    "pageTitle": "Schedule",
+    "back": "Back to schedules",
+    "information": "Details",
+    "settings": "Settings",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "metrics": {
+    "total": "Runs",
+    "successful": "Successful",
+    "failed": "Failed",
+    "rate": "Success rate"
+  },
+  "facts": {
+    "type": "Type",
+    "frequency": "Frequency",
+    "timezone": "Time zone",
+    "start": "Starts",
+    "end": "Ends",
+    "nextRun": "Next run",
+    "lastRun": "Last run",
+    "created": "Created"
+  },
+  "history": {
+    "title": "Run history",
+    "empty": "This schedule has not run yet.",
+    "items": "{processed} processed, {succeeded} succeeded, {failed} failed",
+    "duration": "{ms} ms",
+    "more": "Load more"
+  },
+  "unknownType": "Unknown type",
+  "types": {
+    "calendar_close_date": "Close date",
+    "calendar_contract_signing": "Contract signing",
+    "calendar_deadline": "Deadline reminder",
+    "calendar_follow_up": "Follow-up task",
+    "calendar_inspection": "Property inspection",
+    "calendar_interview": "Interview",
+    "calendar_meeting": "Meeting",
+    "calendar_viewing": "Property viewing",
+    "invoice_generation": "Recurring invoice generation",
+    "lease_expiry_notice": "Lease expiry notices",
+    "maintenance_update": "Maintenance updates",
+    "monthly_financial_report": "Monthly financial report",
+    "monthly_owner_statements": "Monthly owner statements",
+    "monthly_rental_invoices": "Monthly rental invoices",
+    "payment_confirmation": "Payment confirmations",
+    "rent_reminder": "Rent reminders",
+    "tax_due_reminder": "Tax due reminders",
+    "tax_escalation": "Tax escalation",
+    "tax_overdue_reminder": "Overdue tax reminders"
+  },
+  "config": {
+    "time": "Time of day",
+    "channels": "Channels",
+    "days_before": "Days before",
+    "template_id": "Message template ID",
+    "include_owners": "Also notify owners",
+    "status_changes": "Status changes to notify",
+    "format": "Report format",
+    "recipients": "Recipients",
+    "report_types": "Report types",
+    "period": "Billing period",
+    "language": "Document language",
+    "include_receipt": "Attach the receipt",
+    "reminder_days": "Reminder days",
+    "include_payment_link": "Include a payment link",
+    "notify_agency": "Also notify agency staff",
+    "escalation_days": "Escalation days",
+    "escalation_levels": "Escalation levels",
+    "create_legal_proceeding": "Create a legal proceeding",
+    "max_days_overdue": "Maximum days overdue",
+    "min_days_overdue": "Minimum days overdue",
+    "include_penalty_info": "Include penalty amounts"
+  },
+  "configHelp": {
+    "time": "24-hour format, HH:MM.",
+    "days_before": "Number of days before the date. Press Enter after each.",
+    "period": "YYYY-MM. Empty means the previous month.",
+    "recipients": "Email addresses. Press Enter after each."
+  },
+  "options": {
+    "email": "Email",
+    "sms": "SMS",
+    "whatsapp": "WhatsApp",
+    "in_app": "In the app",
+    "submitted": "Submitted",
+    "assigned": "Assigned",
+    "in_progress": "In progress",
+    "on_hold": "On hold",
+    "completed": "Completed",
+    "cancelled": "Cancelled",
+    "pdf": "PDF",
+    "excel": "Excel",
+    "both": "Both",
+    "income_statement": "Income statement",
+    "balance_sheet": "Balance sheet",
+    "cash_flow": "Cash flow",
+    "rent_roll": "Rent roll",
+    "en": "English",
+    "fr": "French"
+  },
+  "search": {
+    "label": "Search schedules",
+    "placeholder": "Search by name or description"
+  },
+  "upcoming": {
+    "title": "Next runs",
+    "window": "Period",
+    "day": "Next 24 hours",
+    "week": "Next 7 days",
+    "empty": "Nothing is due in this period.",
+    "due": "Due now",
+    "more": "and {count} more",
+    "error": "The next runs could not be loaded."
+  },
+  "runDue": {
+    "action": "Run all due",
+    "title": "Run all due schedules?",
+    "description": "Every schedule that is due runs now, possibly for more than one agency, and can send real messages. This cannot be undone.",
+    "done": "Due schedules were started."
+  },
+  "cronStatus": {
+    "title": "Scheduler status",
+    "empty": "The server returned no status.",
+    "error": "The scheduler status could not be loaded.",
+    "refresh": "Refresh",
+    "yes": "Yes",
+    "no": "No"
+  }
+}

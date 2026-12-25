@@ -2,6 +2,7 @@ import type { MessageSchema } from '../en'
 import account from './account.json'
 import agency from './agency.json'
 import auth from './auth.json'
+import calendar from './calendar.json'
 import common from './common.json'
 import engagements from './engagements.json'
 import files from './files.json'
@@ -16,6 +17,7 @@ import payouts from './payouts.json'
 import properties from './properties.json'
 import prospects from './prospects.json'
 import renters from './renters.json'
+import schedules from './schedules.json'
 import settings from './settings.json'
 import team from './team.json'
 import theme from './theme.json'
@@ -26,6 +28,7 @@ const fr: MessageSchema = {
   account,
   agency,
   auth,
+  calendar,
   common,
   engagements,
   files,
@@ -40,6 +43,7 @@ const fr: MessageSchema = {
   properties,
   prospects,
   renters,
+  schedules,
   settings,
   team,
   theme,
