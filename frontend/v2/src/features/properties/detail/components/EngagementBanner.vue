@@ -29,7 +29,15 @@ const missing = computed(() =>
     data-testid="engagement-banner"
   >
     <div class="grid min-w-0 gap-0.5">
-      <h2 class="text-sm font-semibold">{{ t('properties.detail.engagement.title') }}</h2>
+      <h2 class="text-sm font-semibold">
+        {{
+          t(
+            missing.length < ENGAGEMENT_TYPES.length
+              ? 'properties.detail.engagement.title'
+              : 'properties.detail.engagement.firstTitle',
+          )
+        }}
+      </h2>
       <p class="text-xs text-foreground/80">{{ t('properties.detail.engagement.description') }}</p>
     </div>
     <div class="flex shrink-0 flex-wrap gap-2">

@@ -7,6 +7,7 @@ import ThemeToggle from '@/components/ThemeToggle.vue'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { SidebarTrigger } from '@/components/ui/sidebar'
+import NotificationBell from '@/features/notifications/components/NotificationBell.vue'
 
 const emit = defineEmits<{ search: [] }>()
 const { t } = useI18n()
@@ -34,6 +35,7 @@ const modifier = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl'
     </Button>
 
     <div class="ml-auto flex items-center gap-1">
+      <NotificationBell />
       <LanguageSwitcher />
       <ThemeToggle class="rounded-full border-border" />
     </div>

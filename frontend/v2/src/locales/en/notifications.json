@@ -1,0 +1,78 @@
+{
+  "title": "Notifications",
+  "bell": {
+    "label": "Notifications",
+    "unread": "Notifications, {count} unread | Notifications, {count} unread",
+    "announce": "{count} unread notification | {count} unread notifications"
+  },
+  "markAll": "Mark all as read",
+  "markOne": "Mark as read",
+  "viewAll": "View all",
+  "unread": "Unread",
+  "loading": "Loading notifications",
+  "filters": {
+    "label": "Show",
+    "all": "All",
+    "unread": "Unread"
+  },
+  "priority": {
+    "high": "High priority",
+    "urgent": "Urgent"
+  },
+  "empty": {
+    "title": "No notifications yet",
+    "description": "News about your account will appear here.",
+    "unreadTitle": "You're all caught up",
+    "unreadDescription": "There are no unread notifications."
+  },
+  "errors": {
+    "load": "Notifications could not be loaded.",
+    "forbidden": "You don't have access to notifications.",
+    "offline": "No connection. Check your network and try again.",
+    "busy": "Too many requests. Try again shortly.",
+    "gone": "This notification is no longer available.",
+    "save": "That could not be saved. Try again."
+  },
+  "preferences": {
+    "open": "Preferences",
+    "title": "Notification preferences",
+    "description": "Choose what you are told about, and how.",
+    "groups": {
+      "channels": "Channels",
+      "topics": "Topics",
+      "delivery": "Delivery"
+    },
+    "save": "Save",
+    "saved": "Preferences saved",
+    "reset": "Restore defaults",
+    "resetTitle": "Restore default preferences?",
+    "resetDescription": "Your current choices will be replaced.",
+    "resetDone": "Default preferences restored",
+    "discardDescription": "Your changes to these preferences will be lost.",
+    "discard": "Discard",
+    "none": "There are no preferences to change here yet.",
+    "notSet": "Preferences are not set up yet.",
+    "loadFailed": "Preferences could not be loaded.",
+    "fields": {
+      "in_app_enabled": "In the app",
+      "email_enabled": "Email",
+      "sms_enabled": "SMS",
+      "push_enabled": "Push notifications",
+      "payment_reminders": "Payment reminders",
+      "maintenance_requests": "Maintenance requests",
+      "maintenance_alerts": "Maintenance alerts",
+      "financial_alerts": "Financial alerts",
+      "rental_alerts": "Rental alerts",
+      "property_alerts": "Property alerts",
+      "listing_updates": "Listing updates",
+      "viewing_reminders": "Viewing reminders",
+      "system_alerts": "System alerts",
+      "system_notifications": "System messages",
+      "marketing_emails": "Marketing emails",
+      "immediate_delivery": "Send immediately",
+      "daily_digest": "Daily summary",
+      "weekly_digest": "Weekly summary"
+    }
+  },
+  "subtitle": "Updates about your account and activity."
+}

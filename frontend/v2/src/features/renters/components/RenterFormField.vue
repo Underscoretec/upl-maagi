@@ -55,7 +55,12 @@ const NONE = '__none__'
       </Select>
       <FormControl v-else>
         <PhoneInput v-if="type === 'tel'" v-bind="componentField" />
-        <DatePicker v-else-if="type === 'date'" v-bind="componentField" :max="max" />
+        <DatePicker
+          v-else-if="type === 'date'"
+          v-bind="componentField"
+          :max="max"
+          month-and-year
+        />
         <Input
           v-else
           v-bind="componentField"

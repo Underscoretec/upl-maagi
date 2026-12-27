@@ -6,15 +6,7 @@ import { fromActivity, fromEvent, inRange } from '../features/calendar/events'
 import { emptyEventForm, eventSchema, toEventPayload } from '../features/calendar/schemas'
 import { shiftDate } from '../features/calendar/views'
 import { localDay } from '../features/schedules/dates'
-import {
-  authResponse,
-  fail,
-  mockApi,
-  mountAt,
-  ok,
-  router,
-  setBrowserLanguages,
-} from './helpers'
+import { authResponse, fail, mockApi, mountAt, ok, router, setBrowserLanguages } from './helpers'
 
 beforeEach(() => {
   localStorage.clear()
@@ -218,5 +210,50 @@ describe('calendar page', () => {
         is_all_day: true,
       }),
     )
+  })
+})
+
+describe('leasing calendar tab', () => {
+  async function openAt(path: string) {
+    localStorage.setItem(REFRESH_TOKEN_KEY, 'refresh-0')
+    const app = await mountAt(path)
+    await flushPromises()
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    return app
+  }
+
+  it('shows the Leasing tabs and asks for no maintenance', async () => {
+    const calls = mockApi(handlers())
+    const { wrapper } = await openAt('/en/agency/leasing/calendar?view=listMonth')
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain('<b>Visit of the villa</b>'))
+    expect(wrapper.get('[data-testid="leasing-tab-calendar"]').attributes('aria-current')).toBe(
+      'page',
+    )
+    expect(wrapper.find('[data-testid="leasing-tab-renters"]').exists()).toBe(true)
+    expect(calls.some((c) => c.route === 'GET /maintenance/preventive/calendar')).toBe(false)
+  })
+
+  it('sends the type in the URL to the server and ignores an unknown one', async () => {
+    const calls = mockApi(handlers())
+    await openAt('/en/agency/leasing/calendar?view=listMonth&type=meeting')
+    await vi.waitFor(() => expect(calls.some((c) => c.query.event_type === 'meeting')).toBe(true))
+
+    await router.replace({ query: { view: 'listMonth', type: 'nonsense' } })
+    await flushPromises()
+    expect(calls.some((c) => c.query.event_type === 'nonsense')).toBe(false)
+  })
+
+  it('does not say all caught up when lease expiries fail to load', async () => {
+    mockApi({
+      ...handlers(),
+      'GET /schedules/calendar': ok([]),
+      'GET /leases': fail(500, 'boom'),
+    })
+    const { wrapper } = await openAt('/en/agency/leasing/calendar')
+    const panel = () => wrapper.get('[data-testid="upcoming-panel"]').text()
+    await vi.waitFor(() => expect(panel()).toContain('may be incomplete'), { timeout: 4000 })
+    expect(panel()).not.toContain('All caught up')
   })
 })

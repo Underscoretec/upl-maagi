@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Plus } from '@lucide/vue'
+import { CircleCheck, Plus } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
 import { Button } from '@/components/ui/button'
@@ -12,14 +12,21 @@ import { SOURCE_MARK } from '../display'
 import { addDays, itemDay } from '../events'
 import type { CalendarItem } from '../types'
 
-/** What starts in the next 30 days, whatever month the calendar shows. */
+/** What starts in the next 30 days, whatever month or type the calendar shows. */
+const props = defineProps<{
+  /** The Leasing tab: no maintenance. */
+  leasing?: boolean
+}>()
 const emit = defineEmits<{ pick: [item: CalendarItem]; create: [] }>()
 
 const MAX = 12
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
 
 const today = localDay(new Date())
-const { items, events, leases } = useCalendarItems({ from: today, to: addDays(today, 31) })
+const { items, events, leases } = useCalendarItems(
+  { from: today, to: addDays(today, 31) },
+  { maintenance: () => !props.leasing },
+)
 
 const upcoming = computed(() => items.value.filter((item) => itemDay(item) >= today).slice(0, MAX))
 /** One entry per day, so the date is written once. */
@@ -47,8 +54,24 @@ const time = (item: CalendarItem) =>
     ? t('calendar.allDay')
     : new Intl.DateTimeFormat(locale.value, { timeStyle: 'short' }).format(new Date(item.start))
 
+/** "09:00 · Viewing · Block A": when, what, where. */
+const summary = (item: CalendarItem) =>
+  [
+    time(item),
+    item.type && te(`calendar.types.${item.type}`)
+      ? t(`calendar.types.${item.type}`)
+      : t(`calendar.legend.${item.source}`),
+    item.property || item.location,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
 const loading = computed(() => events.isPending.value || leases.isLoading.value)
-const failed = computed(() => events.isError.value && !events.data.value)
+// Never "all caught up" when a source could not be read.
+const failed = computed(
+  () =>
+    (events.isError.value && !events.data.value) || (leases.isError.value && !leases.data.value),
+)
 </script>
 
 <template>
@@ -61,15 +84,22 @@ const failed = computed(() => events.isError.value && !events.data.value)
         <Skeleton v-for="n in 3" :key="n" class="h-12 w-full" />
       </div>
       <template v-else>
-        <p v-if="failed" class="text-destructive" role="alert">{{ t('calendar.errors.load') }}</p>
-        <div v-else-if="!days.length" class="grid justify-items-start gap-3">
+        <p v-if="failed" class="mb-3 text-destructive" role="alert">
+          {{ t('calendar.upcoming.incomplete') }}
+        </p>
+        <div
+          v-if="!days.length && !failed"
+          class="grid justify-items-center gap-2 py-4 text-center"
+        >
+          <CircleCheck class="size-8 text-success" aria-hidden="true" />
+          <p class="font-medium">{{ t('calendar.upcoming.allClear') }}</p>
           <p class="text-muted-foreground">{{ t('calendar.upcoming.empty') }}</p>
           <Button variant="outline" size="sm" shape="pill" @click="emit('create')">
             <Plus />
             {{ t('calendar.new') }}
           </Button>
         </div>
-        <ol v-else class="grid gap-3">
+        <ol v-else-if="days.length" class="grid gap-3">
           <li v-for="entry in days" :key="entry.day" class="flex items-start gap-3">
             <time
               :datetime="entry.day"
@@ -96,9 +126,8 @@ const failed = computed(() => events.isError.value && !events.data.value)
                   />
                   <span class="grid min-w-0">
                     <span class="truncate">{{ item.title }}</span>
-                    <span class="text-xs font-normal text-muted-foreground">
-                      {{ time(item) }}
-                      <span class="sr-only">{{ t(`calendar.legend.${item.source}`) }}</span>
+                    <span class="truncate text-xs font-normal text-muted-foreground">
+                      {{ summary(item) }}
                     </span>
                   </span>
                 </Button>

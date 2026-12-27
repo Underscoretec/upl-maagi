@@ -24,6 +24,7 @@ const BUILT: Record<string, () => Promise<unknown>> = {
   schedules: () => import('@/features/schedules/views/SchedulesListView.vue'),
   calendar: () => import('@/features/calendar/views/CalendarView.vue'),
   settings: () => import('@/features/settings/views/SettingsView.vue'),
+  notifications: () => import('@/features/notifications/views/NotificationsView.vue'),
 }
 
 export const agencyRoutes: RouteRecordRaw[] = [
@@ -156,6 +157,13 @@ export const agencyRoutes: RouteRecordRaw[] = [
           permissions: ['leases:create'],
           navRoute: 'agency.prospects',
         },
+      },
+      // The third Leasing tab, beside Renters and Leases.
+      {
+        path: 'leasing/calendar',
+        name: 'agency.leasing.calendar',
+        component: () => import('@/features/calendar/views/CalendarView.vue'),
+        meta: { titleKey: 'calendar.tabs.title', navRoute: 'agency.leases' },
       },
       {
         path: 'leases/new',

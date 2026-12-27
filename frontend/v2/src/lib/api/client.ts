@@ -8,6 +8,8 @@ import { networkError, toApiError } from './errors'
  * - Throws ApiError for every failure (HTTP error or network).
  * - Sends the access token, and on a 401 asks the auth layer to refresh once,
  *   then retries; if that fails the session is over.
+ * - Opens event streams with the same rules (EventSource cannot send a header,
+ *   and a token must never be put in a URL).
  * - Sends Accept-Language from the page language (set by the router).
  */
 
@@ -20,8 +22,11 @@ export interface RequestOptions {
   signal?: AbortSignal
   /** false for public endpoints (login, refresh…): no token, no refresh on 401. */
   auth?: boolean
-  /** 'blob' for file content (images): the body comes back as a Blob, not JSON. */
-  responseType?: 'json' | 'blob'
+  /**
+   * 'blob' for file content (images): the body comes back as a Blob, not JSON.
+   * 'stream' for server-sent events: the body comes back unread.
+   */
+  responseType?: 'json' | 'blob' | 'stream'
 }
 
 /** Provided by the auth layer at startup; keeps this module free of store imports. */
@@ -76,7 +81,7 @@ function unwrap(body: unknown): unknown {
 async function send(method: string, path: string, options: RequestOptions, retried: boolean) {
   const useAuth = options.auth !== false
   const headers: Record<string, string> = {
-    Accept: 'application/json',
+    Accept: options.responseType === 'stream' ? 'text/event-stream' : 'application/json',
     'Accept-Language': document.documentElement.lang || 'en',
   }
   let body: BodyInit | undefined
@@ -110,6 +115,7 @@ async function send(method: string, path: string, options: RequestOptions, retri
   }
 
   if (response.ok && options.responseType === 'blob') return response.blob()
+  if (response.ok && options.responseType === 'stream') return response.body
   const payload = await readBody(response)
   if (!response.ok) throw toApiError(response.status, payload, response.statusText)
   return unwrap(payload)
@@ -132,4 +138,10 @@ export const api = {
   /** GET a file's content with the session's token (in the header, never in the URL). */
   blob: (path: string, options?: Omit<RequestOptions, 'body' | 'responseType'>) =>
     request<Blob>('GET', path, { ...options, responseType: 'blob' }),
+  /** GET an event stream; abort the signal to close it. */
+  stream: (path: string, options?: Omit<RequestOptions, 'body' | 'responseType'>) =>
+    request<ReadableStream<Uint8Array> | null>('GET', path, {
+      ...options,
+      responseType: 'stream',
+    }),
 }

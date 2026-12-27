@@ -21,5 +21,12 @@ export const portalRoutes: RouteRecordRaw[] = PORTALS.map(({ id, profile }) => (
       props: { workspace: id },
       meta: { titleKey: `workspace.names.${id}` },
     },
+    {
+      path: 'notifications',
+      name: `portal.${id}.notifications`,
+      component: () => import('@/features/notifications/views/NotificationsView.vue'),
+      props: { padded: true },
+      meta: { titleKey: 'notifications.title' },
+    },
   ],
 }))

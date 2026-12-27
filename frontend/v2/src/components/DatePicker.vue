@@ -29,6 +29,8 @@ const props = defineProps<{
   placeholder?: string
   disabled?: boolean
   class?: string
+  /** Month and year dropdowns, for days far from today (a date of birth). */
+  monthAndYear?: boolean
 }>()
 
 // Declared so a form's blur listener is not put on the button: opening the
@@ -105,6 +107,7 @@ function pick(value: DateValue | undefined) {
         :min-value="toDay(min)"
         :max-value="toDay(max)"
         :locale="locale"
+        :layout="monthAndYear ? 'month-and-year' : undefined"
         :week-starts-on="locale === 'fr' ? 1 : 0"
         @update:model-value="pick"
       />
