@@ -15,6 +15,13 @@ export const adminRoutes: RouteRecordRaw[] = [
         meta: { titleKey: 'workspace.names.admin' },
       },
       {
+        path: 'notifications',
+        name: 'admin.notifications',
+        component: () => import('@/features/notifications/views/NotificationsView.vue'),
+        props: { padded: true },
+        meta: { titleKey: 'notifications.title' },
+      },
+      {
         path: 'schedules',
         name: 'admin.schedules',
         component: () => import('@/features/schedules/views/SchedulesListView.vue'),

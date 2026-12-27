@@ -11,6 +11,7 @@ import home from './home.json'
 import imports from './imports.json'
 import leases from './leases.json'
 import nav from './nav.json'
+import notifications from './notifications.json'
 import owners from './owners.json'
 import payments from './payments.json'
 import payouts from './payouts.json'
@@ -37,6 +38,7 @@ const fr: MessageSchema = {
   imports,
   leases,
   nav,
+  notifications,
   owners,
   payments,
   payouts,

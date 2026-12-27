@@ -1,0 +1,78 @@
+{
+  "title": "Notifications",
+  "bell": {
+    "label": "Notifications",
+    "unread": "Notifications, {count} non lue | Notifications, {count} non lues",
+    "announce": "{count} notification non lue | {count} notifications non lues"
+  },
+  "markAll": "Tout marquer comme lu",
+  "markOne": "Marquer comme lu",
+  "viewAll": "Tout voir",
+  "unread": "Non lue",
+  "loading": "Chargement des notifications",
+  "filters": {
+    "label": "Afficher",
+    "all": "Toutes",
+    "unread": "Non lues"
+  },
+  "priority": {
+    "high": "Priorité élevée",
+    "urgent": "Urgent"
+  },
+  "empty": {
+    "title": "Aucune notification pour l’instant",
+    "description": "Les nouvelles concernant votre compte apparaîtront ici.",
+    "unreadTitle": "Vous êtes à jour",
+    "unreadDescription": "Aucune notification non lue."
+  },
+  "errors": {
+    "load": "Impossible de charger les notifications.",
+    "forbidden": "Vous n’avez pas accès aux notifications.",
+    "offline": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+    "busy": "Trop de requêtes. Réessayez dans un instant.",
+    "gone": "Cette notification n’est plus disponible.",
+    "save": "L’enregistrement a échoué. Réessayez."
+  },
+  "preferences": {
+    "open": "Préférences",
+    "title": "Préférences de notification",
+    "description": "Choisissez ce dont vous êtes informé, et comment.",
+    "groups": {
+      "channels": "Canaux",
+      "topics": "Sujets",
+      "delivery": "Envoi"
+    },
+    "save": "Enregistrer",
+    "saved": "Préférences enregistrées",
+    "reset": "Rétablir les valeurs par défaut",
+    "resetTitle": "Rétablir les préférences par défaut ?",
+    "resetDescription": "Vos choix actuels seront remplacés.",
+    "resetDone": "Préférences par défaut rétablies",
+    "discardDescription": "Vos modifications de ces préférences seront perdues.",
+    "discard": "Abandonner",
+    "none": "Aucune préférence à modifier pour l’instant.",
+    "notSet": "Les préférences ne sont pas encore configurées.",
+    "loadFailed": "Impossible de charger les préférences.",
+    "fields": {
+      "in_app_enabled": "Dans l’application",
+      "email_enabled": "E-mail",
+      "sms_enabled": "SMS",
+      "push_enabled": "Notifications push",
+      "payment_reminders": "Rappels de paiement",
+      "maintenance_requests": "Demandes d’entretien",
+      "maintenance_alerts": "Alertes d’entretien",
+      "financial_alerts": "Alertes financières",
+      "rental_alerts": "Alertes de location",
+      "property_alerts": "Alertes sur les biens",
+      "listing_updates": "Mises à jour des annonces",
+      "viewing_reminders": "Rappels de visite",
+      "system_alerts": "Alertes système",
+      "system_notifications": "Messages système",
+      "marketing_emails": "E-mails marketing",
+      "immediate_delivery": "Envoi immédiat",
+      "daily_digest": "Résumé quotidien",
+      "weekly_digest": "Résumé hebdomadaire"
+    }
+  },
+  "subtitle": "Les nouvelles de votre compte et de votre activité."
+}

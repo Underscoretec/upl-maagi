@@ -21,6 +21,7 @@ const BUILT: Record<string, () => Promise<unknown>> = {
   schedules: () => import('@/features/schedules/views/SchedulesListView.vue'),
   calendar: () => import('@/features/calendar/views/CalendarView.vue'),
   settings: () => import('@/features/settings/views/SettingsView.vue'),
+  notifications: () => import('@/features/notifications/views/NotificationsView.vue'),
 }
 
 export const agencyRoutes: RouteRecordRaw[] = [
