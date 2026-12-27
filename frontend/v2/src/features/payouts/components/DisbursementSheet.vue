@@ -39,7 +39,12 @@ import type { ApiDisbursementRow } from '../types'
  * and its partial payments. The status actions are in the pinned footer.
  */
 const open = defineModel<boolean>('open', { required: true })
-const props = defineProps<{ disbursementId: string | null; canAct: boolean }>()
+const props = defineProps<{
+  disbursementId: string | null
+  canAct: boolean
+  /** May open the owner's statement (agency_financials:view); otherwise its number is plain text. */
+  canViewStatements?: boolean
+}>()
 const emit = defineEmits<{
   action: [row: ApiDisbursementRow, action: DisbursementAction, hasPayments: boolean]
   addPayment: [row: ApiDisbursementRow, remaining: number]
@@ -337,15 +342,18 @@ const stopActions = computed(() =>
                 </h3>
                 <p class="text-sm">
                   <RouterLink
+                    v-if="canViewStatements"
                     :to="{
-                      name: 'agency.owners.detail',
-                      params: { id: d.payee_id },
-                      query: { tab: 'statements' },
+                      name: 'agency.statements.review',
+                      params: { ownerId: d.payee_id, statementId: d.owner_statement.id },
                     }"
                     class="text-primary hover:underline"
                     data-testid="disbursement-sheet-statement"
                     >{{ d.owner_statement.statement_number }}</RouterLink
                   >
+                  <span v-else data-testid="disbursement-sheet-statement">{{
+                    d.owner_statement.statement_number
+                  }}</span>
                   <span v-if="d.owner_statement.period_start" class="text-muted-foreground">
                     · {{ formatDate(d.owner_statement.period_start, locale) }}
                     <template v-if="d.owner_statement.period_end">

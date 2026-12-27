@@ -164,11 +164,13 @@ const payeeOptions = computed<PayeeOption[]>(() => {
         .sort((a, b) => Number(owesNow(a)) - Number(owesNow(b)) || b.available - a.available)
         .map((o) => {
           const owes = owesNow(o)
+          const name = ownerLabel(t, o)
           return {
             id: o.owner_id,
-            name: ownerLabel(t, o),
+            name,
             sub: [
-              o.owner_code,
+              // Not twice when the API sent no name and the code stands in for it.
+              name === o.owner_code ? '' : o.owner_code,
               t(
                 'payouts.funds.properties',
                 { count: formatNumber(o.property_count, locale.value) },

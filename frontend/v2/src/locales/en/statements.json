@@ -1,0 +1,269 @@
+{
+  "search": "Search an owner",
+  "searchPlaceholder": "Owner, code or statement number…",
+  "hint": "Statements for {month}. Owners without a statement show figures computed now, in grey. Nothing is emailed until you send it.",
+  "generateAll": "Generate for all owners",
+  "generateSelected": "Generate for {count} owner | Generate for {count} owners",
+  "sendReady": "Send ready ({count})",
+  "close": "Close",
+  "unnamedOwner": "Owner without a name",
+  "ownerNotListed": "This owner isn’t on the list for {month}: only active owners have statements.",
+  "kpi": {
+    "label": "Statements for the month",
+    "filterBy": "Show only: {label}",
+    "none": "Not generated",
+    "noneSub": "Owners without a statement yet",
+    "review": "Needs review",
+    "reviewSub": "Held back for a check",
+    "ready": "Ready to send",
+    "readySub": "Approved, not emailed yet",
+    "sent": "Sent",
+    "sentSub": "Emailed to the owner"
+  },
+  "month": {
+    "label": "Month",
+    "previous": "Previous month",
+    "next": "Next month"
+  },
+  "table": {
+    "label": "Owner statements for the month",
+    "selectAll": "Select the owners on this page without a statement",
+    "select": "Select {name}",
+    "owner": "Owner",
+    "rent": "Rent collected",
+    "net": "Net due to owner",
+    "status": "Status",
+    "actions": "Actions",
+    "noStatement": "No statement yet",
+    "noEmail": "No email address",
+    "estimate": "Computed now, not saved",
+    "menu": "More actions for {name}"
+  },
+  "status": {
+    "none": "Not generated",
+    "draft": "Draft",
+    "pending_review": "Needs review",
+    "reopened": "Reopened",
+    "finalized": "Ready to send",
+    "sent": "Sent",
+    "viewed": "Viewed by the owner",
+    "paid": "Paid",
+    "discarded": "Discarded",
+    "superseded": "Replaced by a revision"
+  },
+  "reasons": {
+    "owner_owes_agency": "The owner owes the agency",
+    "net_change": "Net due {percent}% vs last month",
+    "held_lines": "{count} line held for review | {count} lines held for review",
+    "advance_or_adjustment": "An advance or manual adjustment in the month | {count} advances or manual adjustments in the month",
+    "no_rent": "No rent collected",
+    "review_all": "Every statement is reviewed",
+    "amendment": "Corrects {replaces}: {note}",
+    "other": "Held for review"
+  },
+  "actions": {
+    "preview": "Preview",
+    "generate": "Generate",
+    "openReview": "Open for review",
+    "approve": "Approve",
+    "send": "Send",
+    "resend": "Send again",
+    "pdf": "View PDF",
+    "backToReview": "Back to review",
+    "amend": "Amend",
+    "history": "Owner's statements",
+    "review": "Open statement"
+  },
+  "backToReview": {
+    "title": "Back to review",
+    "summary": "Statement {number} goes back to Needs review so it can be corrected, then approved again. It has not been emailed yet.",
+    "placeholder": "e.g. The December water bill was recorded twice.",
+    "confirm": "Back to review",
+    "done": "The statement of {name} is back in review."
+  },
+  "amend": {
+    "title": "Amend a sent statement",
+    "summary": "Statement {number} stays the record of what the owner received. A corrected revision is made from today's figures and waits for review: approve it, then send it.",
+    "placeholder": "e.g. The repair invoice was charged to the wrong owner.",
+    "confirm": "Create corrected revision",
+    "done": "A corrected revision for {name} is waiting for review."
+  },
+  "reason": {
+    "label": "Reason",
+    "hint": "Kept in the statement's history.",
+    "validation": {
+      "required": "Say why.",
+      "tooLong": "500 characters at most."
+    }
+  },
+  "pdf": {
+    "loading": "Loading the PDF…",
+    "error": "The PDF could not be loaded.",
+    "noViewer": "This device cannot show PDFs here. Download it instead.",
+    "forbidden": "You do not have access to this statement.",
+    "download": "Download PDF"
+  },
+  "preview": {
+    "title": "Preview: {name}",
+    "description": "computed now, nothing is saved",
+    "filename": "statement-preview",
+    "generate": "Generate the statement",
+    "totals": {
+      "gross_rental_income": "Rent collected",
+      "agency_commission": "Agency commission",
+      "total_expenses": "Expenses",
+      "net_amount": "Net due to owner"
+    }
+  },
+  "empty": {
+    "title": "No active owner",
+    "hint": "Owners appear here once they are active.",
+    "filtered": "No owner matches your search or filter.",
+    "clear": "Clear filters"
+  },
+  "done": {
+    "generated": "No new statement | 1 statement generated: {ready} ready to send, {review} to review | {count} statements generated: {ready} ready to send, {review} to review",
+    "skipped": "{count} owner already had one. | {count} owners already had one.",
+    "generateFailed": "{count} could not be generated. Try again or check the owner. | {count} could not be generated. Try again or check the owners.",
+    "sent": "No statement sent | 1 statement sent | {count} statements sent",
+    "noEmail": "{count} owner has no email address. | {count} owners have no email address.",
+    "sendFailed": "{count} could not be sent. | {count} could not be sent.",
+    "generate": "Statement generated for {name}.",
+    "openReview": "The statement of {name} is open for review.",
+    "approve": "The statement of {name} is ready to send.",
+    "send": "Statement emailed to {name}.",
+    "refresh": "The statement of {name} was refreshed from the ledger.",
+    "markSent": "The statement of {name} is recorded as sent."
+  },
+  "sendConfirm": {
+    "allTitle": "Email {count} ready statement? | Email {count} ready statements?",
+    "allDescription": "Each owner receives their statement for {month} by email. This cannot be undone.",
+    "oneTitle": "Email this statement?",
+    "oneDescription": "{name} receives statement {number} by email. This cannot be undone.",
+    "confirm": "Send by email"
+  },
+  "errors": {
+    "forbidden": "You do not have access to owner statements.",
+    "network": "The server could not be reached. Check your connection and try again.",
+    "generic": "That did not go through. Try again.",
+    "codes": {
+      "INVALID_STATEMENT_MONTH": "Choose a month.",
+      "INVALID_PREVIEW_PERIOD": "The period is not valid.",
+      "INVALID_OWNER_ID": "This owner could not be found.",
+      "OWNER_NOT_FOUND": "This owner could not be found.",
+      "STATEMENT_NOT_FOUND": "This statement no longer exists. The list has been refreshed.",
+      "STATEMENT_NOT_FINALIZED": "Only a statement ready to send can be sent. Approve it first.",
+      "STATEMENT_NOT_SENT": "Only a sent statement can be amended.",
+      "OWNER_EMAIL_MISSING": "This owner has no email address.",
+      "STATEMENT_DELIVERY_UNAVAILABLE": "Sending statements by email is not set up for this agency.",
+      "invalid_statement_transition": "This statement has changed in the meantime. The list has been refreshed.",
+      "invalid_supersede_reason": "Say why the statement is amended.",
+      "invalid_id": "This item could not be found.",
+      "owner_statement_not_found": "This statement could not be found."
+    }
+  },
+  "discard": {
+    "title": "Discard the statement",
+    "summary": "Statement {number} is dropped and will not be sent. It stays in the history as discarded.",
+    "placeholder": "e.g. Generated before the December rent was recorded.",
+    "confirm": "Discard",
+    "done": "The statement of {name} was discarded."
+  },
+  "review": {
+    "pageTitle": "Owner statement",
+    "back": "Statements",
+    "backTo": "Statements for {month}",
+    "issued": "issued {date}",
+    "heldBecause": "Held for review because",
+    "totals": "Totals",
+    "total": "Total",
+    "notCounted": "Not approved, not counted",
+    "history": "History",
+    "notFound": "This statement could not be found. It may have been discarded.",
+    "figures": {
+      "gross_rental_income": "Rent collected",
+      "agency_commission": "Agency commission",
+      "total_expenses": "Expenses",
+      "net_amount": "Net due to owner",
+      "tax_withheld": "Tax withheld",
+      "amount_due": "To pay the owner"
+    },
+    "mismatch": {
+      "title": "The totals do not match the lines",
+      "body": "The rent lines add up to {lines}, but the statement says {saved}. Check it before approving or sending it."
+    },
+    "actions": {
+      "openReview": "Open for review",
+      "refresh": "Refresh from ledger",
+      "approve": "Approve",
+      "discard": "Discard",
+      "send": "Send",
+      "markSent": "Record as sent",
+      "backToReview": "Back to review",
+      "amend": "Amend",
+      "pdf": "View PDF"
+    },
+    "markSentConfirm": {
+      "title": "Record as sent without an email?",
+      "description": "Statement {number} is recorded as given to the owner (by hand, WhatsApp…). No email is sent.",
+      "confirm": "Record as sent"
+    },
+    "rent": {
+      "title": "Rent",
+      "empty": "No rent in this period.",
+      "property": "Property",
+      "renter": "Renter",
+      "monthly": "Monthly rent",
+      "received": "Received",
+      "owed": "Still owed",
+      "commission": "Commission"
+    },
+    "expenses": {
+      "title": "Expenses charged to the owner",
+      "empty": "No expense in this period.",
+      "description": "Expense",
+      "property": "Property",
+      "vendor": "Vendor",
+      "amount": "Amount"
+    },
+    "adjustments": {
+      "title": "Adjustments",
+      "description": "Adjustment",
+      "amount": "Amount"
+    }
+  },
+  "tabs": {
+    "label": "Statements by party",
+    "owner": "Owners",
+    "renter": "Renters"
+  },
+  "renters": {
+    "search": "Search a renter",
+    "searchPlaceholder": "Renter name or code…",
+    "hint": "Each active lease with what its renter owes today. A renter’s statement runs from the start of the lease, so there is no month to pick.",
+    "unnamed": "Renter without a name",
+    "empty": "No active lease",
+    "kpi": {
+      "label": "Renters’ balances today",
+      "owes": "Owe rent",
+      "owesSub": "Renters with an amount still due",
+      "upToDate": "Up to date",
+      "upToDateSub": "Nothing left to pay",
+      "owed": "Total owed",
+      "owedSub": "Across every active lease"
+    },
+    "table": {
+      "label": "Renters’ balances by lease",
+      "renter": "Renter",
+      "since": "Lease since",
+      "owed": "Owed today",
+      "status": "Status",
+      "statement": "Statement",
+      "open": "Open the statement of {name}"
+    },
+    "status": {
+      "owes": "Owes",
+      "upToDate": "Up to date"
+    }
+  }
+}

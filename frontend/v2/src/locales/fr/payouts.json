@@ -10,7 +10,8 @@
   "actions": {
     "close": "Fermer",
     "newDisbursement": "Nouveau versement",
-    "prepareBatch": "Préparer un lot"
+    "prepareBatch": "Préparer un lot",
+    "generateStatement": "Générer un relevé"
   },
   "notice": {
     "draft": "Brouillon de versement à {name} créé. Il est dans À payer, en attente de signature.",

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Layers, Plus, Search } from '@lucide/vue'
+import { FileText, Layers, Plus, Search } from '@lucide/vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { refDebounced } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
@@ -88,6 +88,8 @@ const canPrepare = computed(() => auth.can('disbursements:prepare'))
  * recorded as paid (PATCH /expenses/{id}) need financial:update.
  */
 const canUpdate = computed(() => auth.can('financial:update'))
+/** Statements (Finance › Statements, a statement's review page) need agency_financials:view. */
+const canViewStatements = computed(() => auth.can('agency_financials:view'))
 /** PATCH /payment-batches/{id} (signatures, record as sent) needs financial:create. */
 const canSendBatches = computed(() => auth.can('financial:create'))
 
@@ -457,6 +459,22 @@ async function onBillPaid(bill: ApprovedBill) {
               data-testid="payouts-search"
             />
           </InputGroup>
+          <Button
+            v-if="tab === 'history' && canViewStatements"
+            as-child
+            variant="outline-primary"
+            shape="pill"
+            size="lg"
+            class="px-3"
+          >
+            <RouterLink
+              :to="{ name: 'agency.statements' }"
+              data-testid="payouts-generate-statement"
+            >
+              <FileText />
+              {{ t('payouts.actions.generateStatement') }}
+            </RouterLink>
+          </Button>
           <template v-if="canPrepare && !past && tab !== 'history'">
             <Button
               v-if="tab === 'funds'"
@@ -551,7 +569,7 @@ async function onBillPaid(bill: ApprovedBill) {
         <HistoryPanel
           :search="search"
           :currency="agencyCurrency"
-          :can-view-statements="auth.can('agency_financials:view')"
+          :can-view-statements="canViewStatements"
           @view="viewDisbursement"
           @view-batch="viewBatch"
         />
@@ -577,6 +595,7 @@ async function onBillPaid(bill: ApprovedBill) {
       v-model:open="disbursementOpen"
       :disbursement-id="openDisbursement"
       :can-act="canUpdate"
+      :can-view-statements="canViewStatements"
       @action="startAction"
       @add-payment="addPayment"
       @view-batch="viewBatch"

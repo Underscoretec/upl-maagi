@@ -404,3 +404,15 @@ export const canClose = (item: Pick<ApiException, 'kind'>) => item.kind !== 'sta
 export const leftOn = (
   row: Pick<ApiDisbursementRow, 'deposited_at' | 'confirmed_at' | 'cancelled_at' | 'failed_at'>,
 ) => row.deposited_at ?? row.confirmed_at ?? row.cancelled_at ?? row.failed_at ?? ''
+
+/**
+ * The month (YYYY-MM) an owner's payment belongs to on the statements page:
+ * the month the History "Date" column shows, or the month it was created
+ * (old app: statementPeriod).
+ */
+export const statementMonth = (
+  row: Pick<
+    ApiDisbursementRow,
+    'deposited_at' | 'confirmed_at' | 'cancelled_at' | 'failed_at' | 'created_at'
+  >,
+) => /^\d{4}-\d{2}/.exec(leftOn(row) || row.created_at || '')?.[0]

@@ -444,6 +444,20 @@ describe('Payouts: New disbursement', () => {
     expect(sent.payee_id).toMatch(/^[0-9a-f-]{36}$/)
   })
 
+  it('starts the tax authority with a name and refuses it cleared', async () => {
+    signedIn({ 'GET /payment-destinations': ok({ items: [] }) })
+    await open()
+    await click('payouts-new')
+    await vi.waitFor(() => expect(node('disbursement-payee-step')).not.toBeNull())
+    await click('payee-type-tax_authority')
+    expect((node('payee-free-name') as HTMLInputElement).value).toBe('Tax authority')
+    await type('payee-free-name', '   ')
+    await click('new-disbursement-next')
+    await vi.waitFor(() => expect(document.body.textContent).toContain("Enter the payee's name."))
+    expect(node('disbursement-payee-step')).not.toBeNull()
+    expect(node('disbursement-amount-step')).toBeNull()
+  })
+
   it('asks for an account only once the step is confirmed', async () => {
     signedIn({ 'GET /payment-destinations': ok({ items: [] }) })
     await open()
@@ -571,6 +585,7 @@ describe('Payouts: New disbursement', () => {
     })
     await open()
     expect(node('funds-row-owner-1')?.textContent).toContain('P-0012')
+    expect(node('funds-row-owner-1')?.textContent?.split('P-0012')).toHaveLength(2) // once, not twice
     expect(node('funds-disburse-owner-1')?.getAttribute('aria-label')).toBe('Disburse to P-0012')
   })
 
@@ -2200,9 +2215,14 @@ describe('Payouts: History', () => {
     historyApi()
     await openHistory()
     const link = node<HTMLAnchorElement>('payables-statements-h-1')!
-    expect(link.getAttribute('href')).toContain('/owners/owner-1')
-    expect(link.getAttribute('href')).toContain('tab=statements')
+    // Finance › Statements for the month the money left, narrowed to that owner.
+    expect(link.getAttribute('href')).toContain('/en/agency/finance/statements?')
+    expect(link.getAttribute('href')).toContain('month=2026-12')
+    expect(link.getAttribute('href')).toContain('owner=owner-1')
     expect(link.getAttribute('aria-label')).toBe('Statements of Mr Kouassi Yao')
+    expect(node<HTMLAnchorElement>('payouts-generate-statement')?.getAttribute('href')).toBe(
+      '/en/agency/finance/statements',
+    )
     // A supplier has no statements here.
     expect(node('payables-statements-h-2')).toBeNull()
     await click('payables-view-h-1')
@@ -2214,6 +2234,33 @@ describe('Payouts: History', () => {
     await openHistory()
     expect(node('payables-view-h-1')).not.toBeNull()
     expect(node('payables-statements-h-1')).toBeNull()
+    expect(node('payouts-generate-statement')).toBeNull()
+  })
+
+  it('opens the statement a paid owner is on from the payment', async () => {
+    historyApi({
+      'GET /disbursements/h-1': ok({
+        ...PAID,
+        owner_statement: {
+          id: 'stmt-7',
+          statement_number: 'STMT-P-0007-2026-0012',
+          period_start: '2026-12-01T00:00:00Z',
+          period_end: '2026-12-31T00:00:00Z',
+          status: 'sent',
+        },
+      }),
+      'GET /disbursements/h-1/payments': ok({
+        payments: [],
+        paid: { amount: 0, currency: 'XOF' },
+        remaining: { amount: 0, currency: 'XOF' },
+      }),
+    })
+    await openHistory()
+    await click('payables-view-h-1')
+    await vi.waitFor(() => expect(node('disbursement-sheet-statement')).not.toBeNull())
+    const link = node<HTMLAnchorElement>('disbursement-sheet-statement')!
+    expect(link.textContent).toContain('STMT-P-0007-2026-0012')
+    expect(link.getAttribute('href')).toBe(`/en/agency/finance/statements/${PAID.payee_id}/stmt-7`)
   })
 
   it('says when nothing is finished yet', async () => {

@@ -10,7 +10,8 @@
   "actions": {
     "close": "Close",
     "newDisbursement": "New disbursement",
-    "prepareBatch": "Prepare a batch"
+    "prepareBatch": "Prepare a batch",
+    "generateStatement": "Generate statement"
   },
   "notice": {
     "draft": "Draft disbursement to {name} created. It is in Payables, waiting for a signature.",

@@ -16,6 +16,9 @@ const BUILT: Record<string, () => Promise<unknown>> = {
   prospects: () => import('@/features/prospects/views/ProspectsListView.vue'),
   leases: () => import('@/features/leases/views/LeasesListView.vue'),
   payouts: () => import('@/features/payouts/views/PayoutsView.vue'),
+  statements: () => import('@/features/statements/views/StatementsView.vue'),
+  collections: () => import('@/features/collections/views/CollectionsView.vue'),
+  arrears: () => import('@/features/arrears/views/ArrearsView.vue'),
   renters: () => import('@/features/renters/views/RentersListView.vue'),
   team: () => import('@/features/team/views/TeamView.vue'),
   schedules: () => import('@/features/schedules/views/SchedulesListView.vue'),
@@ -58,6 +61,17 @@ export const agencyRoutes: RouteRecordRaw[] = [
           titleKey: 'finance.create.title',
           permissions: ['financial:create'],
           navRoute: 'agency.expenses',
+        },
+      },
+      {
+        path: 'finance/statements/:ownerId/:statementId',
+        name: 'agency.statements.review',
+        component: () => import('@/features/statements/views/StatementReviewView.vue'),
+        props: true,
+        meta: {
+          titleKey: 'statements.review.pageTitle',
+          permissions: ['agency_financials:view'],
+          navRoute: 'agency.statements',
         },
       },
       {

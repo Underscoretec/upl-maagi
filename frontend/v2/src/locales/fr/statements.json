@@ -1,0 +1,269 @@
+{
+  "search": "Rechercher un propriétaire",
+  "searchPlaceholder": "Propriétaire, code ou numéro de relevé…",
+  "hint": "Relevés de {month}. Les propriétaires sans relevé affichent, en gris, des montants calculés maintenant. Rien n'est envoyé par e-mail tant que vous ne l'envoyez pas.",
+  "generateAll": "Générer pour tous les propriétaires",
+  "generateSelected": "Générer pour {count} propriétaire | Générer pour {count} propriétaires",
+  "sendReady": "Envoyer les prêts ({count})",
+  "close": "Fermer",
+  "unnamedOwner": "Propriétaire sans nom",
+  "ownerNotListed": "Ce propriétaire n’est pas dans la liste de {month} : seuls les propriétaires actifs ont des relevés.",
+  "kpi": {
+    "label": "Relevés du mois",
+    "filterBy": "Afficher seulement : {label}",
+    "none": "Non générés",
+    "noneSub": "Propriétaires encore sans relevé",
+    "review": "À vérifier",
+    "reviewSub": "Retenus pour un contrôle",
+    "ready": "Prêts à envoyer",
+    "readySub": "Validés, pas encore envoyés",
+    "sent": "Envoyés",
+    "sentSub": "Envoyés au propriétaire par e-mail"
+  },
+  "month": {
+    "label": "Mois",
+    "previous": "Mois précédent",
+    "next": "Mois suivant"
+  },
+  "table": {
+    "label": "Relevés propriétaires du mois",
+    "selectAll": "Sélectionner les propriétaires de cette page sans relevé",
+    "select": "Sélectionner {name}",
+    "owner": "Propriétaire",
+    "rent": "Loyers encaissés",
+    "net": "Net dû au propriétaire",
+    "status": "Statut",
+    "actions": "Actions",
+    "noStatement": "Pas encore de relevé",
+    "noEmail": "Pas d'adresse e-mail",
+    "estimate": "Calculé maintenant, non enregistré",
+    "menu": "Autres actions pour {name}"
+  },
+  "status": {
+    "none": "Non généré",
+    "draft": "Brouillon",
+    "pending_review": "À vérifier",
+    "reopened": "Rouvert",
+    "finalized": "Prêt à envoyer",
+    "sent": "Envoyé",
+    "viewed": "Consulté par le propriétaire",
+    "paid": "Payé",
+    "discarded": "Abandonné",
+    "superseded": "Remplacé par une révision"
+  },
+  "reasons": {
+    "owner_owes_agency": "Le propriétaire doit de l'argent à l'agence",
+    "net_change": "Net dû {percent} % par rapport au mois dernier",
+    "held_lines": "{count} ligne retenue pour vérification | {count} lignes retenues pour vérification",
+    "advance_or_adjustment": "Une avance ou un ajustement manuel dans le mois | {count} avances ou ajustements manuels dans le mois",
+    "no_rent": "Aucun loyer encaissé",
+    "review_all": "Tous les relevés sont vérifiés",
+    "amendment": "Corrige {replaces} : {note}",
+    "other": "Retenu pour vérification"
+  },
+  "actions": {
+    "preview": "Aperçu",
+    "generate": "Générer",
+    "openReview": "Ouvrir la vérification",
+    "approve": "Valider",
+    "send": "Envoyer",
+    "resend": "Renvoyer",
+    "pdf": "Voir le PDF",
+    "backToReview": "Remettre en vérification",
+    "amend": "Rectifier",
+    "history": "Relevés du propriétaire",
+    "review": "Ouvrir le relevé"
+  },
+  "backToReview": {
+    "title": "Remettre en vérification",
+    "summary": "Le relevé {number} repasse « À vérifier » pour être corrigé, puis validé à nouveau. Il n'a pas encore été envoyé.",
+    "placeholder": "ex. La facture d'eau de décembre a été saisie deux fois.",
+    "confirm": "Remettre en vérification",
+    "done": "Le relevé de {name} est de nouveau à vérifier."
+  },
+  "amend": {
+    "title": "Rectifier un relevé envoyé",
+    "summary": "Le relevé {number} reste la trace de ce que le propriétaire a reçu. Une version corrigée est créée à partir des montants actuels et attend une vérification : validez-la, puis envoyez-la.",
+    "placeholder": "ex. La facture de réparation a été imputée au mauvais propriétaire.",
+    "confirm": "Créer la version corrigée",
+    "done": "Une version corrigée pour {name} attend une vérification."
+  },
+  "reason": {
+    "label": "Motif",
+    "hint": "Conservé dans l'historique du relevé.",
+    "validation": {
+      "required": "Indiquez pourquoi.",
+      "tooLong": "500 caractères au maximum."
+    }
+  },
+  "pdf": {
+    "loading": "Chargement du PDF…",
+    "error": "Le PDF n'a pas pu être chargé.",
+    "noViewer": "Cet appareil ne peut pas afficher les PDF ici. Téléchargez-le.",
+    "forbidden": "Vous n'avez pas accès à ce relevé.",
+    "download": "Télécharger le PDF"
+  },
+  "preview": {
+    "title": "Aperçu : {name}",
+    "description": "calculé maintenant, rien n'est enregistré",
+    "filename": "apercu-releve",
+    "generate": "Générer le relevé",
+    "totals": {
+      "gross_rental_income": "Loyers encaissés",
+      "agency_commission": "Commission de l'agence",
+      "total_expenses": "Dépenses",
+      "net_amount": "Net dû au propriétaire"
+    }
+  },
+  "empty": {
+    "title": "Aucun propriétaire actif",
+    "hint": "Les propriétaires apparaissent ici une fois actifs.",
+    "filtered": "Aucun propriétaire ne correspond à votre recherche ou à votre filtre.",
+    "clear": "Effacer les filtres"
+  },
+  "done": {
+    "generated": "Aucun nouveau relevé | 1 relevé généré : {ready} prêt à envoyer, {review} à vérifier | {count} relevés générés : {ready} prêts à envoyer, {review} à vérifier",
+    "skipped": "{count} propriétaire en avait déjà un. | {count} propriétaires en avaient déjà un.",
+    "generateFailed": "{count} n'a pas pu être généré. Réessayez ou vérifiez le propriétaire. | {count} n'ont pas pu être générés. Réessayez ou vérifiez les propriétaires.",
+    "sent": "Aucun relevé envoyé | 1 relevé envoyé | {count} relevés envoyés",
+    "noEmail": "{count} propriétaire n'a pas d'adresse e-mail. | {count} propriétaires n'ont pas d'adresse e-mail.",
+    "sendFailed": "{count} n'a pas pu être envoyé. | {count} n'ont pas pu être envoyés.",
+    "generate": "Relevé généré pour {name}.",
+    "openReview": "Le relevé de {name} est ouvert à la vérification.",
+    "approve": "Le relevé de {name} est prêt à envoyer.",
+    "send": "Relevé envoyé par e-mail à {name}.",
+    "refresh": "Le relevé de {name} a été actualisé depuis le grand livre.",
+    "markSent": "Le relevé de {name} est enregistré comme envoyé."
+  },
+  "sendConfirm": {
+    "allTitle": "Envoyer {count} relevé prêt par e-mail ? | Envoyer {count} relevés prêts par e-mail ?",
+    "allDescription": "Chaque propriétaire reçoit son relevé de {month} par e-mail. Impossible d'annuler.",
+    "oneTitle": "Envoyer ce relevé par e-mail ?",
+    "oneDescription": "{name} reçoit le relevé {number} par e-mail. Impossible d'annuler.",
+    "confirm": "Envoyer par e-mail"
+  },
+  "errors": {
+    "forbidden": "Vous n'avez pas accès aux relevés propriétaires.",
+    "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
+    "generic": "L'action n'a pas abouti. Réessayez.",
+    "codes": {
+      "INVALID_STATEMENT_MONTH": "Choisissez un mois.",
+      "INVALID_PREVIEW_PERIOD": "La période n'est pas valide.",
+      "INVALID_OWNER_ID": "Ce propriétaire est introuvable.",
+      "OWNER_NOT_FOUND": "Ce propriétaire est introuvable.",
+      "STATEMENT_NOT_FOUND": "Ce relevé n'existe plus. La liste a été actualisée.",
+      "STATEMENT_NOT_FINALIZED": "Seul un relevé prêt à envoyer peut être envoyé. Validez-le d'abord.",
+      "STATEMENT_NOT_SENT": "Seul un relevé envoyé peut être rectifié.",
+      "OWNER_EMAIL_MISSING": "Ce propriétaire n'a pas d'adresse e-mail.",
+      "STATEMENT_DELIVERY_UNAVAILABLE": "L'envoi des relevés par e-mail n'est pas configuré pour cette agence.",
+      "invalid_statement_transition": "Ce relevé a changé entre-temps. La liste a été actualisée.",
+      "invalid_supersede_reason": "Indiquez pourquoi le relevé est rectifié.",
+      "invalid_id": "Cet élément est introuvable.",
+      "owner_statement_not_found": "Ce relevé est introuvable."
+    }
+  },
+  "discard": {
+    "title": "Abandonner le relevé",
+    "summary": "Le relevé {number} est abandonné et ne sera pas envoyé. Il reste dans l’historique comme abandonné.",
+    "placeholder": "ex. Généré avant l’enregistrement du loyer de décembre.",
+    "confirm": "Abandonner",
+    "done": "Le relevé de {name} a été abandonné."
+  },
+  "review": {
+    "pageTitle": "Relevé propriétaire",
+    "back": "Relevés",
+    "backTo": "Relevés de {month}",
+    "issued": "émis le {date}",
+    "heldBecause": "Retenu pour vérification car",
+    "totals": "Totaux",
+    "total": "Total",
+    "notCounted": "Non validé, non compté",
+    "history": "Historique",
+    "notFound": "Ce relevé est introuvable. Il a peut-être été abandonné.",
+    "figures": {
+      "gross_rental_income": "Loyers encaissés",
+      "agency_commission": "Commission de l’agence",
+      "total_expenses": "Dépenses",
+      "net_amount": "Net dû au propriétaire",
+      "tax_withheld": "Impôt retenu",
+      "amount_due": "À verser au propriétaire"
+    },
+    "mismatch": {
+      "title": "Les totaux ne correspondent pas aux lignes",
+      "body": "Les lignes de loyer totalisent {lines}, mais le relevé indique {saved}. Vérifiez-le avant de le valider ou de l’envoyer."
+    },
+    "actions": {
+      "openReview": "Ouvrir la vérification",
+      "refresh": "Actualiser depuis le grand livre",
+      "approve": "Valider",
+      "discard": "Abandonner",
+      "send": "Envoyer",
+      "markSent": "Enregistrer comme envoyé",
+      "backToReview": "Remettre en vérification",
+      "amend": "Rectifier",
+      "pdf": "Voir le PDF"
+    },
+    "markSentConfirm": {
+      "title": "Enregistrer comme envoyé sans e-mail ?",
+      "description": "Le relevé {number} est enregistré comme remis au propriétaire (en main propre, WhatsApp…). Aucun e-mail n’est envoyé.",
+      "confirm": "Enregistrer comme envoyé"
+    },
+    "rent": {
+      "title": "Loyers",
+      "empty": "Aucun loyer sur cette période.",
+      "property": "Bien",
+      "renter": "Locataire",
+      "monthly": "Loyer mensuel",
+      "received": "Encaissé",
+      "owed": "Reste dû",
+      "commission": "Commission"
+    },
+    "expenses": {
+      "title": "Dépenses à la charge du propriétaire",
+      "empty": "Aucune dépense sur cette période.",
+      "description": "Dépense",
+      "property": "Bien",
+      "vendor": "Prestataire",
+      "amount": "Montant"
+    },
+    "adjustments": {
+      "title": "Ajustements",
+      "description": "Ajustement",
+      "amount": "Montant"
+    }
+  },
+  "tabs": {
+    "label": "Relevés par partie",
+    "owner": "Propriétaires",
+    "renter": "Locataires"
+  },
+  "renters": {
+    "search": "Rechercher un locataire",
+    "searchPlaceholder": "Nom ou code du locataire…",
+    "hint": "Chaque bail actif avec ce que son locataire doit aujourd’hui. Le relevé d’un locataire court depuis le début du bail : il n’y a pas de mois à choisir.",
+    "unnamed": "Locataire sans nom",
+    "empty": "Aucun bail actif",
+    "kpi": {
+      "label": "Soldes des locataires aujourd’hui",
+      "owes": "Doivent un loyer",
+      "owesSub": "Locataires avec un montant encore dû",
+      "upToDate": "À jour",
+      "upToDateSub": "Plus rien à payer",
+      "owed": "Total dû",
+      "owedSub": "Sur tous les baux actifs"
+    },
+    "table": {
+      "label": "Soldes des locataires par bail",
+      "renter": "Locataire",
+      "since": "Bail depuis le",
+      "owed": "Dû aujourd’hui",
+      "status": "Statut",
+      "statement": "Relevé",
+      "open": "Ouvrir le relevé de {name}"
+    },
+    "status": {
+      "owes": "Doit",
+      "upToDate": "À jour"
+    }
+  }
+}

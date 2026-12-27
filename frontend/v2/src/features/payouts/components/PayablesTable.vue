@@ -33,6 +33,7 @@ import {
   leftOn,
   payeeCode,
   payeeLabel,
+  statementMonth,
 } from '../display'
 import type { ApiDisbursementRow } from '../types'
 
@@ -51,7 +52,7 @@ const props = defineProps<{
   loading?: boolean
   /** History: finished payments (paid, cancelled, failed). */
   history?: boolean
-  /** May open an owner's statements (agency_financials:view): History's owner rows link there. */
+  /** May open statements (agency_financials:view): History's owner rows open Finance › Statements for their month. */
   statements?: boolean
 }>()
 const emit = defineEmits<{
@@ -261,9 +262,8 @@ function openRow(event: MouseEvent, row: ApiDisbursementRow) {
             >
               <RouterLink
                 :to="{
-                  name: 'agency.owners.detail',
-                  params: { id: row.payee_id },
-                  query: { tab: 'statements' },
+                  name: 'agency.statements',
+                  query: { month: statementMonth(row), owner: row.payee_id },
                 }"
                 :aria-label="t('payouts.history.table.statements', { name: name(row) })"
                 :title="t('payouts.history.table.statements', { name: name(row) })"

@@ -1,0 +1,120 @@
+{
+  "kpi": {
+    "label": "Incoming payments",
+    "received_this_month": "Received this month",
+    "received_this_monthPeriod": "Received in the period",
+    "in_transit": "In transit",
+    "to_be_matched": "To be matched",
+    "reconciled": "Reconciled",
+    "reconciledPeriod": "Reconciled in the period",
+    "ready_to_pay": "Ready to pay",
+    "count": "{count} payment | {count} payments"
+  },
+  "tabs": {
+    "label": "Payments to show",
+    "all": "All",
+    "follow_up": "Follow-up & reminders",
+    "reconciliation": "Reconciliation",
+    "partial": "Partial",
+    "exceptions": "Exceptions",
+    "import_history": "Import history"
+  },
+  "search": "Search payments",
+  "searchPlaceholder": "Renter or reference…",
+  "filters": {
+    "channel": "Channel",
+    "period": "Received between",
+    "from": "From",
+    "to": "To",
+    "noDay": "no day",
+    "dayLabel": "{field}: {date}",
+    "clearPeriod": "Clear the dates"
+  },
+  "importHistory": {
+    "title": "Import history is coming soon",
+    "hint": "Payments brought in by a bulk import will show here once the backend can tell them apart."
+  },
+  "empty": {
+    "title": "No payments yet",
+    "hint": "Incoming payments show here as they are received.",
+    "filtered": "No payments match these filters",
+    "clear": "Clear filters"
+  },
+  "unknownPayer": "Payer not found",
+  "table": {
+    "date": "Date",
+    "renter": "Renter",
+    "amount": "Amount",
+    "status": "Status",
+    "details": "Details",
+    "unallocated": "{amount} not applied",
+    "channel": "Channel",
+    "reference": "Reference",
+    "allocated": "Applied",
+    "notApplied": "Not applied",
+    "showDetails": "Details of the payment from {name}"
+  },
+  "channels": {
+    "bank_transfer": "Bank transfer",
+    "bank_deposit": "Bank deposit",
+    "orange_money": "Orange Money",
+    "wave": "Wave",
+    "moov_money": "Moov Money",
+    "mtn_momo": "MTN MoMo",
+    "pispi": "PI-SPI",
+    "crypto": "Crypto",
+    "cash": "Cash",
+    "check": "Check",
+    "card": "Card",
+    "other": "Other"
+  },
+  "state": {
+    "flagged": "Flagged",
+    "in_transit": "In transit",
+    "received": "Received",
+    "allocated": "Allocated",
+    "matched": "Compensated",
+    "failed": "Failed",
+    "cancelled": "Cancelled",
+    "refunded": "Refunded",
+    "disputed": "Disputed",
+    "expired": "Expired"
+  },
+  "nextStep": {
+    "label": "Next step",
+    "default": "No action needed right now.",
+    "flagged": "Review this payment: it needs attention before it can move on.",
+    "in_transit": "Waiting for the money to clear with the provider or the bank.",
+    "received": "Match this payment to an invoice or a lease charge.",
+    "allocated": "Partly applied: the rest is waiting to be matched.",
+    "matched": "Applied and settled: nothing more to do."
+  },
+  "workflow": {
+    "title": "Collection workflow",
+    "steps": {
+      "flagged": "Flagged",
+      "received": "Received",
+      "reconciled": "Reconciled",
+      "allocated": "Allocated",
+      "matched": "Matched",
+      "compensated": "Compensated"
+    },
+    "hints": {
+      "flagged": "Something needs a look before the payment can go on.",
+      "received": "The money has arrived and is ready to be matched.",
+      "reconciled": "Checked against the bank or provider statement.",
+      "allocated": "Applied to the right invoice, lease or charge.",
+      "matched": "Paired one-to-one with the expected charge.",
+      "compensated": "Fully settled: the last step."
+    }
+  },
+  "errors": {
+    "generic": "The payments could not be loaded. Please try again.",
+    "network": "The server could not be reached. Check your connection and try again.",
+    "forbidden": "You don't have access to collections.",
+    "codes": {
+      "invalid_date_range": "The start date must not be after the end date.",
+      "collections_query_failed": "The payments could not be loaded. Please try again."
+    }
+  }
+}

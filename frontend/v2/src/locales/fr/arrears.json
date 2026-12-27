@@ -1,0 +1,122 @@
+{
+  "search": "Rechercher dans les impayés",
+  "searchPlaceholder": "Locataire ou bien…",
+  "unknownRenter": "Locataire sans nom",
+  "daysLate": "{count} jour de retard | {count} jours de retard",
+  "kpi": {
+    "label": "Impayés du mois",
+    "outstanding": "Encours",
+    "renters": "Locataires concernés",
+    "average": "Moyenne par locataire",
+    "days": "Retard moyen"
+  },
+  "aging": {
+    "title": "Ancienneté du retard",
+    "d1_7": "1 à 7 jours",
+    "d8_30": "8 à 30 jours",
+    "d31_60": "31 à 60 jours",
+    "d60_plus": "Plus de 60 jours",
+    "renters": "{count} locataire | {count} locataires"
+  },
+  "priority": {
+    "high": "Priorité haute",
+    "medium": "Priorité moyenne",
+    "low": "Priorité basse"
+  },
+  "nextAction": {
+    "monitor": "À surveiller",
+    "remind": "Envoyer une relance",
+    "call": "Appeler le locataire",
+    "escalate": "Escalader"
+  },
+  "table": {
+    "priority": "Priorité",
+    "renter": "Locataire",
+    "owed": "Dû",
+    "late": "Retard",
+    "nextAction": "Étape suivante",
+    "open": "Ouvrir",
+    "openCase": "Ouvrir le dossier de {name}",
+    "invoices": "{count} facture échue | {count} factures échues"
+  },
+  "empty": {
+    "title": "Aucun impayé",
+    "hint": "Tous les loyers dus en {month} ont été payés ou ne sont pas encore en retard.",
+    "filtered": "Aucun locataire ne correspond à cette recherche.",
+    "clear": "Effacer la recherche"
+  },
+  "case": {
+    "title": "Dossier d’impayé",
+    "noProperty": "Aucun bien enregistré",
+    "owed": "Dû à ce jour",
+    "invoices": "Factures échues",
+    "oldestDue": "Plus ancienne échéance",
+    "soon": "Bientôt disponible",
+    "soonBadge": "Bientôt",
+    "sendReminder": "Envoyer une relance",
+    "openDispute": "Ouvrir un litige",
+    "followUp": "Voir ses paiements",
+    "viewStatement": "Relevé de compte",
+    "close": "Fermer"
+  },
+  "promise": {
+    "sectionTitle": "Promesses de paiement",
+    "none": "Aucune promesse enregistrée pour ce locataire.",
+    "indicator": "Promis {amount} d’ici le {date}",
+    "by": "D’ici le {date}",
+    "owedThen": "devait alors {amount}",
+    "recordTitle": "Enregistrer une promesse",
+    "recordDescription": "Ce que {name} a promis de payer. Il reste dû {amount} ; la promesse est vérifiée chaque jour selon les encaissements.",
+    "amount": "Montant promis",
+    "date": "Payer d’ici le",
+    "datePlaceholder": "Choisir un jour",
+    "channel": "Obtenue par",
+    "notes": "Note",
+    "notesPlaceholder": "Ce qui a été dit, qui rappeler…",
+    "record": "Enregistrer la promesse",
+    "recorded": "Promesse enregistrée pour {name}.",
+    "saveFailed": "La promesse n’a pas pu être enregistrée. Vérifiez le montant et le jour, puis réessayez.",
+    "loadFailed": "Les promesses n’ont pas pu être chargées.",
+    "markKept": "Marquer tenue",
+    "cancel": "Annuler la promesse",
+    "keepOpen": "La garder ouverte",
+    "keptTitle": "Marquer cette promesse comme tenue ?",
+    "keptDescription": "La promesse de {amount} d’ici le {date} sera close comme tenue. À faire quand l’argent est arrivé par un autre moyen ; les paiements enregistrés dans MAAGI closent les promesses d’eux-mêmes lors de la vérification quotidienne.",
+    "cancelTitle": "Annuler cette promesse ?",
+    "cancelDescription": "La promesse de {amount} d’ici le {date} sera close comme annulée et ne sera plus suivie. C’est définitif.",
+    "keptDone": "Promesse de {amount} marquée tenue.",
+    "cancelDone": "Promesse de {amount} annulée.",
+    "closeFailed": "La promesse n’a pas pu être mise à jour. Elle est peut-être déjà close ; rouvrez le dossier pour voir où elle en est.",
+    "status": {
+      "pending": "En attente",
+      "partially_kept": "Payée en partie",
+      "kept": "Tenue",
+      "broken": "Non tenue",
+      "cancelled": "Annulée"
+    },
+    "channels": {
+      "phone": "Téléphone",
+      "email": "E-mail",
+      "in_person": "En personne",
+      "sms": "SMS",
+      "other": "Autre"
+    }
+  },
+  "validation": {
+    "amountRequired": "Saisissez le montant promis.",
+    "amountInvalid": "Saisissez un montant supérieur à zéro.",
+    "dateRequired": "Choisissez le jour de paiement promis.",
+    "datePast": "Choisissez aujourd’hui ou un jour suivant.",
+    "tooLong": "Restez sous 500 caractères."
+  },
+  "errors": {
+    "generic": "Les impayés n’ont pas pu être chargés.",
+    "network": "Pas de connexion au serveur. Vérifiez votre connexion et réessayez.",
+    "forbidden": "Vous n’avez pas accès aux impayés.",
+    "codes": {
+      "arrears_query_failed": "Les impayés n’ont pas pu être chargés. Réessayez dans un instant.",
+      "promise_not_found": "Cette promesse n’existe plus.",
+      "promise_operation_failed": "La promesse n’a pas pu être enregistrée. Réessayez dans un instant."
+    }
+  }
+}

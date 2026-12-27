@@ -1,0 +1,122 @@
+{
+  "search": "Search arrears",
+  "searchPlaceholder": "Renter or property…",
+  "unknownRenter": "Unnamed renter",
+  "daysLate": "{count} day late | {count} days late",
+  "kpi": {
+    "label": "Arrears for the month",
+    "outstanding": "Outstanding",
+    "renters": "Renters concerned",
+    "average": "Average per renter",
+    "days": "Average lateness"
+  },
+  "aging": {
+    "title": "How late",
+    "d1_7": "1–7 days",
+    "d8_30": "8–30 days",
+    "d31_60": "31–60 days",
+    "d60_plus": "Over 60 days",
+    "renters": "{count} renter | {count} renters"
+  },
+  "priority": {
+    "high": "High priority",
+    "medium": "Medium priority",
+    "low": "Low priority"
+  },
+  "nextAction": {
+    "monitor": "Keep an eye on it",
+    "remind": "Send a reminder",
+    "call": "Call the renter",
+    "escalate": "Escalate"
+  },
+  "table": {
+    "priority": "Priority",
+    "renter": "Renter",
+    "owed": "Owed",
+    "late": "Late",
+    "nextAction": "Next step",
+    "open": "Open",
+    "openCase": "Open the case of {name}",
+    "invoices": "{count} overdue invoice | {count} overdue invoices"
+  },
+  "empty": {
+    "title": "No arrears",
+    "hint": "All rent due in {month} has been paid, or isn’t late yet.",
+    "filtered": "No renter matches this search.",
+    "clear": "Clear the search"
+  },
+  "case": {
+    "title": "Arrears case",
+    "noProperty": "No property on record",
+    "owed": "Owed now",
+    "invoices": "Overdue invoices",
+    "oldestDue": "Oldest due date",
+    "soon": "Coming soon",
+    "soonBadge": "Soon",
+    "sendReminder": "Send a reminder",
+    "openDispute": "Open a dispute",
+    "followUp": "See their payments",
+    "viewStatement": "Account statement",
+    "close": "Close"
+  },
+  "promise": {
+    "sectionTitle": "Payment promises",
+    "none": "No promise recorded for this renter.",
+    "indicator": "Promised {amount} by {date}",
+    "by": "By {date}",
+    "owedThen": "owed {amount} then",
+    "recordTitle": "Record a promise",
+    "recordDescription": "What {name} has promised to pay. They owe {amount}; the promise is checked every day against what comes in.",
+    "amount": "Amount promised",
+    "date": "Pay by",
+    "datePlaceholder": "Pick a day",
+    "channel": "Obtained by",
+    "notes": "Note",
+    "notesPlaceholder": "What was said, who to call back…",
+    "record": "Record the promise",
+    "recorded": "Promise recorded for {name}.",
+    "saveFailed": "The promise couldn’t be recorded. Check the amount and the day, then try again.",
+    "loadFailed": "The promises couldn’t be loaded.",
+    "markKept": "Mark kept",
+    "cancel": "Cancel the promise",
+    "keepOpen": "Keep it open",
+    "keptTitle": "Mark this promise kept?",
+    "keptDescription": "The promise of {amount} by {date} will be closed as kept. Do this when the money came in another way; payments recorded in MAAGI close promises on their own at the daily check.",
+    "cancelTitle": "Cancel this promise?",
+    "cancelDescription": "The promise of {amount} by {date} will be closed as cancelled and no longer followed. This can’t be undone.",
+    "keptDone": "Promise of {amount} marked kept.",
+    "cancelDone": "Promise of {amount} cancelled.",
+    "closeFailed": "The promise couldn’t be updated. It may already be closed; reopen the case to see where it stands.",
+    "status": {
+      "pending": "Pending",
+      "partially_kept": "Partly paid",
+      "kept": "Kept",
+      "broken": "Broken",
+      "cancelled": "Cancelled"
+    },
+    "channels": {
+      "phone": "Phone",
+      "email": "Email",
+      "in_person": "In person",
+      "sms": "SMS",
+      "other": "Other"
+    }
+  },
+  "validation": {
+    "amountRequired": "Enter the amount promised.",
+    "amountInvalid": "Enter an amount above zero.",
+    "dateRequired": "Pick the day they will pay by.",
+    "datePast": "Pick today or a later day.",
+    "tooLong": "Keep it under 500 characters."
+  },
+  "errors": {
+    "generic": "Arrears couldn’t be loaded.",
+    "network": "No connection to the server. Check your connection and try again.",
+    "forbidden": "You don’t have access to arrears.",
+    "codes": {
+      "arrears_query_failed": "Arrears couldn’t be loaded. Try again in a moment.",
+      "promise_not_found": "This promise no longer exists.",
+      "promise_operation_failed": "The promise couldn’t be saved. Try again in a moment."
+    }
+  }
+}

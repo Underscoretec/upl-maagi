@@ -54,6 +54,9 @@ const { t, locale } = useI18n()
 
 const money = (amount: number) => formatMoney({ amount, currency: props.currency }, locale.value)
 const name = (row: OwnerFundsRow) => ownerLabel(t, row)
+/** The code under the name, unless the name already is the code (the API sent no name). */
+const code = (row: OwnerFundsRow) =>
+  row.owner_code && name(row) !== row.owner_code ? row.owner_code : ''
 const hasAdjustments = computed(() => props.rows.some((r) => r.adjustments !== 0))
 
 const allState = computed<boolean | 'indeterminate'>(() => {
@@ -200,8 +203,8 @@ function openRow(event: MouseEvent, row: OwnerFundsRow) {
           <div class="grid min-w-48">
             <span class="max-w-64 truncate font-medium" :title="name(row)">{{ name(row) }}</span>
             <span class="text-xs text-muted-foreground">
-              <span v-if="row.owner_code" class="font-mono">{{ row.owner_code }}</span>
-              <template v-if="row.owner_code && row.property_count"> · </template>
+              <span v-if="code(row)" class="font-mono">{{ code(row) }}</span>
+              <template v-if="code(row) && row.property_count"> · </template>
               <template v-if="row.property_count">{{
                 t(
                   'payouts.funds.properties',

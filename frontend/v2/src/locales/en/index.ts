@@ -2,6 +2,8 @@ import account from './account.json'
 import agency from './agency.json'
 import auth from './auth.json'
 import calendar from './calendar.json'
+import arrears from './arrears.json'
+import collections from './collections.json'
 import common from './common.json'
 import engagements from './engagements.json'
 import files from './files.json'
@@ -18,6 +20,7 @@ import prospects from './prospects.json'
 import renters from './renters.json'
 import schedules from './schedules.json'
 import settings from './settings.json'
+import statements from './statements.json'
 import team from './team.json'
 import theme from './theme.json'
 import workspace from './workspace.json'
@@ -27,6 +30,8 @@ const en = {
   agency,
   auth,
   calendar,
+  arrears,
+  collections,
   common,
   engagements,
   files,
@@ -43,6 +48,7 @@ const en = {
   renters,
   schedules,
   settings,
+  statements,
   team,
   theme,
   workspace,

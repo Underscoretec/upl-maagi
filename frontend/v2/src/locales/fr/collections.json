@@ -1,0 +1,120 @@
+{
+  "kpi": {
+    "label": "Encaissements",
+    "received_this_month": "Reçu ce mois-ci",
+    "received_this_monthPeriod": "Reçu sur la période",
+    "in_transit": "En transit",
+    "to_be_matched": "À rapprocher",
+    "reconciled": "Rapproché",
+    "reconciledPeriod": "Rapproché sur la période",
+    "ready_to_pay": "Prêt à reverser",
+    "count": "{count} paiement | {count} paiements"
+  },
+  "tabs": {
+    "label": "Paiements à afficher",
+    "all": "Tous",
+    "follow_up": "Suivi et relances",
+    "reconciliation": "Rapprochement",
+    "partial": "Partiels",
+    "exceptions": "Anomalies",
+    "import_history": "Historique des imports"
+  },
+  "search": "Rechercher un paiement",
+  "searchPlaceholder": "Locataire ou référence…",
+  "filters": {
+    "channel": "Canal",
+    "period": "Reçus entre",
+    "from": "Du",
+    "to": "Au",
+    "noDay": "aucun jour",
+    "dayLabel": "{field} : {date}",
+    "clearPeriod": "Effacer les dates"
+  },
+  "importHistory": {
+    "title": "L’historique des imports arrive bientôt",
+    "hint": "Les paiements apportés par un import en masse s’afficheront ici dès que le serveur saura les distinguer."
+  },
+  "empty": {
+    "title": "Aucun paiement pour l’instant",
+    "hint": "Les encaissements s’affichent ici dès leur réception.",
+    "filtered": "Aucun paiement ne correspond à ces filtres",
+    "clear": "Effacer les filtres"
+  },
+  "unknownPayer": "Payeur introuvable",
+  "table": {
+    "date": "Date",
+    "renter": "Locataire",
+    "amount": "Montant",
+    "status": "Statut",
+    "details": "Détails",
+    "unallocated": "{amount} non imputé",
+    "channel": "Canal",
+    "reference": "Référence",
+    "allocated": "Imputé",
+    "notApplied": "Non imputé",
+    "showDetails": "Détails du paiement de {name}"
+  },
+  "channels": {
+    "bank_transfer": "Virement bancaire",
+    "bank_deposit": "Dépôt bancaire",
+    "orange_money": "Orange Money",
+    "wave": "Wave",
+    "moov_money": "Moov Money",
+    "mtn_momo": "MTN MoMo",
+    "pispi": "PI-SPI",
+    "crypto": "Crypto",
+    "cash": "Espèces",
+    "check": "Chèque",
+    "card": "Carte",
+    "other": "Autre"
+  },
+  "state": {
+    "flagged": "Signalé",
+    "in_transit": "En transit",
+    "received": "Reçu",
+    "allocated": "Imputé",
+    "matched": "Compensé",
+    "failed": "Échoué",
+    "cancelled": "Annulé",
+    "refunded": "Remboursé",
+    "disputed": "Contesté",
+    "expired": "Expiré"
+  },
+  "nextStep": {
+    "label": "Étape suivante",
+    "default": "Aucune action nécessaire pour l’instant.",
+    "flagged": "Vérifiez ce paiement : il demande votre attention avant de poursuivre.",
+    "in_transit": "En attente de l’encaissement chez l’opérateur ou la banque.",
+    "received": "Rapprochez ce paiement d’une facture ou d’une échéance du bail.",
+    "allocated": "Imputé en partie : le reste attend d’être rapproché.",
+    "matched": "Imputé et soldé : plus rien à faire."
+  },
+  "workflow": {
+    "title": "Parcours d’un encaissement",
+    "steps": {
+      "flagged": "Signalé",
+      "received": "Reçu",
+      "reconciled": "Rapproché",
+      "allocated": "Imputé",
+      "matched": "Apparié",
+      "compensated": "Compensé"
+    },
+    "hints": {
+      "flagged": "Un point est à vérifier avant que le paiement puisse avancer.",
+      "received": "L’argent est arrivé et peut être rapproché.",
+      "reconciled": "Vérifié sur le relevé de la banque ou de l’opérateur.",
+      "allocated": "Imputé à la bonne facture, au bon bail ou à la bonne échéance.",
+      "matched": "Associé une à une à l’échéance attendue.",
+      "compensated": "Entièrement soldé : la dernière étape."
+    }
+  },
+  "errors": {
+    "generic": "Les paiements n’ont pas pu être chargés. Veuillez réessayer.",
+    "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
+    "forbidden": "Vous n’avez pas accès aux encaissements.",
+    "codes": {
+      "invalid_date_range": "La date de début ne doit pas être après la date de fin.",
+      "collections_query_failed": "Les paiements n’ont pas pu être chargés. Veuillez réessayer."
+    }
+  }
+}
