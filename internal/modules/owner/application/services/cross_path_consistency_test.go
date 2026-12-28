@@ -311,10 +311,14 @@ func TestF2_AttributionMode_PropagatedToAggregator(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	require.Len(t, stmtCapture.capturedModes, 1,
-		"F2 Path1: aggregator must be called exactly once")
-	assert.Equal(t, aggregator.AttributionModeDeposit, stmtCapture.capturedModes[0],
-		"F2 Path1: OwnerStatementService must pass deposit mode from provider")
+	// Generation aggregates to build the statement, and the settle step rebuilds
+	// the (unpersisted) line items; every call must carry the provider's mode.
+	require.NotEmpty(t, stmtCapture.capturedModes,
+		"F2 Path1: aggregator must be called")
+	for _, mode := range stmtCapture.capturedModes {
+		assert.Equal(t, aggregator.AttributionModeDeposit, mode,
+			"F2 Path1: OwnerStatementService must pass deposit mode from provider")
+	}
 
 	// ---- Path 2: OwnerPortalService — provider read once, passed 12x ----
 	portalSvc, _, _, _ := setupPortalService()
