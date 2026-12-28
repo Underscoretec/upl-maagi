@@ -1,0 +1,122 @@
+{
+  "title": "Control center",
+  "subtitle": "The month's cycle, from receivables to payouts.",
+  "restricted": "Finance profiles only",
+  "updated": "Updated {time}",
+  "open": "Open",
+  "openThis": "Open {name}",
+  "pastMonth": "Showing {month}. Funds in transit, amount to pay, receivables, payables and exceptions are as of today, not that month.",
+  "kpi": {
+    "expected_income": "Expected rental income",
+    "expectedIncomeHint": "Rent due from active leases",
+    "reconciled_receipts": "Reconciled receipts",
+    "rate": "{rate} of expected income",
+    "funds_in_transit": "Funds in transit",
+    "payments": "No payment | 1 payment | {count} payments",
+    "amount_to_pay": "Amount to pay",
+    "beneficiaries": "No beneficiary | 1 beneficiary | {count} beneficiaries"
+  },
+  "cycle": {
+    "title": "Collection-to-payout cycle",
+    "done": "Done",
+    "current": "In progress · nothing waiting | In progress · 1 waiting | In progress · {count} waiting",
+    "attention": "Needs a look · nothing waiting | Needs a look · 1 waiting | Needs a look · {count} waiting",
+    "empty": "The cycle could not be worked out for this month.",
+    "steps": {
+      "invoices_issued": "Invoices issued",
+      "receipts_received": "Receipts received",
+      "funds_cleared": "Funds cleared",
+      "receipts_matched": "Receipts matched",
+      "payables_prepared": "Payouts prepared",
+      "payables_paid": "Payouts cleared"
+    }
+  },
+  "receivables": {
+    "title": "Receivables to finalise",
+    "toProcess": "To process",
+    "toMatch": "To match",
+    "awaitingReconciliation": "Awaiting reconciliation",
+    "open": "Open collections"
+  },
+  "payables": {
+    "title": "Payments to prepare",
+    "ownersReady": "Owners ready",
+    "suppliersReady": "Suppliers ready",
+    "batchesAwaitingApproval": "Batches awaiting approval",
+    "blocked": "Blocked",
+    "open": "Open the payment center"
+  },
+  "statements": {
+    "title": "Statements",
+    "ownerVerified": "Owner statements verified",
+    "ownerToCorrect": "Owner statements to correct",
+    "ownerErrors": "Owner statements in error",
+    "renterTotal": "Renter statements",
+    "open": "Review statements"
+  },
+  "close": {
+    "title": "Month-end close",
+    "progress": "{percent}% complete",
+    "blocking": "Nothing blocks the close | 1 item to resolve before the close | {count} items to resolve before the close",
+    "auto": "Automatic",
+    "doneBy": "Done by {name}",
+    "noTasks": "No close task for this month yet.",
+    "readOnly": "Tasks done by hand are ticked for the current month only.",
+    "ticked": "“{task}” is done.",
+    "unticked": "“{task}” is no longer done.",
+    "tasks": {
+      "receipts_reconciled": "All receipts reconciled",
+      "statements_sent": "Statements sent",
+      "payouts_prepared": "Payouts prepared",
+      "exceptions_cleared": "Exceptions resolved",
+      "invoices_issued": "All invoices issued"
+    }
+  },
+  "exceptions": {
+    "title": "Priority exceptions",
+    "count": "No exception | 1 exception | {count} exceptions",
+    "empty": "No exception: everything is in order",
+    "emptyHint": "Payments waiting to be matched, failed or disputed payments and blocked payouts show here.",
+    "pending": "Pending",
+    "overdue": "Due today | 1 day overdue | {count} days overdue",
+    "columns": {
+      "type": "Exception",
+      "amount": "Amount",
+      "responsible": "Payer or payee",
+      "sla": "Age",
+      "action": "Action"
+    },
+    "types": {
+      "receipt": "Payment awaiting matching",
+      "fund_transfer": "Payment failed or disputed",
+      "owner_payment": "Owner payout blocked",
+      "supplier_invoice": "Supplier payment blocked"
+    },
+    "actions": {
+      "process": "Process",
+      "match": "Match",
+      "resolve": "Resolve",
+      "approve": "Approve",
+      "view": "Open"
+    }
+  },
+  "deadlines": {
+    "title": "Upcoming deadlines",
+    "empty": "No deadline this month.",
+    "kinds": {
+      "recurring": "Recurring",
+      "one_time": "One time"
+    }
+  },
+  "goodToKnow": {
+    "title": "Good to know",
+    "note": "The cycle, the figures for income and receipts, the statements and the close are for the month picked. Funds in transit, the amount to pay and the exceptions are always as of today: they are queues, not history."
+  },
+  "errors": {
+    "load": "The control center could not be loaded.",
+    "forbidden": "You do not have access to the control center.",
+    "network": "The server could not be reached. Check your connection and try again.",
+    "tick": "The task could not be updated.",
+    "closeUnavailable": "The month-end close is not available right now."
+  }
+}

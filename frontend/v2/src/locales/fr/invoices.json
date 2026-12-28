@@ -1,0 +1,186 @@
+{
+  "title": "Factures",
+  "titleNotices": "Avis d'échéance",
+  "subtitle": "Toutes les factures émises par l'agence, avec leur statut et le reste à payer.",
+  "subtitleNotices": "Tous les avis d'échéance émis par l'agence, avec leur statut et le reste à payer.",
+  "search": "Rechercher des factures",
+  "searchPlaceholder": "Locataire ou numéro de facture",
+  "close": "Fermer",
+  "filters": {
+    "status": "Statut",
+    "period": "Émises",
+    "from": "Du",
+    "to": "Au",
+    "noDay": "aucun jour choisi",
+    "dayLabel": "{field} : {date}",
+    "clearPeriod": "Effacer les jours",
+    "badRange": "La date de début ne doit pas être après la date de fin."
+  },
+  "status": {
+    "draft": "Brouillon",
+    "sent": "Envoyée",
+    "viewed": "Consultée",
+    "partial": "Payée en partie",
+    "paid": "Payée",
+    "overdue": "En retard",
+    "cancelled": "Annulée",
+    "refunded": "Remboursée",
+    "disputed": "Contestée"
+  },
+  "methods": {
+    "bank_transfer": "Virement bancaire",
+    "cash": "Espèces",
+    "check": "Chèque",
+    "mobile_money": "Mobile money",
+    "card": "Carte",
+    "other": "Autre",
+    "wave": "Wave",
+    "orange_money": "Orange Money",
+    "mtn_momo": "MTN MoMo",
+    "moov_money": "Moov Money",
+    "credit": "Avoir imputé"
+  },
+  "table": {
+    "number": "Numéro",
+    "client": "Locataire",
+    "issued": "Émise le",
+    "due": "Échéance",
+    "total": "Total",
+    "status": "Statut",
+    "open": "Ouvrir",
+    "openInvoice": "Ouvrir la facture {number}"
+  },
+  "empty": {
+    "title": "Aucune facture pour l'instant",
+    "hint": "Les factures émises pour les baux et autres frais s'affichent ici.",
+    "filtered": "Aucune facture ne correspond à ces filtres.",
+    "clear": "Effacer les filtres"
+  },
+  "actions": {
+    "preview": "Aperçu",
+    "send": "Envoyer",
+    "markPaid": "Marquer payée",
+    "cancel": "Annuler la facture"
+  },
+  "detail": {
+    "back": "Toutes les factures",
+    "notFound": "Cette facture est introuvable.",
+    "client": "Locataire",
+    "email": "E-mail",
+    "issued": "Émise le",
+    "due": "Échéance",
+    "sent": "Envoyée le",
+    "paidOn": "Payée le",
+    "externalId": "Référence externe",
+    "lines": "Lignes",
+    "description": "Désignation",
+    "quantity": "Quantité",
+    "unitPrice": "Prix unitaire",
+    "taxRate": "Taux de taxe",
+    "lineTotal": "Total",
+    "noLines": "Cette facture n'a aucune ligne.",
+    "subtotal": "Sous-total",
+    "tax": "Taxe",
+    "total": "Total",
+    "payments": "Paiements imputés",
+    "paymentsCount": "Aucun paiement | 1 paiement | {count} paiements",
+    "paymentDate": "Date",
+    "paymentMethod": "Mode",
+    "paymentReference": "Reçu",
+    "paymentAmount": "Montant",
+    "noPayments": "Aucun paiement imputé sur cette facture pour l'instant.",
+    "paid": "Payé",
+    "balance": "Reste à payer",
+    "notes": "Notes",
+    "terms": "Conditions"
+  },
+  "preview": {
+    "title": "Aperçu de la facture",
+    "loading": "Préparation de l'aperçu…",
+    "failed": "L'aperçu n'a pas pu être affiché."
+  },
+  "send": {
+    "title": "Envoyer par e-mail",
+    "description": "La facture {number} est envoyée à l'adresse ci-dessous.",
+    "recipient": "Adresse e-mail",
+    "message": "Message",
+    "messagePlaceholder": "Message facultatif pour le locataire",
+    "confirm": "Envoyer",
+    "done": "Facture envoyée à {email}.",
+    "failed": "La facture n'a pas pu être envoyée."
+  },
+  "markPaid": {
+    "title": "Marquer comme payée",
+    "description": "La facture {number} est soldée : {amount} est enregistré comme payé.",
+    "method": "Mode de paiement",
+    "reference": "Référence du paiement",
+    "referencePlaceholder": "Facultatif, p. ex. un numéro de virement ou de reçu",
+    "confirm": "Marquer comme payée",
+    "done": "Facture {number} marquée comme payée.",
+    "failed": "La facture n'a pas pu être marquée comme payée."
+  },
+  "cancel": {
+    "title": "Annuler cette facture ?",
+    "description": "La facture {number} ne sera plus due. Cette action est définitive.",
+    "keep": "La garder",
+    "confirm": "Annuler la facture",
+    "done": "Facture {number} annulée.",
+    "failed": "La facture n'a pas pu être annulée."
+  },
+  "notice": {
+    "title": "Avis d'échéance",
+    "ready": "Son PDF est prêt.",
+    "notGenerated": "Son PDF est préparé à l'ouverture.",
+    "preparing": "Préparation du PDF…",
+    "stillPreparing": "Le PDF est encore en préparation. Réessayez dans un instant.",
+    "open": "Ouvrir",
+    "download": "Télécharger",
+    "send": "Prévenir le locataire",
+    "regenerate": "Générer à nouveau",
+    "noEmail": "Le locataire n'a pas d'adresse e-mail : l'avis ne peut pas lui être envoyé.",
+    "sendTitle": "Prévenir le locataire ?",
+    "sendConfirm": "Un e-mail informe {email} que l'avis d'échéance est disponible dans son espace.",
+    "regenerateTitle": "Générer l'avis à nouveau ?",
+    "regenerateConfirm": "Le PDF est refait avec le modèle et les réglages actuels. L'avis garde son numéro.",
+    "sent": "Le locataire a été prévenu par e-mail ({email}).",
+    "regenerated": "L'avis d'échéance a été généré à nouveau.",
+    "openFailed": "L'avis d'échéance n'a pas pu être ouvert.",
+    "sendFailed": "Le locataire n'a pas pu être prévenu.",
+    "regenerateFailed": "L'avis d'échéance n'a pas pu être généré à nouveau.",
+    "renderFailed": "La génération de l'avis d'échéance a échoué.",
+    "pdf": {
+      "error": "L'avis d'échéance n'a pas pu être affiché.",
+      "forbidden": "Vous ne pouvez pas ouvrir cet avis d'échéance.",
+      "noViewer": "Ce navigateur ne peut pas afficher les PDF ici : utilisez Télécharger."
+    },
+    "history": {
+      "show": "Voir chaque version",
+      "hide": "Masquer les versions",
+      "failed": "Les versions n'ont pas pu être chargées.",
+      "version": "Version {n}",
+      "current": "Actuelle",
+      "status": {
+        "rendering": "En préparation",
+        "failed": "Échec",
+        "ready": "Prête"
+      },
+      "reasons": {
+        "first_issue": "Première émission",
+        "regenerate": "Générée à nouveau",
+        "existing": "Document existant"
+      }
+    }
+  },
+  "validation": {
+    "emailRequired": "Saisissez une adresse e-mail.",
+    "emailInvalid": "Saisissez une adresse e-mail valide.",
+    "tooLong": "Restez sous 1 000 caractères.",
+    "referenceTooLong": "Restez sous 100 caractères."
+  },
+  "errors": {
+    "generic": "Une erreur s'est produite. Veuillez réessayer.",
+    "forbidden": "Vous n'avez pas accès aux factures.",
+    "network": "Le serveur est injoignable. Vérifiez votre connexion.",
+    "codes": {}
+  }
+}

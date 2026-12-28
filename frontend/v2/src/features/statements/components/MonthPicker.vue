@@ -19,6 +19,8 @@ import { currentMonth, recentMonths, shiftMonth } from '../display'
  * away, or any of the last two years from the list.
  */
 const month = defineModel<string>({ required: true })
+/** Prefix of the controls' test ids, for a page that is not Statements. */
+const props = withDefaults(defineProps<{ testid?: string }>(), { testid: 'statements-month' })
 
 const { t, locale } = useI18n()
 
@@ -40,7 +42,7 @@ const label = (value: string) => {
       variant="ghost"
       size="icon-sm"
       :aria-label="t('statements.month.previous')"
-      data-testid="statements-month-previous"
+      :data-testid="`${props.testid}-previous`"
       @click="month = shiftMonth(month, -1)"
     >
       <ChevronLeft />
@@ -49,7 +51,7 @@ const label = (value: string) => {
       <SelectTrigger
         class="h-9 w-44 rounded-full"
         :aria-label="t('statements.month.label')"
-        data-testid="statements-month"
+        :data-testid="props.testid"
       >
         <SelectValue>{{ label(month) }}</SelectValue>
       </SelectTrigger>
@@ -64,7 +66,7 @@ const label = (value: string) => {
       size="icon-sm"
       :disabled="month >= latest"
       :aria-label="t('statements.month.next')"
-      data-testid="statements-month-next"
+      :data-testid="`${props.testid}-next`"
       @click="month = shiftMonth(month, 1)"
     >
       <ChevronRight />

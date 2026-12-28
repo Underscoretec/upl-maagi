@@ -6,12 +6,15 @@ import calendar from './calendar.json'
 import arrears from './arrears.json'
 import collections from './collections.json'
 import common from './common.json'
+import controlCenter from './controlCenter.json'
 import engagements from './engagements.json'
 import files from './files.json'
 import finance from './finance.json'
 import home from './home.json'
 import imports from './imports.json'
+import invoices from './invoices.json'
 import leases from './leases.json'
+import ledger from './ledger.json'
 import nav from './nav.json'
 import notifications from './notifications.json'
 import owners from './owners.json'
@@ -36,12 +39,15 @@ const fr: MessageSchema = {
   arrears,
   collections,
   common,
+  controlCenter,
   engagements,
   files,
   finance,
   home,
   imports,
+  invoices,
   leases,
+  ledger,
   nav,
   notifications,
   owners,

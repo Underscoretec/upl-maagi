@@ -1,0 +1,186 @@
+{
+  "title": "Invoices",
+  "titleNotices": "Rent notices",
+  "subtitle": "Every invoice issued by the agency, with its status and what is still due.",
+  "subtitleNotices": "Every rent notice issued by the agency, with its status and what is still due.",
+  "search": "Search invoices",
+  "searchPlaceholder": "Renter or invoice number",
+  "close": "Close",
+  "filters": {
+    "status": "Status",
+    "period": "Issued",
+    "from": "From",
+    "to": "To",
+    "noDay": "no day chosen",
+    "dayLabel": "{field}: {date}",
+    "clearPeriod": "Clear the days",
+    "badRange": "The start date must not be after the end date."
+  },
+  "status": {
+    "draft": "Draft",
+    "sent": "Sent",
+    "viewed": "Viewed",
+    "partial": "Partly paid",
+    "paid": "Paid",
+    "overdue": "Overdue",
+    "cancelled": "Cancelled",
+    "refunded": "Refunded",
+    "disputed": "Disputed"
+  },
+  "methods": {
+    "bank_transfer": "Bank transfer",
+    "cash": "Cash",
+    "check": "Cheque",
+    "mobile_money": "Mobile money",
+    "card": "Card",
+    "other": "Other",
+    "wave": "Wave",
+    "orange_money": "Orange Money",
+    "mtn_momo": "MTN MoMo",
+    "moov_money": "Moov Money",
+    "credit": "Credit applied"
+  },
+  "table": {
+    "number": "Number",
+    "client": "Renter",
+    "issued": "Issued",
+    "due": "Due",
+    "total": "Total",
+    "status": "Status",
+    "open": "Open",
+    "openInvoice": "Open invoice {number}"
+  },
+  "empty": {
+    "title": "No invoices yet",
+    "hint": "Invoices issued for leases and other charges show here.",
+    "filtered": "No invoice matches these filters.",
+    "clear": "Clear the filters"
+  },
+  "actions": {
+    "preview": "Preview",
+    "send": "Send",
+    "markPaid": "Mark paid",
+    "cancel": "Cancel invoice"
+  },
+  "detail": {
+    "back": "All invoices",
+    "notFound": "This invoice could not be found.",
+    "client": "Renter",
+    "email": "Email",
+    "issued": "Issued",
+    "due": "Due",
+    "sent": "Sent",
+    "paidOn": "Paid on",
+    "externalId": "External reference",
+    "lines": "Lines",
+    "description": "Description",
+    "quantity": "Quantity",
+    "unitPrice": "Unit price",
+    "taxRate": "Tax rate",
+    "lineTotal": "Total",
+    "noLines": "This invoice has no lines.",
+    "subtotal": "Subtotal",
+    "tax": "Tax",
+    "total": "Total",
+    "payments": "Payments applied",
+    "paymentsCount": "No payment | 1 payment | {count} payments",
+    "paymentDate": "Date",
+    "paymentMethod": "Method",
+    "paymentReference": "Receipt",
+    "paymentAmount": "Amount",
+    "noPayments": "No payment applied to this invoice yet.",
+    "paid": "Paid",
+    "balance": "Still due",
+    "notes": "Notes",
+    "terms": "Terms"
+  },
+  "preview": {
+    "title": "Invoice preview",
+    "loading": "Preparing the preview…",
+    "failed": "The preview could not be shown."
+  },
+  "send": {
+    "title": "Send by email",
+    "description": "Invoice {number} is emailed to the address below.",
+    "recipient": "Email address",
+    "message": "Message",
+    "messagePlaceholder": "Optional message for the renter",
+    "confirm": "Send",
+    "done": "Invoice sent to {email}.",
+    "failed": "The invoice could not be sent."
+  },
+  "markPaid": {
+    "title": "Mark as paid",
+    "description": "Invoice {number} is settled in full: {amount} is recorded as paid.",
+    "method": "Payment method",
+    "reference": "Payment reference",
+    "referencePlaceholder": "Optional, e.g. a transfer or receipt number",
+    "confirm": "Mark as paid",
+    "done": "Invoice {number} marked as paid.",
+    "failed": "The invoice could not be marked as paid."
+  },
+  "cancel": {
+    "title": "Cancel this invoice?",
+    "description": "Invoice {number} will no longer be due. This cannot be undone.",
+    "keep": "Keep it",
+    "confirm": "Cancel invoice",
+    "done": "Invoice {number} cancelled.",
+    "failed": "The invoice could not be cancelled."
+  },
+  "notice": {
+    "title": "Rent notice",
+    "ready": "Its PDF is ready.",
+    "notGenerated": "Its PDF is prepared when you open it.",
+    "preparing": "Preparing the PDF…",
+    "stillPreparing": "The PDF is still being prepared. Try again in a moment.",
+    "open": "Open",
+    "download": "Download",
+    "send": "Tell the renter",
+    "regenerate": "Render again",
+    "noEmail": "The renter has no email address: the notice can't be sent to them.",
+    "sendTitle": "Tell the renter?",
+    "sendConfirm": "An email tells {email} that the rent notice is ready in their portal.",
+    "regenerateTitle": "Render the notice again?",
+    "regenerateConfirm": "The PDF is made again with the current template and settings. The notice keeps its number.",
+    "sent": "The renter was told by email ({email}).",
+    "regenerated": "The rent notice was rendered again.",
+    "openFailed": "The rent notice could not be opened.",
+    "sendFailed": "The renter could not be told.",
+    "regenerateFailed": "The rent notice could not be rendered again.",
+    "renderFailed": "Rendering the rent notice failed.",
+    "pdf": {
+      "error": "The rent notice could not be shown.",
+      "forbidden": "You can't open this rent notice.",
+      "noViewer": "This browser can't show PDFs here: use Download."
+    },
+    "history": {
+      "show": "Show each version",
+      "hide": "Hide versions",
+      "failed": "The versions could not be loaded.",
+      "version": "Version {n}",
+      "current": "Current",
+      "status": {
+        "rendering": "Being prepared",
+        "failed": "Failed",
+        "ready": "Ready"
+      },
+      "reasons": {
+        "first_issue": "First issue",
+        "regenerate": "Rendered again",
+        "existing": "Existing document"
+      }
+    }
+  },
+  "validation": {
+    "emailRequired": "Enter an email address.",
+    "emailInvalid": "Enter a valid email address.",
+    "tooLong": "Keep it under 1,000 characters.",
+    "referenceTooLong": "Keep it under 100 characters."
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "forbidden": "You don't have access to invoices.",
+    "network": "The server could not be reached. Check your connection.",
+    "codes": {}
+  }
+}
