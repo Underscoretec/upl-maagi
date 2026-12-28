@@ -369,6 +369,13 @@ func (s *InvoiceService) MarkInvoicePaid(
 		return nil, sharedDomain.NewDomainError("invoice_not_found", "Invoice not found or access denied")
 	}
 
+	// Record a real payment (payment row, allocation, ledger post, receipt) when
+	// the settlement service is wired. Flipping the status alone left the renter
+	// account in arrears with no payment against the charge.
+	if s.settler != nil {
+		return s.markPaidThroughSettlement(ctx, invoice, paymentMethod, paymentReference, paymentDate, notes, tenantID, userID)
+	}
+
 	// Mark as paid with payment details
 	if err := invoice.MarkAsPaid(paymentDate, paymentMethod, paymentReference, userID); err != nil {
 		return nil, err
@@ -503,4 +510,70 @@ func (s *InvoiceService) ProcessOverdueInvoices(ctx context.Context, tenantID, u
 	)
 
 	return result, nil
+}
+
+// InvoiceSettler records a received payment against an invoice (payment row,
+// allocation, ledger post, receipt). Satisfied by *InvoicePaymentService.
+type InvoiceSettler interface {
+	RecordInvoicePayment(ctx context.Context, in RecordInvoicePaymentInput) (RecordInvoicePaymentResult, error)
+}
+
+// SetInvoiceSettler wires the settlement service used by MarkInvoicePaid.
+func (s *InvoiceService) SetInvoiceSettler(settler InvoiceSettler) {
+	s.settler = settler
+}
+
+// markPaidThroughSettlement settles the invoice's outstanding balance by
+// recording a payment, then returns the reloaded invoice. A cheque or bank
+// payment may be staged for clearance, in which case the invoice stays unpaid
+// until it clears.
+func (s *InvoiceService) markPaidThroughSettlement(
+	ctx context.Context,
+	invoice *domain.Invoice,
+	paymentMethod, paymentReference string,
+	paymentDate time.Time,
+	notes string,
+	tenantID, userID sharedDomain.ID,
+) (*domain.Invoice, error) {
+	switch invoice.Status {
+	case domain.InvoiceStatusCancelled:
+		return nil, sharedDomain.NewDomainError("cannot_pay_cancelled", "Cannot mark cancelled invoice as paid")
+	case domain.InvoiceStatusPaid:
+		return nil, sharedDomain.NewDomainError("already_paid", "Invoice is already paid")
+	}
+	if invoice.ClientID.IsEmpty() {
+		return nil, sharedDomain.NewDomainError("invoice_has_no_client", "Invoice has no client to record a payment for")
+	}
+
+	outstanding := invoice.TotalAmount.Amount - invoice.PaidAmount.Amount
+	if outstanding <= 0 {
+		return nil, sharedDomain.NewDomainError("nothing_outstanding", "Invoice has no outstanding balance")
+	}
+
+	invoiceID := invoice.ID
+	in := RecordInvoicePaymentInput{
+		TenantID:        tenantID,
+		ClientID:        invoice.ClientID,
+		By:              userID,
+		Amount:          sharedDomain.Money{Amount: outstanding, Currency: invoice.TotalAmount.Currency},
+		Method:          paymentMethod,
+		ReceiptRef:      paymentReference,
+		Description:     notes,
+		PaidAt:          paymentDate,
+		InvoiceID:       &invoiceID,
+		GenerateReceipt: true,
+	}
+	if _, err := s.settler.RecordInvoicePayment(ctx, in); err != nil {
+		return nil, err
+	}
+
+	updated, err := s.invoiceRepo.GetByID(ctx, invoice.ID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to reload invoice after payment: %w", err)
+	}
+	s.logger.Info("Invoice settled through a recorded payment",
+		sharedDomain.Field{Key: "invoice_id", Value: invoice.ID},
+		sharedDomain.Field{Key: "status", Value: updated.Status},
+	)
+	return updated, nil
 }

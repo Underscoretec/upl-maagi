@@ -23,6 +23,9 @@ type InvoiceService struct {
 	config          InvoiceConfig
 	outboxStore outbox.Writer
 
+	// settler records a real payment when an invoice is marked paid (optional).
+	settler InvoiceSettler
+
 	// Ledger integration (optional, wired after construction to avoid circular deps)
 	ledgerService     *LedgerService
 	renterAccountRepo domain.RenterAccountRepository
