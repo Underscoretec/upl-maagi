@@ -1,0 +1,122 @@
+{
+  "title": "Centre de contrôle",
+  "subtitle": "Le cycle du mois, des créances aux versements.",
+  "restricted": "Réservé aux profils financiers",
+  "updated": "Mis à jour {time}",
+  "open": "Ouvrir",
+  "openThis": "Ouvrir {name}",
+  "pastMonth": "Affichage de {month}. Les fonds en transit, le montant à payer, les créances, les paiements et les exceptions sont ceux d'aujourd'hui, pas de ce mois-là.",
+  "kpi": {
+    "expected_income": "Revenus locatifs attendus",
+    "expectedIncomeHint": "Loyers dus sur les baux actifs",
+    "reconciled_receipts": "Encaissements rapprochés",
+    "rate": "{rate} des revenus attendus",
+    "funds_in_transit": "Fonds en transit",
+    "payments": "Aucun paiement | 1 paiement | {count} paiements",
+    "amount_to_pay": "Montant à payer",
+    "beneficiaries": "Aucun bénéficiaire | 1 bénéficiaire | {count} bénéficiaires"
+  },
+  "cycle": {
+    "title": "Cycle encaissement-versement",
+    "done": "Terminé",
+    "current": "En cours · rien en attente | En cours · 1 en attente | En cours · {count} en attente",
+    "attention": "À vérifier · rien en attente | À vérifier · 1 en attente | À vérifier · {count} en attente",
+    "empty": "Le cycle n'a pas pu être établi pour ce mois.",
+    "steps": {
+      "invoices_issued": "Factures émises",
+      "receipts_received": "Encaissements reçus",
+      "funds_cleared": "Fonds validés",
+      "receipts_matched": "Encaissements rapprochés",
+      "payables_prepared": "Versements préparés",
+      "payables_paid": "Versements réglés"
+    }
+  },
+  "receivables": {
+    "title": "Créances à finaliser",
+    "toProcess": "À traiter",
+    "toMatch": "À rapprocher",
+    "awaitingReconciliation": "En attente de réconciliation",
+    "open": "Ouvrir les encaissements"
+  },
+  "payables": {
+    "title": "Paiements à préparer",
+    "ownersReady": "Propriétaires prêts",
+    "suppliersReady": "Fournisseurs prêts",
+    "batchesAwaitingApproval": "Lots en attente d'approbation",
+    "blocked": "Bloqués",
+    "open": "Ouvrir le centre de paiement"
+  },
+  "statements": {
+    "title": "Relevés",
+    "ownerVerified": "Relevés propriétaires vérifiés",
+    "ownerToCorrect": "Relevés propriétaires à corriger",
+    "ownerErrors": "Relevés propriétaires en erreur",
+    "renterTotal": "Relevés locataires",
+    "open": "Examiner les relevés"
+  },
+  "close": {
+    "title": "Clôture mensuelle",
+    "progress": "{percent} % terminé",
+    "blocking": "Rien ne bloque la clôture | 1 élément à résoudre avant la clôture | {count} éléments à résoudre avant la clôture",
+    "auto": "Automatique",
+    "doneBy": "Fait par {name}",
+    "noTasks": "Aucune tâche de clôture pour ce mois pour l'instant.",
+    "readOnly": "Les tâches manuelles se cochent pour le mois en cours seulement.",
+    "ticked": "« {task} » est fait.",
+    "unticked": "« {task} » n'est plus fait.",
+    "tasks": {
+      "receipts_reconciled": "Tous les encaissements rapprochés",
+      "statements_sent": "Relevés envoyés",
+      "payouts_prepared": "Versements préparés",
+      "exceptions_cleared": "Exceptions résolues",
+      "invoices_issued": "Toutes les factures émises"
+    }
+  },
+  "exceptions": {
+    "title": "Exceptions prioritaires",
+    "count": "Aucune exception | 1 exception | {count} exceptions",
+    "empty": "Aucune exception : tout est en ordre",
+    "emptyHint": "Les paiements à rapprocher, les paiements échoués ou contestés et les versements bloqués apparaissent ici.",
+    "pending": "En attente",
+    "overdue": "Dû aujourd'hui | 1 jour de retard | {count} jours de retard",
+    "columns": {
+      "type": "Exception",
+      "amount": "Montant",
+      "responsible": "Payeur ou bénéficiaire",
+      "sla": "Ancienneté",
+      "action": "Action"
+    },
+    "types": {
+      "receipt": "Paiement en attente de rapprochement",
+      "fund_transfer": "Paiement échoué ou contesté",
+      "owner_payment": "Versement propriétaire bloqué",
+      "supplier_invoice": "Paiement fournisseur bloqué"
+    },
+    "actions": {
+      "process": "Traiter",
+      "match": "Rapprocher",
+      "resolve": "Résoudre",
+      "approve": "Approuver",
+      "view": "Ouvrir"
+    }
+  },
+  "deadlines": {
+    "title": "Échéances à venir",
+    "empty": "Aucune échéance ce mois-ci.",
+    "kinds": {
+      "recurring": "Récurrente",
+      "one_time": "Ponctuelle"
+    }
+  },
+  "goodToKnow": {
+    "title": "Bon à savoir",
+    "note": "Le cycle, les revenus et encaissements, les relevés et la clôture portent sur le mois choisi. Les fonds en transit, le montant à payer et les exceptions sont toujours ceux d'aujourd'hui : ce sont des files de travail, pas un historique."
+  },
+  "errors": {
+    "load": "Le centre de contrôle n'a pas pu être chargé.",
+    "forbidden": "Vous n'avez pas accès au centre de contrôle.",
+    "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
+    "tick": "La tâche n'a pas pu être mise à jour.",
+    "closeUnavailable": "La clôture mensuelle n'est pas disponible pour le moment."
+  }
+}
