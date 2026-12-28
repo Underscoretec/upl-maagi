@@ -228,6 +228,7 @@ async function run(member: TeamMember, kind: 'resend' | 'revoke') {
           :label="t(`team.stats.${stat}`)"
           :value="figure(stat)"
           :icon="STAT_ICONS[stat]"
+          :pressed="stat !== 'total' && filters.status === stat"
           :action-text="t('team.stats.view')"
           :action-testid="`view-${stat}`"
           :link-label="t('team.stats.viewOf', { stat: t(`team.stats.${stat}`) })"

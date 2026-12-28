@@ -3,8 +3,7 @@ import type { Component } from 'vue'
 import { CalendarClock, CircleDollarSign, Scale, Users } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
-import { Card } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
+import StatCard from '@/components/StatCard.vue'
 import { formatMoney, formatNumber } from '@/lib/format'
 import type { ArrearsSummary } from '../types'
 
@@ -45,47 +44,29 @@ function value(id: CardId) {
   }
 }
 const nothing = () => !props.summary?.tenants_concerned
+const tone = (id: CardId) => {
+  if (nothing()) return 'text-muted-foreground'
+  return id === 'outstanding' ? 'text-destructive' : 'text-foreground'
+}
 </script>
 
 <template>
-  <Card
-    class="grid grid-cols-1 gap-0 divide-y py-0 sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x"
+  <div
+    class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
     :aria-label="t('arrears.kpi.label')"
     role="group"
     data-testid="arrears-kpis"
   >
-    <div
+    <StatCard
       v-for="card in CARDS"
       :key="card.id"
-      class="flex flex-col gap-2 px-4 py-4"
+      :label="t(`arrears.kpi.${card.id}`)"
+      :value="value(card.id)"
+      :icon="card.icon"
+      :tone="tone(card.id)"
+      :loading="loading"
+      :value-testid="`arrears-kpi-${card.id}-value`"
       :data-testid="`arrears-kpi-${card.id}`"
-    >
-      <div class="flex items-start justify-between gap-2">
-        <p class="pt-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-          {{ t(`arrears.kpi.${card.id}`) }}
-        </p>
-        <span
-          class="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
-          aria-hidden="true"
-        >
-          <component :is="card.icon" class="size-3.5" />
-        </span>
-      </div>
-      <Skeleton v-if="loading" class="h-7 w-28" />
-      <p
-        v-else
-        class="text-2xl leading-none tracking-tight tabular-nums"
-        :class="
-          nothing()
-            ? 'text-muted-foreground'
-            : card.id === 'outstanding'
-              ? 'text-destructive'
-              : 'text-foreground'
-        "
-        :data-testid="`arrears-kpi-${card.id}-value`"
-      >
-        {{ value(card.id) }}
-      </p>
-    </div>
-  </Card>
+    />
+  </div>
 </template>

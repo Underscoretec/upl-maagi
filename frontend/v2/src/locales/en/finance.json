@@ -143,8 +143,7 @@
     "purposeMismatch": "This purpose does not fit the bearer.",
     "fundingMismatch": "Only owner expenses have a funding source.",
     "leaseRequired": "Choose a lease that has a renter.",
-    "noDecimals": "This currency does not take that many decimals.",
-    "amountTooLarge": "Amount is too large."
+    "noDecimals": "This currency does not take that many decimals."
   },
   "list": {
     "title": "Expenses",

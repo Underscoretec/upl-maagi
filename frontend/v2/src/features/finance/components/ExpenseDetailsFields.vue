@@ -108,11 +108,11 @@ const latest = (() => {
 
     <p
       v-if="total"
-      class="flex items-center justify-between gap-3 rounded-lg bg-primary/5 px-4 py-3"
+      class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg bg-primary/5 px-4 py-3"
       data-testid="expense-total-preview"
     >
       <span class="text-table text-muted-foreground">{{ t('finance.create.totalPreview') }}</span>
-      <span class="text-base font-semibold tabular-nums">{{ total }}</span>
+      <span class="min-w-0 text-base font-semibold wrap-anywhere tabular-nums">{{ total }}</span>
     </p>
 
     <div class="grid items-start gap-4 @2xl:grid-cols-3">

@@ -167,7 +167,7 @@ const remove = useExpenseDelete({
                 {{ t('finance.detail.fields.total') }}
               </span>
               <span
-                class="text-xl font-semibold wrap-break-word tabular-nums"
+                class="text-xl font-semibold wrap-anywhere tabular-nums"
                 data-testid="expense-total"
               >
                 {{ money(expense.total_amount) }}

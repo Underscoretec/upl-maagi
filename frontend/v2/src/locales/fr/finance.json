@@ -143,8 +143,7 @@
     "purposeMismatch": "Cette nature ne convient pas au payeur.",
     "fundingMismatch": "Seules les dépenses propriétaire ont une source de financement.",
     "leaseRequired": "Choisissez un bail qui a un locataire.",
-    "noDecimals": "Cette devise n’accepte pas autant de décimales.",
-    "amountTooLarge": "Le montant est trop élevé."
+    "noDecimals": "Cette devise n’accepte pas autant de décimales."
   },
   "list": {
     "title": "Dépenses",

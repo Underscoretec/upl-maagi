@@ -30,9 +30,6 @@ const decimalsOf = (currency: string) => {
 }
 const decimalsFit = (value: string, currency: string) =>
   (value.split(/[.,]/)[1]?.replace(/0+$/, '').length ?? 0) <= decimalsOf(currency.trim())
-/** Far above any real expense; past it, digits are lost when the amount is sent. */
-const MAX_AMOUNT = 999_999_999_999
-const withinLimit = (v: string) => !(Number(v.replace(',', '.')) > MAX_AMOUNT)
 const isMoney = (v: string) => /^\d+([.,]\d{1,2})?$/.test(v) && Number(v.replace(',', '.')) > 0
 
 const isRealDay = (value: string) => {
@@ -70,12 +67,8 @@ export const createExpenseSchema = z
       .min(1, { error: 'finance.validation.descriptionRequired' })
       .max(2000, { error: 'finance.validation.tooLong' }),
     reference: text(100),
-    amount: money
-      .refine(isMoney, { error: 'finance.validation.amountInvalid' })
-      .refine(withinLimit, { error: 'finance.validation.amountTooLarge' }),
-    tax_amount: money
-      .refine((v) => !v || isMoney(v), { error: 'finance.validation.taxInvalid' })
-      .refine(withinLimit, { error: 'finance.validation.amountTooLarge' }),
+    amount: money.refine(isMoney, { error: 'finance.validation.amountInvalid' }),
+    tax_amount: money.refine((v) => !v || isMoney(v), { error: 'finance.validation.taxInvalid' }),
     currency: z
       .string()
       .trim()

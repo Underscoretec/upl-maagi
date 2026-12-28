@@ -3,8 +3,7 @@ import type { Component } from 'vue'
 import { BadgeCheck, Banknote, CircleDollarSign, Hourglass, Link2Off } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
-import { Card } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
+import StatCard from '@/components/StatCard.vue'
 import { formatMoney, formatNumber } from '@/lib/format'
 import type { CollectionKpiId, CollectionsKpis } from '../types'
 
@@ -45,50 +44,27 @@ const count = (id: CollectionKpiId) => props.kpis?.[id]?.count ?? 0
 </script>
 
 <template>
-  <Card
-    class="grid grid-cols-1 gap-0 divide-y py-0 sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-5 xl:divide-x"
+  <div
+    class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
     :aria-label="t('collections.kpi.label')"
     role="group"
     data-testid="collections-kpis"
   >
-    <div
+    <StatCard
       v-for="card in CARDS"
       :key="card.id"
-      class="flex flex-col gap-2 px-4 py-4"
+      :label="label(card)"
+      :value="money(card.id)"
+      :icon="card.icon"
+      :tone="count(card.id) === 0 ? 'text-muted-foreground' : card.tone"
+      :loading="loading"
+      :hint="
+        t('collections.kpi.count', { count: formatNumber(count(card.id), locale) }, count(card.id))
+      "
+      :label-testid="`collections-kpi-${card.id}-label`"
+      :value-testid="`collections-kpi-${card.id}-value`"
+      :hint-testid="`collections-kpi-${card.id}-count`"
       :data-testid="`collections-kpi-${card.id}`"
-    >
-      <div class="flex items-start justify-between gap-2">
-        <p
-          class="pt-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
-          :data-testid="`collections-kpi-${card.id}-label`"
-        >
-          {{ label(card) }}
-        </p>
-        <span
-          class="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
-          aria-hidden="true"
-        >
-          <component :is="card.icon" class="size-3.5" />
-        </span>
-      </div>
-      <Skeleton v-if="loading" class="h-7 w-28" />
-      <p
-        v-else
-        class="text-2xl leading-none tracking-tight tabular-nums"
-        :class="count(card.id) === 0 ? 'text-muted-foreground' : card.tone"
-        :data-testid="`collections-kpi-${card.id}-value`"
-      >
-        {{ money(card.id) }}
-      </p>
-      <p class="text-xs text-muted-foreground" :data-testid="`collections-kpi-${card.id}-count`">
-        {{
-          t(
-            'collections.kpi.count',
-            { count: formatNumber(count(card.id), locale) },
-            count(card.id),
-          )
-        }}
-      </p>
-    </div>
-  </Card>
+    />
+  </div>
 </template>

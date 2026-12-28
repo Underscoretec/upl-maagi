@@ -4,6 +4,8 @@ import {
   Ban,
   CircleAlert,
   CircleCheck,
+  CircleX,
+  ClipboardList,
   EllipsisVertical,
   KeyRound,
   LoaderCircle,
@@ -207,8 +209,12 @@ const resending = (row: ApiPartyInvitation) =>
     </Teleport>
 
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <StatCard :label="t('team.party.total')" :value="figure(invitations.length)" />
-      <StatCard :label="t('team.stats.pending')" :value="figure(pendingCount)" />
+      <StatCard
+        :label="t('team.party.total')"
+        :value="figure(invitations.length)"
+        :icon="ClipboardList"
+      />
+      <StatCard :label="t('team.stats.pending')" :value="figure(pendingCount)" :icon="CircleX" />
     </div>
 
     <Alert v-if="party === 'vendor'" data-testid="vendors-soon">

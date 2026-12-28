@@ -42,6 +42,9 @@ const props = withDefaults(
     pressed?: boolean
     loading?: boolean
     valueTestid?: string
+    labelTestid?: string
+    /** A Tailwind text colour for the number, where it calls for attention. */
+    tone?: string
   }>(),
   // Not false: a button that is not a toggle gets no aria-pressed.
   { pressed: undefined },
@@ -62,7 +65,10 @@ const { t } = useI18n()
     data-testid="stat-card"
   >
     <div class="flex items-start justify-between gap-2">
-      <p class="pt-1 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+      <p
+        class="pt-1 text-[10px] font-medium tracking-wide text-muted-foreground uppercase"
+        :data-testid="labelTestid"
+      >
         {{ label }}
       </p>
       <span
@@ -75,9 +81,12 @@ const { t } = useI18n()
     </div>
     <Skeleton v-if="loading" class="h-6 w-32" />
     <p v-else class="flex items-baseline gap-2">
-      <span class="text-2xl leading-none tracking-tight tabular-nums" :data-testid="valueTestid">{{
-        value
-      }}</span>
+      <span
+        class="text-xl leading-none tracking-tight tabular-nums"
+        :class="tone"
+        :data-testid="valueTestid"
+        >{{ value }}</span
+      >
       <span
         v-if="change"
         class="text-xs font-medium tabular-nums"

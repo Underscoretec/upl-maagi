@@ -76,13 +76,8 @@ describe('new expense form rules', () => {
     ).toContain('funded_by:finance.validation.fundingMismatch')
   })
 
-  it('refuses an amount or a tax too large to send exactly', () => {
-    const huge = '99999999999999999999'
-    expect(issues(valid({ amount: huge }))).toContain('amount:finance.validation.amountTooLarge')
-    expect(issues(valid({ tax_amount: huge }))).toContain(
-      'tax_amount:finance.validation.amountTooLarge',
-    )
-    expect(issues(valid({ amount: '999999999999' }))).toEqual([])
+  it('sets no upper limit on an amount: the server decides', () => {
+    expect(issues(valid({ amount: '12000000000000000000000' }))).toEqual([])
   })
 
   it('checks amounts, currency and dates', () => {

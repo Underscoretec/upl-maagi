@@ -12,14 +12,20 @@ filter is broken, receipts cannot be opened, and renter expenses fail on void an
 
 | Defect | Status |
 |--------|--------|
-| D1, D5, D6, D7, D8, D10 | Fixed in the frontend. Unit tests, type-check and build pass; **not yet re-tested in a browser** |
+| D1, D5, D6, D7, D8, D10 | Fixed in the frontend. Re-tested in the browser on 2026-12-28: pass |
 | D9 | Moved to backend: `GET /expenses/{id}` returns no reason for a voided expense, so there is nothing to show |
 | D2, D3, D4 | Open (backend / infrastructure) |
 
 D1 note: the server ignores the documented `from` / `to`; it filters only on `incurred_from` / `incurred_to`
 as date-times. The published spec should be corrected.
 
-D6 note: the limit is 999,999,999,999. Change it if the business has its own.
+D6 note: the limit added for it was removed on the product side's decision; the server decides which amounts it accepts.
+
+The owner's expense page is now the Finance expense page. Re-tested on it: open from the tab, receipt upload
+and remove, delete draft, submit, reject, Back to the tab, and another bearer's expense refused.
+Minor, open: on a phone, History shows above Details.
+
+The re-test added `SIT-1228 R1` (rejected, stays on the server); `R2` was deleted.
 
 ## Defects
 

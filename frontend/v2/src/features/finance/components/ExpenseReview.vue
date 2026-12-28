@@ -50,7 +50,7 @@ const sections = useExpenseSummary()
             :class="item.id === 'description' && '@lg:col-span-2'"
           >
             <dt class="text-xs text-muted-foreground">{{ item.label }}</dt>
-            <dd class="font-medium wrap-break-word" :data-testid="`expense-review-${item.id}`">
+            <dd class="font-medium wrap-anywhere" :data-testid="`expense-review-${item.id}`">
               {{ item.value }}
             </dd>
           </div>

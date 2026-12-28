@@ -26,7 +26,7 @@ const description = computed(() => rows.value.find((row) => row.id === 'descript
 
 <template>
   <aside
-    class="content-start gap-4 rounded-xl border bg-card p-4"
+    class="min-w-0 grid-cols-1 content-start gap-4 rounded-xl border bg-card p-4"
     aria-labelledby="expense-summary-title"
     data-testid="expense-summary"
   >
@@ -36,13 +36,13 @@ const description = computed(() => rows.value.find((row) => row.id === 'descript
     </h2>
 
     <div class="grid gap-1 rounded-lg bg-primary/5 p-3">
-      <span v-if="amount" class="text-xl font-semibold wrap-break-word tabular-nums">
+      <span v-if="amount" class="text-xl font-semibold wrap-anywhere tabular-nums">
         {{ amount }}
       </span>
       <span v-else class="text-table text-muted-foreground">
         {{ t('finance.create.summary.noAmount') }}
       </span>
-      <span v-if="description" class="line-clamp-2 text-table text-muted-foreground">
+      <span v-if="description" class="line-clamp-2 text-table wrap-anywhere text-muted-foreground">
         {{ description }}
       </span>
     </div>
@@ -53,7 +53,7 @@ const description = computed(() => rows.value.find((row) => row.id === 'descript
     <dl v-else class="grid gap-2.5 text-table">
       <div v-for="row in listed" :key="row.id" class="flex items-baseline justify-between gap-3">
         <dt class="shrink-0 text-muted-foreground">{{ row.label }}</dt>
-        <dd class="min-w-0 text-right font-medium wrap-break-word">{{ row.value }}</dd>
+        <dd class="min-w-0 text-right font-medium wrap-anywhere">{{ row.value }}</dd>
       </div>
     </dl>
   </aside>
