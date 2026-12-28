@@ -149,6 +149,9 @@ func (s *OwnerStatementService) FinalizeStatement(
 		return nil, fmt.Errorf("failed to get statement: %w", err)
 	}
 
+	// The line items are not persisted, so rebuild them before they are frozen
+	// into the snapshot; otherwise the snapshot would hold no rent lines.
+	s.hydrateLineItems(ctx, statement)
 	snapshot := buildLineItemSnapshot(statement)
 
 	if err := statement.Finalize(actorID, snapshot); err != nil {
@@ -291,6 +294,13 @@ func (s *OwnerStatementService) refreshLedgerTotals(
 	statement *ownerDomain.OwnerStatement,
 	tenantID domain.ID,
 ) error {
+	// Line items are not persisted (F10): a statement reloaded from the database
+	// has none, so recalculating from it would zero the rent and expenses that
+	// generation saved. Rebuild them from the aggregator first.
+	if s.hydrateLineItems(ctx, statement) {
+		return nil
+	}
+
 	if s.ledgerRepo == nil || s.ownerAccountRepo == nil {
 		return nil
 	}
@@ -317,6 +327,28 @@ func (s *OwnerStatementService) refreshLedgerTotals(
 	statement.TotalExpenses = ledgerTotal
 	statement.RecalculateAmounts()
 	return nil
+}
+
+// hydrateLineItems rebuilds the statement's rental-income and expense lines from
+// the aggregator, the same source generation and GetStatement use, then
+// recalculates the totals. It reports whether it did so; with no aggregator, or
+// when it fails, the statement is left untouched.
+func (s *OwnerStatementService) hydrateLineItems(ctx context.Context, statement *ownerDomain.OwnerStatement) bool {
+	if s.stmtAggregator == nil {
+		return false
+	}
+	snap, err := s.runAggregatorForStatement(ctx, statement)
+	if err != nil {
+		s.logger.Warn("could not rebuild statement line items from the aggregator",
+			domain.Field{Key: "statement_id", Value: statement.ID},
+			domain.Field{Key: "error", Value: err.Error()},
+		)
+		return false
+	}
+	statement.RentalIncomes = projectIncomesFromSnapshot(snap, statement)
+	statement.Expenses = projectExpensesFromSnapshot(snap, statement)
+	statement.RecalculateAmounts()
+	return true
 }
 
 // buildLineItemSnapshot serialises the statement's current financial summary into
