@@ -84,12 +84,62 @@ const fold = (text: string) =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
 
+/** What a status filter shows: the same rows its figure above the list counts. */
+function hasStatus(member: TeamMember, status: string) {
+  if (status === 'pending') return member.status === 'pending' || !!member.invitation
+  if (status === 'inactive') return ['inactive', 'suspended'].includes(member.status)
+  return member.status === status
+}
+
 export function filterMembers(members: TeamMember[], filters: TeamFilters): TeamMember[] {
   const search = fold(filters.search.trim())
   return members.filter(
     (member) =>
       (!search || fold(`${member.name} ${member.email}`).includes(search)) &&
-      (!filters.status || member.status === filters.status) &&
+      (!filters.status || hasStatus(member, filters.status)) &&
       (!filters.role || member.roles.some((role) => role.slug === filters.role)),
   )
+}
+
+export const MEMBER_SORTS = ['member', 'status', 'opened'] as const
+export interface MemberSort {
+  by: (typeof MEMBER_SORTS)[number]
+  dir: 'asc' | 'desc'
+}
+
+/** "Opened": accounts first, then invitations by the day they run out. */
+const SORT_TEXT: Record<MemberSort['by'], (member: TeamMember) => string> = {
+  member: (member) => member.name,
+  status: (member) => member.status,
+  opened: (member) => (member.invitation ? `1${member.invitation.expiresAt ?? ''}` : '0'),
+}
+
+export function sortMembers(members: TeamMember[], sort: MemberSort | null): TeamMember[] {
+  if (!sort) return members
+  const text = SORT_TEXT[sort.by]
+  const sign = sort.dir === 'asc' ? 1 : -1
+  return [...members].sort((a, b) => sign * text(a).localeCompare(text(b)))
+}
+
+export const BULK_ACTIONS = ['activate', 'deactivate', 'resend', 'revoke'] as const
+export type BulkAction = (typeof BULK_ACTIONS)[number]
+
+/**
+ * The ticked rows an action applies to. Locked members are left alone, and so
+ * are the owners when the ticked ones are all the active owners there are.
+ */
+export function bulkTargets(
+  action: BulkAction,
+  selected: TeamMember[],
+  members: TeamMember[],
+  locks: ReadonlyMap<string, unknown>,
+): TeamMember[] {
+  if (action === 'resend' || action === 'revoke') return selected.filter((m) => m.invitation)
+  const accounts = selected.filter((m) => m.account && !locks.has(m.key))
+  if (action === 'activate') return accounts.filter((m) => m.status !== 'active')
+  const active = accounts.filter((m) => m.status === 'active')
+  const isOwner = (m: TeamMember) =>
+    !!m.account && m.status === 'active' && m.roles.some((r) => r.slug === 'agency_owner')
+  const ownerStays = members.some((m) => isOwner(m) && !active.includes(m))
+  return ownerStays ? active : active.filter((m) => !isOwner(m))
 }

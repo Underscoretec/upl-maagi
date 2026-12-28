@@ -19,24 +19,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
-import {
-  TagsInput,
-  TagsInputInput,
-  TagsInputItem,
-  TagsInputItemDelete,
-  TagsInputItemText,
-} from '@/components/ui/tags-input'
+import { FormControl, FormDescription, FormField, FormItem, FormLabel } from '@/components/ui/form'
 import { Textarea } from '@/components/ui/textarea'
 import { useLeaveGuard } from '@/composables/useLeaveGuard'
 import { keepOpenOnToast, useToast } from '@/composables/useToast'
+import { LOCALE_NAMES } from '@/i18n'
 import { focusFirstError } from '@/lib/focusFirstError'
 import { toTypedSchema } from '@/lib/zodSchema'
 import { inviteStaff, teamKeys, type InviteResult } from '../api'
@@ -46,13 +33,13 @@ import {
   INVITE_STEPS,
   inviteFailureKey,
   inviteSchemas,
-  isEmail,
   parseEmails,
   splitEntries,
   type InviteForm,
   type InvitePerson,
 } from '../invite'
 import type { ApiRole } from '../types'
+import InviteEmailsStep from './InviteEmailsStep.vue'
 import InvitePeopleStep from './InvitePeopleStep.vue'
 
 /** Invite staff in four steps: addresses, roles, message, review. */
@@ -84,11 +71,6 @@ const parsed = computed(() => parseEmails(values.emails ?? ''))
 const entries = computed(() => [...new Set(splitEntries(values.emails ?? ''))])
 const setEntries = (list: string[]) =>
   setFieldValue('emails', [...new Set(list.flatMap(splitEntries))].join('\n'))
-/** A click on the box's empty space goes to the typing field. */
-function focusEntry(event: MouseEvent) {
-  if (event.target === event.currentTarget)
-    (event.currentTarget as HTMLElement).querySelector('input')?.focus()
-}
 const people = computed<InvitePerson[]>(() => values.people ?? [])
 
 const send = useMutation({ mutationFn: inviteStaff })
@@ -96,12 +78,15 @@ const errorKey = ref<string | null>(null)
 /** The addresses the server refused, shown until tried again or closed. */
 const failed = ref<InviteResult['failed']>([])
 const confirmDiscard = ref(false)
+/** An address being typed, not yet in the list. */
+const draft = ref('')
 
 watch(open, (isOpen) => {
   if (!isOpen) return
   stepIndex.value = 0
   errorKey.value = null
   failed.value = []
+  draft.value = ''
   resetForm({ values: empty() })
 })
 
@@ -125,6 +110,10 @@ function goTo(index: number) {
 }
 
 async function next() {
+  if (step.value === 'emails' && draft.value.trim()) {
+    setEntries([...entries.value, draft.value])
+    draft.value = ''
+  }
   const { valid } = await validate()
   if (!valid) return focusFirstError(form.value)
   if (step.value === 'emails') preparePeople()
@@ -179,12 +168,13 @@ function discard() {
 }
 
 const form = ref<HTMLFormElement | null>(null)
-const typed = () => !!(values.emails?.trim() || values.message?.trim())
+const typed = () => [values.emails, values.message, draft.value].some((text) => text?.trim())
 // Browser back or closing the tab would lose what was typed.
 const leaving = useLeaveGuard(computed(() => open.value && typed() && !failed.value.length))
 
 const fullName = (person: InvitePerson) =>
   `${person.firstName} ${person.lastName}`.trim() || t('team.inviteDialog.noName')
+const languageName = (code: string) => LOCALE_NAMES[code as keyof typeof LOCALE_NAMES] ?? code
 const roleName = (slug: string) =>
   roleLabel(t, te, props.roles.find((role) => role.slug === slug) ?? { slug })
 </script>
@@ -192,13 +182,13 @@ const roleName = (slug: string) =>
 <template>
   <Dialog :open="open" @update:open="onOpenChange">
     <DialogContent
-      class="max-h-[90dvh] grid-cols-1 overflow-y-auto overscroll-contain sm:max-w-2xl"
+      class="max-h-[90dvh] grid-cols-1 overflow-y-auto overscroll-contain sm:max-w-xl"
       data-testid="invite-dialog"
       @interact-outside="keepOpenOnToast"
     >
       <DialogHeader>
         <DialogTitle>{{ t('team.inviteDialog.title') }}</DialogTitle>
-        <DialogDescription>{{ t('team.inviteDialog.subtitle') }}</DialogDescription>
+        <DialogDescription class="sr-only">{{ t('team.inviteDialog.subtitle') }}</DialogDescription>
       </DialogHeader>
 
       <template v-if="failed.length">
@@ -224,7 +214,13 @@ const roleName = (slug: string) =>
         </DialogFooter>
       </template>
 
-      <form v-else ref="form" class="grid min-w-0 gap-4" novalidate @submit.prevent="next">
+      <form
+        v-else
+        ref="form"
+        class="flex min-w-0 flex-col gap-5 sm:min-h-128"
+        novalidate
+        @submit.prevent="next"
+      >
         <ProgressSteps
           :label="t('team.inviteDialog.progress')"
           :current="stepIndex"
@@ -237,67 +233,12 @@ const roleName = (slug: string) =>
         </Alert>
 
         <FormField v-if="step === 'emails'" v-slot="{ errorMessage }" name="emails">
-          <FormItem>
-            <div class="flex items-baseline justify-between gap-3">
-              <FormLabel class="data-[error=true]:text-foreground">
-                {{ t('team.inviteDialog.emailsLabel') }}
-              </FormLabel>
-              <span class="text-xs text-muted-foreground tabular-nums" role="status">
-                <template v-if="parsed.valid.length">
-                  {{ t('team.inviteDialog.found', parsed.valid.length) }}
-                </template>
-              </span>
-            </div>
-            <FormControl>
-              <!-- One chip per address: Enter, a comma, a space or a paste adds them. -->
-              <TagsInput
-                :model-value="entries"
-                :delimiter="/[\s,;]+/"
-                add-on-paste
-                add-on-blur
-                add-on-tab
-                class="max-h-48 min-h-24 cursor-text content-start items-start gap-1.5 overflow-y-auto p-2"
-                @update:model-value="setEntries($event.map(String))"
-                @click="focusEntry"
-              >
-                <TagsInputItem
-                  v-for="entry in entries"
-                  :key="entry"
-                  :value="entry"
-                  class="h-7 max-w-full gap-1 pl-2"
-                  :class="!isEmail(entry) && 'bg-destructive/10 text-destructive'"
-                  data-testid="invite-chip"
-                >
-                  <CircleAlert
-                    v-if="!isEmail(entry)"
-                    class="size-3.5 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <TagsInputItemText class="truncate px-0" />
-                  <TagsInputItemDelete
-                    class="rounded-sm p-0.5 hover:bg-foreground/10"
-                    :aria-label="t('team.inviteDialog.remove', { email: entry })"
-                  />
-                </TagsInputItem>
-                <TagsInputInput
-                  class="h-7 min-w-48"
-                  type="text"
-                  inputmode="email"
-                  spellcheck="false"
-                  :aria-invalid="!!errorMessage"
-                  :placeholder="entries.length ? '' : t('team.inviteDialog.emailsPlaceholder')"
-                  data-testid="invite-emails"
-                />
-              </TagsInput>
-            </FormControl>
-            <FormMessage />
-            <p v-if="parsed.rejected.length" class="text-sm text-destructive">
-              {{ t('team.inviteDialog.rejected', parsed.rejected.length) }}
-            </p>
-            <FormDescription v-if="!errorMessage && !parsed.rejected.length">
-              {{ t('team.inviteDialog.emailsHelp') }}
-            </FormDescription>
-          </FormItem>
+          <InviteEmailsStep
+            v-model:draft="draft"
+            :entries="entries"
+            :invalid="!!errorMessage"
+            @change="setEntries"
+          />
         </FormField>
 
         <template v-else-if="step === 'roles'">
@@ -308,49 +249,86 @@ const roleName = (slug: string) =>
           <InvitePeopleStep :people="people" :roles="props.roles" @remove="remove" />
         </template>
 
-        <FormField v-else-if="step === 'message'" v-slot="{ componentField }" name="message">
-          <FormItem>
-            <FormLabel>{{ t('team.inviteDialog.messageLabel') }}</FormLabel>
-            <FormControl>
-              <Textarea
-                rows="5"
-                maxlength="1000"
-                :placeholder="t('team.inviteDialog.messagePlaceholder')"
-                data-testid="invite-message"
-                v-bind="componentField"
-              />
-            </FormControl>
-            <FormDescription>{{ t('team.inviteDialog.messageHelp') }}</FormDescription>
-          </FormItem>
-        </FormField>
-
-        <div v-else class="grid gap-3" data-testid="invite-review">
-          <p class="text-sm font-medium">{{ t('team.inviteDialog.ready', people.length) }}</p>
-          <ul class="grid divide-y rounded-lg border">
-            <li v-for="person in people" :key="person.email" class="grid gap-0.5 p-3 text-sm">
-              <span class="font-medium break-words">{{ person.email }}</span>
-              <span class="text-muted-foreground">
-                {{ fullName(person) }} • {{ roleName(person.role) }} •
-                {{ person.locale.toUpperCase() }}
-              </span>
-            </li>
-          </ul>
-          <div v-if="values.message?.trim()" class="rounded-lg bg-muted/50 p-3 text-sm">
-            <p class="text-xs font-medium">{{ t('team.inviteDialog.customMessage') }}</p>
-            <p class="break-words whitespace-pre-line">{{ values.message }}</p>
+        <div v-else-if="step === 'message'" class="grid gap-4">
+          <FormField v-slot="{ componentField }" name="message">
+            <FormItem>
+              <FormLabel>{{ t('team.inviteDialog.messageLabel') }}</FormLabel>
+              <FormControl>
+                <Textarea
+                  rows="7"
+                  maxlength="1000"
+                  :placeholder="t('team.inviteDialog.messagePlaceholder')"
+                  data-testid="invite-message"
+                  v-bind="componentField"
+                />
+              </FormControl>
+              <FormDescription class="text-right tabular-nums">
+                {{ values.message?.length ?? 0 }} / 1000
+              </FormDescription>
+            </FormItem>
+          </FormField>
+          <div class="rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm">
+            <p>
+              <span class="font-semibold">{{ t('team.inviteDialog.optional') }}</span>
+              {{ t('team.inviteDialog.leaveBlank') }}
+            </p>
+            <p class="text-muted-foreground">{{ t('team.inviteDialog.messageHelp') }}</p>
           </div>
         </div>
 
-        <DialogFooter>
+        <div v-else class="grid gap-3" data-testid="invite-review">
+          <div class="grid gap-1 rounded-lg border p-4">
+            <p class="font-medium">{{ t('team.inviteDialog.readyTitle') }}</p>
+            <p class="text-muted-foreground">{{ t('team.inviteDialog.ready', people.length) }}</p>
+          </div>
+          <ul class="grid max-h-60 gap-3 overflow-y-auto">
+            <li
+              v-for="person in people"
+              :key="person.email"
+              class="grid gap-1 rounded-lg border p-4"
+            >
+              <p class="font-medium break-words">{{ person.email }}</p>
+              <p class="flex flex-wrap gap-x-2 text-muted-foreground">
+                <span>{{ fullName(person) }}</span>
+                <span aria-hidden="true">|</span>
+                <span>{{ roleName(person.role) }}</span>
+                <span aria-hidden="true">|</span>
+                <span>{{ languageName(person.locale) }}</span>
+              </p>
+            </li>
+          </ul>
+          <div class="grid gap-1 rounded-lg border p-4">
+            <p class="font-medium">{{ t('team.inviteDialog.customMessage') }}</p>
+            <p
+              class="max-h-32 overflow-y-auto break-words whitespace-pre-line text-muted-foreground"
+            >
+              {{ values.message?.trim() || t('team.inviteDialog.standardMessage') }}
+            </p>
+          </div>
+        </div>
+
+        <DialogFooter class="mt-auto border-t-0 bg-transparent">
+          <Button
+            v-if="stepIndex"
+            type="button"
+            variant="outline"
+            shape="pill"
+            class="sm:mr-auto"
+            :disabled="send.isPending.value"
+            data-testid="invite-back"
+            @click="goTo(stepIndex - 1)"
+          >
+            {{ t('team.inviteDialog.back') }}
+          </Button>
           <Button
             type="button"
             variant="outline"
             shape="pill"
             :disabled="send.isPending.value"
-            data-testid="invite-back"
-            @click="stepIndex ? goTo(stepIndex - 1) : onOpenChange(false)"
+            data-testid="invite-cancel"
+            @click="onOpenChange(false)"
           >
-            {{ t(stepIndex ? 'team.inviteDialog.back' : 'team.inviteDialog.cancel') }}
+            {{ t('team.inviteDialog.cancel') }}
           </Button>
           <!-- Keyed: the click on "Next" must not land on the button that replaces it. -->
           <Button

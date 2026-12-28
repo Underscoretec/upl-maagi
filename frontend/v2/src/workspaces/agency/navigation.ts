@@ -97,7 +97,7 @@ export const AGENCY_NAV: NavSection[] = [
       { id: 'collections', path: 'finance/collections', permission: 'collections:view' },
       { id: 'arrears', path: 'finance/arrears', permission: 'collections:view' },
       { id: 'invoices', path: 'finance/invoices', permission: 'financial:read' },
-      { id: 'expenses', path: 'finance/expenses' },
+      { id: 'expenses', path: 'finance/expenses', permission: 'financial:read' },
       { id: 'statements', path: 'finance/statements', permission: 'agency_financials:view' },
       { id: 'ledger', path: 'finance/ledger', permission: 'financial_control:view' },
     ],

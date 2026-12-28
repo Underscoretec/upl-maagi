@@ -116,10 +116,8 @@ async function edit({ wrapper }: App, row = 0) {
   await shows('edit-member-dialog')
 }
 
-async function choose({ wrapper }: App, item: string, row = 0) {
-  await wrapper.findAll('[data-testid="member-more"]')[row]!.trigger('keydown', { key: 'Enter' })
-  await shows(item)
-  find(item)!.click()
+async function press({ wrapper }: App, testid: string, row = 0) {
+  await wrapper.findAll(`[data-testid="${testid}"]`)[row]!.trigger('click')
 }
 
 describe('member actions', () => {
@@ -169,7 +167,7 @@ describe('member actions', () => {
 
   it('deactivates only after a yes', async () => {
     const app = await open({ 'PATCH /users/u2': ok(user('u2', { status: 'inactive' })) })
-    await choose(app, 'member-toggle-active')
+    await press(app, 'member-toggle-active')
     await vi.waitFor(() => expect(text()).toContain('Are you sure you want to deactivate'))
     expect(writes(app.calls)).toHaveLength(0)
     find('confirm-action-confirm')!.click()
@@ -180,7 +178,7 @@ describe('member actions', () => {
 
   it('sends a password reset email after a yes', async () => {
     const app = await open({ 'POST /auth/forgot-password': ok({ message: 'OK' }) })
-    await choose(app, 'member-reset-password')
+    await press(app, 'member-reset-password')
     await vi.waitFor(() => expect(text()).toContain('Send a password reset email to'))
     find('confirm-action-confirm')!.click()
 
@@ -230,9 +228,8 @@ describe('a locked account', () => {
   it('says why it cannot be deactivated', async () => {
     const app = await open()
     // The second row is the signed-in user.
-    await choose(app, 'member-lock-reason', 1)
-
     expect(find('member-lock-reason')!.textContent).toContain('your own status')
-    expect(find('member-toggle-active')!.hasAttribute('data-disabled')).toBe(true)
+    const toggle = app.wrapper.findAll('[data-testid="member-toggle-active"]')[1]!
+    expect(toggle.attributes('data-disabled')).toBeDefined()
   })
 })

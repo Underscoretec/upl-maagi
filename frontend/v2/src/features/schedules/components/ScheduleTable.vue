@@ -29,10 +29,11 @@ import { formatLocalDateTime } from '../dates'
 import {
   allowedActions,
   frequencyLabel,
-  hasResults,
+  runCount,
   isEditable,
   label,
   statusVariant,
+  successRate,
   typeLabel,
 } from '../display'
 import type { ApiSchedule, ApiScheduleDefinition } from '../types'
@@ -155,14 +156,25 @@ const percent = (value: number) =>
             {{ formatLocalDateTime(s.next_run_at, locale) || '—' }}
           </TableCell>
           <TableCell class="whitespace-nowrap tabular-nums">
-            <template v-if="hasResults(s)">
-              {{ percent(s.success_rate) }}
+            <template v-if="successRate(s) !== null">
+              {{ percent(successRate(s)!) }}
               <span class="text-xs text-muted-foreground">
-                ({{ s.successful_executions }}/{{ s.total_executions }})
+                ({{ runCount(s.successful_executions) }}/{{ runCount(s.total_executions) }})
               </span>
             </template>
-            <span v-else class="text-muted-foreground">
-              {{ t(`schedules.table.${s.total_executions ? 'noResult' : 'neverRun'}`) }}
+            <!-- A dash to see; the reason on hover and for screen readers. -->
+            <span
+              v-else
+              class="text-muted-foreground"
+              :title="
+                t(`schedules.table.${runCount(s.total_executions) ? 'noResult' : 'neverRun'}`)
+              "
+              :data-testid="`schedule-no-rate-${s.id}`"
+            >
+              <span aria-hidden="true">—</span>
+              <span class="sr-only">
+                {{ t(`schedules.table.${runCount(s.total_executions) ? 'noResult' : 'neverRun'}`) }}
+              </span>
             </span>
           </TableCell>
           <TableCell>

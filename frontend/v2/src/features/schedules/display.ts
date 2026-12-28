@@ -37,8 +37,26 @@ export const statusVariant = (status: string) => STATUS_VARIANTS[status] ?? 'mut
 
 export const isEditable = (s: ApiSchedule) => s.status === 'active' || s.status === 'paused'
 
-/** A run can be only "triggered": then there is no success rate to show. */
-export const hasResults = (s: ApiSchedule) => s.successful_executions + s.failed_executions > 0
+const runs = (value: unknown) =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0
+
+/**
+ * The success rate in percent, or null when there is none to show. It is the
+ * server's own figure, 0 included (a run that stays "triggered" counts in the
+ * total but never as a success). A schedule that never ran has no rate.
+ */
+export function successRate(s: ApiSchedule): number | null {
+  const succeeded = runs(s.successful_executions)
+  const finished = succeeded + runs(s.failed_executions)
+  if (runs(s.total_executions) === 0 && finished === 0) return null
+  const rate = s.success_rate
+  if (typeof rate === 'number' && Number.isFinite(rate) && rate >= 0 && rate <= 100) return rate
+  // Missing or impossible: the counts may still say it.
+  return finished === 0 ? null : (succeeded / finished) * 100
+}
+
+/** A count as the server sent it; 0 when it sent none. */
+export const runCount = runs
 
 /** What may be done to a schedule in its state. */
 export function allowedActions(s: ApiSchedule): ScheduleAction[] {

@@ -3,7 +3,14 @@ import { useQuery } from '@tanstack/vue-query'
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 
 import { listAssignableRoles, listPendingInvitations, listTeamUsers, teamKeys } from '../api'
-import { buildMembers, countMembers, filterMembers } from '../members'
+import {
+  buildMembers,
+  countMembers,
+  filterMembers,
+  MEMBER_SORTS,
+  sortMembers,
+  type MemberSort,
+} from '../members'
 import {
   MEMBER_STATUSES,
   TEAM_PAGE_SIZE,
@@ -49,7 +56,13 @@ export function useTeamList() {
 
   const members = computed(() => buildMembers(users.data.value ?? [], invitations.data.value ?? []))
   const counts = computed(() => (users.data.value ? countMembers(members.value) : undefined))
-  const filtered = computed(() => filterMembers(members.value, filters.value))
+  const sort = computed<MemberSort | null>(() => {
+    const by = MEMBER_SORTS.find((column) => column === first(route.query.sort))
+    return by ? { by, dir: first(route.query.dir) === 'desc' ? 'desc' : 'asc' } : null
+  })
+  const filtered = computed(() =>
+    sortMembers(filterMembers(members.value, filters.value), sort.value),
+  )
   const pageSize = computed(() => {
     const asked = Number(first(route.query.size))
     return (TEAM_PAGE_SIZES as readonly number[]).includes(asked) ? asked : TEAM_PAGE_SIZE
@@ -87,6 +100,15 @@ export function useTeamList() {
     setRole: (role: string | null) => setQuery({ role: role ?? undefined }),
     setPageSize: (size: number) => setQuery({ size: size === TEAM_PAGE_SIZE ? undefined : size }),
     setPage: (next: number) => setQuery({ page: next > 1 ? next : undefined }),
+    sort,
+    /** Ascending, then descending, then the server's order again. */
+    toggleSort: (by: MemberSort['by']) => {
+      const dir = sort.value?.by === by ? sort.value.dir : null
+      setQuery({
+        sort: dir === 'desc' ? undefined : by,
+        dir: dir === 'asc' ? 'desc' : undefined,
+      })
+    },
     clear: () => setQuery({ search: undefined, status: undefined, role: undefined }),
   }
 }

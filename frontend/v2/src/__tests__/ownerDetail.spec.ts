@@ -509,6 +509,19 @@ describe('owner details page', () => {
       })
     })
 
+    it('has the receipts on an expense page: added to a draft only', async () => {
+      const draft = { ...EXPENSE, status: 'draft' }
+      signedIn({ 'GET /expenses/ex-1': ok(draft) })
+      const { wrapper } = await mountAt('/en/agency/owners/owner-1/expenses/ex-1')
+      await vi.waitFor(() => expect(byId(wrapper, 'expense-receipts').exists()).toBe(true))
+      expect(byId(wrapper, 'receipt-dropzone').exists()).toBe(true)
+
+      signedIn({ 'GET /expenses/ex-1': ok(EXPENSE) })
+      const paid = await mountAt('/en/agency/owners/owner-1/expenses/ex-1')
+      await vi.waitFor(() => expect(byId(paid.wrapper, 'expense-receipts').exists()).toBe(true))
+      expect(byId(paid.wrapper, 'receipt-dropzone').exists()).toBe(false)
+    })
+
     it('sends the filters to the server and shows what it returns', async () => {
       const calls = signedIn({ 'GET /expenses': list([EXPENSE]) })
       const { wrapper } = await open(
@@ -520,8 +533,8 @@ describe('owner details page', () => {
         category: 'repair',
         bearer_type: 'agency',
         bearer_id: 'owner-1',
-        incurred_from: '2026-01-01',
-        incurred_to: '2026-12-31',
+        incurred_from: '2026-01-01T00:00:00Z',
+        incurred_to: '2026-12-31T23:59:59Z',
         status: 'paid',
       })
       expect(byId(wrapper, 'owner-expense-filter-bearer').exists()).toBe(true)

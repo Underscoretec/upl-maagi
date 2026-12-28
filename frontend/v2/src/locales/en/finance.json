@@ -12,11 +12,14 @@
     "noProperties": "This owner has no property.",
     "sections": {
       "bearer": "Who bears it",
-      "bearerHint": "An owner or pass-through expense is booked on an owner's account; an agency expense on the agency's.",
       "expense": "Expense",
       "money": "Amount and dates",
-      "accounting": "Accounting (optional)",
-      "accountingHint": "Leave on automatic unless the statement needs a specific purpose or funding source."
+      "accounting": "Accounting",
+      "accountingHint": "Leave on automatic unless the statement needs a specific purpose or funding source.",
+      "payment": "Vendor and payment",
+      "review": "Check before creating",
+      "reviewHint": "It is saved as a draft. You can submit it from its page.",
+      "paymentHint": "Vendor, payment method, reference and recipient."
     },
     "fields": {
       "bearerType": "Bearer type",
@@ -34,7 +37,16 @@
       "incurredDate": "Date incurred",
       "dueDate": "Due date",
       "purpose": "Purpose",
-      "fundedBy": "Funded by"
+      "fundedBy": "Funded by",
+      "lease": "Lease",
+      "unit": "Unit (optional)",
+      "vendor": "Vendor (optional)",
+      "channel": "Payment method (optional)",
+      "channelDetail": "Method detail",
+      "paymentReference": "Payment reference",
+      "recipientType": "Recipient (optional)",
+      "recipientName": "Recipient name",
+      "categoryPlaceholder": "Choose a category"
     },
     "errors": {
       "generic": "The expense could not be created. Try again.",
@@ -44,9 +56,78 @@
       "validation": "The expense was refused. Check the fields and try again.",
       "purpose": "This purpose or funding source does not fit the bearer.",
       "date": "The date cannot be more than a day in the future.",
-      "vendor": "The vendor could not be found."
+      "vendor": "The vendor could not be found.",
+      "channel": "This payment method was refused. Choose another or leave it empty.",
+      "recipient": "The recipient was refused. Check the recipient fields."
     },
-    "ownersForbidden": "You are not allowed to see the owners, so an owner or pass-through expense cannot be created. Ask for the owners:read permission."
+    "ownersForbidden": "You are not allowed to see the owners, so an owner or pass-through expense cannot be created. Ask for the owners:read permission.",
+    "picker": {
+      "choose": "Choose",
+      "search": "Search…",
+      "empty": "No match.",
+      "error": "The list could not be loaded.",
+      "loading": "Loading…",
+      "clear": "Clear {label}",
+      "leasePlaceholder": "Lease number or renter",
+      "vendorPlaceholder": "Vendor name",
+      "propertyPlaceholder": "Property name",
+      "noRenter": "No renter on this lease"
+    },
+    "none": "None",
+    "noUnit": "No unit",
+    "unitsError": "The units could not be loaded.",
+    "leasesForbidden": "You are not allowed to see leases, so a renter expense cannot be created. Ask for the leases:read permission.",
+    "recipients": {
+      "owner": "Owner",
+      "third_party": "Third party",
+      "vendor": "Vendor",
+      "renter": "Renter"
+    },
+    "steps": {
+      "label": "Steps of the new expense",
+      "count": "Step {current} of {total}",
+      "category": "Category",
+      "bearer": "Bearer",
+      "details": "Details",
+      "receipts": "Receipts"
+    },
+    "next": "Next",
+    "previous": "Back",
+    "edit": "Edit",
+    "editStep": "Edit: {step}",
+    "nothingAdded": "Nothing added.",
+    "bearerHints": {
+      "owner": "Booked on an owner’s account.",
+      "renter": "Booked on a renter, through their lease.",
+      "agency": "The agency’s own cost.",
+      "passthrough": "Paid on an owner’s behalf and passed on to their account."
+    },
+    "categoryGroups": {
+      "property": "Property",
+      "taxes": "Taxes",
+      "office": "Office and agency",
+      "fees": "Fees and other"
+    },
+    "stepTitles": {
+      "category": "What type of expense is this?",
+      "bearer": "Who bears it?",
+      "details": "Expense details",
+      "receipts": "Receipts and review"
+    },
+    "stepHints": {
+      "category": "Pick the category that fits best.",
+      "bearer": "This decides whose account the expense is booked on.",
+      "details": "What it was, how much and when.",
+      "receipts": "Attach proof, then check everything before creating."
+    },
+    "optional": "Optional",
+    "totalPreview": "Total to record",
+    "descriptionPlaceholder": "What was it for?",
+    "summary": {
+      "title": "Summary",
+      "empty": "What you enter appears here.",
+      "noAmount": "No amount yet"
+    }
   },
   "validation": {
     "tooLong": "Too long.",
@@ -60,6 +141,197 @@
     "dueBeforeIncurred": "The due date cannot be before the date incurred.",
     "ownerRequired": "Choose an owner.",
     "purposeMismatch": "This purpose does not fit the bearer.",
-    "fundingMismatch": "Only owner expenses have a funding source."
+    "fundingMismatch": "Only owner expenses have a funding source.",
+    "leaseRequired": "Choose a lease that has a renter.",
+    "noDecimals": "This currency does not take that many decimals.",
+    "amountTooLarge": "Amount is too large."
+  },
+  "list": {
+    "title": "Expenses",
+    "subtitle": "Every expense of the agency: owners, renters, agency and pass-through.",
+    "figures": {
+      "label": "Expense figures",
+      "total": "Total expenses",
+      "pending": "Pending approval",
+      "pendingAmount": "Pending amount",
+      "drafts": "Drafts",
+      "viewDetails": "View details",
+      "viewDetailsOf": "View details: {label}"
+    },
+    "search": "Search expenses",
+    "searchPlaceholder": "Search expenses…",
+    "filters": {
+      "category": "Category",
+      "status": "Status",
+      "bearer": "Bearer type",
+      "period": "Incurred",
+      "from": "From",
+      "to": "To",
+      "noDay": "none",
+      "dayLabel": "{field}: {date}",
+      "clearPeriod": "Clear the period",
+      "badRange": "The start date is after the end date.",
+      "all_category": "All categories",
+      "all_status": "All statuses",
+      "datePlaceholder": "dd-mm-yyyy"
+    },
+    "columns": {
+      "description": "Description",
+      "category": "Category",
+      "bearer": "Bearer",
+      "amount": "Amount",
+      "date": "Date",
+      "status": "Status",
+      "action": "Action"
+    },
+    "loading": "Loading expenses",
+    "empty": {
+      "title": "No expenses yet",
+      "hint": "Recorded expenses appear here.",
+      "filtered": "No expense matches these filters."
+    },
+    "errors": {
+      "generic": "The expenses could not be loaded.",
+      "network": "No connection. Check your network and try again.",
+      "forbidden": "You are not allowed to see expenses.",
+      "rate_limited": "Too many requests. Wait a moment and try again."
+    },
+    "record": "Record expense",
+    "view": "View {name}",
+    "delete": {
+      "label": "Delete {name}",
+      "title": "Delete this draft? | Delete {count} drafts?",
+      "description": "“{name}” will be deleted. This cannot be undone.",
+      "confirm": "Delete",
+      "done": "Expense deleted. | {count} expenses deleted.",
+      "errors": {
+        "generic": "The expense could not be deleted. Try again.",
+        "network": "No connection. Check your network and try again.",
+        "forbidden": "You are not allowed to delete expenses.",
+        "rate_limited": "Too many requests. Wait a moment and try again.",
+        "notDraft": "Only a draft can be deleted, and this expense is not a draft any more."
+      },
+      "descriptionMany": "{count} draft will be deleted. This cannot be undone. | {count} drafts will be deleted. This cannot be undone.",
+      "failed": "{count} expense was not deleted. | {count} expenses were not deleted."
+    },
+    "select": {
+      "all": "Select all drafts",
+      "one": "Select {name}",
+      "count": "{count} expense selected | {count} expenses selected",
+      "clear": "Clear selection",
+      "delete": "Delete selected drafts"
+    }
+  },
+  "detail": {
+    "title": "Expense",
+    "back": "Back to expenses",
+    "loading": "Loading expense",
+    "details": "Details",
+    "history": "History",
+    "fields": {
+      "subcategory": "Subcategory",
+      "owner": "Owner",
+      "property": "Property",
+      "view": "View",
+      "amount": "Amount",
+      "tax": "Tax",
+      "total": "Total",
+      "incurred": "Incurred date",
+      "due": "Due date",
+      "paid": "Paid on",
+      "reference": "Reference",
+      "vendor": "Vendor",
+      "purpose": "Purpose",
+      "funding": "Funded by",
+      "channel": "Payment method",
+      "paymentReference": "Payment reference",
+      "recipient": "Recipient",
+      "created": "Created",
+      "updated": "Last updated",
+      "approved": "Approved on",
+      "rejected": "Rejected on",
+      "renter": "Renter",
+      "lease": "Lease"
+    },
+    "paymentInProgress": "A vendor payment that pays this bill is under way, so it can’t be marked paid or voided by hand.",
+    "action": {
+      "submit": "Submit for approval",
+      "approve": "Approve",
+      "reject": "Reject",
+      "markPaid": "Mark as paid",
+      "void": "Void",
+      "delete": "Delete draft"
+    },
+    "reject": {
+      "title": "Reject this expense?",
+      "description": "“{name}” will be rejected. Say why."
+    },
+    "void": {
+      "title": "Void this expense?",
+      "description": "“{name}” will be voided. This cannot be undone."
+    },
+    "reason": "Reason",
+    "reasonHint": "5 to 500 characters.",
+    "paid": {
+      "title": "Mark as paid",
+      "description": "Record the payment of {amount}.",
+      "date": "Paid on",
+      "channel": "Payment method",
+      "channelPlaceholder": "Not specified",
+      "channelDetail": "Method detail",
+      "reference": "Payment reference"
+    },
+    "updated": "The expense was updated.",
+    "validation": {
+      "reasonShort": "Give a reason of at least 5 characters.",
+      "paidFuture": "The paid date cannot be in the future."
+    },
+    "errors": {
+      "load": "The expense could not be loaded.",
+      "notFound": "This expense does not exist, or was deleted.",
+      "forbidden": "You are not allowed to see this expense.",
+      "network": "No connection. Check your network and try again.",
+      "rateLimited": "Too many requests. Wait a moment and try again.",
+      "action": "The expense could not be updated. Try again.",
+      "actionForbidden": "You are not allowed to do this.",
+      "paymentInProgress": "A vendor payment is paying this bill, so it can’t be marked paid or voided by hand.",
+      "changed": "This expense changed in the meantime. It has been reloaded: check its status and try again.",
+      "refused": "The change was refused. Check what you entered and try again."
+    },
+    "progress": "Where the expense stands",
+    "stopped": {
+      "rejected": "This expense was rejected.",
+      "voided": "This expense was voided."
+    }
+  },
+  "receipts": {
+    "title": "Receipts",
+    "empty": "No receipts attached.",
+    "drop": "Drop files here or click to upload",
+    "hint": "JPEG, PNG or PDF, up to 10 MB each",
+    "pendingHint": "Optional. They are uploaded when the expense is created.",
+    "uploading": "Uploading {name}…",
+    "view": "View {name}",
+    "download": "Download {name}",
+    "remove": "Remove {name}",
+    "removeTitle": "Remove this receipt?",
+    "removeDescription": "“{name}” will be removed from this expense.",
+    "removeConfirm": "Remove",
+    "downloadFailed": "The file could not be downloaded.",
+    "locked": "Receipts can be added or removed only while the expense is a draft.",
+    "unnamed": "Receipt {number}",
+    "notAttached": "The expense was created, but {count} receipt was not attached. Add it here. | The expense was created, but {count} receipts were not attached. Add them here.",
+    "refused": {
+      "type": "{name}: only JPEG, PNG or PDF files.",
+      "size": "{name}: larger than 10 MB.",
+      "empty": "{name}: the file is empty."
+    },
+    "errors": {
+      "generic": "The file could not be saved. Try again.",
+      "network": "No connection. Check your network and try again.",
+      "forbidden": "You are not allowed to do this.",
+      "size": "The file is too large.",
+      "rateLimited": "Too many requests. Wait a moment and try again."
+    }
   }
 }

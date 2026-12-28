@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
-import { CalendarClock, CircleAlert, Pause, Play, Plus, Trash2 } from '@lucide/vue'
+import {
+  CalendarClock,
+  CircleAlert,
+  CirclePause,
+  CirclePlay,
+  Pause,
+  Play,
+  Plus,
+  Trash2,
+} from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
 import ListPagination from '@/components/ListPagination.vue'
@@ -86,6 +95,7 @@ const emptyKind = computed(() =>
 )
 
 const COUNTS = ['total', 'active', 'paused'] as const
+const COUNT_ICONS = { total: CalendarClock, active: CirclePlay, paused: CirclePause } as const
 const countValue = (name: (typeof COUNTS)[number]) => String(counts[name].data.value ?? '—')
 </script>
 
@@ -98,6 +108,7 @@ const countValue = (name: (typeof COUNTS)[number]) => String(counts[name].data.v
         v-for="name in COUNTS"
         :key="name"
         :label="t(`schedules.counts.${name}`)"
+        :icon="COUNT_ICONS[name]"
         :value="countValue(name)"
       />
     </div>

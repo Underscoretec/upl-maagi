@@ -12,11 +12,14 @@
     "noProperties": "Ce propriétaire n'a aucun bien.",
     "sections": {
       "bearer": "Qui la supporte",
-      "bearerHint": "Une dépense propriétaire ou transit est imputée au compte d'un propriétaire ; une dépense agence, à celui de l'agence.",
       "expense": "Dépense",
       "money": "Montant et dates",
-      "accounting": "Comptabilité (facultatif)",
-      "accountingHint": "Laissez en automatique sauf si le relevé exige une nature ou une source de financement précise."
+      "accounting": "Comptabilité",
+      "accountingHint": "Laissez en automatique sauf si le relevé exige une nature ou une source de financement précise.",
+      "payment": "Prestataire et paiement",
+      "review": "Vérifiez avant de créer",
+      "reviewHint": "Elle est enregistrée en brouillon. Vous pourrez la soumettre depuis sa page.",
+      "paymentHint": "Prestataire, moyen de paiement, référence et bénéficiaire."
     },
     "fields": {
       "bearerType": "Type de payeur",
@@ -34,7 +37,16 @@
       "incurredDate": "Date de la dépense",
       "dueDate": "Échéance",
       "purpose": "Nature",
-      "fundedBy": "Financée par"
+      "fundedBy": "Financée par",
+      "lease": "Bail",
+      "unit": "Lot (facultatif)",
+      "vendor": "Prestataire (facultatif)",
+      "channel": "Moyen de paiement (facultatif)",
+      "channelDetail": "Détail du moyen",
+      "paymentReference": "Référence du paiement",
+      "recipientType": "Bénéficiaire (facultatif)",
+      "recipientName": "Nom du bénéficiaire",
+      "categoryPlaceholder": "Choisissez une catégorie"
     },
     "errors": {
       "generic": "La dépense n'a pas pu être créée. Réessayez.",
@@ -44,9 +56,78 @@
       "validation": "La dépense a été refusée. Vérifiez les champs et réessayez.",
       "purpose": "Cette nature ou cette source de financement ne convient pas au payeur.",
       "date": "La date ne peut pas dépasser demain.",
-      "vendor": "Le fournisseur est introuvable."
+      "vendor": "Le fournisseur est introuvable.",
+      "channel": "Ce moyen de paiement a été refusé. Choisissez-en un autre ou laissez vide.",
+      "recipient": "Le bénéficiaire a été refusé. Vérifiez les champs du bénéficiaire."
     },
-    "ownersForbidden": "Vous n'avez pas accès aux propriétaires : une dépense propriétaire ou transit ne peut pas être créée. Demandez la permission owners:read."
+    "ownersForbidden": "Vous n'avez pas accès aux propriétaires : une dépense propriétaire ou transit ne peut pas être créée. Demandez la permission owners:read.",
+    "picker": {
+      "choose": "Choisir",
+      "search": "Rechercher…",
+      "empty": "Aucun résultat.",
+      "error": "La liste n’a pas pu être chargée.",
+      "loading": "Chargement…",
+      "clear": "Effacer : {label}",
+      "leasePlaceholder": "Numéro de bail ou locataire",
+      "vendorPlaceholder": "Nom du prestataire",
+      "propertyPlaceholder": "Nom du bien",
+      "noRenter": "Aucun locataire sur ce bail"
+    },
+    "none": "Aucun",
+    "noUnit": "Aucun lot",
+    "unitsError": "Les lots n’ont pas pu être chargés.",
+    "leasesForbidden": "Vous n’êtes pas autorisé à voir les baux : une dépense locataire ne peut pas être créée. Demandez la permission leases:read.",
+    "recipients": {
+      "owner": "Propriétaire",
+      "third_party": "Tiers",
+      "vendor": "Prestataire",
+      "renter": "Locataire"
+    },
+    "steps": {
+      "label": "Étapes de la nouvelle dépense",
+      "count": "Étape {current} sur {total}",
+      "category": "Catégorie",
+      "bearer": "Imputation",
+      "details": "Détails",
+      "receipts": "Justificatifs"
+    },
+    "next": "Suivant",
+    "previous": "Retour",
+    "edit": "Modifier",
+    "editStep": "Modifier : {step}",
+    "nothingAdded": "Rien n’a été ajouté.",
+    "bearerHints": {
+      "owner": "Imputée au compte d’un propriétaire.",
+      "renter": "Imputée à un locataire, via son bail.",
+      "agency": "Une charge propre à l’agence.",
+      "passthrough": "Payée pour le compte d’un propriétaire et refacturée sur son compte."
+    },
+    "categoryGroups": {
+      "property": "Bien",
+      "taxes": "Taxes",
+      "office": "Bureau et agence",
+      "fees": "Frais et divers"
+    },
+    "stepTitles": {
+      "category": "De quel type de dépense s’agit-il ?",
+      "bearer": "Qui la supporte ?",
+      "details": "Détails de la dépense",
+      "receipts": "Justificatifs et vérification"
+    },
+    "stepHints": {
+      "category": "Choisissez la catégorie la plus adaptée.",
+      "bearer": "Cela détermine le compte sur lequel la dépense est imputée.",
+      "details": "Nature, montant et date.",
+      "receipts": "Joignez une preuve, puis vérifiez tout avant de créer."
+    },
+    "optional": "Facultatif",
+    "totalPreview": "Total à enregistrer",
+    "descriptionPlaceholder": "À quoi a-t-elle servi ?",
+    "summary": {
+      "title": "Récapitulatif",
+      "empty": "Ce que vous saisissez apparaît ici.",
+      "noAmount": "Montant non saisi"
+    }
   },
   "validation": {
     "tooLong": "Trop long.",
@@ -60,6 +141,197 @@
     "dueBeforeIncurred": "L'échéance ne peut pas précéder la date de la dépense.",
     "ownerRequired": "Choisissez un propriétaire.",
     "purposeMismatch": "Cette nature ne convient pas au payeur.",
-    "fundingMismatch": "Seules les dépenses propriétaire ont une source de financement."
+    "fundingMismatch": "Seules les dépenses propriétaire ont une source de financement.",
+    "leaseRequired": "Choisissez un bail qui a un locataire.",
+    "noDecimals": "Cette devise n’accepte pas autant de décimales.",
+    "amountTooLarge": "Le montant est trop élevé."
+  },
+  "list": {
+    "title": "Dépenses",
+    "subtitle": "Toutes les dépenses de l’agence : propriétaires, locataires, agence et refacturation.",
+    "figures": {
+      "label": "Chiffres des dépenses",
+      "total": "Total des dépenses",
+      "pending": "En attente d’approbation",
+      "pendingAmount": "Montant en attente",
+      "drafts": "Brouillons",
+      "viewDetails": "Voir le détail",
+      "viewDetailsOf": "Voir le détail : {label}"
+    },
+    "search": "Rechercher des dépenses",
+    "searchPlaceholder": "Rechercher des dépenses…",
+    "filters": {
+      "category": "Catégorie",
+      "status": "Statut",
+      "bearer": "Type de charge",
+      "period": "Engagée",
+      "from": "Du",
+      "to": "Au",
+      "noDay": "aucune",
+      "dayLabel": "{field} : {date}",
+      "clearPeriod": "Effacer la période",
+      "badRange": "La date de début est après la date de fin.",
+      "all_category": "Toutes les catégories",
+      "all_status": "Tous les statuts",
+      "datePlaceholder": "jj-mm-aaaa"
+    },
+    "columns": {
+      "description": "Description",
+      "category": "Catégorie",
+      "bearer": "À la charge de",
+      "amount": "Montant",
+      "date": "Date",
+      "status": "Statut",
+      "action": "Action"
+    },
+    "loading": "Chargement des dépenses",
+    "empty": {
+      "title": "Aucune dépense",
+      "hint": "Les dépenses enregistrées apparaissent ici.",
+      "filtered": "Aucune dépense ne correspond à ces filtres."
+    },
+    "errors": {
+      "generic": "Impossible de charger les dépenses.",
+      "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+      "forbidden": "Vous n’êtes pas autorisé à voir les dépenses.",
+      "rate_limited": "Trop de requêtes. Patientez un instant et réessayez."
+    },
+    "record": "Saisir une dépense",
+    "view": "Voir {name}",
+    "delete": {
+      "label": "Supprimer {name}",
+      "title": "Supprimer ce brouillon ? | Supprimer {count} brouillons ?",
+      "description": "« {name} » sera supprimée. Cette action est irréversible.",
+      "confirm": "Supprimer",
+      "done": "Dépense supprimée. | {count} dépenses supprimées.",
+      "errors": {
+        "generic": "Impossible de supprimer la dépense. Réessayez.",
+        "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+        "forbidden": "Vous n’êtes pas autorisé à supprimer des dépenses.",
+        "rate_limited": "Trop de requêtes. Patientez un instant et réessayez.",
+        "notDraft": "Seul un brouillon peut être supprimé, et cette dépense n’en est plus un."
+      },
+      "descriptionMany": "{count} brouillon sera supprimé. Cette action est irréversible. | {count} brouillons seront supprimés. Cette action est irréversible.",
+      "failed": "{count} dépense n’a pas été supprimée. | {count} dépenses n’ont pas été supprimées."
+    },
+    "select": {
+      "all": "Sélectionner tous les brouillons",
+      "one": "Sélectionner {name}",
+      "count": "{count} dépense sélectionnée | {count} dépenses sélectionnées",
+      "clear": "Effacer la sélection",
+      "delete": "Supprimer les brouillons sélectionnés"
+    }
+  },
+  "detail": {
+    "title": "Dépense",
+    "back": "Retour aux dépenses",
+    "loading": "Chargement de la dépense",
+    "details": "Détails",
+    "history": "Historique",
+    "fields": {
+      "subcategory": "Sous-catégorie",
+      "owner": "Propriétaire",
+      "property": "Bien",
+      "view": "Voir",
+      "amount": "Montant",
+      "tax": "Taxe",
+      "total": "Total",
+      "incurred": "Date d’engagement",
+      "due": "Échéance",
+      "paid": "Payée le",
+      "reference": "Référence",
+      "vendor": "Prestataire",
+      "purpose": "Objet",
+      "funding": "Financée par",
+      "channel": "Moyen de paiement",
+      "paymentReference": "Référence du paiement",
+      "recipient": "Bénéficiaire",
+      "created": "Créée le",
+      "updated": "Dernière mise à jour",
+      "approved": "Approuvée le",
+      "rejected": "Rejetée le",
+      "renter": "Locataire",
+      "lease": "Bail"
+    },
+    "paymentInProgress": "Un paiement prestataire qui règle cette facture est en cours : elle ne peut pas être marquée payée ni annulée à la main.",
+    "action": {
+      "submit": "Soumettre pour approbation",
+      "approve": "Approuver",
+      "reject": "Rejeter",
+      "markPaid": "Marquer comme payée",
+      "void": "Annuler la dépense",
+      "delete": "Supprimer le brouillon"
+    },
+    "reject": {
+      "title": "Rejeter cette dépense ?",
+      "description": "« {name} » sera rejetée. Indiquez pourquoi."
+    },
+    "void": {
+      "title": "Annuler cette dépense ?",
+      "description": "« {name} » sera annulée. Cette action est irréversible."
+    },
+    "reason": "Motif",
+    "reasonHint": "De 5 à 500 caractères.",
+    "paid": {
+      "title": "Marquer comme payée",
+      "description": "Enregistrer le paiement de {amount}.",
+      "date": "Payée le",
+      "channel": "Moyen de paiement",
+      "channelPlaceholder": "Non précisé",
+      "channelDetail": "Détail du moyen",
+      "reference": "Référence du paiement"
+    },
+    "updated": "La dépense a été mise à jour.",
+    "validation": {
+      "reasonShort": "Indiquez un motif d’au moins 5 caractères.",
+      "paidFuture": "La date de paiement ne peut pas être dans le futur."
+    },
+    "errors": {
+      "load": "La dépense n’a pas pu être chargée.",
+      "notFound": "Cette dépense n’existe pas ou a été supprimée.",
+      "forbidden": "Vous n’êtes pas autorisé à voir cette dépense.",
+      "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+      "rateLimited": "Trop de requêtes. Patientez un instant et réessayez.",
+      "action": "La dépense n’a pas pu être mise à jour. Réessayez.",
+      "actionForbidden": "Vous n’êtes pas autorisé à effectuer cette action.",
+      "paymentInProgress": "Un paiement prestataire règle cette facture : elle ne peut pas être marquée payée ni annulée à la main.",
+      "changed": "Cette dépense a changé entre-temps. Elle a été rechargée : vérifiez son statut et réessayez.",
+      "refused": "La modification a été refusée. Vérifiez la saisie et réessayez."
+    },
+    "progress": "Avancement de la dépense",
+    "stopped": {
+      "rejected": "Cette dépense a été rejetée.",
+      "voided": "Cette dépense a été annulée."
+    }
+  },
+  "receipts": {
+    "title": "Justificatifs",
+    "empty": "Aucun justificatif joint.",
+    "drop": "Déposez des fichiers ici ou cliquez pour les choisir",
+    "hint": "JPEG, PNG ou PDF, 10 Mo maximum chacun",
+    "pendingHint": "Facultatif. Ils sont envoyés à la création de la dépense.",
+    "uploading": "Envoi de {name}…",
+    "view": "Voir {name}",
+    "download": "Télécharger {name}",
+    "remove": "Retirer {name}",
+    "removeTitle": "Retirer ce justificatif ?",
+    "removeDescription": "« {name} » sera retiré de cette dépense.",
+    "removeConfirm": "Retirer",
+    "downloadFailed": "Le fichier n’a pas pu être téléchargé.",
+    "locked": "Les justificatifs ne peuvent être ajoutés ou retirés que tant que la dépense est en brouillon.",
+    "unnamed": "Justificatif {number}",
+    "notAttached": "La dépense est créée, mais {count} justificatif n’a pas été joint. Ajoutez-le ici. | La dépense est créée, mais {count} justificatifs n’ont pas été joints. Ajoutez-les ici.",
+    "refused": {
+      "type": "{name} : seuls les fichiers JPEG, PNG ou PDF sont acceptés.",
+      "size": "{name} : dépasse 10 Mo.",
+      "empty": "{name} : le fichier est vide."
+    },
+    "errors": {
+      "generic": "Le fichier n’a pas pu être enregistré. Réessayez.",
+      "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+      "forbidden": "Vous n’êtes pas autorisé à effectuer cette action.",
+      "size": "Le fichier est trop volumineux.",
+      "rateLimited": "Trop de requêtes. Patientez un instant et réessayez."
+    }
   }
 }

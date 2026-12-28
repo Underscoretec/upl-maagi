@@ -5,7 +5,9 @@
     "total": "Total des membres",
     "active": "Actifs",
     "pending": "En attente",
-    "inactive": "Inactifs"
+    "inactive": "Inactifs",
+    "view": "Voir le détail",
+    "viewOf": "Voir le détail : {stat}"
   },
   "filters": {
     "search": "Rechercher",
@@ -13,14 +15,17 @@
     "status": "Statut",
     "role": "Rôle",
     "pageSize": "Lignes par page",
-    "perPage": "{count} par page"
+    "perPage": "{count} par page",
+    "allStatuses": "Tous les statuts",
+    "allRoles": "Tous les rôles"
   },
   "columns": {
     "member": "Membre",
     "role": "Rôle",
     "status": "Statut",
     "lastActive": "Dernière activité",
-    "actions": "Actions"
+    "actions": "Action",
+    "opened": "Invitation"
   },
   "table": {
     "invitationPending": "Invitation en attente",
@@ -28,7 +33,10 @@
     "awaiting": "En attente de réponse",
     "expires": "Expire le {date}",
     "expired": "Expirée le {date}",
-    "never": "Jamais"
+    "never": "Jamais",
+    "invitationExpired": "Invitation expirée",
+    "selectAll": "Sélectionner tous les membres de cette page",
+    "select": "Sélectionner {name}"
   },
   "statuses": {
     "active": "Actif",
@@ -44,7 +52,10 @@
     "more": "Autres actions pour {name}",
     "deactivate": "Désactiver",
     "activate": "Activer",
-    "resetPassword": "Réinitialiser le mot de passe"
+    "resetPassword": "Réinitialiser le mot de passe",
+    "activateOf": "Activer {name}",
+    "deactivateOf": "Désactiver {name}",
+    "resetPasswordOf": "Réinitialiser le mot de passe de {name}"
   },
   "done": {
     "resend": "Invitation renvoyée à {email}",
@@ -105,8 +116,8 @@
       "review": "Vérification"
     },
     "emailsLabel": "Adresses e-mail des membres",
-    "emailsPlaceholder": "nom{'@'}exemple.com",
-    "emailsHelp": "Appuyez sur Entrée ou virgule après chaque adresse, ou collez une liste.",
+    "emailsPlaceholder": "Saisissez des adresses e-mail, séparées par des virgules",
+    "emailsHelp": "Saisissez une ou plusieurs adresses séparées par des virgules, ou collez une liste.",
     "found": "{count} adresse | {count} adresses",
     "rejected": "{count} saisie n’est pas une adresse e-mail et sera ignorée. | {count} saisies ne sont pas des adresses e-mail et seront ignorées.",
     "rolesHelp": "Attribuez un rôle et des autorisations à chaque membre",
@@ -120,8 +131,8 @@
     "permissions": "Autorisations de ce rôle :",
     "noRoles": "La liste des rôles n’a pas pu être chargée : il n’est pas encore possible d’inviter.",
     "messageLabel": "Message de bienvenue personnalisé (facultatif)",
-    "messagePlaceholder": "Ajoutez un message personnel à votre invitation…",
-    "messageHelp": "Pas encore envoyé : l’e-mail d’invitation ne peut pas inclure de message personnel pour le moment.",
+    "messagePlaceholder": "Ajoutez un message à votre e-mail d’invitation…\n\nExemple :\nBienvenue dans l’équipe ! Nous sommes ravis de vous compter parmi nous.",
+    "messageHelp": "Chacun reçoit l’e-mail d’invitation standard avec tout le nécessaire pour vous rejoindre. Un message personnel n’est pas encore envoyé.",
     "ready": "Vous allez envoyer {count} invitation | Vous allez envoyer {count} invitations",
     "noName": "Aucun nom indiqué",
     "customMessage": "Message personnalisé (non envoyé)",
@@ -150,7 +161,14 @@
       "description": "Ce que vous avez saisi sera perdu.",
       "confirm": "Abandonner"
     },
-    "unsent": "Invitation créée, mais l’e-mail n’a pas pu être envoyé à {list}. Utilisez « renvoyer » dans la liste."
+    "unsent": "Invitation créée, mais l’e-mail n’a pas pu être envoyé à {list}. Utilisez « renvoyer » dans la liste.",
+    "notEmail": "Adresse e-mail non valide",
+    "firstNamePlaceholder": "Saisissez le prénom",
+    "lastNamePlaceholder": "Saisissez le nom",
+    "optional": "Facultatif :",
+    "leaveBlank": "laissez vide pour l’invitation standard.",
+    "readyTitle": "Prêt à envoyer",
+    "standardMessage": "Invitation standard"
   },
   "inviteFirst": "Inviter le premier membre",
   "rolePermissions": {
@@ -290,6 +308,34 @@
       "selectAll": "Tout sélectionner",
       "selected": "{count} sélectionné(s)",
       "empty": "Aucune personne à inviter"
+    }
+  },
+  "bulk": {
+    "selected": "{count} sélectionné | {count} sélectionnés",
+    "failed": "{count} échec : | {count} échecs :",
+    "activate": {
+      "action": "Activer",
+      "title": "Activer {count} membre ? | Activer {count} membres ?",
+      "description": "{names} pourront se connecter.",
+      "done": "{count} membre activé | {count} membres activés"
+    },
+    "deactivate": {
+      "action": "Désactiver",
+      "title": "Désactiver {count} membre ? | Désactiver {count} membres ?",
+      "description": "{names} ne pourront plus se connecter.",
+      "done": "{count} membre désactivé | {count} membres désactivés"
+    },
+    "resend": {
+      "action": "Renvoyer",
+      "title": "Renvoyer {count} invitation ? | Renvoyer {count} invitations ?",
+      "description": "Un e-mail est renvoyé à {names}.",
+      "done": "{count} invitation renvoyée | {count} invitations renvoyées"
+    },
+    "revoke": {
+      "action": "Révoquer",
+      "title": "Révoquer {count} invitation ? | Révoquer {count} invitations ?",
+      "description": "{names} ne pourront plus accepter.",
+      "done": "{count} invitation révoquée | {count} invitations révoquées"
     }
   }
 }

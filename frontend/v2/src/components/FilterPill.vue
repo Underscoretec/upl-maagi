@@ -26,6 +26,8 @@ const props = defineProps<{
   /** What is filtered: "Status". */
   label: string
   options: readonly { value: string; label: string }[]
+  /** The button's words while nothing is chosen ("All statuses"); the label otherwise. */
+  placeholder?: string
   /** Not available yet (no API): the menu says so instead of offering choices. */
   soon?: boolean
 }>()
@@ -58,7 +60,7 @@ const radioValue = computed({
           })
         "
       >
-        <span>{{ selected?.label ?? label }}</span>
+        <span>{{ selected?.label ?? placeholder ?? label }}</span>
         <ChevronDown class="text-muted-foreground" />
       </ToolbarButton>
     </DropdownMenuTrigger>

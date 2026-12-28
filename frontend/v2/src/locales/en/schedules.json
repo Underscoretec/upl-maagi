@@ -75,7 +75,7 @@
     "recurring": "Recurring",
     "oneTime": "One time",
     "name": "Name",
-    "description": "Description",
+    "description": "Description (optional)",
     "frequency": "Frequency",
     "cron": "Cron expression",
     "cronHelp": "Five fields: minute, hour, day of month, month, day of week.",
@@ -97,7 +97,27 @@
     "clearDate": "Clear date",
     "savedDateHelp": "A saved date can be changed but not removed.",
     "pastOneTime": "This date has already passed.",
-    "pastEnd": "The end date has already passed, so this schedule will not run."
+    "pastEnd": "The end date has already passed, so this schedule will not run.",
+    "namePlaceholder": "e.g. Monthly rent reminder",
+    "recurringHint": "Runs repeatedly",
+    "oneTimeHint": "Runs once",
+    "next": "Next",
+    "back": "Back",
+    "progress": "Steps to create a schedule",
+    "noTypes": "There is no schedule type you can create here.",
+    "zoneHelp": "Time zone: {zone}.",
+    "steps": {
+      "details": "Details",
+      "frequency": "Frequency",
+      "date": "Date",
+      "settings": "Settings"
+    },
+    "stepHelp": {
+      "details": "Choose what runs and give it a name.",
+      "frequency": "Choose how often it runs.",
+      "date": "Choose when it runs.",
+      "settings": "Set the time zone and the options for this type."
+    }
   },
   "validation": {
     "required": "This field is required.",
@@ -279,5 +299,14 @@
     "refresh": "Refresh",
     "yes": "Yes",
     "no": "No"
+  },
+  "frequencyHint": {
+    "hourly": "Runs at the start of every hour.",
+    "daily": "Runs every day at 09:00.",
+    "weekly": "Runs every Monday at 09:00.",
+    "monthly": "Runs on the 1st of each month at 09:00.",
+    "weekdays": "Runs Monday to Friday at 09:00.",
+    "every15min": "Runs every 15 minutes.",
+    "custom": "Runs on your own cron expression."
   }
 }

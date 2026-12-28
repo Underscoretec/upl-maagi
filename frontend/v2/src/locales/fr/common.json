@@ -79,5 +79,6 @@
     "clear": "Effacer la recherche"
   },
   "yes": "Oui",
-  "no": "Non"
+  "no": "Non",
+  "stepOf": "Étape {step} sur {total}"
 }

@@ -75,7 +75,7 @@
     "recurring": "Récurrente",
     "oneTime": "Une seule fois",
     "name": "Nom",
-    "description": "Description",
+    "description": "Description (facultatif)",
     "frequency": "Fréquence",
     "cron": "Expression cron",
     "cronHelp": "Cinq champs : minute, heure, jour du mois, mois, jour de la semaine.",
@@ -97,7 +97,27 @@
     "clearDate": "Effacer la date",
     "savedDateHelp": "Une date enregistrée peut être modifiée mais pas supprimée.",
     "pastOneTime": "Cette date est déjà passée.",
-    "pastEnd": "La date de fin est déjà passée : cette planification ne s’exécutera pas."
+    "pastEnd": "La date de fin est déjà passée : cette planification ne s’exécutera pas.",
+    "namePlaceholder": "p. ex. Rappel mensuel de loyer",
+    "recurringHint": "S’exécute de façon répétée",
+    "oneTimeHint": "S’exécute une seule fois",
+    "next": "Suivant",
+    "back": "Retour",
+    "progress": "Étapes de création d’une planification",
+    "noTypes": "Aucun type de planification ne peut être créé ici.",
+    "zoneHelp": "Fuseau horaire : {zone}.",
+    "steps": {
+      "details": "Détails",
+      "frequency": "Fréquence",
+      "date": "Date",
+      "settings": "Réglages"
+    },
+    "stepHelp": {
+      "details": "Choisissez ce qui s’exécute et donnez-lui un nom.",
+      "frequency": "Choisissez la fréquence d’exécution.",
+      "date": "Choisissez quand l’exécuter.",
+      "settings": "Définissez le fuseau horaire et les options de ce type."
+    }
   },
   "validation": {
     "required": "Ce champ est obligatoire.",
@@ -279,5 +299,14 @@
     "refresh": "Actualiser",
     "yes": "Oui",
     "no": "Non"
+  },
+  "frequencyHint": {
+    "hourly": "S’exécute au début de chaque heure.",
+    "daily": "S’exécute tous les jours à 09:00.",
+    "weekly": "S’exécute chaque lundi à 09:00.",
+    "monthly": "S’exécute le 1er de chaque mois à 09:00.",
+    "weekdays": "S’exécute du lundi au vendredi à 09:00.",
+    "every15min": "S’exécute toutes les 15 minutes.",
+    "custom": "S’exécute selon votre propre expression cron."
   }
 }

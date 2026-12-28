@@ -10,6 +10,7 @@ import { agencyRouteName, allAgencyPages } from './navigation'
  */
 const BUILT: Record<string, () => Promise<unknown>> = {
   home: () => import('./views/AgencyHomeView.vue'),
+  expenses: () => import('@/features/finance/views/ExpensesListView.vue'),
   owners: () => import('@/features/owners/views/OwnersListView.vue'),
   properties: () => import('@/features/properties/views/PropertiesListView.vue'),
   engagements: () => import('@/features/engagements/views/EngagementsListView.vue'),
@@ -55,6 +56,17 @@ export const agencyRoutes: RouteRecordRaw[] = [
           titleKey: 'owners.create.title',
           permissions: ['owners:create'],
           navRoute: 'agency.owners',
+        },
+      },
+      {
+        path: 'finance/expenses/:id',
+        name: 'agency.expenses.view',
+        component: () => import('@/features/finance/views/ExpenseDetailView.vue'),
+        props: true,
+        meta: {
+          titleKey: 'finance.detail.title',
+          permissions: ['financial:read'],
+          navRoute: 'agency.expenses',
         },
       },
       {
@@ -265,8 +277,12 @@ export const agencyRoutes: RouteRecordRaw[] = [
       {
         path: 'owners/:id/expenses/:expenseId',
         name: 'agency.owners.expense',
-        component: () => import('@/features/owners/views/OwnerExpenseDetailView.vue'),
-        props: true,
+        // The Finance expense page, held to this owner's expenses.
+        component: () => import('@/features/finance/views/ExpenseDetailView.vue'),
+        props: (route) => ({
+          id: String(route.params.expenseId),
+          ownerId: String(route.params.id),
+        }),
         meta: {
           titleKey: 'owners.expenses.page.title',
           permissions: ['financial:read'],

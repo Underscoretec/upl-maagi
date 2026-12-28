@@ -1003,59 +1003,6 @@ export function useOwnerExpenses(
 }
 
 /**
- * ONE expense of this owner (GET /expenses/{id}) for its details page, and the
- * state changes on it. Edge cases: an id that cannot be valid sends nothing; an
- * expense booked on someone else (the URL was edited) is shown as not found,
- * because the endpoint itself does not look at the owner; a change updates the
- * page from the answer and refreshes the table and the figures.
- */
-export function useOwnerExpenseDetail(
-  ownerId: MaybeRefOrGetter<string>,
-  expenseId: MaybeRefOrGetter<string>,
-) {
-  const queryClient = useQueryClient()
-  const valid = computed(() => isOwnerId(toValue(ownerId)) && isOwnerId(toValue(expenseId)))
-
-  const query = useQuery({
-    queryKey: computed(() => ownerKeys.expense(toValue(ownerId), toValue(expenseId))),
-    queryFn: async ({ signal }) => {
-      const expense = await getExpense(toValue(expenseId), signal)
-      if (expense.bearer_type !== 'owner' || expense.bearer_id !== toValue(ownerId)) {
-        throw new ApiError(404, 'expense_not_found', 'Expense not found')
-      }
-      return expense
-    },
-    enabled: valid,
-    staleTime: 0,
-    retry: false,
-  })
-
-  const change = useMutation({
-    mutationFn: (input: ExpenseActionInput) => runExpenseAction(toValue(expenseId), input),
-    onSuccess: (expense) => {
-      queryClient.setQueryData(ownerKeys.expense(toValue(ownerId), toValue(expenseId)), expense)
-      return queryClient.invalidateQueries({ queryKey: ownerKeys.expenses(toValue(ownerId)) })
-    },
-  })
-
-  return {
-    query,
-    expense: computed(() => query.data.value ?? null),
-    change,
-    errorKey: computed(() =>
-      !valid.value
-        ? 'owners.details.errors.expense_not_found'
-        : query.isError.value
-          ? ownerErrorKey(query.error.value, 'expense')
-          : null,
-    ),
-    changeErrorKey: computed(() =>
-      change.isError.value ? ownerErrorKey(change.error.value, 'expense') : null,
-    ),
-  }
-}
-
-/**
  * Bank accounts: the masked list, the writes, and the clear-text list on request.
  * Every write refreshes both lists, so no old number stays on screen.
  */

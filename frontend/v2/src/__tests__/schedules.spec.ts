@@ -24,6 +24,7 @@ import {
   setBrowserLanguages,
   type ApiCall,
 } from './helpers'
+import { successRate } from '@/features/schedules/display'
 
 beforeEach(() => {
   localStorage.clear()
@@ -196,6 +197,11 @@ async function open(path: string) {
 }
 
 const sent = (calls: ApiCall[], route: string) => calls.filter((c) => c.route === route)
+
+async function next() {
+  document.querySelector<HTMLElement>('[data-testid="schedule-next"]')!.click()
+  await flushPromises()
+}
 
 describe('schedules pages', () => {
   it('lists schedules with the server status filter', async () => {
@@ -465,6 +471,8 @@ describe('schedules pages', () => {
     name.value = 'Monthly reminders'
     name.dispatchEvent(new Event('input'))
     await flushPromises()
+    await next()
+    await next()
     document.querySelector<HTMLElement>('[data-testid="schedule-save"]')!.click()
 
     await vi.waitFor(() =>
@@ -476,6 +484,22 @@ describe('schedules pages', () => {
         config: { channels: ['email'], days_before: [7, 3] },
       }),
     )
+  })
+
+  it('keeps each step until its own fields are filled in', async () => {
+    const calls = mockApi(handlers())
+    const { wrapper } = await open('/en/agency/operations/schedules')
+    await wrapper.get('[data-testid="new-schedule"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="schedule-next"]')).not.toBeNull(),
+    )
+
+    await next()
+    const dialog = () => document.querySelector('[data-testid="schedule-dialog"]')!.textContent
+    await vi.waitFor(() => expect(dialog()).toContain('This field is required.'))
+    expect(document.querySelector('[data-testid="schedule-back"]')).toBeNull()
+    expect(document.querySelector('[data-testid="schedule-save"]')).toBeNull()
+    expect(sent(calls, 'POST /schedules')).toHaveLength(0)
   })
 
   it('saves a one-time schedule although its frequency fields are hidden', async () => {
@@ -496,6 +520,7 @@ describe('schedules pages', () => {
     const name = el('schedule-name') as HTMLInputElement
     name.value = 'Once'
     name.dispatchEvent(new Event('input'))
+    await next()
     el('schedule-start-day').click()
     await flushPromises()
     document
@@ -504,6 +529,7 @@ describe('schedules pages', () => {
       )!
       .click()
     await flushPromises()
+    await next()
     el('schedule-save').click()
 
     await vi.waitFor(() =>
@@ -514,13 +540,40 @@ describe('schedules pages', () => {
     )
   })
 
-  it('shows no success rate for runs that were only triggered', async () => {
+  it('shows the server’s 0% for runs that never reported a result', async () => {
     mockApi(
       handlers('agency_dashboard', [
-        schedule(1, { total_executions: 1, successful_executions: 0, failed_executions: 0 }),
+        schedule(1, {
+          total_executions: 250,
+          successful_executions: 0,
+          failed_executions: 0,
+          success_rate: 0,
+        }),
       ]),
     )
     const { wrapper } = await open('/en/agency/operations/schedules')
-    await vi.waitFor(() => expect(wrapper.text()).toContain('No result yet'))
+    await vi.waitFor(() => expect(wrapper.text()).toContain('0%'))
+    expect(wrapper.find('[data-testid="schedule-no-rate-sch-1"]').exists()).toBe(false)
+  })
+
+  it.each([
+    ['no run at all', { total_executions: 0, success_rate: 0 }, null],
+    ['runs with no result', { total_executions: 250, success_rate: 0 }, 0],
+    ['runs with no result and no rate', { total_executions: 250, success_rate: null }, null],
+    ['only failures', { total_executions: 5, failed_executions: 5, success_rate: 0 }, 0],
+    ['the server rate', { total_executions: 4, success_rate: 75 }, 75],
+    [
+      'no rate sent',
+      { total_executions: 4, successful_executions: 3, failed_executions: 1, success_rate: null },
+      75,
+    ],
+    [
+      'an impossible rate',
+      { total_executions: 2, successful_executions: 1, failed_executions: 1, success_rate: 400 },
+      50,
+    ],
+    ['negative counts', { total_executions: -1, successful_executions: -1, success_rate: 0 }, null],
+  ])('works out the success rate with %s', (_, fields, expected) => {
+    expect(successRate(fields as unknown as ApiSchedule)).toBe(expected)
   })
 })

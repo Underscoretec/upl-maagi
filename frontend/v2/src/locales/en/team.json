@@ -5,7 +5,9 @@
     "total": "Total members",
     "active": "Active",
     "pending": "Pending",
-    "inactive": "Inactive"
+    "inactive": "Inactive",
+    "view": "View details",
+    "viewOf": "View details: {stat}"
   },
   "filters": {
     "search": "Search",
@@ -13,14 +15,17 @@
     "status": "Status",
     "role": "Role",
     "pageSize": "Rows per page",
-    "perPage": "{count} per page"
+    "perPage": "{count} per page",
+    "allStatuses": "All statuses",
+    "allRoles": "All roles"
   },
   "columns": {
     "member": "Member",
     "role": "Role",
     "status": "Status",
     "lastActive": "Last active",
-    "actions": "Actions"
+    "actions": "Action",
+    "opened": "Opened"
   },
   "table": {
     "invitationPending": "Invitation pending",
@@ -28,7 +33,10 @@
     "awaiting": "Awaiting response",
     "expires": "Expires {date}",
     "expired": "Expired {date}",
-    "never": "Never"
+    "never": "Never",
+    "invitationExpired": "Invitation expired",
+    "selectAll": "Select all members on this page",
+    "select": "Select {name}"
   },
   "statuses": {
     "active": "Active",
@@ -44,7 +52,10 @@
     "more": "More actions for {name}",
     "deactivate": "Deactivate",
     "activate": "Activate",
-    "resetPassword": "Reset password"
+    "resetPassword": "Reset password",
+    "activateOf": "Activate {name}",
+    "deactivateOf": "Deactivate {name}",
+    "resetPasswordOf": "Reset password for {name}"
   },
   "done": {
     "resend": "Invitation resent to {email}",
@@ -105,8 +116,8 @@
       "review": "Review"
     },
     "emailsLabel": "Team member email addresses",
-    "emailsPlaceholder": "name{'@'}example.com",
-    "emailsHelp": "Press Enter or comma after each address, or paste a whole list.",
+    "emailsPlaceholder": "Enter email addresses, separated by commas",
+    "emailsHelp": "Enter one or more email addresses separated by commas, or paste a list.",
     "found": "{count} address | {count} addresses",
     "rejected": "{count} entry is not an email address and will be left out. | {count} entries are not email addresses and will be left out.",
     "rolesHelp": "Assign roles and permissions to each team member",
@@ -120,8 +131,8 @@
     "permissions": "Permissions for this role:",
     "noRoles": "The role list could not be loaded, so nobody can be invited yet.",
     "messageLabel": "Custom welcome message (optional)",
-    "messagePlaceholder": "Add a personal message to your invitation email…",
-    "messageHelp": "Not sent yet: the invitation email cannot include a personal message at the moment.",
+    "messagePlaceholder": "Add a message to your invitation email…\n\nExample:\nWelcome to our team! We’re excited to have you on board.",
+    "messageHelp": "Everyone gets the standard invitation email with what they need to join. A personal message is not sent yet.",
     "ready": "You're about to send {count} invitation | You're about to send {count} invitations",
     "noName": "No name provided",
     "customMessage": "Custom message (not sent)",
@@ -150,7 +161,14 @@
       "description": "What you typed will be lost.",
       "confirm": "Discard"
     },
-    "unsent": "Invited, but the email could not be sent to {list}. Use “resend” in the list."
+    "unsent": "Invited, but the email could not be sent to {list}. Use “resend” in the list.",
+    "notEmail": "Not an email address",
+    "firstNamePlaceholder": "Enter first name",
+    "lastNamePlaceholder": "Enter last name",
+    "optional": "Optional:",
+    "leaveBlank": "leave blank for the standard invitation.",
+    "readyTitle": "Ready to send",
+    "standardMessage": "Standard invitation"
   },
   "inviteFirst": "Invite first member",
   "rolePermissions": {
@@ -290,6 +308,34 @@
       "selectAll": "Select all",
       "selected": "{count} selected",
       "empty": "No eligible records to invite"
+    }
+  },
+  "bulk": {
+    "selected": "{count} selected | {count} selected",
+    "failed": "{count} failed: | {count} failed:",
+    "activate": {
+      "action": "Activate",
+      "title": "Activate {count} member? | Activate {count} members?",
+      "description": "{names} will be able to sign in.",
+      "done": "{count} member activated | {count} members activated"
+    },
+    "deactivate": {
+      "action": "Deactivate",
+      "title": "Deactivate {count} member? | Deactivate {count} members?",
+      "description": "{names} will no longer be able to sign in.",
+      "done": "{count} member deactivated | {count} members deactivated"
+    },
+    "resend": {
+      "action": "Resend",
+      "title": "Resend {count} invitation? | Resend {count} invitations?",
+      "description": "An email is sent again to {names}.",
+      "done": "{count} invitation resent | {count} invitations resent"
+    },
+    "revoke": {
+      "action": "Revoke",
+      "title": "Revoke {count} invitation? | Revoke {count} invitations?",
+      "description": "{names} will no longer be able to accept.",
+      "done": "{count} invitation revoked | {count} invitations revoked"
     }
   }
 }

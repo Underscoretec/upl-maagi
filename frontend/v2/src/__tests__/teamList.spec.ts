@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
 
 import { REFRESH_TOKEN_KEY } from '../features/auth/store'
 import { authResponse, fail, mockApi, mountAt, ok, router } from './helpers'
@@ -82,6 +83,47 @@ describe('team list', () => {
     expect(last).toContain('Expired')
   })
 
+  it('shows the rows a figure counts when its details are asked for', async () => {
+    const { wrapper } = await open()
+    await loaded(wrapper, 2)
+
+    await wrapper.get('[data-testid="view-pending"]').trigger('click')
+    await loaded(wrapper, 1)
+    expect(rows(wrapper)[0]!.text()).toContain('new@agency.test')
+
+    await wrapper.get('[data-testid="view-total"]').trigger('click')
+    await loaded(wrapper, 2)
+  })
+
+  it('sorts by name both ways', async () => {
+    const { wrapper } = await open({
+      'GET /users': users([user(2), user(1)]),
+      'GET /users/invitations': invitations([]),
+    })
+    await loaded(wrapper, 2)
+    const names = () => rows(wrapper).map((row) => row.text().match(/Member\d/)![0])
+
+    await wrapper.get('[data-testid="team-sort-member"]').trigger('click')
+    await vi.waitFor(() => expect(names()).toEqual(['Member1', 'Member2']))
+    await wrapper.get('[data-testid="team-sort-member"]').trigger('click')
+    await vi.waitFor(() => expect(names()).toEqual(['Member2', 'Member1']))
+  })
+
+  it('revokes the ticked invitations only after a yes', async () => {
+    const { wrapper, calls } = await open({ 'DELETE /users/invitations/inv-1': ok(null) })
+    await loaded(wrapper, 2)
+    const sent = () => calls.filter((call) => call.route === 'DELETE /users/invitations/inv-1')
+
+    await wrapper.get('[data-testid="select-all"]').trigger('click')
+    await wrapper.get('[data-testid="bulk-revoke"]').trigger('click')
+    await flushPromises()
+    expect(sent()).toHaveLength(0)
+    document.querySelector<HTMLElement>('[data-testid="confirm-action-confirm"]')!.click()
+
+    await vi.waitFor(() => expect(text()).toContain('1 invitation revoked'))
+    expect(sent()).toHaveLength(1)
+  })
+
   it('offers every role in the filter, including those nobody holds', async () => {
     const { wrapper } = await open()
     await loaded(wrapper, 2)
@@ -153,7 +195,7 @@ describe('team list', () => {
     }
     const { wrapper } = await open(handlers, { url: '?size=10' })
     await loaded(wrapper, 10)
-    expect(wrapper.find('[data-testid="team-page-size"]').text()).toContain('10 per page')
+    expect(wrapper.find('[data-testid="pagination-page-size"]').text()).toContain('10')
 
     await router.replace({ query: { size: '7' } })
     await loaded(wrapper, 20)
@@ -194,7 +236,7 @@ describe('team list', () => {
     await loaded(wrapper, 2)
 
     expect(text()).toContain('Équipe et invitations')
-    expect(text()).toContain('Invitation en attente')
+    expect(text()).toContain('Invitation expirée')
     expect(text()).toContain('Comptable')
   })
 

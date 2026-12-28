@@ -6,7 +6,7 @@ import { authResponse, fail, mockApi, mountAt, ok, router } from './helpers'
 
 afterEach(() => vi.unstubAllGlobals())
 
-/** Types into the chip field and leaves it, which adds what was typed. */
+/** Types into the address box and leaves it, which adds what was typed. */
 function enter(text: string) {
   const field = find<HTMLInputElement>('invite-emails')!
   field.value = text
@@ -211,9 +211,11 @@ describe('invite dialog', () => {
     await vi.waitFor(() => expect(all('invite-person')).toHaveLength(1))
     find('invite-back')!.click()
     await shows('invite-emails')
-    expect(all('invite-chip').map((chip) => chip.textContent?.trim())).toEqual(['bob@x.co'])
+    expect(all('invite-chip').map((chip) => chip.textContent)).toEqual([
+      expect.stringContaining('bob@x.co'),
+    ])
 
-    find('invite-back')!.click()
+    find('invite-cancel')!.click()
     await shows('confirm-action')
     expect(find('invite-dialog')).not.toBeNull()
   })
@@ -226,7 +228,8 @@ describe('invite dialog', () => {
 })
 
 describe('email chips', () => {
-  const chips = () => all('invite-chip').map((chip) => chip.textContent?.trim())
+  const chips = () =>
+    all('invite-chip').map((chip) => chip.querySelector('[data-slot="email"]')!.textContent)
 
   it('makes a chip per address, marks a wrong one and removes it', async () => {
     await open()

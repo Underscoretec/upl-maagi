@@ -56,7 +56,9 @@ const asking = computed(() => closing.value || guard.open.value)
         <DialogTitle>
           {{ t(schedule ? 'schedules.form.editTitle' : 'schedules.form.createTitle') }}
         </DialogTitle>
-        <DialogDescription>{{ t('schedules.form.subtitle') }}</DialogDescription>
+        <DialogDescription :class="!schedule && 'sr-only'">
+          {{ t('schedules.form.subtitle') }}
+        </DialogDescription>
       </DialogHeader>
 
       <ScheduleForm

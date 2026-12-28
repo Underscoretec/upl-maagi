@@ -1,7 +1,19 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
-import { ArrowLeft, CircleAlert, Pause, Pencil, Play, Trash2, Zap } from '@lucide/vue'
+import {
+  ArrowLeft,
+  CircleAlert,
+  CircleCheck,
+  CircleX,
+  History,
+  Pause,
+  Pencil,
+  Percent,
+  Play,
+  Trash2,
+  Zap,
+} from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
@@ -29,11 +41,12 @@ import { formatLocalDateTime } from '../dates'
 import {
   allowedActions,
   frequencyLabel,
-  hasResults,
+  runCount,
   isEditable,
   label,
   statusVariant,
   typeLabel,
+  successRate,
 } from '../display'
 
 const props = defineProps<{ id: string }>()
@@ -83,15 +96,16 @@ const start = (action: ScheduleAction) => {
 const metrics = computed(() => {
   const s = schedule.value
   if (!s) return []
-  const rate = new Intl.NumberFormat(locale.value, {
+  const rate = successRate(s)
+  const percent = new Intl.NumberFormat(locale.value, {
     style: 'percent',
     maximumFractionDigits: 1,
-  }).format(s.success_rate / 100)
+  })
   return [
-    { id: 'total', value: String(s.total_executions) },
-    { id: 'successful', value: String(s.successful_executions) },
-    { id: 'failed', value: String(s.failed_executions) },
-    { id: 'rate', value: hasResults(s) ? rate : '—' },
+    { id: 'total', icon: History, value: String(runCount(s.total_executions)) },
+    { id: 'successful', icon: CircleCheck, value: String(runCount(s.successful_executions)) },
+    { id: 'failed', icon: CircleX, value: String(runCount(s.failed_executions)) },
+    { id: 'rate', icon: Percent, value: rate === null ? '—' : percent.format(rate / 100) },
   ]
 })
 
@@ -209,6 +223,7 @@ const settings = computed(() => {
           v-for="metric in metrics"
           :key="metric.id"
           :label="t(`schedules.metrics.${metric.id}`)"
+          :icon="metric.icon"
           :value="metric.value"
         />
       </div>

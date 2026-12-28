@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { CircleAlert, Plus, UsersRound } from '@lucide/vue'
+import {
+  CircleAlert,
+  CircleCheck,
+  CircleX,
+  ClipboardList,
+  Plus,
+  UserX,
+  UsersRound,
+} from '@lucide/vue'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -29,17 +37,19 @@ import { resendInvitation, revokeInvitation, teamKeys, updateMember } from '../a
 import EditMemberDialog from './EditMemberDialog.vue'
 import InviteMemberDialog from './InviteMemberDialog.vue'
 import TeamTable from './TeamTable.vue'
-import TeamPageSize from './TeamPageSize.vue'
+import TeamBulkBar from './TeamBulkBar.vue'
 import { useTeamList } from '../composables/useTeamList'
 import { roleLabel } from '../display'
 import { isLastOwner } from '../edit'
 import { isRetryable, memberErrorKey, teamErrorKey } from '../errors'
-import { MEMBER_STATUSES, type TeamMember } from '../types'
+import { MEMBER_STATUSES, TEAM_PAGE_SIZES, type MemberStatus, type TeamMember } from '../types'
 
 /** The Staff tab: the agency's staff and pending team invitations. */
 const props = defineProps<{
-  /** Where the invite button shows: beside the tab bar. */
+  /** Where the search, filters and invite button show: beside the tab bar. */
   actions: HTMLElement | null
+  /** Where the figures show: above the tab bar. */
+  summary: HTMLElement | null
 }>()
 const { t, te, locale } = useI18n()
 const auth = useAuthStore()
@@ -63,6 +73,8 @@ const {
   setRole,
   setPage,
   setPageSize,
+  sort,
+  toggleSort,
   clear,
 } = useTeamList()
 
@@ -154,6 +166,26 @@ function figure(stat: (typeof STATS)[number]) {
   return value === undefined ? '—' : formatNumber(value, locale.value)
 }
 
+const STAT_ICONS = {
+  total: ClipboardList,
+  active: CircleCheck,
+  pending: CircleX,
+  inactive: UserX,
+}
+/** "View details" filters the list by that figure; "total" shows everyone. */
+const viewing = (stat: (typeof STATS)[number]) =>
+  stat === 'total' ? null : (stat satisfies MemberStatus)
+
+const selected = ref<string[]>([])
+// Another page or filter shows other rows: nothing hidden stays ticked.
+watch(
+  () => JSON.stringify([filters.value, page.value, pageSize.value]),
+  () => (selected.value = []),
+)
+const selectedMembers = computed(() =>
+  rows.value.filter((member) => selected.value.includes(member.key)),
+)
+
 function retry() {
   void users.refetch()
   void invitations.refetch()
@@ -188,46 +220,54 @@ async function run(member: TeamMember, kind: 'resend' | 'revoke') {
 
 <template>
   <div class="grid grid-cols-1 gap-5">
-    <Teleport :to="props.actions" :disabled="!props.actions">
-      <Button v-if="canManage" shape="pill" data-testid="invite-member" @click="inviting = true">
-        <Plus />
-        {{ t('team.invite') }}
-      </Button>
+    <Teleport :to="props.summary" :disabled="!props.summary">
+      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard
+          v-for="stat in STATS"
+          :key="stat"
+          :label="t(`team.stats.${stat}`)"
+          :value="figure(stat)"
+          :icon="STAT_ICONS[stat]"
+          :action-text="t('team.stats.view')"
+          :action-testid="`view-${stat}`"
+          :link-label="t('team.stats.viewOf', { stat: t(`team.stats.${stat}`) })"
+          @action="setStatus(viewing(stat))"
+        />
+      </div>
     </Teleport>
 
-    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <StatCard
-        v-for="stat in STATS"
-        :key="stat"
-        :label="t(`team.stats.${stat}`)"
-        :value="figure(stat)"
-      />
-    </div>
-
-    <div class="flex flex-wrap items-center gap-2">
-      <ListSearch
-        :model-value="filters.search"
-        :label="t('team.filters.search')"
-        :placeholder="t('team.filters.searchPlaceholder')"
-        data-testid="team-search"
-        @update:model-value="setSearch"
-      />
-      <FilterPill
-        :model-value="filters.status"
-        :label="t('team.filters.status')"
-        :options="statusOptions"
-        data-testid="status-filter"
-        @update:model-value="setStatus($event ?? null)"
-      />
-      <FilterPill
-        :model-value="filters.role"
-        :label="t('team.filters.role')"
-        :options="roleOptions"
-        data-testid="role-filter"
-        @update:model-value="setRole($event ?? null)"
-      />
-      <ClearFiltersButton v-if="hasFilters" data-testid="clear-filters" @click="clear" />
-    </div>
+    <Teleport :to="props.actions" :disabled="!props.actions">
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <ListSearch
+          :model-value="filters.search"
+          :label="t('team.filters.search')"
+          :placeholder="t('team.filters.searchPlaceholder')"
+          data-testid="team-search"
+          @update:model-value="setSearch"
+        />
+        <FilterPill
+          :model-value="filters.status"
+          :label="t('team.filters.status')"
+          :placeholder="t('team.filters.allStatuses')"
+          :options="statusOptions"
+          data-testid="status-filter"
+          @update:model-value="setStatus($event ?? null)"
+        />
+        <FilterPill
+          :model-value="filters.role"
+          :label="t('team.filters.role')"
+          :placeholder="t('team.filters.allRoles')"
+          :options="roleOptions"
+          data-testid="role-filter"
+          @update:model-value="setRole($event ?? null)"
+        />
+        <ClearFiltersButton v-if="hasFilters" data-testid="clear-filters" @click="clear" />
+        <Button v-if="canManage" shape="pill" data-testid="invite-member" @click="inviting = true">
+          <Plus />
+          {{ t('team.invite') }}
+        </Button>
+      </div>
+    </Teleport>
 
     <Alert v-if="users.isError.value" variant="destructive" role="alert" data-testid="team-error">
       <CircleAlert />
@@ -287,12 +327,22 @@ async function run(member: TeamMember, kind: 'resend' | 'revoke') {
       </Empty>
 
       <template v-else>
+        <TeamBulkBar
+          v-if="canManage"
+          :selected="selectedMembers"
+          :members="members"
+          :locks="locks"
+          @done="selected = $event"
+        />
         <TeamTable
+          v-model:selected="selected"
+          :sort="sort"
           :members="rows"
           :loading="loading"
           :can-manage="canManage"
           :busy-key="busyKey"
           :locks="locks"
+          @sort="toggleSort"
           @edit="editing = $event"
           @toggle-active="toggleActive"
           @reset-password="asked = { member: $event, kind: 'reset' }"
@@ -304,10 +354,10 @@ async function run(member: TeamMember, kind: 'resend' | 'revoke') {
           :page-size="pageSize"
           :total="total"
           :total-pages="totalPages"
+          :page-sizes="TEAM_PAGE_SIZES"
           @update:page="setPage"
-        >
-          <TeamPageSize :model-value="pageSize" @update:model-value="setPageSize" />
-        </ListPagination>
+          @update:page-size="setPageSize"
+        />
       </template>
     </template>
 

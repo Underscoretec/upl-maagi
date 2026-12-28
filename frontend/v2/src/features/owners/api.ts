@@ -823,6 +823,19 @@ function isoDay(value: string | undefined): string | undefined {
     : value
 }
 
+/**
+ * The period filters as the server reads them: it refuses a bare YYYY-MM-DD,
+ * and the end day has to be asked up to its last second.
+ */
+export function incurredPeriod(from: string | undefined, to: string | undefined) {
+  const start = isoDay(from)
+  const end = isoDay(to)
+  return {
+    incurred_from: start && `${start}T00:00:00Z`,
+    incurred_to: end && `${end}T23:59:59Z`,
+  }
+}
+
 /** `/expenses/{id}`, after checking the id. */
 function expensePath(expenseId: string): string {
   if (!SAFE_ID.test(expenseId)) throw invalidId('expense')
@@ -848,7 +861,7 @@ interface ApiExpensesPage {
  *
  * Where the backend differs from the docs (the handler is the truth):
  * - the page size is `limit`, not `page_size`;
- * - the dates are `incurred_from` / `incurred_to`, not `from` / `to`;
+ * - the dates are `incurred_from` / `incurred_to` (date-times), not `from` / `to`;
  * - the answer also carries `amount_total` (sum of ALL matching expenses, minor units).
  * There is no sort parameter, so the order is the server's.
  */
@@ -872,8 +885,7 @@ export async function listOwnerExpenses(
       limit,
       status: known(filters.status, EXPENSE_STATUSES),
       category: known(filters.category, EXPENSE_CATEGORIES),
-      incurred_from: isoDay(filters.incurredFrom),
-      incurred_to: isoDay(filters.incurredTo),
+      ...incurredPeriod(filters.incurredFrom, filters.incurredTo),
       search: filters.search?.trim() || undefined,
     },
     signal,

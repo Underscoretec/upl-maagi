@@ -8,6 +8,7 @@ import {
   FINANCE_BEARER_TYPES,
   FUNDING_SOURCES,
   OWNER_SHARE_PURPOSES,
+  RECIPIENT_TYPES,
   isOwnerShare,
 } from './types'
 
@@ -18,6 +19,20 @@ export const AUTO = 'auto'
 
 const text = (max: number) => z.string().trim().max(max, { error: 'finance.validation.tooLong' })
 const money = z.string().trim()
+/** The decimals a currency takes (XOF none, EUR two). */
+const decimalsOf = (currency: string) => {
+  try {
+    const format = new Intl.NumberFormat('en', { style: 'currency', currency })
+    return format.resolvedOptions().maximumFractionDigits ?? 2
+  } catch {
+    return 2
+  }
+}
+const decimalsFit = (value: string, currency: string) =>
+  (value.split(/[.,]/)[1]?.replace(/0+$/, '').length ?? 0) <= decimalsOf(currency.trim())
+/** Far above any real expense; past it, digits are lost when the amount is sent. */
+const MAX_AMOUNT = 999_999_999_999
+const withinLimit = (v: string) => !(Number(v.replace(',', '.')) > MAX_AMOUNT)
 const isMoney = (v: string) => /^\d+([.,]\d{1,2})?$/.test(v) && Number(v.replace(',', '.')) > 0
 
 const isRealDay = (value: string) => {
@@ -37,6 +52,16 @@ export const createExpenseSchema = z
     bearer_type: z.enum(FINANCE_BEARER_TYPES),
     owner_id: z.string(),
     property_id: z.string(),
+    unit_id: z.string(),
+    lease_id: z.string(),
+    /** Read from the chosen lease. */
+    renter_id: z.string(),
+    vendor_id: z.string(),
+    channel: z.string(),
+    channel_detail: text(100),
+    payment_reference: text(120),
+    recipient_type: z.enum(['', ...RECIPIENT_TYPES]),
+    recipient_name: text(200),
     category: z.enum(EXPENSE_CATEGORIES, { error: 'finance.validation.categoryRequired' }),
     subcategory: text(100),
     description: z
@@ -45,8 +70,12 @@ export const createExpenseSchema = z
       .min(1, { error: 'finance.validation.descriptionRequired' })
       .max(2000, { error: 'finance.validation.tooLong' }),
     reference: text(100),
-    amount: money.refine(isMoney, { error: 'finance.validation.amountInvalid' }),
-    tax_amount: money.refine((v) => !v || isMoney(v), { error: 'finance.validation.taxInvalid' }),
+    amount: money
+      .refine(isMoney, { error: 'finance.validation.amountInvalid' })
+      .refine(withinLimit, { error: 'finance.validation.amountTooLarge' }),
+    tax_amount: money
+      .refine((v) => !v || isMoney(v), { error: 'finance.validation.taxInvalid' })
+      .refine(withinLimit, { error: 'finance.validation.amountTooLarge' }),
     currency: z
       .string()
       .trim()
@@ -69,8 +98,22 @@ export const createExpenseSchema = z
     path: ['owner_id'],
     error: 'finance.validation.ownerRequired',
   })
+  .refine((v) => v.bearer_type !== 'renter' || !!v.lease_id, {
+    path: ['lease_id'],
+    error: 'finance.validation.leaseRequired',
+  })
+  .refine((v) => !isMoney(v.amount) || decimalsFit(v.amount, v.currency), {
+    path: ['amount'],
+    error: 'finance.validation.noDecimals',
+  })
+  .refine((v) => !isMoney(v.tax_amount) || decimalsFit(v.tax_amount, v.currency), {
+    path: ['tax_amount'],
+    error: 'finance.validation.noDecimals',
+  })
   .refine(
     (v) => {
+      // The backend sets a renter's purpose.
+      if (v.bearer_type === 'renter') return v.purpose === AUTO
       const allowed: readonly string[] = isOwnerShare(v.bearer_type)
         ? OWNER_SHARE_PURPOSES
         : AGENCY_PURPOSES
@@ -96,7 +139,17 @@ export const emptyCreateExpense = (currency = FALLBACK_CURRENCY): CreateExpenseI
   bearer_type: 'owner',
   owner_id: '',
   property_id: '',
-  category: 'maintenance',
+  unit_id: '',
+  lease_id: '',
+  renter_id: '',
+  vendor_id: '',
+  channel: '',
+  channel_detail: '',
+  payment_reference: '',
+  recipient_type: '',
+  recipient_name: '',
+  // Nothing chosen yet: the first step asks.
+  category: '' as CreateExpenseInput['category'],
   subcategory: '',
   description: '',
   reference: '',
@@ -110,3 +163,24 @@ export const emptyCreateExpense = (currency = FALLBACK_CURRENCY): CreateExpenseI
   purpose: AUTO,
   funded_by: AUTO,
 })
+
+/** Rejecting or voiding: a reason of 5 to 500 characters, kept with the expense. */
+export const expenseReasonSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(5, { error: 'finance.detail.validation.reasonShort' })
+    .max(500, { error: 'finance.validation.tooLong' }),
+})
+
+/** "Mark as paid": the day (not after `today`), how, and the reference. */
+export const expensePaidSchema = (today: string) =>
+  z.object({
+    paid_at: z
+      .string()
+      .refine(isRealDay, { error: 'finance.validation.dateInvalid' })
+      .refine((v) => v <= today, { error: 'finance.detail.validation.paidFuture' }),
+    channel: z.string(),
+    channel_detail: text(100),
+    reference: text(120),
+  })

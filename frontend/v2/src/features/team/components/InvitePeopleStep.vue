@@ -23,14 +23,14 @@ const permissions = (slug: string) =>
 </script>
 
 <template>
-  <div class="grid gap-3">
-    <p class="text-sm text-muted-foreground">{{ t('team.inviteDialog.rolesHelp') }}</p>
+  <div class="grid gap-4">
+    <p>{{ t('team.inviteDialog.rolesHelp') }}</p>
     <p class="text-xs text-muted-foreground">{{ t('team.inviteDialog.namesHelp') }}</p>
 
     <fieldset
       v-for="(person, index) in people"
       :key="person.email"
-      class="grid min-w-0 gap-3 rounded-lg border p-3"
+      class="grid min-w-0 gap-4 border-t pt-4 first-of-type:border-t-0 first-of-type:pt-0"
       data-testid="invite-person"
     >
       <legend class="sr-only">{{ person.email }}</legend>
@@ -49,12 +49,17 @@ const permissions = (slug: string) =>
         </Button>
       </div>
 
-      <div class="grid items-start gap-3 sm:grid-cols-2">
+      <div class="grid items-start gap-4 sm:grid-cols-2">
         <FormField v-slot="{ componentField }" :name="`people[${index}].firstName`">
           <FormItem>
             <FormLabel>{{ t('team.inviteDialog.firstName') }}</FormLabel>
             <FormControl>
-              <Input autocomplete="off" maxlength="100" v-bind="componentField" />
+              <Input
+                autocomplete="off"
+                maxlength="100"
+                :placeholder="t('team.inviteDialog.firstNamePlaceholder')"
+                v-bind="componentField"
+              />
             </FormControl>
           </FormItem>
         </FormField>
@@ -62,7 +67,12 @@ const permissions = (slug: string) =>
           <FormItem>
             <FormLabel>{{ t('team.inviteDialog.lastName') }}</FormLabel>
             <FormControl>
-              <Input autocomplete="off" maxlength="100" v-bind="componentField" />
+              <Input
+                autocomplete="off"
+                maxlength="100"
+                :placeholder="t('team.inviteDialog.lastNamePlaceholder')"
+                v-bind="componentField"
+              />
             </FormControl>
           </FormItem>
         </FormField>

@@ -79,5 +79,6 @@
     "clear": "Clear the search"
   },
   "yes": "Yes",
-  "no": "No"
+  "no": "No",
+  "stepOf": "Step {step} of {total}"
 }

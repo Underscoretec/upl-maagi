@@ -15,8 +15,9 @@ const router = useRouter()
 const TABS = ['staff', 'owners', 'renters', 'vendors'] as const
 type Tab = (typeof TABS)[number]
 
-/** The open tab puts its invite button here, beside the tab bar. */
+/** The open tab puts its toolbar here, beside the tab bar, and its figures above. */
 const actions = shallowRef<HTMLElement | null>(null)
+const summary = shallowRef<HTMLElement | null>(null)
 
 /** In the URL (?tab=owners), as the old app's links were. */
 const tab = computed<Tab>({
@@ -31,6 +32,8 @@ const tab = computed<Tab>({
     <!-- Not shown, but the page keeps its heading for screen readers. -->
     <h1 class="sr-only">{{ t('team.title') }}</h1>
 
+    <div ref="summary" class="empty:hidden" />
+
     <Tabs v-model="tab" class="min-w-0 gap-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <TabsList
@@ -41,9 +44,9 @@ const tab = computed<Tab>({
             {{ t(`team.tabs.${name}`) }}
           </TabsTrigger>
         </TabsList>
-        <div ref="actions" />
+        <div ref="actions" class="ml-auto min-w-0" />
       </div>
-      <TabsContent value="staff"><StaffPanel :actions="actions" /></TabsContent>
+      <TabsContent value="staff"><StaffPanel :actions="actions" :summary="summary" /></TabsContent>
       <TabsContent value="owners"><PartyPanel party="owner" :actions="actions" /></TabsContent>
       <TabsContent value="renters"><PartyPanel party="renter" :actions="actions" /></TabsContent>
       <TabsContent value="vendors"><PartyPanel party="vendor" :actions="actions" /></TabsContent>
