@@ -266,6 +266,7 @@
       "job_title": "job title"
     },
     "category": "Category",
+    "categoryLocked": "The category is set when the renter is created and can’t be changed.",
     "address": "Postal address",
     "addressFields": {
       "line1": "Address line",

@@ -4,6 +4,7 @@ import { Plus, Trash2 } from '@lucide/vue'
 import { useFieldArray, useFormValues, useSetFieldValue, useSubmitCount } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 
+import CurrencyText from '@/components/CurrencyText.vue'
 import { Button } from '@/components/ui/button'
 import {
   FormControl,
@@ -162,7 +163,7 @@ function addTier() {
             />
           </FormControl>
           <InputGroupAddon align="inline-end">
-            <InputGroupText>{{ currency }}</InputGroupText>
+            <InputGroupText><CurrencyText :currency="currency" /></InputGroupText>
           </InputGroupAddon>
         </InputGroup>
         <FormDescription>{{ t('engagements.commission.amountHint') }}</FormDescription>
@@ -196,14 +197,14 @@ function addTier() {
                 />
               </FormControl>
               <InputGroupAddon align="inline-end">
-                <InputGroupText>{{ currency }}</InputGroupText>
+                <InputGroupText><CurrencyText :currency="currency" /></InputGroupText>
               </InputGroupAddon>
             </InputGroup>
             <FormMessage />
           </FormItem>
         </FormField>
         <div v-else class="grid gap-2">
-          <span class="text-sm font-medium">{{ t(`engagements.commission.upTo.${service}`) }}</span>
+          <span class="text-sm font-medium">{{ t(`engagements.commission.base.${service}`) }}</span>
           <p class="flex h-8 items-center text-sm text-muted-foreground">{{ bandLabel(index) }}</p>
         </div>
 

@@ -63,6 +63,8 @@ const field = (name: string) => t(`renters.detail.fields.${name}`)
       <RenterFormField
         name="renter_type"
         required
+        disabled
+        :description="t('renters.edit.categoryLocked')"
         :label="t('renters.edit.category')"
         :options="categoryOptions"
         class="sm:col-span-2"

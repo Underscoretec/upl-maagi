@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 
+import CurrencyText from '@/components/CurrencyText.vue'
 import ConfirmLeaveDialog from '@/components/ConfirmLeaveDialog.vue'
 import DatePicker from '@/components/DatePicker.vue'
 import PhoneInput from '@/components/PhoneInput.vue'
@@ -343,7 +344,7 @@ function discard() {
                   <InputGroupInput inputmode="decimal" autocomplete="off" v-bind="componentField" />
                 </FormControl>
                 <InputGroupAddon align="inline-end">
-                  <InputGroupText>{{ currency }}</InputGroupText>
+                  <InputGroupText><CurrencyText :currency="currency ?? ''" /></InputGroupText>
                 </InputGroupAddon>
               </InputGroup>
               <FormMessage />
@@ -357,7 +358,7 @@ function discard() {
                   <InputGroupInput inputmode="decimal" autocomplete="off" v-bind="componentField" />
                 </FormControl>
                 <InputGroupAddon align="inline-end">
-                  <InputGroupText>{{ currency }}</InputGroupText>
+                  <InputGroupText><CurrencyText :currency="currency ?? ''" /></InputGroupText>
                 </InputGroupAddon>
               </InputGroup>
               <FormMessage />

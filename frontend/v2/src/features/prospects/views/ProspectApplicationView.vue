@@ -6,6 +6,7 @@ import { useFieldArray, useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
+import CurrencyText from '@/components/CurrencyText.vue'
 import ConfirmLeaveDialog from '@/components/ConfirmLeaveDialog.vue'
 import DatePicker from '@/components/DatePicker.vue'
 import FormSection from '@/components/FormSection.vue'
@@ -284,7 +285,7 @@ const submit = handleSubmit(async (v) => {
                     />
                   </FormControl>
                   <InputGroupAddon align="inline-end">
-                    <InputGroupText>{{ currency }}</InputGroupText>
+                    <InputGroupText><CurrencyText :currency="currency" /></InputGroupText>
                   </InputGroupAddon>
                 </InputGroup>
                 <FormMessage />

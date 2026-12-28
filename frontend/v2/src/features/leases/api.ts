@@ -208,6 +208,9 @@ export function createRenterErrorKey(error: unknown): string {
   if (!isApiError(error)) return 'leases.form.errors.renterCreate'
   if (error.status === 403) return 'leases.form.errors.renterForbidden'
   if (error.code === 'network_error') return 'leases.form.errors.network'
+  // 409: the email or phone is already a renter's. 400: the details were refused.
+  if (error.status === 409) return 'leases.form.errors.renterDuplicate'
+  if (error.status === 400 || error.status === 422) return 'leases.form.errors.renterInvalid'
   return 'leases.form.errors.renterCreate'
 }
 

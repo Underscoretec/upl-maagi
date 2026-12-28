@@ -883,7 +883,9 @@
       "network": "The server could not be reached. Check the connection and try again.",
       "generic": "The lease could not be created. Check the unit's dates and the renter, then try again.",
       "withholding": "Rent withholding does not apply to this lease.",
-      "renterCreate": "The renter could not be added. Check that no renter already uses this email or phone (choose “Existing renter” if so).",
+      "renterCreate": "The renter could not be added. Try again.",
+      "renterDuplicate": "A renter already uses this email or phone. Choose “Existing renter” to use them.",
+      "renterInvalid": "The renter’s details were refused. Check the category, the name, the email and the phone.",
       "renterForbidden": "You are not allowed to add renters. Choose an existing renter."
     },
     "noProspectProperties": "None of the prospect's properties is actively rented out by the agency. Edit the prospect or the engagement first.",

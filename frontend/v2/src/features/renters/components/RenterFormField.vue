@@ -3,7 +3,14 @@ import { useI18n } from 'vue-i18n'
 
 import DatePicker from '@/components/DatePicker.vue'
 import PhoneInput from '@/components/PhoneInput.vue'
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
+import {
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -25,6 +32,9 @@ defineProps<{
   required?: boolean
   placeholder?: string
   max?: string
+  /** Shown but not changeable (a select only). */
+  disabled?: boolean
+  description?: string
 }>()
 
 const { t } = useI18n()
@@ -38,6 +48,7 @@ const NONE = '__none__'
       <FormLabel>{{ label }}</FormLabel>
       <Select
         v-if="options"
+        :disabled="disabled"
         :model-value="componentField.modelValue || (required ? undefined : NONE)"
         @update:model-value="componentField['onUpdate:modelValue']?.($event === NONE ? '' : $event)"
       >
@@ -55,11 +66,7 @@ const NONE = '__none__'
       </Select>
       <FormControl v-else>
         <PhoneInput v-if="type === 'tel'" v-bind="componentField" />
-        <DatePicker
-          v-else-if="type === 'date'"
-          v-bind="componentField"
-          :max="max"
-        />
+        <DatePicker v-else-if="type === 'date'" v-bind="componentField" :max="max" />
         <Input
           v-else
           v-bind="componentField"
@@ -68,6 +75,7 @@ const NONE = '__none__'
           autocomplete="off"
         />
       </FormControl>
+      <FormDescription v-if="description">{{ description }}</FormDescription>
       <FormMessage />
     </FormItem>
   </FormField>

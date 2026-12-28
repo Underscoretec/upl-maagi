@@ -6,6 +6,7 @@ import CopyButton from '@/components/CopyButton.vue'
 import CopyChip from '@/components/CopyChip.vue'
 import { Badge } from '@/components/ui/badge'
 import { formatDate } from '@/lib/format'
+import { formatPhone } from '@/lib/phone'
 import {
   detailTypeVariant,
   salutationCode,
@@ -133,7 +134,7 @@ const label = (group: string, value: string) =>
         <div class="grid gap-1">
           <dt class="text-xs text-muted-foreground uppercase">{{ t('owners.summary.phone') }}</dt>
           <dd class="flex items-center gap-2">
-            <span>{{ owner.phone || '—' }}</span>
+            <span>{{ owner.phone ? formatPhone(owner.phone) : '—' }}</span>
             <CopyButton v-if="owner.phone" :value="owner.phone" />
           </dd>
         </div>

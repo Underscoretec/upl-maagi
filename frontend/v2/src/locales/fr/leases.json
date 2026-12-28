@@ -883,7 +883,9 @@
       "network": "Le serveur est injoignable. Vérifiez la connexion et réessayez.",
       "generic": "Le bail n’a pas pu être créé. Vérifiez les dates du lot et le locataire, puis réessayez.",
       "withholding": "La retenue sur le loyer ne s’applique pas à ce bail.",
-      "renterCreate": "Le locataire n’a pas pu être ajouté. Vérifiez qu’aucun locataire n’utilise déjà cet e-mail ou ce téléphone (sinon, choisissez « Locataire existant »).",
+      "renterCreate": "Le locataire n’a pas pu être ajouté. Réessayez.",
+      "renterDuplicate": "Un locataire utilise déjà cet e-mail ou ce téléphone. Choisissez « Locataire existant » pour le reprendre.",
+      "renterInvalid": "Les informations du locataire ont été refusées. Vérifiez la catégorie, le nom, l’e-mail et le téléphone.",
       "renterForbidden": "Vous n’êtes pas autorisé à ajouter des locataires. Choisissez un locataire existant."
     },
     "noProspectProperties": "Aucun des biens du prospect n’est activement mis en location par l’agence. Modifiez d’abord le prospect ou le mandat.",

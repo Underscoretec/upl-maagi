@@ -19,6 +19,7 @@ import {
 import { useAuthStore } from '@/features/auth/store'
 import { formatDate, formatMoney } from '@/lib/format'
 import { initialsOf } from '@/lib/initials'
+import { formatPhone } from '@/lib/phone'
 import { renterDisplayName, renterEnumLabel, renterStatusVariant } from '../display'
 import { isPersonType, type ApiRenterListItem } from '../types'
 
@@ -101,7 +102,9 @@ const frequency = (value: string) =>
           </TableCell>
           <TableCell>
             <div class="grid max-w-52">
-              <span class="whitespace-nowrap tabular-nums">{{ renter.phone || '—' }}</span>
+              <span class="whitespace-nowrap tabular-nums">{{
+                renter.phone ? formatPhone(renter.phone) : '—'
+              }}</span>
               <span class="truncate text-xs text-muted-foreground" :title="renter.email">{{
                 renter.email
               }}</span>

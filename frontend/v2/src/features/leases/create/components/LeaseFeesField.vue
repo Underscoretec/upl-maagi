@@ -4,6 +4,7 @@ import { Plus, Trash2 } from '@lucide/vue'
 import { useFieldArray } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 
+import CurrencyText from '@/components/CurrencyText.vue'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -113,7 +114,7 @@ function feeName(code: string): string {
               <InputGroupInput inputmode="decimal" autocomplete="off" v-bind="componentField" />
             </FormControl>
             <InputGroupAddon align="inline-end">
-              <InputGroupText>{{ currency }}</InputGroupText>
+              <InputGroupText><CurrencyText :currency="currency" /></InputGroupText>
             </InputGroupAddon>
           </InputGroup>
           <FormMessage />
@@ -200,7 +201,7 @@ function feeName(code: string): string {
               <InputGroupInput inputmode="decimal" autocomplete="off" v-bind="componentField" />
             </FormControl>
             <InputGroupAddon align="inline-end">
-              <InputGroupText>{{ currency }}</InputGroupText>
+              <InputGroupText><CurrencyText :currency="currency" /></InputGroupText>
             </InputGroupAddon>
           </InputGroup>
           <FormMessage />
@@ -293,7 +294,7 @@ function feeName(code: string): string {
               />
             </FormControl>
             <InputGroupAddon align="inline-end">
-              <InputGroupText>{{ currency }}</InputGroupText>
+              <InputGroupText><CurrencyText :currency="currency" /></InputGroupText>
             </InputGroupAddon>
           </InputGroup>
           <FormDescription>{{ t('leases.form.fees.fixedHint') }}</FormDescription>
@@ -318,7 +319,7 @@ function feeName(code: string): string {
               />
             </FormControl>
             <InputGroupAddon align="inline-end">
-              <InputGroupText>{{ currency }}</InputGroupText>
+              <InputGroupText><CurrencyText :currency="currency" /></InputGroupText>
             </InputGroupAddon>
           </InputGroup>
           <FormDescription>{{ t('leases.form.fees.operatorInputHint') }}</FormDescription>

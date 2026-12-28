@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/table'
 import { useAuthStore } from '@/features/auth/store'
 import { formatNumber } from '@/lib/format'
+import { formatPhone } from '@/lib/phone'
 import { OWNER_COLUMNS } from '../columns'
 import { initials, ownerDisplayName, statusVariant, typeVariant } from '../display'
 import type { ApiOwner } from '../types'
@@ -153,7 +154,7 @@ const label = (group: 'types' | 'statuses', value: string) =>
               {{ label('types', row.owner.owner_type) }}
             </Badge>
             <span v-else-if="column === 'phone'" class="whitespace-nowrap tabular-nums">
-              {{ row.owner.phone || '—' }}
+              {{ row.owner.phone ? formatPhone(row.owner.phone) : '—' }}
             </span>
             <span v-else-if="column === 'properties'" class="tabular-nums">
               {{ formatNumber(row.owner.properties_count ?? 0, locale) }}

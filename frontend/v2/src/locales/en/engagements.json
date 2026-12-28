@@ -121,6 +121,11 @@
     },
     "amountHint": "Zero is allowed for a service without a fee.",
     "tiers": "Commission bands",
+    "base": {
+      "rental": "Monthly rent",
+      "sales": "Sale price",
+      "tax": "Amount"
+    },
     "upTo": {
       "rental": "Monthly rent up to",
       "sales": "Sale price up to",

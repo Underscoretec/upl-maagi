@@ -3,6 +3,7 @@ import { computed, watch } from 'vue'
 import { useFieldValue, useSetFieldValue } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 
+import CurrencyText from '@/components/CurrencyText.vue'
 import DatePicker from '@/components/DatePicker.vue'
 import FormSection from '@/components/FormSection.vue'
 import {
@@ -236,7 +237,7 @@ const hasDeposit = computed(() => Number(depositMonths.value) > 0)
               />
             </FormControl>
             <InputGroupAddon align="inline-end">
-              <InputGroupText>{{ currency }}</InputGroupText>
+              <InputGroupText><CurrencyText :currency="currency" /></InputGroupText>
             </InputGroupAddon>
           </InputGroup>
           <FormDescription>{{ t('leases.form.hints.rent') }}</FormDescription>
@@ -257,7 +258,7 @@ const hasDeposit = computed(() => Number(depositMonths.value) > 0)
               />
             </FormControl>
             <InputGroupAddon align="inline-end">
-              <InputGroupText>{{ currency }}</InputGroupText>
+              <InputGroupText><CurrencyText :currency="currency" /></InputGroupText>
             </InputGroupAddon>
           </InputGroup>
           <FormDescription>{{ t('leases.form.charges.hint') }}</FormDescription>

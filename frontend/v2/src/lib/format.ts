@@ -27,6 +27,17 @@ export interface Money {
  * 1 500 F CFA / CFA 1,500 / 15,00 €: the amount converted with the currency's
  * own exponent (never a hard-coded 100) and formatted for the locale.
  */
+/** The currency as amounts show it ("F CFA", "€"), so an input's unit matches the totals; the code when it has no symbol. */
+export function currencySymbol(currency: string, locale: string): string {
+  if (!currency) return ''
+  try {
+    const parts = new Intl.NumberFormat(locale, { style: 'currency', currency }).formatToParts(0)
+    return parts.find((part) => part.type === 'currency')?.value ?? currency
+  } catch {
+    return currency
+  }
+}
+
 export function formatMoney(money: Money, locale: string): string {
   try {
     const format = new Intl.NumberFormat(locale, { style: 'currency', currency: money.currency })

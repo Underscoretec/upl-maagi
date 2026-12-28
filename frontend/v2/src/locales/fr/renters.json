@@ -266,6 +266,7 @@
       "job_title": "poste"
     },
     "category": "Catégorie",
+    "categoryLocked": "La catégorie est fixée à la création du locataire et ne peut pas être modifiée.",
     "address": "Adresse postale",
     "addressFields": {
       "line1": "Adresse",

@@ -19,7 +19,6 @@ import {
   deleteOwner,
   deleteExpense,
   deleteOwnerBankAccount,
-  getExpense,
   getOwner,
   getOwnerAnalytics,
   getExpenseFigures,

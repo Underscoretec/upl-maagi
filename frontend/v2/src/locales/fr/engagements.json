@@ -121,6 +121,11 @@
     },
     "amountHint": "Zéro est autorisé pour un service sans frais.",
     "tiers": "Tranches de commission",
+    "base": {
+      "rental": "Loyer mensuel",
+      "sales": "Prix de vente",
+      "tax": "Montant"
+    },
     "upTo": {
       "rental": "Loyer mensuel jusqu’à",
       "sales": "Prix de vente jusqu’à",

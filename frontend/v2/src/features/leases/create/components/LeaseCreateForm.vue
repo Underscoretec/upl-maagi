@@ -33,6 +33,7 @@ import {
   emptyLeaseForm,
   leaseFormSchema,
   toCreateLeasePayload,
+  type AgencyTerms,
   type FirstPaymentDefaults,
 } from '../schema'
 import { addLeaseExtras } from '../afterCreate'
@@ -54,6 +55,8 @@ const props = defineProps<{
   currency: string
   /** The agency's rules with no rent yet: the defaults, the billing rhythm, the catalog fees. */
   rules: ApiFirstInvoicePreview
+  /** The agency's payment terms, for the terms the form leaves as they are. */
+  terms?: AgencyTerms
 }>()
 const defaults: FirstPaymentDefaults = {
   depositMonths: props.rules.deposit_months,
@@ -131,7 +134,10 @@ const submit = handleSubmit(
       errorKey.value = key
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
-    const payload = toCreateLeasePayload(formValues, props.currency, defaults)
+    const payload = toCreateLeasePayload(formValues, props.currency, {
+      ...defaults,
+      terms: props.terms,
+    })
     const { new_renter: newRenter, ...body } = payload
     if (newRenter) {
       if (savedRenter.value?.email !== newRenter.email) {
@@ -264,6 +270,8 @@ const submit = handleSubmit(
 
       <LeaseFirstInvoicePreview
         :preview="waitingForRent ? rules : preview.data.value"
+        :frequency="values.payment_frequency === 'default' ? undefined : values.payment_frequency"
+        :due-day="values.due_day ? Number(values.due_day) : undefined"
         :waiting-for-rent="waitingForRent"
         :loading="preview.isPending.value"
         :error="preview.isError.value"

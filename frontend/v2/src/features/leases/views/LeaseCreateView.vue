@@ -8,8 +8,9 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCurrentAgency } from '@/features/agency/useAgencyCurrency'
-import { leaseKeys, previewFirstInvoice } from '../api'
+import { getFinancialDefaults, leaseKeys, previewFirstInvoice } from '../api'
 import LeaseCreateForm from '../create/components/LeaseCreateForm.vue'
+import { agencyTermsFrom } from '../create/schema'
 import type { FirstInvoicePreviewInput } from '../types'
 
 /**
@@ -32,6 +33,12 @@ const rules = useQuery({
   enabled: computed(() => !!currency.value),
 })
 
+/** The agency's payment terms, for a lease that leaves them as they are. Not waited for: without them the form keeps the server's defaults. */
+const financial = useQuery({
+  queryKey: leaseKeys.financialDefaults(),
+  queryFn: ({ signal }) => getFinancialDefaults(signal),
+})
+const terms = computed(() => agencyTermsFrom(financial.data.value))
 /** The agency has no currency set: nothing can be priced. */
 const noCurrency = computed(() => agency.isSuccess.value && !currency.value)
 const failed = computed(() => agency.isError.value || rules.isError.value)
@@ -85,6 +92,7 @@ function retry() {
       v-else-if="currency && rules.data.value"
       :currency="currency"
       :rules="rules.data.value"
+      :terms="terms"
     />
 
     <div v-else class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]" aria-busy="true">

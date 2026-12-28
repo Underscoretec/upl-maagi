@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 
+import CurrencyText from '@/components/CurrencyText.vue'
 import DatePicker from '@/components/DatePicker.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -260,7 +261,7 @@ function onOpenChange(value: boolean) {
                   />
                 </FormControl>
                 <InputGroupAddon align="inline-end">
-                  <InputGroupText>{{ currency }}</InputGroupText>
+                  <InputGroupText><CurrencyText :currency="currency" /></InputGroupText>
                 </InputGroupAddon>
               </InputGroup>
               <p

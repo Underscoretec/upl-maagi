@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useFieldValue, useSetFieldValue } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 
+import CurrencyText from '@/components/CurrencyText.vue'
 import FormSection from '@/components/FormSection.vue'
 import {
   FormControl,
@@ -54,7 +55,8 @@ const setCommissionType = useSetFieldValue<'percent' | 'fixed'>('commission_type
 const setCommissionValue = useSetFieldValue<string>('commission_value')
 
 const depositTotal = computed(() => {
-  if (!isAmount(rent.value ?? '', props.currency) || !isWhole(depositMonths.value ?? '')) return null
+  if (!isAmount(rent.value ?? '', props.currency) || !isWhole(depositMonths.value ?? ''))
+    return null
   const amount = toMinor(rent.value, props.currency) * Number(depositMonths.value)
   return formatMoney({ amount, currency: props.currency }, locale.value)
 })
@@ -115,7 +117,7 @@ const commissionDiffers = computed(() => {
               />
             </FormControl>
             <InputGroupAddon align="inline-end">
-              <InputGroupText>{{ currency }}</InputGroupText>
+              <InputGroupText><CurrencyText :currency="currency" /></InputGroupText>
             </InputGroupAddon>
           </InputGroup>
           <FormMessage />

@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { initials, ownerDisplayName } from '@/features/owners/display'
 import type { ApiOwner } from '@/features/owners/types'
 import { formatDate } from '@/lib/format'
+import { formatPhone } from '@/lib/phone'
 import { Card } from '@/components/ui/card'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 
@@ -74,7 +75,7 @@ const phoneHref = computed(() =>
           v-if="phoneHref"
           :href="phoneHref"
           class="w-fit rounded-sm text-muted-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-          >{{ owner.phone }}</a
+          >{{ formatPhone(owner.phone ?? '') }}</a
         >
       </div>
     </template>

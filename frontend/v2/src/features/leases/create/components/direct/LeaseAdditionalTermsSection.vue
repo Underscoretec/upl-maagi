@@ -4,6 +4,7 @@ import { ChevronDown } from '@lucide/vue'
 import { useFieldValue } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 
+import CurrencyText from '@/components/CurrencyText.vue'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -116,7 +117,9 @@ const petsAllowed = useFieldValue<boolean>('pets_allowed')
                       v-bind="componentField"
                     />
                   </FormControl>
-                  <InputGroupAddon align="inline-end"><InputGroupText>%</InputGroupText></InputGroupAddon>
+                  <InputGroupAddon align="inline-end"
+                    ><InputGroupText>%</InputGroupText></InputGroupAddon
+                  >
                 </InputGroup>
                 <FormDescription>{{ t('leases.form.terms.rentIncreaseHint') }}</FormDescription>
                 <FormMessage />
@@ -136,7 +139,7 @@ const petsAllowed = useFieldValue<boolean>('pets_allowed')
                     />
                   </FormControl>
                   <InputGroupAddon align="inline-end">
-                    <InputGroupText>{{ currency }}</InputGroupText>
+                    <InputGroupText><CurrencyText :currency="currency" /></InputGroupText>
                   </InputGroupAddon>
                 </InputGroup>
                 <FormDescription>{{ t('leases.form.terms.lateFeeHint') }}</FormDescription>
@@ -201,7 +204,7 @@ const petsAllowed = useFieldValue<boolean>('pets_allowed')
                       />
                     </FormControl>
                     <InputGroupAddon align="inline-end">
-                      <InputGroupText>{{ currency }}</InputGroupText>
+                      <InputGroupText><CurrencyText :currency="currency" /></InputGroupText>
                     </InputGroupAddon>
                   </InputGroup>
                   <FormMessage />

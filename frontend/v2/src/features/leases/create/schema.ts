@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { phoneError } from '@/lib/phone'
 
-import { isPersonType } from '@/features/renters/types'
+import { apiRenterType, isPersonType } from '@/features/renters/types'
 import { currencyDigits, fromMinorUnits as fromMinor } from '@/features/properties/create/units'
 import { NOTICE_DAYS, PARTY_ROLES } from './options'
 import {
@@ -9,11 +9,13 @@ import {
   LEASE_TYPES,
   NEW_LEASE_CUSTODIES,
   PAYMENT_FREQUENCIES,
+  type ApiFinancialDefaults,
   type ApiLease,
   type CreateLeasePayload,
   type FirstInvoicePreviewInput,
   type LeaseType,
   type NewRenterPayload,
+  type PaymentFrequency,
   type RentalFeePayload,
 } from '../types'
 
@@ -118,7 +120,7 @@ export const conditionLines = (text: string) =>
  * The due day, grace and frequency go both into the billing override and into
  * the lease's terms, which the lease page shows.
  */
-function extraTerms(v: LeaseFormValues, currency: string) {
+function extraTerms(v: LeaseFormValues, currency: string, terms: AgencyTerms = {}) {
   const frequency = v.payment_frequency === 'default' ? undefined : v.payment_frequency
   const basis = v.billing_basis === 'default' ? undefined : v.billing_basis
   const dueDay = v.due_day ? Number(v.due_day) : undefined
@@ -150,10 +152,12 @@ function extraTerms(v: LeaseFormValues, currency: string) {
   // defaults (NewDefaultLeaseTerms; late fee and increase are in basis points).
   const leaseTerms: CreateLeasePayload['lease_terms'] = touched
     ? {
-        payment_day: dueDay ?? 1,
-        payment_frequency: frequency ?? 'monthly',
-        grace_period_days: grace ?? 3,
-        late_fee_grace_days: grace ?? 3,
+        // Left as they are: the agency's own terms, so that ticking one option
+        // does not change the billing rhythm or the grace period.
+        payment_day: dueDay ?? terms.dueDay ?? 1,
+        payment_frequency: frequency ?? terms.frequency ?? 'monthly',
+        grace_period_days: grace ?? terms.graceDays ?? 3,
+        late_fee_grace_days: grace ?? terms.graceDays ?? 3,
         // The server refuses a percentage together with a fixed amount.
         late_fee_percentage: v.late_fee_amount ? 0 : 200,
         renewable: true,
@@ -519,10 +523,28 @@ export function emptyLeaseForm(): LeaseFormValues {
   }
 }
 
-/** The agency's first-payment defaults, from the rules-only preview. */
+/** The agency's payment terms (GET /settings/financial/effective), for what the form leaves as it is. */
+export interface AgencyTerms {
+  frequency?: PaymentFrequency
+  dueDay?: number
+  graceDays?: number
+}
+
+/** The payment terms of GET /settings/financial/effective, as the form's fallback. */
+export function agencyTermsFrom(data?: ApiFinancialDefaults | null): AgencyTerms | undefined {
+  const effective = data?.payment_profile?.effective
+  if (!effective) return undefined
+  const frequency = (PAYMENT_FREQUENCIES as readonly string[]).includes(effective.frequency ?? '')
+    ? (effective.frequency as PaymentFrequency)
+    : undefined
+  return { frequency, dueDay: effective.due_day, graceDays: effective.grace_days }
+}
+
+/** The agency's first-payment defaults, from the rules-only preview, and its payment terms. */
 export interface FirstPaymentDefaults {
   depositMonths: number
   prepaidMonths: number
+  terms?: AgencyTerms
 }
 
 /** Filled entries of a code → text map, as numbers (minor units for amounts). */
@@ -584,7 +606,7 @@ export function toPreviewInput(v: LeaseFormValues, currency: string): FirstInvoi
 export function toNewRenter(r: LeaseFormValues['new_renter']): NewRenterPayload {
   const company = !isPersonType(r.renter_type)
   return {
-    renter_type: r.renter_type,
+    renter_type: apiRenterType(r.renter_type),
     first_name: company ? '' : r.first_name.trim(),
     last_name: company ? '' : r.last_name.trim(),
     ...(company ? { company_name: r.company_name.trim() } : {}),
@@ -658,7 +680,7 @@ export function toCreateLeasePayload(
   const catalogAmounts = codeMap(v.fee_amounts, (t) => toMinor(t, currency))
   const feeAmounts = charges ? { ...catalogAmounts, [CHARGES_CODE]: charges } : catalogAmounts
 
-  const extra = extraTerms(v, currency)
+  const extra = extraTerms(v, currency, defaults.terms)
   const paymentProfile = {
     ...extra.profile,
     ...(Object.keys(firstPayment).length > 0 ? { first_payment: firstPayment } : {}),

@@ -1,17 +1,13 @@
 import type { Money } from '@/lib/format'
 
 /**
- * The renter categories of the current MAAGI app. The server's UI schema
- * `renter_category` can narrow or extend them; these apply when it has none.
+ * The renter categories offered when the server's UI schema `renter_category`
+ * lists none: only those the backend can store (rental/domain/renter.go has
+ * individual, company, association and government; it refuses or downgrades
+ * any other value). Non-profit and public body are sent as association and
+ * government, see apiRenterType.
  */
-export const RENTER_TYPES = [
-  'individual',
-  'individual_enterprise',
-  'company',
-  'nonprofit',
-  'public_body',
-  'other_organization',
-] as const
+export const RENTER_TYPES = ['individual', 'company', 'nonprofit', 'public_body'] as const
 export type RenterType = string
 
 const LEGACY_TYPES: Record<string, string> = {
@@ -19,6 +15,9 @@ const LEGACY_TYPES: Record<string, string> = {
   government: 'public_body',
   corporate: 'company',
 }
+/** The value the API stores for a category: the reverse of LEGACY_TYPES for the ones it renamed. */
+export const apiRenterType = (type: string) =>
+  ({ nonprofit: 'association', public_body: 'government' })[type] ?? type
 /** The category a stored type stands for today. */
 export const partyType = (type?: string | null) => {
   const value = type?.trim() || 'individual'

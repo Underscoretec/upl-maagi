@@ -25,6 +25,9 @@ const props = defineProps<{
   loading: boolean
   error: boolean
   updating: boolean
+  /** Chosen on the form: shown instead of the agency's. */
+  frequency?: string
+  dueDay?: number
 }>()
 const emit = defineEmits<{ retry: [] }>()
 
@@ -35,11 +38,11 @@ const money = (amount: number) =>
 /** A profile rule's value by name (the resolved agency settings). */
 const rule = (name: string) => props.preview?.profile_rules?.find((r) => r.name === name)?.value
 const frequency = computed(() => {
-  const value = rule('frequency')
+  const value = props.frequency || rule('frequency')
   return typeof value === 'string' ? leaseEnumLabel(t, te, 'frequencies', value) : null
 })
 const dueDay = computed(() => {
-  const value = Number(rule('due_day'))
+  const value = Number(props.dueDay || rule('due_day'))
   return Number.isInteger(value) && value > 0 ? value : null
 })
 const lines = computed(() => (props.waitingForRent ? [] : (props.preview?.lines ?? [])))

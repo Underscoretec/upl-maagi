@@ -3,6 +3,7 @@ import { Plus, Trash2 } from '@lucide/vue'
 import { useFieldArray } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 
+import CurrencyText from '@/components/CurrencyText.vue'
 import FormSection from '@/components/FormSection.vue'
 import { Button } from '@/components/ui/button'
 import {
@@ -111,7 +112,7 @@ const fees = useFieldArray<DirectFeeRow>('fees')
                 />
               </FormControl>
               <InputGroupAddon align="inline-end">
-                <InputGroupText>{{ currency }}</InputGroupText>
+                <InputGroupText><CurrencyText :currency="currency" /></InputGroupText>
               </InputGroupAddon>
             </InputGroup>
             <FormMessage />

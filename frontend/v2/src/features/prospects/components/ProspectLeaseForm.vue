@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { CircleAlert } from '@lucide/vue'
+import { useQuery } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 
@@ -19,6 +20,7 @@ import LeaseTermsSections from '@/features/leases/create/components/LeaseTermsSe
 import LeaseUnitField from '@/features/leases/create/components/LeaseUnitField.vue'
 import { useFirstInvoicePreview } from '@/features/leases/create/composables/useFirstInvoicePreview'
 import {
+  agencyTermsFrom,
   defaultEndDate,
   emptyLeaseForm,
   keepSavedTerms,
@@ -29,6 +31,7 @@ import {
   type FirstPaymentDefaults,
   type LeaseFormValues,
 } from '@/features/leases/create/schema'
+import { getFinancialDefaults, leaseKeys } from '@/features/leases/api'
 import type { ApiFirstInvoicePreview, ApiLease } from '@/features/leases/types'
 import { toTypedSchema } from '@/lib/zodSchema'
 import { actOnProforma, prospectErrorKey, saveLeaseTerms } from '../api'
@@ -63,6 +66,12 @@ const defaults: FirstPaymentDefaults = {
   depositMonths: props.rules.deposit_months,
   prepaidMonths: props.rules.prepaid_months,
 }
+
+/** The agency's payment terms, for the terms the offer leaves as they are. */
+const financial = useQuery({
+  queryKey: leaseKeys.financialDefaults(),
+  queryFn: ({ signal }) => getFinancialDefaults(signal),
+})
 
 /** A fresh offer starts from what the prospect asked for. */
 function startingValues(): LeaseFormValues {
@@ -124,7 +133,8 @@ function save(send: boolean) {
       errorKey.value = null
       saved.value = false
       let view: ApiProforma
-      const payload = toCreateLeasePayload(v, props.currency, defaults, false)
+      const terms = agencyTermsFrom(financial.data.value)
+      const payload = toCreateLeasePayload(v, props.currency, { ...defaults, terms }, false)
       try {
         view = await saveLeaseTerms(
           props.prospect.id,
@@ -240,6 +250,8 @@ useToast().follow(
           @lease-created="onLeaseCreated"
         />
         <LeaseFirstInvoicePreview
+          :frequency="values.payment_frequency === 'default' ? undefined : values.payment_frequency"
+          :due-day="values.due_day ? Number(values.due_day) : undefined"
           :preview="waitingForRent ? rules : preview.data.value"
           :waiting-for-rent="waitingForRent"
           :loading="preview.isPending.value"
