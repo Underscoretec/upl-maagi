@@ -48,8 +48,28 @@ func (r *OwnerAccountRepository) CreateOnTx(ctx context.Context, tx pgx.Tx, a *d
 	if err := financialsqlc.NewQuerier(tx).CreateOwnerAccount(ctx, params); err != nil {
 		return fmt.Errorf("failed to create owner account (pgx): %w", err)
 	}
+	// A caller that sends no name, email or phone (the advance flow, or a bare
+	// POST /accounts/owners) would leave the account anonymous, and every funds
+	// list, payment batch and bank file reads the name from here. Fill the blanks
+	// from the owner record; fields the caller did send are kept.
+	if _, err := tx.Exec(ctx, ownerAccountFillIdentitySQL, a.ID.String(), a.TenantID.String()); err != nil {
+		return fmt.Errorf("failed to fill owner account identity (pgx): %w", err)
+	}
 	return nil
 }
+
+// ownerAccountFillIdentitySQL fills a new account's blank name, email and phone
+// from owner.owners. Same expression as the 20261228100000 backfill migration.
+const ownerAccountFillIdentitySQL = `
+UPDATE financial.owner_accounts oa
+SET owner_name  = COALESCE(NULLIF(oa.owner_name, ''),  NULLIF(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') = 'individual'
+                      THEN TRIM(BOTH ' ' FROM COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, ''))
+                      ELSE COALESCE(o.company_name, '') END, '')),
+    owner_email = COALESCE(NULLIF(oa.owner_email, ''), NULLIF(o.email, '')),
+    owner_phone = COALESCE(NULLIF(oa.owner_phone, ''), NULLIF(o.phone, ''))
+FROM owner.owners o
+WHERE oa.id = $1::uuid AND oa.tenant_id = $2::uuid
+  AND o.id = oa.owner_id AND o.tenant_id = oa.tenant_id`
 
 // GetByIDForUpdateOnTx fetches an owner account with a SELECT ... FOR UPDATE
 // row lock, scoped by id AND tenant_id (RLS also scopes tenant, but the

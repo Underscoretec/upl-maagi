@@ -6,6 +6,7 @@ import { refDebounced } from '@vueuse/core'
 import { useFieldValue, useSetFieldValue } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 
+import PhoneInput from '@/components/PhoneInput.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription } from '@/components/ui/empty'
@@ -374,12 +375,7 @@ const renterLine = (r: ApiRenterOption) =>
               {{ t('leases.form.newRenter.phone') }}<span class="text-destructive">*</span>
             </FormLabel>
             <FormControl>
-              <Input
-                type="tel"
-                autocomplete="tel"
-                data-testid="lease-form-renter-phone"
-                v-bind="componentField"
-              />
+              <PhoneInput aria-required="true" v-bind="componentField" />
             </FormControl>
             <FormMessage />
           </FormItem>

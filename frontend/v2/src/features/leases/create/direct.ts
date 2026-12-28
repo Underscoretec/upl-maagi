@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { phoneError } from '@/lib/phone'
 
 import type { ApiEngagement } from '@/features/engagements/types'
 import { fromMinorUnits as fromMinor } from '@/features/properties/create/units'
@@ -179,11 +180,16 @@ export function directLeaseSchema(rules: DirectLeaseRules) {
             issue(['new_renter', 'email'], 'leases.form.validation.emailInvalid')
           if (!r.phone.trim())
             issue(['new_renter', 'phone'], 'leases.form.validation.phoneRequired')
+          else {
+            const problem = phoneError(r.phone)
+            if (problem) issue(['new_renter', 'phone'], problem)
+          }
         }
       }
       const seen = new Set<string>()
       v.parties.forEach((party, i) => {
-        if (!party.renter_id) issue(['parties', i, 'renter_id'], 'leases.form.validation.partyRenterRequired')
+        if (!party.renter_id)
+          issue(['parties', i, 'renter_id'], 'leases.form.validation.partyRenterRequired')
         else if (
           seen.has(party.renter_id) ||
           (!v.as_draft && v.renter_mode === 'existing' && party.renter_id === v.renter_id)
@@ -310,7 +316,9 @@ export function emptyDirectLease(today: string, d: DirectLeaseDefaults): DirectL
 }
 
 /** The lease's last day: from the duration, or the one picked. '' while unknown. */
-export function resolvedEndDate(v: Pick<DirectLeaseValues, 'start_date' | 'duration' | 'end_date'>) {
+export function resolvedEndDate(
+  v: Pick<DirectLeaseValues, 'start_date' | 'duration' | 'end_date'>,
+) {
   if (v.duration === 'custom') return isDay(v.end_date) ? v.end_date : ''
   return isDay(v.start_date) ? defaultEndDate(v.start_date, Number(v.duration)) : ''
 }
@@ -542,8 +550,10 @@ export function toDirectLeasePayload(
         : {
             new_renter: {
               renter_type: v.new_renter.renter_type,
-              first_name: v.new_renter.renter_type === 'company' ? '' : v.new_renter.first_name.trim(),
-              last_name: v.new_renter.renter_type === 'company' ? '' : v.new_renter.last_name.trim(),
+              first_name:
+                v.new_renter.renter_type === 'company' ? '' : v.new_renter.first_name.trim(),
+              last_name:
+                v.new_renter.renter_type === 'company' ? '' : v.new_renter.last_name.trim(),
               ...(v.new_renter.renter_type === 'company'
                 ? { company_name: v.new_renter.company_name.trim() }
                 : {}),

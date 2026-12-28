@@ -543,7 +543,7 @@ describe('new property page', () => {
     expect(lastCall(calls(all, 'POST /owners'))?.body).toMatchObject({
       owner_type: 'individual',
       first_name: 'Awa',
-      phone: '+225 07 00 00 00 00',
+      phone: '+2250700000000',
       send_invitation: true,
     })
 
