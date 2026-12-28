@@ -2,6 +2,7 @@ package aggregator
 
 import (
 	"context"
+	"time"
 
 	sharedDomain "maagi/internal/shared/domain"
 )
@@ -63,4 +64,42 @@ func commissionFor(commissionType string, commissionValue float64, commissionabl
 		}
 	}
 	return int64(float64(commissionableRecovered) * commissionValue / 100)
+}
+
+// LeaseCommissionResolver computes a lease's commission with the shared
+// commission rules, so a tiered or per-lease rule applies to the statement just
+// as it does when the poster books the commission. resolved is false when no
+// rule applies; the caller then falls back to the engagement / owner default.
+type LeaseCommissionResolver interface {
+	LeaseCommission(ctx context.Context, tenantID, propertyID, leaseID sharedDomain.ID, commissionableRecovered int64, asOf time.Time) (amount int64, resolved bool)
+}
+
+// WithLeaseCommissionResolver wires the optional shared commission resolver.
+func (a *ownerStatementAggregatorImpl) WithLeaseCommissionResolver(r LeaseCommissionResolver) {
+	a.leaseCommission = r
+}
+
+// LeaseCommissionResolverSetter lets the bootstrap wire the resolver without
+// widening the public OwnerStatementAggregator interface.
+type LeaseCommissionResolverSetter interface {
+	WithLeaseCommissionResolver(r LeaseCommissionResolver)
+}
+
+// fallbackCommission is the commission for a lease/period with no posted
+// commission leg: the shared rules first, then the engagement / owner default.
+func (a *ownerStatementAggregatorImpl) fallbackCommission(ctx context.Context, tenantID, propertyID, leaseID sharedDomain.ID, commissionType string, commissionValue float64, commissionableRecovered int64, asOf time.Time) int64 {
+	if a.leaseCommission != nil && commissionableRecovered > 0 {
+		if amount, ok := a.leaseCommission.LeaseCommission(ctx, tenantID, propertyID, leaseID, commissionableRecovered, asOf); ok {
+			return amount
+		}
+	}
+	return commissionFor(commissionType, commissionValue, commissionableRecovered)
+}
+
+// effectiveRate is the commission as a percentage of the rent received.
+func effectiveRate(commission, rentReceived int64) float64 {
+	if rentReceived <= 0 {
+		return 0
+	}
+	return float64(commission) * 100 / float64(rentReceived)
 }

@@ -1039,6 +1039,6 @@ func TestAggregation_InvoiceMode_CommissionScopedToCommissionableRecovered(t *te
 	require.NoError(t, err)
 	tenant := firstTenantSnap(t, snap)
 
-	assert.Equal(t, int64(300_000), tenant.AmountRecovered, "displays the full recovered")
+	assert.Equal(t, int64(200_000), tenant.AmountRecovered, "rent received excludes the deposit settlement")
 	assert.Equal(t, int64(20_000), tenant.AgencyCommission, "10%% of the 200k commissionable, NOT the 300k recovered")
 }
