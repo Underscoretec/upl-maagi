@@ -145,13 +145,16 @@ SELECT * FROM financial.invoices WHERE external_id = $1;
 SELECT * FROM financial.invoices WHERE metadata ->> 'document_id' = sqlc.arg(document_id)::text;
 
 -- name: FindRecurringInvoiceForLeasePeriod :one
--- Backs FindRecurringInvoiceForLeasePeriod: the billing_role='recurring'
--- invoice for a lease's billing period, matched on the period_start MONTH,
--- most-recent first. tenant_id is RLS-scoped (see header note).
+-- Backs FindRecurringInvoiceForLeasePeriod: the invoice for a lease's billing
+-- period, matched on the period_start MONTH. A billing_role='recurring' invoice
+-- wins; otherwise first/renewal/manual invoices (lease_id or legacy contract_id)
+-- count too. Cancelled, opening_balance, penalty and adjustment are skipped. tenant_id is RLS-scoped (see header note).
 SELECT * FROM financial.invoices
-WHERE lease_id = $1 AND billing_role = 'recurring'
+WHERE (lease_id = $1 OR contract_id = $1)
+  AND COALESCE(billing_role, '') NOT IN ('opening_balance', 'penalty', 'adjustment')
+  AND status <> 'cancelled'
   AND date_trunc('month', period_start) = date_trunc('month', $2::timestamptz)
-ORDER BY period_start DESC
+ORDER BY (billing_role = 'recurring') DESC NULLS LAST, period_start DESC
 LIMIT 1;
 
 -- Phase 2 (aggregates wave) — static-shape SUM/COUNT/GROUP-BY reads. Unlike the

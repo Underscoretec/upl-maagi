@@ -672,9 +672,11 @@ func (q *Queries) FindInvoiceByExternalID(ctx context.Context, externalID pgtype
 
 const findRecurringInvoiceForLeasePeriod = `-- name: FindRecurringInvoiceForLeasePeriod :one
 SELECT id, tenant_id, invoice_number, property_id, owner_id, customer_id, lease_id, invoice_type, status, issue_date, due_date, paid_date, period_start, period_end, subtotal, tax_amount, discount_amount, total_amount, paid_amount, balance_amount, currency, description, notes, payment_terms, late_fee_percentage, metadata, created_at, updated_at, created_by, updated_by, deleted_at, recurring_schedule_id, schedule_occurrence, version, external_id, title, client_id, client_name, client_email, client_phone, client_street, client_city, client_region, client_postal_code, client_country, billing_street, billing_city, billing_region, billing_postal_code, billing_country, subtotal_amount, tax_amount_json, discount_amount_json, total_amount_json, paid_amount_json, outstanding_amount, status_history, sent_date, cancelled_date, contract_id, project_id, payments, payment_methods, tax_rate, tax_type, tax_registration, template, language, terms, reminders_sent, last_reminder_at, next_reminder_at, tags, renter_id, billing_role, lease_type, country, amount_in_words, rule_set_snapshot FROM financial.invoices
-WHERE lease_id = $1 AND billing_role = 'recurring'
+WHERE (lease_id = $1 OR contract_id = $1)
+  AND COALESCE(billing_role, '') NOT IN ('opening_balance', 'penalty', 'adjustment')
+  AND status <> 'cancelled'
   AND date_trunc('month', period_start) = date_trunc('month', $2::timestamptz)
-ORDER BY period_start DESC
+ORDER BY (billing_role = 'recurring') DESC NULLS LAST, period_start DESC
 LIMIT 1
 `
 
@@ -683,9 +685,10 @@ type FindRecurringInvoiceForLeasePeriodParams struct {
 	Column2 pgtype.Timestamptz `json:"column_2"`
 }
 
-// Backs FindRecurringInvoiceForLeasePeriod: the billing_role='recurring'
-// invoice for a lease's billing period, matched on the period_start MONTH,
-// most-recent first. tenant_id is RLS-scoped (see header note).
+// Backs FindRecurringInvoiceForLeasePeriod: the invoice for a lease's billing
+// period, matched on the period_start MONTH. A billing_role='recurring' invoice
+// wins; otherwise first/renewal/manual invoices (lease_id or legacy contract_id)
+// count too. Cancelled, opening_balance, penalty and adjustment are skipped. tenant_id is RLS-scoped (see header note).
 func (q *Queries) FindRecurringInvoiceForLeasePeriod(ctx context.Context, arg FindRecurringInvoiceForLeasePeriodParams) (FinancialInvoice, error) {
 	row := q.db.QueryRow(ctx, findRecurringInvoiceForLeasePeriod, arg.LeaseID, arg.Column2)
 	var i FinancialInvoice
