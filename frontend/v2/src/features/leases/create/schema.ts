@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { phoneError } from '@/lib/phone'
 
 import { isPersonType } from '@/features/renters/types'
 import { currencyDigits, fromMinorUnits as fromMinor } from '@/features/properties/create/units'
@@ -397,6 +398,10 @@ export function leaseFormSchema(rules: LeaseFormRules) {
         else if (!z.email().safeParse(r.email.trim()).success)
           issue(['new_renter', 'email'], 'leases.form.validation.emailInvalid')
         if (!r.phone.trim()) issue(['new_renter', 'phone'], 'leases.form.validation.phoneRequired')
+        else {
+          const problem = phoneError(r.phone)
+          if (problem) issue(['new_renter', 'phone'], problem)
+        }
       }
 
       const limits = leaseDateLimits(rules.today)

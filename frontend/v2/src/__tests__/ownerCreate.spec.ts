@@ -237,7 +237,8 @@ describe('new owner page', () => {
     await type(wrapper, 'phone', '12')
 
     expect(wrapper.text()).toContain('Enter a valid email address.')
-    expect(wrapper.text()).toContain('Enter a valid phone number')
+    // The phone field has no country picked here, so a short local number needs one.
+    expect(wrapper.text()).toContain('Choose a country, or start the number with +.')
   })
 
   it('creates a company and confirms it on the list', async () => {
@@ -258,7 +259,8 @@ describe('new owner page', () => {
       email: 'contact@baobab.example',
       company_name: 'Baobab Immobilier',
       manager_name: 'Yao Kouadio',
-      phone: '+225 07 00 00 00 00',
+      // Stored in the international form the shared phone field sends.
+      phone: '+2250700000000',
       address: { street: '', city: 'Abidjan', postal_code: '', country: '' },
       send_invitation: false,
     })

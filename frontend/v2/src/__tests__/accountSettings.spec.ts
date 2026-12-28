@@ -117,7 +117,10 @@ describe('account settings dialog', () => {
     expect($('[data-testid="account-name"]')?.textContent).toBe('Awa Koné')
     const firstName = await find<HTMLInputElement>('input[autocomplete="given-name"]')
     expect(firstName.value).toBe('Awa')
-    expect($<HTMLInputElement>('input[autocomplete="tel"]')?.value).toBe('+2250712345678')
+    // The phone field shows the number as Côte d'Ivoire writes it, with its country picked.
+    expect(
+      $<HTMLInputElement>('input[autocomplete="tel-national"]')?.value.replace(/\s/g, ''),
+    ).toBe('0712345678')
 
     ;(await find('[data-testid="account-tab-account"]')).dispatchEvent(
       new MouseEvent('mousedown', { bubbles: true }),
@@ -156,7 +159,7 @@ describe('account settings dialog', () => {
     const { wrapper } = await mountAt('/en/agency')
     await openAccountSettings(wrapper)
 
-    const phone = await find<HTMLInputElement>('input[autocomplete="tel"]')
+    const phone = await find<HTMLInputElement>('input[autocomplete="tel-national"]')
     await type(phone, '12345')
     await flushPromises()
     ;(await find('[data-testid="account-profile-save"]')).click()

@@ -32,6 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import PhoneInput from '@/components/PhoneInput.vue'
 import { isApiError } from '@/lib/api'
 import { toTypedSchema } from '@/lib/zodSchema'
 import { createOwner, ownerKeys } from '../api'
@@ -223,14 +224,7 @@ const onSubmit = handleSubmit(async (formValues) => {
               {{ t('owners.quickCreate.phone') }}<span class="text-destructive">*</span>
             </FormLabel>
             <FormControl>
-              <Input
-                type="tel"
-                inputmode="tel"
-                autocomplete="off"
-                aria-required="true"
-                :placeholder="t('owners.form.placeholders.phone')"
-                v-bind="componentField"
-              />
+              <PhoneInput aria-required="true" v-bind="componentField" />
             </FormControl>
             <FormMessage />
           </FormItem>

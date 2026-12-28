@@ -5,6 +5,7 @@ import { useFormValues, useSubmitCount } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 
 import FormSection from '@/components/FormSection.vue'
+import PhoneInput from '@/components/PhoneInput.vue'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   FormControl,
@@ -175,13 +176,7 @@ const EDITABLE_STATUSES = ['active', 'inactive'] as const
         <FormItem>
           <FormLabel>{{ t('owners.form.fields.phone') }}</FormLabel>
           <FormControl>
-            <Input
-              type="tel"
-              inputmode="tel"
-              autocomplete="off"
-              :placeholder="t('owners.form.placeholders.phone')"
-              v-bind="componentField"
-            />
+            <PhoneInput v-bind="componentField" />
           </FormControl>
           <FormMessage />
         </FormItem>
@@ -194,7 +189,7 @@ const EDITABLE_STATUSES = ['active', 'inactive'] as const
         <FormItem>
           <FormLabel>{{ t('owners.form.fields.secondaryPhone') }}</FormLabel>
           <FormControl>
-            <Input type="tel" inputmode="tel" autocomplete="off" v-bind="componentField" />
+            <PhoneInput v-bind="componentField" />
           </FormControl>
           <FormMessage />
         </FormItem>

@@ -2,7 +2,8 @@ import { z } from 'zod'
 
 import { FALLBACK_CURRENCY } from '@/features/agency/useAgencyCurrency'
 
-import { isEmail, isPhoneNumber } from '@/features/auth/schemas'
+import { isEmail } from '@/features/auth/schemas'
+import { phoneError } from '@/lib/phone'
 import {
   ADVANCE_FUNDING_SOURCES,
   ADVANCE_RECOUPMENT_MODES,
@@ -15,8 +16,10 @@ import {
 
 const text = (max: number) => z.string().trim().max(max, { error: 'owners.validation.tooLong' })
 
-const optionalPhone = text(30).refine((value) => !value || isPhoneNumber(value), {
-  error: 'owners.validation.phoneInvalid',
+/** A phone from PhoneInput: empty, or a valid international number (shared rule, lib/phone). */
+const optionalPhone = text(30).superRefine((value, ctx) => {
+  const problem = value ? phoneError(value) : null
+  if (problem) ctx.addIssue({ code: 'custom', message: problem })
 })
 
 /** Always check the type-dependent rules, even when another field is invalid, so every error shows at once. */

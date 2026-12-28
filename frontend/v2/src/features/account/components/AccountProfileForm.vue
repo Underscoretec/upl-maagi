@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { CircleAlert } from '@lucide/vue'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
+import PhoneInput from '@/components/PhoneInput.vue'
 import { useI18n } from 'vue-i18n'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -130,13 +131,7 @@ useToast().follow(saved, () => ({
       <FormItem>
         <FormLabel>{{ t('account.profile.phone') }}</FormLabel>
         <FormControl>
-          <Input
-            type="tel"
-            inputmode="tel"
-            autocomplete="tel"
-            :placeholder="t('account.profile.phonePlaceholder')"
-            v-bind="componentField"
-          />
+          <PhoneInput v-bind="componentField" />
         </FormControl>
         <FormMessage />
       </FormItem>
