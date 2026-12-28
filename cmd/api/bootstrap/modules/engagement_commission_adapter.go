@@ -3,6 +3,7 @@ package modules
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -10,6 +11,8 @@ import (
 	engagementDomain "maagi/internal/modules/engagement/domain"
 	engagementRepos "maagi/internal/modules/engagement/infrastructure/repositories"
 	financialServices "maagi/internal/modules/financial/application/services"
+	financialDomain "maagi/internal/modules/financial/domain"
+	financialRepos "maagi/internal/modules/financial/infrastructure/repositories"
 	ownerAggregator "maagi/internal/modules/owner/application/services/aggregator"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
@@ -140,3 +143,48 @@ func (a leaseMonthlyRentAdapter) MonthlyRent(ctx context.Context, leaseID, tenan
 }
 
 var _ financialServices.LeaseRentReader = leaseMonthlyRentAdapter{}
+
+// leaseCommissionResolverAdapter lets the owner statement compute a lease's
+// commission with the shared commission rules (percentage, fixed or tiered, incl.
+// per-unit and per-lease overrides), the same resolution the live poster uses.
+// It is used only when no commission leg was posted for the period.
+type leaseCommissionResolverAdapter struct {
+	resolver    *financialServices.CommissionResolver
+	engagements rentalEngagementReaderAdapter
+}
+
+func (a leaseCommissionResolverAdapter) LeaseCommission(ctx context.Context, tenantID, propertyID, leaseID sharedDomain.ID, commissionableRecovered int64, asOf time.Time) (int64, bool) {
+	if a.resolver == nil {
+		return 0, false
+	}
+	chain := financialDomain.CommissionScopeChain{LeaseID: &leaseID, PropertyID: &propertyID}
+	if id, _, set, err := a.engagements.ActiveRentalEngagement(ctx, propertyID, tenantID); err == nil && set {
+		chain.EngagementID = id
+	}
+	if unitID, engagementID, err := a.engagements.LeaseScope(ctx, leaseID, tenantID); err == nil {
+		chain.UnitID = unitID
+		if engagementID != nil {
+			chain.EngagementID = engagementID
+		}
+	}
+	rule, err := a.resolver.Resolve(ctx, tenantID, chain, financialDomain.CommissionKindManagement, asOf)
+	if err != nil || rule == nil {
+		return 0, false
+	}
+	return a.resolver.Commission(ctx, tenantID, rule, &leaseID, commissionableRecovered), true
+}
+
+var _ ownerAggregator.LeaseCommissionResolver = leaseCommissionResolverAdapter{}
+
+// newLeaseCommissionResolverAdapter builds the adapter from the pool; nil when
+// there is no pool, in which case the aggregator keeps its engagement/owner default.
+func newLeaseCommissionResolverAdapter(pool *pgxpool.Pool) ownerAggregator.LeaseCommissionResolver {
+	if pool == nil {
+		return nil
+	}
+	return leaseCommissionResolverAdapter{
+		resolver: financialServices.NewCommissionResolver(financialRepos.NewCommissionRuleRepository(pool)).
+			WithLeaseRent(leaseMonthlyRentAdapter{pool: pool}),
+		engagements: rentalEngagementReaderAdapter{repo: engagementRepos.NewEngagementRepository(pool), pool: pool},
+	}
+}

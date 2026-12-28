@@ -538,6 +538,11 @@ func (m *DocumentsModule) RegisterRoutes(
 						}
 					}
 					// Per-engagement commission (type + value), owner-default fallback.
+					if setter, ok := stmtAggregator.(ownerAggregator.LeaseCommissionResolverSetter); ok {
+						if r := newLeaseCommissionResolverAdapter(app.PilotPgxPool); r != nil {
+							setter.WithLeaseCommissionResolver(r)
+						}
+					}
 					if setter, ok := stmtAggregator.(ownerAggregator.EngagementCommissionReaderSetter); ok {
 						setter.WithEngagementCommissionReader(engagementCommissionReaderAdapter{repo: engagementRepos.NewEngagementRepository(app.PilotPgxPool)})
 					}
