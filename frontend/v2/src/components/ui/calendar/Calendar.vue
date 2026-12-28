@@ -8,6 +8,7 @@ import { cn } from 'cn'
 import { CalendarRoot, useDateFormatter, useForwardPropsEmits, useLocale } from 'reka-ui'
 import { createYear, createYearRange, toDate } from 'reka-ui/date'
 import { computed, toRaw, toRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import {
   CalendarCell,
@@ -39,6 +40,7 @@ const props = withDefaults(
   },
 )
 const emits = defineEmits<CalendarRootEmits>()
+const { t } = useI18n()
 
 const delegatedProps = reactiveOmit(props, 'class', 'layout', 'placeholder')
 
@@ -52,24 +54,15 @@ const formatter = useDateFormatter(locale.value)
 watch(locale, (value) => formatter.setLocale(value))
 
 const yearRange = computed(() => {
-  return (
-    props.yearRange ??
-    createYearRange({
-      start:
-        props?.minValue ??
-        (toRaw(props.placeholder) ?? props.defaultPlaceholder ?? today(getLocalTimeZone())).cycle(
-          'year',
-          -100,
-        ),
-
-      end:
-        props?.maxValue ??
-        (toRaw(props.placeholder) ?? props.defaultPlaceholder ?? today(getLocalTimeZone())).cycle(
-          'year',
-          10,
-        ),
-    })
-  )
+  if (props.yearRange) return props.yearRange
+  const from = toRaw(props.placeholder) ?? props.defaultPlaceholder ?? today(getLocalTimeZone())
+  const start = props.minValue ?? from.cycle('year', -100)
+  const end = props.maxValue ?? from.cycle('year', 10)
+  // MAAGI change: whole years, or a limit early in a year (min 28 Dec, max 31 Jan) loses that year.
+  return createYearRange({
+    start: start.set({ month: 1, day: 1 }),
+    end: end.set({ month: 1, day: 1 }),
+  })
 })
 
 const [DefineMonthTemplate, ReuseMonthTemplate] = createReusableTemplate<{ date: DateValue }>()
@@ -80,15 +73,18 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
 
 <template>
   <DefineMonthTemplate v-slot="{ date }">
-    <div class="**:data-[slot=native-select-icon]:right-1">
+    <div class="**:data-[slot=native-select-icon]:right-2">
       <div class="relative">
-        <div class="absolute inset-0 flex h-full items-center text-sm pl-2 pointer-events-none">
+        <div class="pointer-events-none absolute inset-0 flex h-full items-center pl-2.5 text-sm">
           {{
             formatter.custom(toDate(date), { month: 'short', calendar: date.calendar.identifier })
           }}
         </div>
+        <!-- MAAGI change: a value, so the list opens on it and not on its first entry. -->
         <NativeSelect
-          class="text-xs h-8 pr-6 pl-2 text-transparent relative"
+          :model-value="date.month"
+          :aria-label="t('common.datePicker.month')"
+          class="relative text-xs text-transparent"
           @change="
             (e: Event) => {
               placeholder = placeholder.set({
@@ -116,15 +112,17 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
   </DefineMonthTemplate>
 
   <DefineYearTemplate v-slot="{ date }">
-    <div class="**:data-[slot=native-select-icon]:right-1">
+    <div class="**:data-[slot=native-select-icon]:right-2">
       <div class="relative">
-        <div class="absolute inset-0 flex h-full items-center text-sm pl-2 pointer-events-none">
+        <div class="pointer-events-none absolute inset-0 flex h-full items-center pl-2.5 text-sm">
           {{
             formatter.custom(toDate(date), { year: 'numeric', calendar: date.calendar.identifier })
           }}
         </div>
         <NativeSelect
-          class="text-xs h-8 pr-6 pl-2 text-transparent relative"
+          :model-value="date.year"
+          :aria-label="t('common.datePicker.year')"
+          class="relative text-xs text-transparent"
           @change="
             (e: Event) => {
               placeholder = placeholder.set({

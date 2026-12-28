@@ -57,6 +57,8 @@
   },
   "cancel": "Annuler",
   "datePicker": {
+    "month": "Mois",
+    "year": "Année",
     "placeholder": "Choisir une date"
   },
   "loading": "Chargement",

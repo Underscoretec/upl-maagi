@@ -171,7 +171,6 @@ const submit = handleSubmit(async (v) => {
                 <FormControl>
                   <DatePicker
                     :max="adultBefore(today)"
-                    month-and-year
                     data-testid="application-dob"
                     v-bind="componentField"
                   />

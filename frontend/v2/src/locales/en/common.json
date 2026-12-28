@@ -57,6 +57,8 @@
   },
   "cancel": "Cancel",
   "datePicker": {
+    "month": "Month",
+    "year": "Year",
     "placeholder": "Pick a date"
   },
   "loading": "Loading",

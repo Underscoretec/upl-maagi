@@ -59,7 +59,6 @@ const NONE = '__none__'
           v-else-if="type === 'date'"
           v-bind="componentField"
           :max="max"
-          month-and-year
         />
         <Input
           v-else
