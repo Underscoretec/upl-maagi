@@ -28,6 +28,7 @@ import settings from './settings.json'
 import statements from './statements.json'
 import team from './team.json'
 import theme from './theme.json'
+import vendors from './vendors.json'
 import workspace from './workspace.json'
 
 // Typed against English: a missing or misspelled key fails `npm run type-check`.
@@ -61,6 +62,7 @@ const fr: MessageSchema = {
   statements,
   team,
   theme,
+  vendors,
   workspace,
 }
 

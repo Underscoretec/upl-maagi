@@ -27,6 +27,7 @@ import settings from './settings.json'
 import statements from './statements.json'
 import team from './team.json'
 import theme from './theme.json'
+import vendors from './vendors.json'
 import workspace from './workspace.json'
 
 const en = {
@@ -59,6 +60,7 @@ const en = {
   statements,
   team,
   theme,
+  vendors,
   workspace,
 }
 

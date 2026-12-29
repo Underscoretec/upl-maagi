@@ -27,6 +27,7 @@ const BUILT: Record<string, () => Promise<unknown>> = {
   team: () => import('@/features/team/views/TeamView.vue'),
   schedules: () => import('@/features/schedules/views/SchedulesListView.vue'),
   calendar: () => import('@/features/calendar/views/CalendarView.vue'),
+  vendors: () => import('@/features/vendors/views/VendorsListView.vue'),
   settings: () => import('@/features/settings/views/SettingsView.vue'),
   notifications: () => import('@/features/notifications/views/NotificationsView.vue'),
 }
@@ -57,6 +58,13 @@ export const agencyRoutes: RouteRecordRaw[] = [
           permissions: ['owners:create'],
           navRoute: 'agency.owners',
         },
+      },
+      {
+        path: 'operations/vendors/:id',
+        name: 'agency.vendors.view',
+        component: () => import('@/features/vendors/views/VendorDetailView.vue'),
+        props: true,
+        meta: { titleKey: 'vendors.detail.title', navRoute: 'agency.vendors' },
       },
       {
         path: 'finance/expenses/:id',

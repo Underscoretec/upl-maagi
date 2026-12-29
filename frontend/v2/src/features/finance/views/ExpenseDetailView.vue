@@ -47,7 +47,13 @@ const list = props.ownerId
   : { name: 'agency.expenses' }
 const listPath = router.resolve(list).path
 const cameFrom = router.options.history.state.back
-const backTo = typeof cameFrom === 'string' && cameFrom.split('?')[0] === listPath ? cameFrom : list
+// Opened from a vendor's expenses: back to that vendor.
+const vendors = `${router.resolve({ name: 'agency.vendors' }).path}/`
+const backTo =
+  typeof cameFrom === 'string' &&
+  (cameFrom.split('?')[0] === listPath || cameFrom.startsWith(vendors))
+    ? cameFrom
+    : list
 
 const detail = useExpenseDetail(
   () => props.id,
