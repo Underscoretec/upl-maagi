@@ -55,6 +55,35 @@
         when assignee_user_id is also set.'
       schema:
         type: boolean
+    - name: related_entity_type
+      in: query
+      required: false
+      description: Only tasks about this kind of record (tax_file, tax_account_statement, disbursement, tax_taxpayer, ...)
+      schema:
+        type: string
+    - name: related_entity_id
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    - name: source
+      in: query
+      required: false
+      description: Only tasks a module opened and closes itself (tax)
+      schema:
+        type: string
+    - name: source_key_prefix
+      in: query
+      required: false
+      description: Only sourced tasks whose key starts with this (for example statement_file_missing:)
+      schema:
+        type: string
+    description: 'Tasks carry source, source_key and source_params when a module opened them (category tax: the
+      tax module opens a task for a statement without its file, a statement row with a difference, a payment without
+      its receipt (due 14 days after it) and a taxpayer without account number, and closes it when the record no
+      longer needs work; source_params.kind names it and the screens word it). time_spent_minutes is the time an
+      agent spent on a task.'
     tags:
     - Tasks
   post:
@@ -110,6 +139,9 @@
     - Tasks
   patch:
     summary: Update task
+    description: 'action: assign, reassign, start, complete, snooze, cancel, set_time_spent (time_spent_minutes, null
+      clears it). A task a module opened (source set) is completed and cancelled by that module only: 409
+      TASK_MANAGED_BY_SOURCE; assigning, starting, snoozing and the time spent work as for any task.'
     responses:
       '200':
         description: Success
@@ -123,6 +155,8 @@
         description: Forbidden
       '404':
         description: Not Found
+      '409':
+        description: TASK_MANAGED_BY_SOURCE
       '500':
         description: Internal Server Error
     parameters:

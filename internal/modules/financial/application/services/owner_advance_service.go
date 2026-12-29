@@ -490,11 +490,15 @@ func (s *OwnerAdvanceService) approveAndDisburseAltB(
 		}
 
 		// An advance prepared in a batch is paid with the owner's disbursement when
-		// the batch is sent, as one payment: approval only commits the agency funds.
-		if s.agencyFunds != nil {
-			inBatch, err := s.agencyFunds.IsBatchAdvance(txCtx, tenantID, advance.ID)
-			if err != nil {
-				return err
+		// the batch is sent, as one payment, and an advance for a tax payment's
+		// shortfall when that payment is sent: approval only commits the agency funds.
+		if s.agencyFunds != nil || advance.PaidWithTaxPayment() {
+			inBatch := advance.PaidWithTaxPayment()
+			if !inBatch {
+				var err error
+				if inBatch, err = s.agencyFunds.IsBatchAdvance(txCtx, tenantID, advance.ID); err != nil {
+					return err
+				}
 			}
 			if inBatch {
 				advance.UpdatedBy = actorID
@@ -650,6 +654,9 @@ func (s *OwnerAdvanceService) SendApproved(ctx context.Context, id, tenantID, ac
 		advance, err := s.advanceRepo.GetByID(txCtx, id, tenantID)
 		if err != nil {
 			return err
+		}
+		if advance.PaidWithTaxPayment() {
+			return ErrTaxAdvancePaidWithPayment
 		}
 		if err := s.disburseApprovedTx(txCtx, advance, tenantID, actorID); err != nil {
 			return err

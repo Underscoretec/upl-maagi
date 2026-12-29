@@ -276,7 +276,7 @@ func (r *TaxReportsReader) LookupOwnerNameByCode(ctx context.Context, tenantID s
 	if err != nil {
 		return ownerCode
 	}
-	if ownerType == "company" || ownerType == "joint_tenancy" {
+	if sharedDomain.IsOrganizationCategory(ownerType) {
 		if companyName != "" {
 			return companyName
 		}
@@ -303,7 +303,7 @@ func (r *TaxReportsReader) LookupOwnerSalutationByCode(ctx context.Context, tena
 	var salutation string
 	err := database.InTenantTx(ctx, r.pool, tenantID.String(), role(ctx), func(ctx context.Context, tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `
-			SELECT COALESCE(CASE WHEN COALESCE(NULLIF(owner_type,''),'individual') = 'individual' THEN NULLIF(salutation,'') END, '')
+			SELECT COALESCE(CASE WHEN COALESCE(NULLIF(owner_type,''),'individual') IN ('individual', 'individual_enterprise') THEN NULLIF(salutation,'') END, '')
 			FROM owner.owners WHERE tenant_id = $1 AND owner_code = $2`,
 			tenantID.String(), ownerCode).Scan(&salutation)
 	})

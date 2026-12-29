@@ -384,7 +384,7 @@ func TestDisbursementHandler_List_ShowsFunding(t *testing.T) {
 func TestDisbursementFundingSource(t *testing.T) {
 	assert.Equal(t, "owner_funds", services.DisbursementFundingSource("owner"))
 	assert.Equal(t, "deposit", services.DisbursementFundingSource("renter"))
-	assert.Equal(t, "tax_withheld", services.DisbursementFundingSource("tax_authority"))
+	assert.Equal(t, "tax_reserve", services.DisbursementFundingSource("tax_authority"))
 	assert.Equal(t, "agency_funds", services.DisbursementFundingSource("vendor"))
 }
 

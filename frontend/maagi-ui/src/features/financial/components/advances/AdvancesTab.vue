@@ -81,7 +81,7 @@
                 {{ titledName(a.owner_name, a.owner_salutation, t) || t('owner.advances.table.unknownOwner') }}
               </td>
               <td class="px-4 py-3">
-                <div class="text-sm text-gray-900 truncate max-w-xs" :title="a.reason">{{ a.reason }}</div>
+                <div class="text-sm text-gray-900 truncate max-w-xs" :title="advanceReason(a)">{{ advanceReason(a) }}</div>
                 <div class="mt-0.5 text-xs text-gray-500">{{ kindLabel(a.kind) }} &middot; {{ fundingLabel(a.funding_source) }}</div>
               </td>
               <td class="px-4 py-3 text-sm text-gray-900 text-right whitespace-nowrap">{{ money(a.principal_amount) }}</td>
@@ -144,7 +144,7 @@ const emit = defineEmits<{ (e: 'changed'): void }>()
 
 const { t, te } = useI18n()
 const { hasPermission } = useRolePermissions()
-const { statusClass, statusLabel, kindLabel, fundingLabel, recoveryLabel } = useAdvanceLabels()
+const { advanceReason, statusClass, statusLabel, kindLabel, fundingLabel, recoveryLabel } = useAdvanceLabels()
 const canAct = computed(() => hasPermission('financial', 'update'))
 
 const limit = 25

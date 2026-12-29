@@ -322,7 +322,7 @@
         <div class="invoice-badge">Avis d'&eacute;ch&eacute;ance</div>
         <div class="invoice-number">{{data.invoiceNumber}}</div>
         <div class="invoice-date">
-          {{#if data.city}}{{data.city}}{{else}}Abidjan{{/if}}, le {{formatDate data.invoiceDate "DD/MM/YYYY"}}
+          {{#if data.city}}{{data.city}}, le{{else}}Le{{/if}} {{formatDate data.invoiceDate "DD/MM/YYYY"}}
         </div>
       </div>
     </div>

@@ -1,0 +1,55 @@
+                                                     République de Côte d'Ivoire                              Date                    10/11/2026 09:15:42
+                                                         Ministère de l'économie,                             NCC                     9999999Z
+                                                        des Finances et du Budget                             Raison Sociale          SCI EXEMPLE LAGUNE
+                                                  DIRECTION GENERALE DES IMPÔTS                               Adresse                 01 BP 0000 ABIDJAN
+
+FICHE DE COMPTE                                    IMPOT: Impôt Foncier
+PARTIE 1 - DETAIL DES EMISSIONS
+EMISSIONS                                                                                 DEGREVEMENTS                              REGLEMENTS                       RAR
+Ordre    N° de l'avis        Réf.         PC      Libellé PC                    Exercice      Montant de      Dégrèvements    Abattements   Transferts   Montant réglé   Paiement en   Reste à payer
+                             Cadastrale                                                       l'émission                                                                   cours
+
+   1     2019900000001       TF/001       905     Impôts fonciers Exemple       2019             500 000                0              0            0         200 000             0         300 000
+
+   2     20219900000024      TF/001       905     Impôts fonciers Exemple       2021             500 000                0              0            0         650 000             0               0
+
+   3     2023990000003       TF/001       905     Impôts fonciers Exemple       2023           1 200 000                0              0            0         300 000             0         900 000
+
+(*) : Les paiements mobiles « en cours » valent paiement ferme dès lors qu'ils ont été confirmés par l'opérateur.
+                                                              Direction générale des impôts                                                1/3
+                                                     République de Côte d'Ivoire                              Date                    10/11/2026 09:15:42
+                                                         Ministère de l'économie,                             NCC                     9999999Z
+                                                        des Finances et du Budget                             Raison Sociale          SCI EXEMPLE LAGUNE
+
+Ordre    N° de l'avis        Réf.         PC      Libellé PC                    Exercice      Montant de      Dégrèvements    Abattements   Transferts   Montant réglé   Paiement en   Reste à payer
+   4     2025990000004                    905     Impôts fonciers Exemple       2025             800 000                0              0            0         800 000             0               0
+
+                                                          TOTAL GENERAL DES EMISSIONS         3 000 000                0              0            0       1 950 000             0       1 200 000
+
+FICHE DE COMPTE                                    IMPOT: Impôt Foncier
+PARTIE 2 - DETAIL DES REGLEMENTS
+Ordre    N° de l'avis          Référence du paiement      Mode de paiement      Date de l'ordre      Date de règlement      Numéro de quittance      Montant réglé      Paiement en cours (*)
+
+   1     20219900000024        CHB21020100001             Chèque                01/02/2021           01/02/2021             QUIT21020100001                350 000                     0
+
+   2     2023990000003         VIR23050500002             Virement bancaire     05/05/2023           08/05/2023             QUIT23050800002                300 000                     0
+
+   3     2025990000004         CHB25100300003             Chèque                03/10/2025           03/10/2025             QUIT25100300003                800 000                     0
+
+                                                                                               TOTAL GENERAL DES REGLEMENTS                    1 450 000                     0
+
+FICHE DE COMPTE                                    IMPOT: Impôt Foncier
+PARTIE 3 - DETAIL DES REGULARISATIONS IPR
+Ordre  N° de l'avis      Code IPR     PC     Libellé PC                 NCC Payeur    Raison sociale          Type IPR     Référence du paiement   N° de quittance    Date             Montant initial   Montant régularisé
+
+   1   2023990000003     IPR001       905    Impôts fonciers Exemple    8888888Y      SOCIETE LOCATAIRE SA    IRL          VIR24011500009          QUIT24011500009    15/01/2024              120 000             120 000
+
+                                                                                                                     TOTAL GENERAL DES REGULARISATION D'IPR           120 000             120 000
+
+FICHE DE COMPTE                                    IMPOT: Impôt Foncier
+PARTIE 4 - DETAIL DES IPR A AFFECTER
+  Ordre      Code IPR       N° de quittance      Référence        NCC Payeur      Raison sociale            PC Bénéf     Type d'IPR     Montant initial     Montant utilisé     Reste à affecter
+
+    1        IPR002         QUIT26030100010      VIR26030100010   8888888Y        SOCIETE LOCATAIRE SA      905          IRL                    60 000                   0              60 000
+
+                                                                                                     TOTAL GENERAL DES IPR A AFFECTER                       60 000                   0              60 000

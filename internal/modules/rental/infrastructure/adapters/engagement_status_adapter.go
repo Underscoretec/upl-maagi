@@ -21,7 +21,7 @@ func NewEngagementStatusAdapter(repo engagementDomain.EngagementRepository) *Eng
 }
 
 // HasActiveEngagement checks if an active engagement of the given type exists
-// for the property. Used by LeaseService to enforce the mandate requirement.
+// for the property. Used by LeaseService to enforce the engagement requirement.
 func (a *EngagementStatusAdapter) HasActiveEngagement(ctx context.Context, propertyID, tenantID domain.ID, engagementType string) (bool, error) {
 	eng, err := a.engagementRepo.FindActiveByPropertyAndType(
 		ctx, propertyID, engagementDomain.EngagementType(engagementType), tenantID,
@@ -51,9 +51,28 @@ func (a *EngagementStatusAdapter) GetEngagementStatus(ctx context.Context, prope
 	return string(eng.Status), true, nil
 }
 
+// EngagementID returns the property's engagement of the type: the active one when there is one, else the
+// one GetEngagementStatus reports; nil when there is none.
+func (a *EngagementStatusAdapter) EngagementID(ctx context.Context, propertyID, tenantID domain.ID, engagementType string) (*domain.ID, error) {
+	eng, err := a.engagementRepo.FindActiveByPropertyAndType(ctx, propertyID, engagementDomain.EngagementType(engagementType), tenantID)
+	if err != nil {
+		return nil, err
+	}
+	if eng == nil {
+		if eng, err = a.engagementRepo.FindByPropertyAndType(ctx, propertyID, engagementDomain.EngagementType(engagementType), tenantID); err != nil {
+			return nil, err
+		}
+	}
+	if eng == nil {
+		return nil, nil
+	}
+	id := eng.GetID()
+	return &id, nil
+}
+
 // IsEngagementClosed checks if the engagement for this property/type is in a
 // closed state. Used by MaintenanceRequestService to block requests when the
-// rental mandate has been terminated.
+// rental engagement has been terminated.
 func (a *EngagementStatusAdapter) IsEngagementClosed(ctx context.Context, propertyID, tenantID domain.ID, engagementType string) (bool, error) {
 	eng, err := a.engagementRepo.FindByPropertyAndType(
 		ctx, propertyID, engagementDomain.EngagementType(engagementType), tenantID,

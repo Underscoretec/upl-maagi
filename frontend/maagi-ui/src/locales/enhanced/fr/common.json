@@ -455,5 +455,11 @@
     "comingSoon": "Cette fonction n'est pas encore disponible.",
     "noDataToExport": "Il n'y a rien à exporter.",
     "onlyCsv": "Seuls les fichiers CSV peuvent être importés."
+  },
+  "fileDrop": {
+    "label": "Déposez un fichier ici ou cliquez pour choisir",
+    "labelMany": "Déposez des fichiers ici ou cliquez pour choisir",
+    "tooLarge": "{name} dépasse {max} Mo.",
+    "wrongType": "{name} n'est pas un type de fichier pris en charge."
   }
 }

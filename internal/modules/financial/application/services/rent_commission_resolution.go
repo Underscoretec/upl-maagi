@@ -113,10 +113,12 @@ func resolveRentCommission(
 		switch {
 		case rerr != nil:
 			warnf("rent commission: rule resolve failed — using legacy rate",
-				sharedDomain.Field{Key: "property_id", Value: invoice.PropertyID.String()},
+				sharedDomain.Field{Key: "invoice_id", Value: invoice.ID.String()},
 				sharedDomain.Field{Key: "error", Value: rerr.Error()})
 		case rule != nil:
-			amt := resolver.Commission(ctx, tenantID, rule, invoice.LeaseID, base.Amount)
+			// Fixed and tiered are prorated on the rent the invoice bills; the commission never exceeds the cash
+			// collected, so the owner's share is never negative.
+			amt := capCommission(resolver.CommissionForInvoice(ctx, tenantID, rule, invoice, base.Amount), rentPortion.Amount)
 			eff := 0.0
 			if base.Amount > 0 {
 				eff = float64(amt) / float64(base.Amount) * 100

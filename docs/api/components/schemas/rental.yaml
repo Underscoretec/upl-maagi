@@ -200,6 +200,17 @@ CreateRenterRequest:
 UpdateRenterRequest:
   type: object
   properties:
+    renter_type:
+      $ref: ./common.yaml#/PartyCategory
+      description: Omit to leave unchanged. Changing it needs the names of the new category (first and last name for a person, company_name for an organisation).
+    company_name:
+      type: string
+    legal_form:
+      $ref: ./common.yaml#/LegalForm
+    postal_address:
+      $ref: ./common.yaml#/PostalAddress
+    tax_number:
+      $ref: ./common.yaml#/TaxNumber
     salutation:
       $ref: ./common.yaml#/Salutation
       description: Omit to leave unchanged; null or an empty string clears it
@@ -940,8 +951,14 @@ BulkUpdateLeaseStatusResponse:
                 type: string
 LeaseParty:
   type: object
+  description: |
+    A party of a lease in one role: a renter (renter_id), or a named person who is not a renter
+    (salutation, full_name, phone, email; no renter_id), for example an occupant, a signatory or a payer.
   properties:
     id:
+      type: string
+      format: uuid
+    tenant_id:
       type: string
       format: uuid
     lease_id:
@@ -950,54 +967,86 @@ LeaseParty:
     renter_id:
       type: string
       format: uuid
+      description: The renter; absent for a named person who is not a renter.
+    salutation:
+      type: string
+      enum:
+      - mr
+      - mrs
+      - miss
+      - dr
+      - me
+      - pr
+    full_name:
+      type: string
+      description: The person's name when the party is not a renter.
+    phone:
+      type: string
+    email:
+      type: string
     role:
       type: string
       enum:
       - primary_renter
       - co_renter
-      - guarantor
       - occupant
-      - emergency_contact
-    responsibility_percentage:
+      - guarantor
+      - cosigner
+      - authorized_agent
+      - legal_representative
+      - authorized_signatory
+      - third_party_payer
+      - billing_contact
+    responsible_share:
       type: integer
       minimum: 0
       maximum: 100
-    is_primary:
+      description: Share of the rent the party is responsible for (percent).
+    is_active:
       type: boolean
-    signing_required:
-      type: boolean
+    joined_at:
+      type: string
+      format: date-time
+    left_at:
+      type: string
+      format: date-time
+    leave_reason:
+      type: string
     has_signed:
       type: boolean
     signed_at:
       type: string
       format: date-time
-    is_active:
-      type: boolean
+    signature_url:
+      type: string
     notes:
       type: string
-    renter:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        first_name:
-          type: string
-        last_name:
-          type: string
-        email:
-          type: string
-          format: email
+    renter_name:
+      type: string
+      description: The renter's display name (renter parties, in the parties list).
+    renter_code:
+      type: string
+    renter_salutation:
+      type: string
     created_at:
+      type: string
+      format: date-time
+    updated_at:
       type: string
       format: date-time
     created_by:
       type: string
       format: uuid
+    updated_by:
+      type: string
+      format: uuid
 AddLeasePartyRequest:
   type: object
+  description: |
+    A renter (renter_id), or a named person who is not a renter (full_name required; salutation, phone,
+    email optional). primary_renter and co_renter owe the rent and must be renters. A refused party answers
+    400 with code rental.lease.party_invalid.
   required:
-  - renter_id
   - role
   properties:
     renter_id:
@@ -1008,41 +1057,76 @@ AddLeasePartyRequest:
       enum:
       - primary_renter
       - co_renter
-      - guarantor
       - occupant
-      - emergency_contact
-    responsibility_percentage:
+      - guarantor
+      - cosigner
+      - authorized_agent
+      - legal_representative
+      - authorized_signatory
+      - third_party_payer
+      - billing_contact
+    salutation:
+      type: string
+      enum:
+      - mr
+      - mrs
+      - miss
+      - dr
+      - me
+      - pr
+    full_name:
+      type: string
+    phone:
+      type: string
+    email:
+      type: string
+    responsible_share:
       type: integer
       minimum: 0
       maximum: 100
-    is_primary:
-      type: boolean
-      default: false
-    signing_required:
-      type: boolean
-      default: true
     notes:
       type: string
 UpdateLeasePartyRequest:
   type: object
+  description: Changes the given fields. The person fields apply to a party who is not a renter.
   properties:
     role:
       type: string
       enum:
       - primary_renter
       - co_renter
-      - guarantor
       - occupant
-      - emergency_contact
-    responsibility_percentage:
+      - guarantor
+      - cosigner
+      - authorized_agent
+      - legal_representative
+      - authorized_signatory
+      - third_party_payer
+      - billing_contact
+    responsible_share:
       type: integer
       minimum: 0
       maximum: 100
-    signing_required:
-      type: boolean
     has_signed:
       type: boolean
+    signature_url:
+      type: string
     notes:
+      type: string
+    salutation:
+      type: string
+      enum:
+      - mr
+      - mrs
+      - miss
+      - dr
+      - me
+      - pr
+    full_name:
+      type: string
+    phone:
+      type: string
+    email:
       type: string
 LeasePartyResponse:
   type: object
@@ -1277,10 +1361,13 @@ RenterProfile:
       type: string
       format: uuid
     renter_type:
-      type: string
-      enum:
-      - individual
-      - company
+      $ref: ./common.yaml#/PartyCategory
+    legal_form:
+      $ref: ./common.yaml#/LegalForm
+    postal_address:
+      $ref: ./common.yaml#/PostalAddress
+    tax_number:
+      $ref: ./common.yaml#/TaxNumber
     first_name:
       type: string
     last_name:
@@ -3082,7 +3169,10 @@ RentWithholdingRuleResponse:
           type: array
           items:
             type: string
-            enum: [individual, company, association, government]
+            enum: [individual, individual_enterprise, company, nonprofit, public_body, other_organization, association, government]
+        requires_renter_tax_number:
+          type: boolean
+          description: The renter's tax number must be recorded before it withholds (Côte d'Ivoire); otherwise setting withholding gives 400 rental.lease.withholding_needs_tax_number.
         lease_types:
           type: array
           description: Empty when every lease type may carry withholding.
@@ -3115,3 +3205,31 @@ RentWithholdingRuleResponse:
                 type: object
                 additionalProperties:
                   type: string
+RenterRepresentativeRequest:
+  type: object
+  description: A renter representative to record, or the fields to change (an empty date clears one).
+  properties:
+    role:
+      type: string
+      enum: [legal_representative, authorized_signatory, contact]
+    salutation:
+      $ref: ./common.yaml#/Salutation
+    full_name:
+      type: string
+    phone:
+      type: string
+    email:
+      type: string
+    is_primary:
+      type: boolean
+    effective_from:
+      type: string
+      format: date
+    effective_to:
+      type: string
+      format: date
+    notes:
+      type: string
+    action:
+      type: string
+      enum: [verify, reject]

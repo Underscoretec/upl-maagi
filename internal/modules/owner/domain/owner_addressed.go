@@ -7,14 +7,12 @@ import (
 )
 
 // How an owner is named in documents and messages, in a language ("fr" prints
-// French titles, anything else English). One rule, as on screen: a person with
-// their title; a company, trust or co-ownership by its name, its title being
-// its manager's. titles is the agency's choice (localization.party_titles):
+// French titles, anything else English). One rule, as on screen: a person (an
+// individual or a sole proprietor) with their title; an organisation by its
+// name, its title being its manager's. titles is the agency's choice (localization.party_titles):
 // false names everyone without a title.
 
-func (o *Owner) isPerson() bool {
-	return o.OwnerType == "" || o.OwnerType == string(OwnerTypeIndividual)
-}
+func (o *Owner) isPerson() bool { return o.IsPerson() }
 
 // TitledName is the owner's name as written in a document: "Mme Néné Balde",
 // or "SCI X, représentée par M. Kouassi" (the company alone without a manager).

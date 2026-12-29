@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"time"
 
@@ -17,11 +18,14 @@ import (
 
 // WithholdingProofService manages renter withholding proof requests.
 type WithholdingProofService struct {
-	repo     interfaces.WithholdingProofRepository
-	reader   interfaces.WithheldRentReader
-	country  TenantCountryResolver
-	credits  interfaces.TaxCreditRepository
+	repo    interfaces.WithholdingProofRepository
+	reader  interfaces.WithheldRentReader
+	country TenantCountryResolver
+	credits interfaces.TaxCreditRepository
+	// replacer lets a credit take over the opening payment of a DGI account statement (P0.4f, F2); nil leaves it.
+	replacer interfaces.OpeningPaymentReplacer
 	requests *withholdingRequests
+	applied  AppliedWithholdingReader // nil: no dgi_statement flag (P0.5d2)
 	now      func() time.Time
 }
 
@@ -29,6 +33,13 @@ type WithholdingProofService struct {
 // fiscal year of the rent it covers) and the request is credited. Unset, verification stops at verified.
 func (s *WithholdingProofService) WithCredits(c interfaces.TaxCreditRepository) *WithholdingProofService {
 	s.credits = c
+	return s
+}
+
+// WithOpeningPaymentReplacer wires what a credit does to the opening payment a DGI account statement wrote for the
+// same tax: the credit stands for it, so the opening payment gives way instead of counting twice (F2).
+func (s *WithholdingProofService) WithOpeningPaymentReplacer(r interfaces.OpeningPaymentReplacer) *WithholdingProofService {
+	s.replacer = r
 	return s
 }
 
@@ -67,31 +78,38 @@ type WithholdingProofDocumentResponse struct {
 
 // WithholdingProofResponse is a proof request as the API returns it.
 type WithholdingProofResponse struct {
-	ID           sharedDomain.ID                    `json:"id"`
-	LeaseID      sharedDomain.ID                    `json:"lease_id"`
-	LeaseNumber  string                             `json:"lease_number,omitempty"`
-	OwnerID      sharedDomain.ID                    `json:"owner_id"`
-	OwnerName    string                             `json:"owner_name,omitempty"`
-	RenterID     *sharedDomain.ID                   `json:"renter_id,omitempty"`
-	RenterName   string                             `json:"renter_name,omitempty"`
-	PropertyID   *sharedDomain.ID                   `json:"property_id,omitempty"`
-	PropertyName string                             `json:"property_name,omitempty"`
-	DueDate      string                             `json:"due_date"`
-	PeriodFrom   string                             `json:"period_from"`
-	PeriodTo     string                             `json:"period_to"`
-	Amount       int64                              `json:"amount"`
-	Currency     string                             `json:"currency"`
-	InvoiceCount int                                `json:"invoice_count"`
-	Status       domain.WithholdingProofStatus      `json:"status"`
-	Overdue      bool                               `json:"overdue"`
-	VerifiedAt   *time.Time                         `json:"verified_at,omitempty"`
-	VerifiedBy   *sharedDomain.ID                   `json:"verified_by,omitempty"`
-	RequestedAt  *time.Time                         `json:"requested_at,omitempty"`
-	Required     []string                           `json:"required_proofs"`
-	Documents    []WithholdingProofDocumentResponse `json:"documents"`
-	Invoices     []WithholdingProofInvoice          `json:"invoices,omitempty"`
-	Credits      []WithholdingProofCredit           `json:"credits,omitempty"`
-	Requests     []WithholdingProofRequestResponse  `json:"requests,omitempty"`
+	ID          sharedDomain.ID  `json:"id"`
+	LeaseID     sharedDomain.ID  `json:"lease_id"`
+	LeaseNumber string           `json:"lease_number,omitempty"`
+	OwnerID     sharedDomain.ID  `json:"owner_id"`
+	OwnerName   string           `json:"owner_name,omitempty"`
+	RenterID    *sharedDomain.ID `json:"renter_id,omitempty"`
+	RenterName  string           `json:"renter_name,omitempty"`
+	// RenterTaxNumber is the renter's tax number, empty when not recorded (the withholding screens ask
+	// for it).
+	RenterTaxNumber string                             `json:"renter_tax_number,omitempty"`
+	PropertyID      *sharedDomain.ID                   `json:"property_id,omitempty"`
+	PropertyName    string                             `json:"property_name,omitempty"`
+	DueDate         string                             `json:"due_date"`
+	PeriodFrom      string                             `json:"period_from"`
+	PeriodTo        string                             `json:"period_to"`
+	Amount          int64                              `json:"amount"`
+	Currency        string                             `json:"currency"`
+	InvoiceCount    int                                `json:"invoice_count"`
+	Status          domain.WithholdingProofStatus      `json:"status"`
+	Overdue         bool                               `json:"overdue"`
+	VerifiedAt      *time.Time                         `json:"verified_at,omitempty"`
+	VerifiedBy      *sharedDomain.ID                   `json:"verified_by,omitempty"`
+	RequestedAt     *time.Time                         `json:"requested_at,omitempty"`
+	Required        []string                           `json:"required_proofs"`
+	Documents       []WithholdingProofDocumentResponse `json:"documents"`
+	Invoices        []WithholdingProofInvoice          `json:"invoices,omitempty"`
+	Credits         []WithholdingProofCredit           `json:"credits,omitempty"`
+	Requests        []WithholdingProofRequestResponse  `json:"requests,omitempty"`
+	// DgiStatement is set when a recorded DGI account statement of the owner lists, in Part 3, withholding by this
+	// renter (same taxpayer number) for the proof's fiscal year. It is information for the agency; verifying the
+	// proof still needs the renter's documents (P0.5d2).
+	DgiStatement *WithholdingDgiStatement `json:"dgi_statement,omitempty"`
 }
 
 // WithholdingProofRequestResponse is one message of an official request.
@@ -218,6 +236,7 @@ func (s *WithholdingProofService) toResponse(p *domain.WithholdingProof, rules f
 		}
 		if resp.LeaseNumber == "" {
 			resp.LeaseNumber, resp.RenterName, resp.OwnerName, resp.PropertyName = r.LeaseNumber, r.RenterName, r.OwnerName, r.PropertyName
+			resp.RenterTaxNumber = r.RenterTaxNumber
 		}
 		if !withInvoices {
 			continue
@@ -245,6 +264,9 @@ func (s *WithholdingProofService) List(ctx context.Context, tenantID sharedDomai
 	for _, p := range proofs {
 		page.Items = append(page.Items, s.toResponse(p, rules, rows, false))
 	}
+	if err := s.flagDgi(ctx, tenantID, page.Items); err != nil {
+		return nil, err
+	}
 	return page, nil
 }
 
@@ -260,6 +282,11 @@ func (s *WithholdingProofService) Get(ctx context.Context, tenantID, id sharedDo
 		return nil, err
 	}
 	resp := s.toResponse(p, rules, rows, true)
+	flagged := []WithholdingProofResponse{resp}
+	if err := s.flagDgi(ctx, tenantID, flagged); err != nil {
+		return nil, err
+	}
+	resp = flagged[0]
 	reqs, err := s.repo.ListRequests(ctx, tenantID, p.ID)
 	if err != nil {
 		return nil, err
@@ -393,6 +420,12 @@ func (s *WithholdingProofService) credit(ctx context.Context, tenantID sharedDom
 			Components: components, Description: "renter withholding " + day(p.PeriodFrom) + " " + day(p.PeriodTo), CreatedBy: &by,
 		}); err != nil {
 			return err
+		}
+		if s.replacer != nil {
+			key := "withholding:" + p.ID.String() + ":" + strconv.Itoa(year)
+			if err := s.replacer.ReplaceForCredit(ctx, tenantID, p.OwnerID, *p.PropertyID, year, key, amount); err != nil {
+				return err
+			}
 		}
 	}
 	p.Status = domain.WithholdingProofCredited

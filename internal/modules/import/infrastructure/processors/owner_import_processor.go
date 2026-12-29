@@ -27,6 +27,7 @@ type PropertyTaxAccountServiceProvider func() *taxServices.PropertyTaxAccountSer
 
 // OwnerImportProcessor implements ImportProcessor for owner imports
 type OwnerImportProcessor struct {
+	partyVocabularyAware
 	ownerServiceProvider              OwnerServiceProvider
 	ownerService                      *ownerServices.OwnerServiceFacade // Cached for backwards compatibility
 	ownerRepositoryProvider           OwnerRepositoryProvider
@@ -63,6 +64,8 @@ func (p *OwnerImportProcessor) normalizeRecord(record map[string]string) map[str
 		"owner_passport_number":     "passport_number",
 		"owner_national_id":         "national_id",
 		"owner_tax_id":              "tax_id",
+		"owner_deceased_name":       "deceased_name",
+		"owner_death_date":          "death_date",
 	}
 
 	for src, dst := range ownerKeyMap {
@@ -90,7 +93,7 @@ func (p *OwnerImportProcessor) identityKey(ownerType, firstName, lastName, compa
 		return strings.ToLower(strings.TrimSpace(s))
 	}
 
-	isIndividual := ownerType == "" || ownerType == "individual"
+	isIndividual := !isOrganizationCategory(ownerType)
 	if isIndividual {
 		fn := normalizeStr(firstName)
 		ln := normalizeStr(lastName)
@@ -187,10 +190,10 @@ func (p *OwnerImportProcessor) GetTemplate() *importDomain.ProcessorTemplate {
 				DisplayName: "Owner Type",
 				Required:    false,
 				DataType:    "string",
-				Description: "Type of owner entity",
+				Description: "Owner category: individual (default), individual_enterprise, company, nonprofit, public_body, other_organization, succession (estate), or their labels in the agency's country (country pack); joint_tenancy (indivision) where the country accepts it.",
 				Example:     "individual",
 				Validation: &importDomain.FieldValidation{
-					AllowedValues: []string{"individual", "company", "trust", "partnership", "joint_tenancy"},
+					AllowedValues: []string{"individual", "individual_enterprise", "company", "nonprofit", "public_body", "other_organization", "succession", "joint_tenancy"},
 				},
 			},
 			{
@@ -200,6 +203,14 @@ func (p *OwnerImportProcessor) GetTemplate() *importDomain.ProcessorTemplate {
 				DataType:    "string",
 				Description: "Company name (required for non-individual owners)",
 				Example:     "Smith Property Holdings Inc.",
+			},
+			{
+				Name:        "legal_form",
+				DisplayName: "Legal Form",
+				Required:    false,
+				DataType:    "string",
+				Description: "Legal form of an organisation owner: a code of the country's legal forms (sarl, sas, gie, sci, other...) or its label (SARL, S.C.I, Entreprise individuelle); ignored for a person, an unknown value is left empty with a warning",
+				Example:     "SCI",
 			},
 			{
 				Name:        "manager_name",
@@ -332,7 +343,7 @@ func (p *OwnerImportProcessor) GetTemplate() *importDomain.ProcessorTemplate {
 				DisplayName: "Property Tax Jurisdiction",
 				Required:    false,
 				DataType:    "string",
-				Description: "Jurisdiction code for the property tax account (e.g., CI for Ivory Coast, SN for Senegal). Defaults to CI.",
+				Description: "Jurisdiction code for the property tax account (ISO country code); empty uses the agency's country.",
 				Example:     "CI",
 			},
 			{
@@ -384,7 +395,7 @@ func (p *OwnerImportProcessor) GetTemplate() *importDomain.ProcessorTemplate {
 				"national_id":               "CI-1234567890",
 				"tax_id":                    "",
 				"property_tax_account":      "NCC-2024-001234",
-				"property_tax_jurisdiction": "CI",
+				"property_tax_jurisdiction": "",
 				"property_tax_center":       "Centre des Impôts de Cocody",
 			},
 			{
@@ -469,25 +480,14 @@ func (p *OwnerImportProcessor) ValidateRecord(ctx context.Context, record map[st
 	}
 
 	// Get owner type (default to individual if not specified)
-	ownerType := strings.TrimSpace(record["owner_type"])
-	if ownerType == "" {
-		ownerType = "individual"
-	}
+	ownerType, isValidOwnerType := importOwnerCategory(ctx, record["owner_type"])
 
-	// Validate owner type enum
-	validOwnerTypes := map[string]bool{
-		"individual":    true,
-		"company":       true,
-		"trust":         true,
-		"partnership":   true,
-		"joint_tenancy": true,
-	}
-	isValidOwnerType := validOwnerTypes[ownerType]
+	// Validate owner type (codes, old codes and the labels of the agency's country)
 	if !isValidOwnerType {
 		errors = append(errors, importDomain.ValidationError{
 			Column:  "owner_type",
 			Value:   ownerType,
-			Message: fmt.Sprintf("invalid owner_type: %s (must be: individual, company, trust, partnership, or joint_tenancy)", ownerType),
+			Message: invalidOwnerTypeMessage,
 		})
 		// Don't continue with owner_type-specific validation if type is invalid
 		return errors
@@ -515,8 +515,8 @@ func (p *OwnerImportProcessor) ValidateRecord(ctx context.Context, record map[st
 	}
 
 	// Validation rules based on owner type
-	if ownerType == "individual" {
-		// For individuals, first_name and last_name are required
+	if !isOrganizationCategory(ownerType) {
+		// For natural persons (individuals and sole proprietors), first_name and last_name are required
 		if firstName := strings.TrimSpace(record["first_name"]); firstName == "" {
 			errors = append(errors, importDomain.ValidationError{
 				Column:  "first_name",
@@ -559,6 +559,11 @@ func (p *OwnerImportProcessor) ProcessRecord(
 	tenantID, userID domain.ID,
 	options importDomain.ProcessOptions,
 ) (*importDomain.ProcessResult, error) {
+	// The agency's country vocabulary (categories, legal forms, labels) for this row's parsing.
+	ctx, err := p.vocabularyContext(ctx, tenantID)
+	if err != nil {
+		return nil, err
+	}
 	record = p.normalizeRecord(record)
 
 	result := &importDomain.ProcessResult{
@@ -582,10 +587,7 @@ func (p *OwnerImportProcessor) ProcessRecord(
 
 	email := strings.TrimSpace(record["email"])
 	phone := strings.TrimSpace(record["phone"])
-	ownerType := strings.TrimSpace(record["owner_type"])
-	if ownerType == "" {
-		ownerType = "individual"
-	}
+	ownerType, _ := importOwnerCategory(ctx, record["owner_type"])
 
 	// Get name fields for duplicate comparison (needed for phone and email checks)
 	firstName := strings.TrimSpace(record["first_name"])
@@ -625,7 +627,7 @@ func (p *OwnerImportProcessor) ProcessRecord(
 		repo := p.getOwnerRepository()
 		if repo != nil {
 			search := ""
-			if ownerType == "" || ownerType == "individual" {
+			if !isOrganizationCategory(ownerType) {
 				if firstName != "" || lastName != "" {
 					search = strings.TrimSpace(firstName + " " + lastName)
 				}
@@ -710,7 +712,8 @@ func (p *OwnerImportProcessor) ProcessRecord(
 	}
 
 	// Convert to create request (no synthetic/dummy emails)
-	createReq := p.convertToCreateRequest(record)
+	createReq := p.convertToCreateRequest(ctx, record)
+	createReq.LegalForm = importLegalForm(ctx, p.normalizeRecord(record), createReq.OwnerType, result, "legal_form", "owner_legal_form")
 	createReq.Salutation, createReq.ManagerSalutation = salutation, managerSalutation
 
 	// Create the owner using the service (use getter to always get current facade with encryption)
@@ -796,21 +799,21 @@ func (p *OwnerImportProcessor) ProcessRecord(
 	if propertyTaxAccount != "" {
 		taxAccountService := p.getPropertyTaxAccountService()
 		if taxAccountService != nil {
-			// Get jurisdiction (default to CI if not provided)
+			// Without a jurisdiction the number goes to the owner's tax profile in the agency's country
+			// (created or updated: a tax_id column may already have created it); never a hard-coded country.
 			jurisdiction := strings.TrimSpace(record["property_tax_jurisdiction"])
+			var err error
 			if jurisdiction == "" {
-				jurisdiction = "CI"
+				jurisdiction = "agency"
+				err = taxAccountService.SetOwnerTaxNumber(ctx, tenantID, userID, response.ID, propertyTaxAccount)
+			} else {
+				_, err = taxAccountService.CreateAccount(ctx, taxServices.CreatePropertyTaxAccountRequest{
+					OwnerID:          response.ID,
+					OwnerCode:        response.OwnerCode,
+					JurisdictionCode: jurisdiction,
+					AccountNumber:    &propertyTaxAccount,
+				}, userID, tenantID)
 			}
-
-			// Create property tax account request
-			taxAccountReq := taxServices.CreatePropertyTaxAccountRequest{
-				OwnerID:          response.ID,
-				OwnerCode:        response.OwnerCode,
-				JurisdictionCode: jurisdiction,
-				AccountNumber:    &propertyTaxAccount,
-			}
-
-			_, err := taxAccountService.CreateAccount(ctx, taxAccountReq, userID, tenantID)
 			if err != nil {
 				// Don't fail the import, just add a warning
 				result.ProcessingErrors = append(result.ProcessingErrors, importDomain.ProcessingError{
@@ -881,15 +884,12 @@ func (p *OwnerImportProcessor) isSameOwnerIdentity(existingOwner *ownerDomain.Ow
 }
 
 // convertToCreateRequest converts a CSV record to an owner create request.
-func (p *OwnerImportProcessor) convertToCreateRequest(record map[string]string) ownerServices.CreateOwnerRequest {
+func (p *OwnerImportProcessor) convertToCreateRequest(ctx context.Context, record map[string]string) ownerServices.CreateOwnerRequest {
 	record = p.normalizeRecord(record)
 
 	email := strings.TrimSpace(record["email"])
 	// Default owner type to "individual" if not provided
-	ownerType := strings.TrimSpace(record["owner_type"])
-	if ownerType == "" {
-		ownerType = "individual"
-	}
+	ownerType, _ := importOwnerCategory(ctx, record["owner_type"])
 
 	// Default status to "active" if not provided
 	status := strings.TrimSpace(record["status"])
@@ -920,6 +920,8 @@ func (p *OwnerImportProcessor) convertToCreateRequest(record map[string]string) 
 		PassportNumber: strings.TrimSpace(record["passport_number"]),
 		NationalID:     strings.TrimSpace(record["national_id"]),
 		TaxID:          strings.TrimSpace(record["tax_id"]),
+		// A migrated estate opens verified: no checks on import.
+		SuccessionImport: importSuccession(record, string(ownerType), "deceased_name", "death_date", nil),
 	}
 
 	if legacyOwnerID := strings.TrimSpace(record["legacy_owner_id"]); legacyOwnerID != "" {

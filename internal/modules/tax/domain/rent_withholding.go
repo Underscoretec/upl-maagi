@@ -18,8 +18,12 @@ const RuleKeyRentWithholding = "withholding.rent_at_source"
 // RentWithholdingBaseRent is the only base: the rent alone, never charges, fees or penalties.
 const RentWithholdingBaseRent = "rent"
 
-// Renter types (rental module values) a pack entry may list.
-var rentWithholdingRenterTypes = map[string]bool{"individual": true, "company": true, "association": true, "government": true}
+// Renter types (rental module values: the party categories, plus the old association and government codes
+// that earlier catalog entries list) a pack entry may list.
+var rentWithholdingRenterTypes = map[string]bool{
+	"individual": true, "individual_enterprise": true, "company": true, "nonprofit": true, "public_body": true,
+	"other_organization": true, "association": true, "government": true,
+}
 
 // Lease types (rental module values) a pack entry may list as a filter.
 var rentWithholdingLeaseTypes = map[string]bool{"residential": true, "commercial": true, "short_term": true, "vacation": true}
@@ -36,11 +40,18 @@ type RentWithholdingRule struct {
 	// taxpayer categories say which rate category an owner pays). An owner whose rate category is missing
 	// cannot be withheld on.
 	RateBpsByRateCategory map[string]int `json:"rate_bps_by_rate_category"`
-	Base                  string         `json:"base"`
+	// RateCategoryBySubcategory gives the rate category of an owner whose tax profile has one of these
+	// taxpayer subcategories, ahead of the category's own (Côte d'Ivoire: an SCI letting its own property
+	// pays the individual rate although it is a company).
+	RateCategoryBySubcategory map[string]string `json:"rate_category_by_subcategory,omitempty"`
+	Base                      string            `json:"base"`
 	// RenterTypes lists the renter types that may withhold.
 	RenterTypes []string `json:"renter_types"`
 	// LeaseTypes optionally limits withholding to some lease types; empty means any.
 	LeaseTypes []string `json:"lease_types,omitempty"`
+	// RequiresRenterTaxNumber: a lease may withhold only when its renter's tax number is recorded (Côte
+	// d'Ivoire: the NCC, carried by the tax authority receipt and certificate the renter gives).
+	RequiresRenterTaxNumber bool `json:"requires_renter_tax_number,omitempty"`
 	// Labels names the rent notice line per language; "{rate}" is replaced by the rate ("12 %").
 	Labels map[string]string      `json:"labels"`
 	Proofs []RentWithholdingProof `json:"proofs"`
@@ -62,6 +73,11 @@ func (r RentWithholdingRule) Validate() error {
 	for cat, bps := range r.RateBpsByRateCategory {
 		if !componentCode.MatchString(cat) || bps <= 0 || bps > 10000 {
 			return bad("rate for " + cat + " must be between 1 and 10000 basis points")
+		}
+	}
+	for sub, rc := range r.RateCategoryBySubcategory {
+		if _, ok := r.RateBpsByRateCategory[rc]; !categoryCode.MatchString(sub) || !ok {
+			return bad("subcategory " + sub + " must map to a rate category with a rate")
 		}
 	}
 	if r.Base != RentWithholdingBaseRent {
@@ -169,13 +185,21 @@ func parseRentWithholding(raw json.RawMessage) (RentWithholdingRule, error) {
 // ErrCodeRentWithholdingRateUnknown: the owner's rate category has no withholding rate in the pack.
 const ErrCodeRentWithholdingRateUnknown = "tax.rent_withholding.rate_unknown"
 
-// RentWithholdingRateBps returns the withholding rate for an owner: the taxpayer category of the owner's
-// tax profile when it has one, else the category the pack gives the owner's legal identity, then the rate
-// category of the category's default asset holding (an individual business without one is taken as
-// holding the property as an enterprise asset). ok is false when the year has no withholding rule.
-func (rs *RuleSet) RentWithholdingRateBps(taxpayerType TaxpayerType, ownerType string) (rateBps int, ok bool, err error) {
+// RentWithholdingRateBps returns the withholding rate for an owner: the rate category the rule gives the
+// subcategory of the owner's tax profile, when it gives one; else the taxpayer category of the profile
+// when it has one, else the category the pack gives the owner's legal identity, then the rate category of
+// the category's default asset holding (an individual business without one is taken as holding the
+// property as an enterprise asset). ok is false when the year has no withholding rule.
+func (rs *RuleSet) RentWithholdingRateBps(taxpayerType TaxpayerType, subcategory, ownerType string) (rateBps int, ok bool, err error) {
 	if rs == nil || rs.RentWithholding == nil {
 		return 0, false, nil
+	}
+	if rc, mapped := rs.RentWithholding.RateCategoryBySubcategory[subcategory]; mapped && taxpayerType != TaxpayerTypeUnknown && subcategory != "" {
+		bps, has := rs.RentWithholding.RateBpsFor(rc)
+		if !has {
+			return 0, true, NewFiscalError(ErrCodeRentWithholdingRateUnknown, "no withholding rate for the owner's rate category "+rc)
+		}
+		return bps, true, nil
 	}
 	cats := rs.TaxpayerCategories
 	category := taxpayerType

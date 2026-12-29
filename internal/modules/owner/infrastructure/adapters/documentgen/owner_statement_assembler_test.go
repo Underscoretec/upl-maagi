@@ -13,6 +13,7 @@ import (
 	propertyDomain "maagi/internal/modules/property/domain"
 	rentalDomain "maagi/internal/modules/rental/domain"
 	sharedDomain "maagi/internal/shared/domain"
+	"maagi/internal/shared/i18n"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -584,6 +585,17 @@ func TestOwnerStatementAssembler_AssembleData_ProjectsAggregatorSnapshot(t *test
 	require.Len(t, tenants, 1)
 	assert.Equal(t, "Jane Tester", tenants[0]["name"])
 	assert.Equal(t, int64(30_000), tenants[0]["agencyCommission"])
+	// The period's bounds are handed over on their own, for templates that word the range in their language.
+	assert.Equal(t, "01/04/2026", data["periodStart"])
+	assert.Equal(t, "30/04/2026", data["periodEnd"])
+	// No hard-coded city; the period range follows the document language (French by default).
+	assert.NotContains(t, data, "city", "no agency details wired: no city, never a default one")
+	assert.Equal(t, "01/04/2026 au 30/04/2026", data["period"])
+
+	en, err := a.AssembleData(context.Background(), services.EntityRef{EntityType: "owner", EntityID: sharedDomain.NewID()},
+		sharedDomain.NewID(), map[string]interface{}{"period": "2026-04", "language": "en"})
+	require.NoError(t, err)
+	assert.Equal(t, "01/04/2026 to 30/04/2026", en["period"])
 }
 
 // Owner-facing statements show the owner's contact details partially masked;
@@ -627,4 +639,55 @@ func TestOwnerStatementAssembler_AssembleData_AggregatorError(t *testing.T) {
 	_, err := a.AssembleData(context.Background(), services.EntityRef{EntityType: "owner", EntityID: sharedDomain.NewID()},
 		sharedDomain.NewID(), map[string]interface{}{"period": "2026-04"})
 	require.ErrorIs(t, err, assert.AnError)
+}
+
+func TestLocalizeReserveLine_WordsTheLineInTheStatementLanguage(t *testing.T) {
+	i18n.Init()
+	set := aggPkg.ExpenseLine{Category: "tax_reserve", Purpose: "reserve_held", Amount: 50_000, Description: "Set aside for property tax (plan v3)"}
+	item := map[string]interface{}{"description": set.Description}
+	localizeReserveLine("fr", set, item)
+	if item["description"] != "Mis de côté pour l'impôt foncier (plan v3)" {
+		t.Fatalf("fr set-aside: %v", item["description"])
+	}
+	localizeReserveLine("en", set, item)
+	if item["description"] != "Set aside for property tax (plan v3)" {
+		t.Fatalf("en set-aside: %v", item["description"])
+	}
+
+	released := aggPkg.ExpenseLine{Category: "tax_reserve", Purpose: "reserve_held", Amount: -20_000, Description: "Tax reserve released (plan v3)"}
+	item = map[string]interface{}{"description": released.Description}
+	localizeReserveLine("fr", released, item)
+	if item["description"] != "Réserve d'impôt libérée (plan v3)" {
+		t.Fatalf("fr release: %v", item["description"])
+	}
+
+	other := aggPkg.ExpenseLine{Category: "repairs", Purpose: "owner_cost", Description: "Plumber (plan v3)"}
+	item = map[string]interface{}{"description": other.Description}
+	localizeReserveLine("fr", other, item)
+	if item["description"] != "Plumber (plan v3)" {
+		t.Fatalf("other lines are left alone: %v", item["description"])
+	}
+}
+
+type fakeAgencyDetails struct{ city string }
+
+func (f fakeAgencyDetails) AgencyDocumentDetails(context.Context, sharedDomain.ID, string) (*services.AgencyDocumentDetails, error) {
+	return &services.AgencyDocumentDetails{City: f.city}, nil
+}
+
+// The statement carries the agency's city when it is known, and none otherwise.
+func TestOwnerStatementAssembler_AssembleData_AgencyCity(t *testing.T) {
+	for city, want := range map[string]bool{"Bouaké": true, "": false} {
+		a := newTestStatementAssembler()
+		a.SetAggregator(&fakeStatementAggregator{snap: &aggPkg.OwnerStatementSnapshot{Currency: "XOF"}})
+		a.SetAgencyDetails(fakeAgencyDetails{city: city})
+		data, err := a.AssembleData(context.Background(), services.EntityRef{EntityType: "owner", EntityID: sharedDomain.NewID()},
+			sharedDomain.NewID(), map[string]interface{}{"period": "2026-04"})
+		require.NoError(t, err)
+		if want {
+			assert.Equal(t, city, data["city"])
+		} else {
+			assert.NotContains(t, data, "city")
+		}
+	}
 }

@@ -132,13 +132,57 @@ func (h *OwnerHandler) ListOwners(c *gin.Context) {
 	_ = c.ShouldBindQuery(&pp)
 	pp.Defaults()
 
-	response, err := h.ownerService.ListOwnersByType(c.Request.Context(), tenantIDParsed, pp.PageSize, pp.Offset(), search, status, verificationStatus, idVerificationStatus, ownerType)
+	// The owner directory filters (onboarding redesign §3.8); verification filters and owner_type keep the older path.
+	var response *services.OwnersResponse
+	if verificationStatus == "" && idVerificationStatus == "" && ownerType == "" {
+		var categories []string
+		for _, v := range strings.Split(c.Query("categories"), ",") {
+			if v = strings.TrimSpace(v); v != "" {
+				categories = append(categories, v)
+			}
+		}
+		response, err = h.ownerService.ListOwnerDirectory(c.Request.Context(), tenantIDParsed, services.OwnerDirectoryQuery{
+			Search: search, Status: status, Categories: categories,
+			Contact: c.Query("contact"), ContactName: c.Query("contact_name"), Properties: c.Query("properties"),
+			Engagement: c.Query("engagement"), TaxProfile: c.Query("tax_profile"), PayoutAccount: c.Query("payout_account"),
+			Documents: c.Query("documents"), SortBy: c.Query("sort_by"), SortOrder: c.Query("sort_order"),
+			Page: pp.Page, PageSize: pp.PageSize,
+		})
+	} else {
+		response, err = h.ownerService.ListOwnersByType(c.Request.Context(), tenantIDParsed, pp.PageSize, pp.Offset(), search, status, verificationStatus, idVerificationStatus, ownerType)
+	}
 	if err != nil {
+		var de *domain.DomainError
+		if errors.As(err, &de) && de.Type == services.ErrCodeInvalidOwnerFilter {
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, de.Type, de.Message, nil)
+			return
+		}
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to list owners", err)
 		return
 	}
 
 	presentation.SendPaginatedResponse(c, "Owners retrieved successfully", response.Owners, response.Total, pp.Page, pp.PageSize)
+}
+
+// GetOwnerSummary answers the portfolio counts of the owner directory: all, active, inactive and per
+// category, over the agency's whole portfolio.
+func (h *OwnerHandler) GetOwnerSummary(c *gin.Context) {
+	tenantID, exists := c.Get("tenant_id")
+	if !exists {
+		presentation.SendErrorResponse(c, http.StatusUnauthorized, "Tenant not found", nil)
+		return
+	}
+	tenantIDParsed, err := presentation.ParseIDFromContext(tenantID)
+	if err != nil {
+		presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid tenant ID format", err)
+		return
+	}
+	summary, err := h.ownerService.OwnerSummary(c.Request.Context(), tenantIDParsed)
+	if err != nil {
+		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to count owners", err)
+		return
+	}
+	presentation.SendSuccessResponse(c, http.StatusOK, "Owner summary retrieved", summary)
 }
 
 // GetOwner retrieves an owner by ID with masked sensitive data
@@ -329,7 +373,7 @@ func (h *OwnerHandler) CreateOwner(c *gin.Context) {
 				"entitlement.quota_exceeded", "Your plan's owner limit has been reached.", nil)
 			return
 		}
-		if sendOwnerRuleError(c, err) {
+		if sendOwnerInputError(c, err) {
 			return
 		}
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to create owner", err)
@@ -431,7 +475,7 @@ func (h *OwnerHandler) UpdateOwner(c *gin.Context) {
 			presentation.SendErrorResponse(c, http.StatusNotFound, "Owner not found", err)
 			return
 		}
-		if sendOwnerRuleError(c, err) {
+				if sendOwnerInputError(c, err) {
 			return
 		}
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to update owner", err)
@@ -485,6 +529,10 @@ func (h *OwnerHandler) DeleteOwner(c *gin.Context) {
 			// Expected business-rule rejection, not a server error.
 			presentation.SendErrorResponse(c, http.StatusConflict,
 				"Owner has active properties; reassign or remove them before deleting", err)
+			return
+		}
+		if errors.Is(err, ownerDomain.ErrOwnerNotFound) {
+			presentation.SendErrorResponse(c, http.StatusNotFound, "Owner not found", err)
 			return
 		}
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to delete owner", err)
@@ -628,14 +676,19 @@ func sendOwnerLookupError(c *gin.Context, err error) {
 	presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to retrieve owner", err)
 }
 
-// sendOwnerRuleError answers 400 with the rule's own code (NAME_REQUIRED,
-// INVALID_OWNER_TYPE, ...) when err wraps a domain rule error. The services
-// wrap what the domain returns, so it is found with errors.As, not ==.
-func sendOwnerRuleError(c *gin.Context, err error) bool {
+// sendOwnerInputError answers an owner the rules refuse (missing names, a category or legal form the
+// agency's country does not have) with a 400 carrying the rule's own code (NAME_REQUIRED,
+// INVALID_OWNER_TYPE, ...). The services wrap what the domain returns, so it is found with
+// errors.As, not ==. Reports whether it responded.
+func sendOwnerInputError(c *gin.Context, err error) bool {
 	var de *domain.DomainError
-	if !errors.As(err, &de) {
-		return false
+	if errors.As(err, &de) {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, de.Type, de.Message, nil)
+		return true
 	}
-	presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, de.Type, de.Message, nil)
-	return true
+	if errors.Is(err, ownerDomain.ErrInvalidOwner) {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "owner.validation_failed", "The owner is missing required details", nil)
+		return true
+	}
+	return false
 }

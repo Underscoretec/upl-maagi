@@ -246,6 +246,12 @@
             </p>
           </section>
 
+          <!-- Tax instalments a payment to the tax authority pays -->
+          <DisbursementTaxAllocations
+            v-if="disbursement.payeeType === 'tax_authority' && disbursement.taxAllocations.length > 0"
+            :allocations="disbursement.taxAllocations"
+          />
+
           <!-- Payments (partial / instalment payments) -->
           <DisbursementPaymentsSection
             v-if="showPayments"
@@ -284,6 +290,7 @@ import { useDisbursementsStore } from '@/stores/disbursements'
 import type { Disbursement, DisbursementStatus } from '@/services/disbursementApi'
 import DisbursementTransitionMenu from './DisbursementTransitionMenu.vue'
 import DisbursementPaymentsSection from './DisbursementPaymentsSection.vue'
+import DisbursementTaxAllocations from './DisbursementTaxAllocations.vue'
 import { FUNDING_STYLE, type FundingKey } from '../payables/funding'
 import { formatMoney, fromMinorUnits } from '@/utils/currency'
 import { formatCalendarDate } from '@/utils/date'

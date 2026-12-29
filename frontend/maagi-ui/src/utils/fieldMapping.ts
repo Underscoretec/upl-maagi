@@ -1,7 +1,7 @@
 /**
  * Field Mapping Utility
  * Handles field mapping suggestions and definitions for CSV imports
- * Includes French-to-English mappings for Ivory Coast tax spreadsheets
+ * Includes French and English aliases for the tax opening position template
  */
 
 export interface FieldDefinition {
@@ -21,389 +21,61 @@ export interface FieldMapping {
 }
 
 /**
- * Tax record field definitions
+ * The tax opening position template (property tax redesign P0.4e): one row per taxable asset of an owner and
+ * fiscal year. An agency maps its own sheet onto it.
  */
-export const TAX_RECORD_FIELDS: FieldDefinition[] = [
-  // Owner identification (at least one required)
-  {
-    name: 'owner_code',
-    label: 'Owner Code',
-    labelFr: 'Code Propriétaire',
-    required: false, // Not strictly required if owner_name is provided
-    type: 'string',
-    description: 'Unique identifier for the property owner. Preferred for matching.'
-  },
-  {
-    name: 'owner_name',
-    label: 'Owner Name',
-    labelFr: 'Propriétaire',
-    required: false, // Can be used for matching if owner_code not available
-    type: 'string',
-    description: 'Name of the property owner. Used for matching if owner_code not provided.'
-  },
-  {
-    name: 'property_code',
-    label: 'Property Code',
-    labelFr: 'Code Bien',
-    required: false,
-    type: 'string',
-    description: 'Unique property code (e.g., PR-A1B2C3) for precise property matching. Overrides property_ref if both provided.'
-  },
-  {
-    name: 'property_ref',
-    label: 'Property Reference',
-    labelFr: 'Bien',
-    required: false,
-    type: 'string',
-    description: 'Property reference or identifier (legacy field, prefer property_code)'
-  },
-
-  // Location
-  {
-    name: 'municipality',
-    label: 'Municipality',
-    labelFr: 'Commune',
-    required: false,
-    type: 'string',
-    description: 'Municipality or city'
-  },
-  {
-    name: 'neighborhood',
-    label: 'Neighborhood',
-    labelFr: 'Quartier',
-    required: false,
-    type: 'string',
-    description: 'Neighborhood or district'
-  },
-
-  // Tax account information
-  {
-    name: 'tax_account_number',
-    label: 'Tax Account Number',
-    labelFr: 'Compte Contribuable',
-    required: false,
-    type: 'string',
-    description: 'Tax registration number (e.g., NCC in Ivory Coast)'
-  },
-  {
-    name: 'tax_center',
-    label: 'Tax Center',
-    labelFr: "Centre d'imposition",
-    required: false,
-    type: 'string',
-    description: 'Tax center or office'
-  },
-  {
-    name: 'accounting_post',
-    label: 'Accounting Post',
-    labelFr: 'Poste Comptable',
-    required: false,
-    type: 'string',
-    description: 'Accounting office'
-  },
-
-  // Financial information
-  {
-    name: 'previous_arrears',
-    label: 'Previous Arrears',
-    labelFr: 'Arriérés',
-    required: false,
-    type: 'number',
-    description: 'Outstanding balance from previous years'
-  },
-  {
-    name: 'penalties',
-    label: 'Penalties',
-    labelFr: 'Pénalité',
-    required: false,
-    type: 'number',
-    description: 'Late payment penalties'
-  },
-  {
-    name: 'annual_tax',
-    label: 'Annual Tax',
-    labelFr: 'Montant Impôt',
-    required: false,
-    type: 'number',
-    description: 'Annual property tax amount'
-  },
-  {
-    name: 'total_due',
-    label: 'Total Due',
-    labelFr: 'Total dû',
-    required: false,
-    type: 'number',
-    description: 'Total amount due'
-  },
-  {
-    name: 'total_paid',
-    label: 'Total Paid',
-    labelFr: 'Total Versé',
-    required: false,
-    type: 'number',
-    description: 'Total amount paid'
-  },
-  {
-    name: 'balance',
-    label: 'Balance',
-    labelFr: 'Reste à payer',
-    required: false,
-    type: 'number',
-    description: 'Remaining balance'
-  },
-  {
-    name: 'tax_year',
-    label: 'Tax Year',
-    labelFr: 'Année fiscale',
-    required: false,
-    type: 'number',
-    description: 'Tax year'
-  },
-
-  // Monthly payments
-  {
-    name: 'month_01',
-    label: 'January',
-    labelFr: 'Janv.',
-    required: false,
-    type: 'number',
-    description: 'January payment'
-  },
-  {
-    name: 'month_02',
-    label: 'February',
-    labelFr: 'Fév.',
-    required: false,
-    type: 'number',
-    description: 'February payment'
-  },
-  {
-    name: 'month_03',
-    label: 'March',
-    labelFr: 'Mars',
-    required: false,
-    type: 'number',
-    description: 'March payment'
-  },
-  {
-    name: 'month_04',
-    label: 'April',
-    labelFr: 'Avr.',
-    required: false,
-    type: 'number',
-    description: 'April payment'
-  },
-  {
-    name: 'month_05',
-    label: 'May',
-    labelFr: 'Mai',
-    required: false,
-    type: 'number',
-    description: 'May payment'
-  },
-  {
-    name: 'month_06',
-    label: 'June',
-    labelFr: 'Juin',
-    required: false,
-    type: 'number',
-    description: 'June payment'
-  },
-  {
-    name: 'month_07',
-    label: 'July',
-    labelFr: 'Juil.',
-    required: false,
-    type: 'number',
-    description: 'July payment'
-  },
-  {
-    name: 'month_08',
-    label: 'August',
-    labelFr: 'Août',
-    required: false,
-    type: 'number',
-    description: 'August payment'
-  },
-  {
-    name: 'month_09',
-    label: 'September',
-    labelFr: 'Sept.',
-    required: false,
-    type: 'number',
-    description: 'September payment'
-  },
-  {
-    name: 'month_10',
-    label: 'October',
-    labelFr: 'Oct.',
-    required: false,
-    type: 'number',
-    description: 'October payment'
-  },
-  {
-    name: 'month_11',
-    label: 'November',
-    labelFr: 'Nov.',
-    required: false,
-    type: 'number',
-    description: 'November payment'
-  },
-  {
-    name: 'month_12',
-    label: 'December',
-    labelFr: 'Déc.',
-    required: false,
-    type: 'number',
-    description: 'December payment'
-  },
-
-  // Additional fields
-  {
-    name: 'notes',
-    label: 'Notes',
-    labelFr: 'Notes',
-    required: false,
-    type: 'string',
-    description: 'Additional notes or comments about the tax record'
-  },
-  {
-    name: 'action_items',
-    label: 'Action Items',
-    labelFr: 'Actions à faire',
-    required: false,
-    type: 'string',
-    description: 'Action items or follow-up tasks'
-  }
+export const TAX_OPENING_FIELDS: FieldDefinition[] = [
+  { name: 'owner_code', label: 'Owner code', labelFr: 'Code propriétaire', required: false, type: 'string', description: 'The owner\'s code; owner_code or legacy_owner_id is required.' },
+  { name: 'legacy_owner_id', label: 'Legacy owner ID', labelFr: 'ID propriétaire (ancien système)', required: false, type: 'string', description: 'The owner\'s id in the previous system.' },
+  { name: 'property_code', label: 'Property code', labelFr: 'Code bien', required: false, type: 'string', description: 'The property code; optional when the owner has a single property.' },
+  { name: 'legacy_property_id', label: 'Legacy property ID', labelFr: 'ID bien (ancien système)', required: false, type: 'string', description: 'The property\'s id in the previous system.' },
+  { name: 'fiscal_year', label: 'Fiscal year', labelFr: 'Exercice', required: true, type: 'number', description: 'The fiscal year; it must be open.' },
+  { name: 'taxpayer_account', label: 'Taxpayer account', labelFr: 'Compte contribuable', required: false, type: 'string', description: 'As printed on the notice, without spaces (1234567A).' },
+  { name: 'taxpayer_type', label: 'Taxpayer type', labelFr: 'Catégorie du contribuable', required: false, type: 'string', description: 'individual, individual_enterprise or legal_entity.' },
+  { name: 'accounting_post', label: 'Accounting post', labelFr: 'Poste comptable', required: false, type: 'string', description: 'The post the notice is paid at.' },
+  { name: 'cadastral_reference', label: 'Cadastral reference', labelFr: 'Référence cadastrale', required: false, type: 'string', description: 'Parcel or lot; tells several lots of one property apart.' },
+  { name: 'article_number', label: 'Article number', labelFr: 'Numéro d\'article', required: false, type: 'string', description: 'The tax office key on the notice, receipts and account statement.' },
+  { name: 'notice_number', label: 'Notice number', labelFr: 'Numéro de l\'avis', required: false, type: 'string', description: 'The notice number as printed.' },
+  { name: 'notice_date', label: 'Notice date', labelFr: 'Date de l\'avis', required: false, type: 'date', description: 'YYYY-MM-DD.' },
+  { name: 'estimated_total', label: 'Estimated total', labelFr: 'Montant communiqué', required: false, type: 'number', description: 'The amount communicated to the owner before the notice.' },
+  { name: 'previous_year_total', label: 'Previous year total', labelFr: 'Impôt de l\'année précédente', required: false, type: 'number', description: 'Last year\'s tax.' },
+  { name: 'notice_total', label: 'Notice total', labelFr: 'Montant de l\'avis', required: false, type: 'number', description: 'The tax assessed on the notice.' },
+  { name: 'instalment_terms', label: 'Instalment terms', labelFr: 'Échéancier', required: false, type: 'string', description: 'individual (4) or legal_entity (2).' },
+  { name: 'arrears', label: 'Arrears', labelFr: 'Arriérés', required: false, type: 'number', description: 'Owed for earlier years at the start of the year.' },
+  { name: 'penalties', label: 'Penalties', labelFr: 'Pénalités', required: false, type: 'number', description: 'Penalties of the year.' },
+  { name: 'paid_to_date', label: 'Paid to date', labelFr: 'Montant réglé', required: false, type: 'number', description: 'Paid towards the arrears and the year (arrears first).' },
+  { name: 'paid_to_date_on', label: 'Paid to date on', labelFr: 'Date du montant réglé', required: false, type: 'date', description: 'YYYY-MM-DD.' },
+  { name: 'balance', label: 'Balance', labelFr: 'Reste à payer', required: false, type: 'number', description: 'Check: arrears + notice + penalties - paid to date.' },
+  { name: 'internal_notes', label: 'Internal notes', labelFr: 'Notes internes', required: false, type: 'string', description: 'The agency\'s internal note (not shown to the owner).' },
 ]
 
 /**
- * Common header aliases (French → English)
- * Keys are lowercase normalized versions
+ * Common header aliases (French and English), most specific first: a header matches the first field whose alias it
+ * equals, then contains.
  */
 const HEADER_ALIASES: Record<string, string[]> = {
-  // Owner code
-  owner_code: [
-    'code propriétaire',
-    'code proprietaire',
-    'code proprio',
-    'owner code',
-    'owner_code',
-    'ownercode',
-    'propriétaire code',
-    'proprietaire code'
-  ],
-
-  // Owner name
-  owner_name: [
-    'propriétaire',
-    'proprietaire',
-    'nom propriétaire',
-    'nom proprietaire',
-    'owner name',
-    'owner_name',
-    'ownername',
-    'nom',
-    'name'
-  ],
-
-  // Property code (for precise property matching)
-  property_code: [
-    'property_code',
-    'property code',
-    'propertycode',
-    'code propriété',
-    'code propriete',
-    'code_propriete',
-    'code bien',
-    'code_bien',
-    'property id',
-    'property_id'
-  ],
-
-  // Property reference (legacy)
-  property_ref: [
-    'bien',
-    'property',
-    'property ref',
-    'property_ref',
-    'référence bien',
-    'reference bien',
-    'ref bien'
-  ],
-
-  // Location
-  municipality: ['commune', 'municipality', 'ville', 'city'],
-  neighborhood: ['quartier', 'neighborhood', 'district', 'zone'],
-
-  // Tax account
-  tax_account_number: [
-    'ncc',
-    'compte contribuable',
-    'numéro contribuable',
-    'numero contribuable',
-    'tax account',
-    'tax_account_number',
-    'tax id',
-    'tax_id'
-  ],
-  tax_center: [
-    "centre d'imposition",
-    'centre imposition',
-    'centre fiscal',
-    'tax center',
-    'tax_center'
-  ],
-  accounting_post: [
-    'poste comptable',
-    'accounting post',
-    'accounting_post',
-    'poste',
-    'comptable'
-  ],
-
-  // Financial
-  previous_arrears: ['arriérés', 'arrieres', 'arrears', 'previous_arrears', 'arrérages', 'arriérés impôts', 'arrieres impots', 'arrears tax'],
-  penalties: ['pénalité', 'penalite', 'penalty', 'penalties', 'pénalités', 'penalites'],
-  annual_tax: [
-    'montant impôt',
-    'montant impot',
-    'impôt annuel',
-    'impot annuel',
-    'annual tax',
-    'annual_tax',
-    'taxe annuelle',
-    'impot'
-  ],
-  total_due: ['total dû', 'total du', 'total due', 'total_due', 'montant total', 'total impôts dûs', 'total impots dus', 'total impôts', 'total impots'],
-  total_paid: ['total versé', 'total verse', 'total paid', 'total_paid', 'versements'],
-  balance: [
-    'reste à payer',
-    'reste a payer',
-    'balance',
-    'solde',
-    'restant',
-    'remaining'
-  ],
-  tax_year: ['année', 'annee', 'year', 'tax_year', 'exercice', 'année fiscale'],
-
-  // Months - support both full and abbreviated
-  month_01: ['janvier', 'janv', 'janv.', 'jan', 'january'],
-  month_02: ['février', 'fevrier', 'fév', 'fev', 'fév.', 'feb', 'february'],
-  month_03: ['mars', 'mar', 'march'],
-  month_04: ['avril', 'avr', 'avr.', 'apr', 'april'],
-  month_05: ['mai', 'may'],
-  month_06: ['juin', 'jun', 'june'],
-  month_07: ['juillet', 'juil', 'juil.', 'jul', 'july'],
-  month_08: ['août', 'aout', 'aoû', 'aou', 'aug', 'august'],
-  month_09: ['septembre', 'sept', 'sept.', 'sep', 'september'],
-  month_10: ['octobre', 'oct', 'oct.', 'october'],
-  month_11: ['novembre', 'nov', 'nov.', 'november'],
-  month_12: ['décembre', 'decembre', 'déc', 'dec', 'déc.', 'december'],
-
-  // Additional fields - notes/observations (including common typos)
-  notes: ['notes', 'note', 'remarques', 'remarque', 'observations', 'observation', 'obsevations', 'obsevation', 'commentaires', 'commentaire', 'comments', 'comment'],
-  action_items: ['action items', 'action_items', 'actions', 'actions à faire', 'actions a faire', 'actions à mener', 'actions a mener', 'tâches', 'taches', 'to do', 'todo', 'à faire', 'a faire', 'follow up', 'follow-up', 'suivi']
+  owner_code: ['code proprietaire', 'code proprio', 'owner code', 'owner_code', 'ownercode'],
+  legacy_owner_id: ['legacy_owner_id', 'legacy owner id', 'id proprietaire', 'id proprio'],
+  property_code: ['property_code', 'property code', 'code bien', 'code propriete'],
+  legacy_property_id: ['legacy_property_id', 'legacy property id', 'id bien', 'id propriete'],
+  fiscal_year: ['fiscal_year', 'fiscal year', 'exercice', 'annee fiscale', 'annee', 'year'],
+  taxpayer_account: ['taxpayer_account', 'compte contribuable', 'numero contribuable', 'taxpayer account', 'tax account'],
+  taxpayer_type: ['taxpayer_type', 'categorie contribuable', 'taxpayer type'],
+  accounting_post: ['accounting_post', 'poste comptable', 'accounting post', 'recette'],
+  cadastral_reference: ['cadastral_reference', 'reference cadastrale', 'parcelle', 'lot ilot', 'cadastre'],
+  article_number: ['article_number', 'numero d article', 'numero article', 'article'],
+  notice_number: ['notice_number', 'numero avis', 'numero de l avis', 'notice number'],
+  notice_date: ['notice_date', 'date avis', 'date de l avis', 'notice date'],
+  estimated_total: ['estimated_total', 'communique', 'estimation', 'estimated'],
+  previous_year_total: ['previous_year_total', 'impot annee precedente', 'impot n 1', 'previous year'],
+  notice_total: ['notice_total', 'montant de l avis', 'impot reel', 'reel', 'montant impot', 'notice total'],
+  instalment_terms: ['instalment_terms', 'echeancier', 'instalment terms'],
+  arrears: ['arrears', 'arrieres anterieurs', 'arrieres', 'arrerages'],
+  penalties: ['penalties', 'penalites', 'penalite', 'penalty'],
+  paid_to_date: ['paid_to_date', 'montant regle', 'total verse', 'total paid', 'regle'],
+  paid_to_date_on: ['paid_to_date_on', 'date reglement', 'date de reglement', 'paid on'],
+  balance: ['balance', 'reste a payer', 'solde', 'remaining'],
+  internal_notes: ['internal_notes', 'observations', 'observation', 'notes', 'remarques', 'commentaires', 'comments']
 }
 
 /**
@@ -547,7 +219,7 @@ export function suggestMapping(
 export function getAvailableFields(entityType: string): FieldDefinition[] {
   switch (entityType) {
     case 'tax_records':
-      return TAX_RECORD_FIELDS
+      return TAX_OPENING_FIELDS
     default:
       return []
   }

@@ -72,12 +72,17 @@ test('an account added on the owner page is the Payment Center destination, and 
   await signIn(page)
   await page.goto(`/owners/${ownerId}?tab=payment-destinations`)
   await page.getByTestId('add-bank-account-btn').click()
-  await page.getByTestId('new-bank-select').selectOption({ index: 1 })
-  await page.getByTestId('new-account-holder').fill('E2E Holder')
-  await page.getByTestId('new-account-number').fill(number)
+  // The drawer is the one of the owner wizard: a bank from the list, the holder and the number.
+  await page.getByTestId('bank-account-bank-select').click()
+  // A bank from the agency's list, not "Other bank" (the only option until the list has loaded).
+  const bank = page.locator('[role="option"]:not([data-testid$="-option-__other__"])').first()
+  await expect(bank).toBeVisible()
+  await bank.click()
+  await page.getByTestId('bank-account-holder').fill('E2E Holder')
+  await page.getByTestId('bank-account-number').fill(number)
 
   const response = page.waitForResponse((r) => r.url().endsWith(`/api/v1/owners/${ownerId}/bank-accounts`) && r.request().method() === 'POST')
-  await page.getByTestId('save-bank-account-btn').click()
+  await page.getByTestId('bank-account-save').click()
   const res = await response
   expect(res.status(), await res.text()).toBe(201)
   const accountId = (await res.json()).data.id as string
@@ -91,13 +96,14 @@ test('an account added on the owner page is the Payment Center destination, and 
   // The Payment Center pays into the same record: same id, full number for the payout.
   const listed = (await destinations(request)).find((d) => d.id === accountId)
   expect(listed, 'the new account is a payout destination of the owner').toBeTruthy()
-  expect(listed!.details.account_number).toBe(number)
+  // The list masks the number; the payout reads the full one.
+  expect(listed!.details.account_number).toBe(`••••${number.slice(-4)}`)
   expect(listed!.details.account_name).toBe('E2E Holder')
 
   // Deleting it on the owner page removes it from the Payment Center too.
-  page.once('dialog', (d) => d.accept())
   const deleted = page.waitForResponse((r) => r.url().endsWith(`/bank-accounts/${accountId}`) && r.request().method() === 'DELETE')
   await page.getByTestId(`bank-account-delete-${accountId}`).click()
+  await page.getByTestId('confirm-dialog-confirm').click()
   expect((await deleted).status()).toBe(204)
   created.splice(created.indexOf(accountId), 1)
   await expect(row).toHaveCount(0)

@@ -1,7 +1,7 @@
 openapi: 3.2.1
 info:
   title: MAAGI Real Estate Management System API
-  version: 1.66.0
+  version: 1.95.0
   description: 'Comprehensive REST API for the MAAGI Real Estate Management System.
 
 
@@ -11,7 +11,7 @@ info:
 
     - **Authentication & User Management**: Multi-tenant authentication with JWT, role-based access control
 
-    - **Engagement Management**: Property engagement lifecycle (rental, sales, tax mandates) with statistics
+    - **Engagement Management**: Property engagement lifecycle (rental, sales, tax engagements) with statistics
 
     - **Sales Management**: Dedicated sales listing lifecycle, viewing scheduling, and offer management
 
@@ -1192,6 +1192,8 @@ paths:
     $ref: ./paths/owners.yaml#/~1owners
   /owners/stats:
     $ref: ./paths/owners.yaml#/~1owners~1stats
+  /owners/summary:
+    $ref: ./paths/owners.yaml#/~1owners~1summary
   /owners/adjustments/{adjustment_id}/approve:
     $ref: ./paths/owners.yaml#/~1owners~1adjustments~1{adjustment_id}~1approve
   /owners/advances:
@@ -1218,10 +1220,24 @@ paths:
     $ref: ./paths/owners.yaml#/~1owners~1me~1activities~1recent
   /owners/me/activities/urgent:
     $ref: ./paths/owners.yaml#/~1owners~1me~1activities~1urgent
+  /owners/me/tax/documents:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1tax~1documents
+  /owners/me/tax/documents/file:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1tax~1documents~1file
+  /owners/me/tax/report:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1tax~1report
+  /owners/me/tax/document-pack:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1tax~1document-pack
+  /owners/me/tax/authorizations/{id}:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1tax~1authorizations~1{id}
   /owners/me/tax/funding-plans:
     $ref: ./paths/owners.yaml#/~1owners~1me~1tax~1funding-plans
   /owners/me/tax/funding-plans/versions/{id}:
     $ref: ./paths/owners.yaml#/~1owners~1me~1tax~1funding-plans~1versions~1{id}
+  /owners/me/tax/files:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1tax~1files
+  /owners/me/tax/receipts/{id}/file:
+    $ref: ./paths/owners.yaml#/~1owners~1me~1tax~1receipts~1{id}~1file
   /owners/me/agreements:
     $ref: ./paths/owners.yaml#/~1owners~1me~1agreements
   /owners/me/agreements/{id}:
@@ -1292,6 +1308,12 @@ paths:
     $ref: ./paths/owners.yaml#/~1owners~1{id}~1bank-accounts
   /owners/{id}/bank-accounts/{account_id}:
     $ref: ./paths/owners.yaml#/~1owners~1{id}~1bank-accounts~1{account_id}
+  /owners/{id}/representatives:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1representatives
+  /owners/{id}/representatives/{representative_id}:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1representatives~1{representative_id}
+  /owners/{id}/succession:
+    $ref: ./paths/owners.yaml#/~1owners~1{id}~1succession
   /owners/{id}/documents:
     $ref: ./paths/owners.yaml#/~1owners~1{id}~1documents
   /owners/{id}/analytics:
@@ -1508,6 +1530,10 @@ paths:
     $ref: ./paths/rental.yaml#/~1renters~1verified
   /renters/{id}:
     $ref: ./paths/rental.yaml#/~1renters~1{id}
+  /renters/{id}/representatives:
+    $ref: ./paths/rental.yaml#/~1renters~1{id}~1representatives
+  /renters/{id}/representatives/{representative_id}:
+    $ref: ./paths/rental.yaml#/~1renters~1{id}~1representatives~1{representative_id}
   /renters/{id}/documents:
     $ref: ./paths/rental.yaml#/~1renters~1{id}~1documents
   /renters/{id}/employment:
@@ -1983,8 +2009,64 @@ paths:
     $ref: ./paths/tax.yaml#/~1tax~1notices
   /tax/notices/{id}:
     $ref: ./paths/tax.yaml#/~1tax~1notices~1{id}
+  /tax/accounts/{id}/documents:
+    $ref: ./paths/tax.yaml#/~1tax~1accounts~1{id}~1documents
+  /tax/certificates:
+    $ref: ./paths/tax.yaml#/~1tax~1certificates
+  /tax/certificates/{id}:
+    $ref: ./paths/tax.yaml#/~1tax~1certificates~1{id}
+  /tax/authorizations:
+    $ref: ./paths/tax.yaml#/~1tax~1authorizations
+  /tax/authorizations/{id}:
+    $ref: ./paths/tax.yaml#/~1tax~1authorizations~1{id}
+  /tax/office-visits:
+    $ref: ./paths/tax.yaml#/~1tax~1office-visits
+  /tax/owner-reports:
+    $ref: ./paths/tax.yaml#/~1tax~1owner-reports
+  /tax/owner-reports/{id}/file:
+    $ref: ./paths/tax.yaml#/~1tax~1owner-reports~1{id}~1file
+  /tax/accounts/{id}/document-pack:
+    $ref: ./paths/tax.yaml#/~1tax~1accounts~1{id}~1document-pack
+  /tax/service-prices:
+    $ref: ./paths/tax.yaml#/~1tax~1service-prices
+  /tax/owner-services:
+    $ref: ./paths/tax.yaml#/~1tax~1owner-services
+  /tax/service-items:
+    $ref: ./paths/tax.yaml#/~1tax~1service-items
+  /tax/service-items/{id}:
+    $ref: ./paths/tax.yaml#/~1tax~1service-items~1{id}
+  /tax/service-report:
+    $ref: ./paths/tax.yaml#/~1tax~1service-report
+  /tax/accounts/{id}/arrears-plans:
+    $ref: ./paths/tax.yaml#/~1tax~1accounts~1{id}~1arrears-plans
+  /tax/arrears-plans:
+    $ref: ./paths/tax.yaml#/~1tax~1arrears-plans
+  /tax/arrears-plans/{id}:
+    $ref: ./paths/tax.yaml#/~1tax~1arrears-plans~1{id}
+  /tax/property-declarations:
+    $ref: ./paths/tax.yaml#/~1tax~1property-declarations
+  /tax/property-declarations/{id}:
+    $ref: ./paths/tax.yaml#/~1tax~1property-declarations~1{id}
+  /tax/declaration-campaigns:
+    $ref: ./paths/tax.yaml#/~1tax~1declaration-campaigns
+  /tax/expense-links:
+    $ref: ./paths/tax.yaml#/~1tax~1expense-links
+  /tax/expense-links/{id}:
+    $ref: ./paths/tax.yaml#/~1tax~1expense-links~1{id}
+  /tax/register:
+    $ref: ./paths/tax.yaml#/~1tax~1register
   /tax/obligations:
     $ref: ./paths/tax.yaml#/~1tax~1obligations
+  /tax/account-statements:
+    $ref: ./paths/tax.yaml#/~1tax~1account-statements
+  /tax/account-statements/{id}:
+    $ref: ./paths/tax.yaml#/~1tax~1account-statements~1{id}
+  /tax/receipts:
+    $ref: ./paths/tax.yaml#/~1tax~1receipts
+  /tax/receipts/candidates:
+    $ref: ./paths/tax.yaml#/~1tax~1receipts~1candidates
+  /tax/receipts/{id}:
+    $ref: ./paths/tax.yaml#/~1tax~1receipts~1{id}
   /tax/accounts/lookup:
     $ref: ./paths/tax.yaml#/~1tax~1accounts~1lookup
   /tax/accounts/{id}/full:
@@ -2455,7 +2537,7 @@ tags:
 
     '
 - name: Engagement Management
-  description: 'Engagement CRUD and statistics. An engagement represents a formal management mandate
+  description: 'Engagement CRUD and statistics. An engagement represents a formal management engagement
 
     between an agency and a property owner for a specific service type (rental, sales, tax).
 
@@ -2595,6 +2677,10 @@ tags:
 - name: Tax Reports
 - name: Tax Files
   description: Fiscal years, yearly tax files, DGI notices and instalments
+- name: Tax Account Statements
+  description: DGI account statements typed by hand and recorded once
+- name: Tax Receipts
+  description: DGI receipts (quittances) and the payments they prove
 - name: Tax Assessments
 - name: Property Manager Dashboard
 - name: Document Template Setup

@@ -24,11 +24,25 @@ type CreateDisbursementRequest struct {
 	// BillIDs are the approved bills a vendor payment pays (required for a vendor); the amount
 	// must be their total.
 	BillIDs []string `json:"bill_ids,omitempty" binding:"omitempty,dive,uuid"`
-	Notes   string   `json:"notes,omitempty"`
+	// TaxAllocations are the instalments a payment to the tax authority pays, on the owners' behalf (required
+	// for payee_type tax_authority, refused otherwise); the amount must be their total.
+	TaxAllocations []TaxAllocationDTO `json:"tax_allocations,omitempty" binding:"omitempty,max=500,dive"`
+	Notes          string             `json:"notes,omitempty"`
 	// PayeeNameHint — optional free-text display name. Used for synthetic
 	// payees (tax_authority / other) where the resolver can't look up an
 	// entity. Resolver-supplied names take precedence.
 	PayeeNameHint string `json:"payee_name_hint,omitempty"`
+	// AccountingPost — for payee_type tax_authority only: the authority's accounting post paid (a code from
+	// GET /tax/authority). The server derives the payee id from it, one payee per post.
+	AccountingPost string `json:"accounting_post,omitempty" binding:"omitempty,max=64"`
+}
+
+// TaxAllocationDTO is one instalment a payment to the tax authority pays, in minor units.
+type TaxAllocationDTO struct {
+	ObligationID string `json:"obligation_id" binding:"required,uuid"`
+	FromReserve  int64  `json:"from_reserve" binding:"gte=0"`
+	// Advance is the agency advance for a shortfall; only 0 is accepted until the advance is available.
+	Advance int64 `json:"advance" binding:"gte=0"`
 }
 
 // PatchDisbursementRequest is the request body for PATCH /disbursements/:id.
@@ -70,6 +84,8 @@ type DisbursementResponse struct {
 	Funding *services.DisbursementFunding `json:"funding,omitempty"`
 	// Bills a vendor payment pays (released ones included, flagged).
 	Bills []services.DisbursementBill `json:"bills,omitempty"`
+	// TaxAllocations are the instalments a payment to the tax authority pays (released ones included).
+	TaxAllocations []services.TaxAllocationView `json:"tax_allocations,omitempty"`
 	// LedgerEntries and OwnerStatement are filled on single reads (the History detail).
 	LedgerEntries  []services.DisbursementLedgerEntry   `json:"ledger_entries,omitempty"`
 	OwnerStatement *services.DisbursementOwnerStatement `json:"owner_statement,omitempty"`

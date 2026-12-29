@@ -493,7 +493,7 @@ func TestRenterImportProcessor_ConvertToCreateRequest(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			req, err := processor.convertToCreateRequest(tt.record, userID)
+			req, err := processor.convertToCreateRequest(context.Background(), tt.record, userID)
 
 			if tt.expectError {
 				if err == nil {

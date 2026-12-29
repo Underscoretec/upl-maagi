@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -86,6 +87,10 @@ func (h *LeaseHandler) AddLeaseParty(c *gin.Context) {
 
 	response, err := h.leaseService.AddLeaseParty(c.Request.Context(), leaseID, req, tenantIDParsed, userIDParsed)
 	if err != nil {
+		if errors.Is(err, services.ErrInvalidLeaseData) {
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "rental.lease.party_invalid", err.Error(), nil)
+			return
+		}
 		statusCode := http.StatusInternalServerError
 		message := "Failed to add party to lease"
 
@@ -241,6 +246,10 @@ func (h *LeaseHandler) UpdateLeaseParty(c *gin.Context) {
 
 	response, err := h.leaseService.UpdateLeaseParty(c.Request.Context(), leaseID, partyID, req, tenantIDParsed, userIDParsed)
 	if err != nil {
+		if errors.Is(err, services.ErrInvalidLeaseData) {
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "rental.lease.party_invalid", err.Error(), nil)
+			return
+		}
 		statusCode := http.StatusInternalServerError
 		message := "Failed to update lease party"
 

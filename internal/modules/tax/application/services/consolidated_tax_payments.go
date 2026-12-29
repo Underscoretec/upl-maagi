@@ -91,11 +91,12 @@ func (s *ConsolidatedTaxService) RecordTaxPayment(ctx context.Context, req Creat
 		return nil, fmt.Errorf("failed to save tax payment: %w", err)
 	}
 
-	// Update the corresponding installment based on payment month
+	// Link the payment to the instalment of its quarter and recompute what that instalment is paid (never an
+	// increment, so recording the same payment twice cannot pay it twice).
 	installments, _ := s.GetInstallmentsByTaxAccountAndYear(ctx, req.TaxAccountID, req.TaxYear, tenantID)
 	for _, inst := range installments {
 		if inst.InstallmentNumber == quarter {
-			_ = s.UpdateInstallmentPayment(ctx, inst.ID, req.Amount, req.PaymentDate, paymentRef, tenantID)
+			_ = s.applyRecordedPayment(ctx, tenantID, payment.ID, inst.ID)
 			break
 		}
 	}

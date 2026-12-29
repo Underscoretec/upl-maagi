@@ -183,7 +183,7 @@
             <p><strong>{{ $t('property.owner.name') }}:</strong> {{ titledPartyName(selectedOwner, t) }}</p>
             <p><strong>{{ $t('property.owner.email') }}:</strong> {{ selectedOwner.email }}</p>
             <p><strong>{{ $t('property.owner.phone') }}:</strong> {{ selectedOwner.phone || $t('property.owner.notProvided') }}</p>
-            <p><strong>{{ $t('property.owner.type') }}:</strong> {{ selectedOwner.ownerType === 'individual' ? $t('property.owner.individual') : $t('property.owner.corporate') }}</p>
+            <p><strong>{{ $t('property.owner.type') }}:</strong> {{ $t(partyCategoryLabelKey(selectedOwner.ownerType)) }}</p>
           </div>
         </div>
       </div>
@@ -610,6 +610,7 @@
 
 <script setup lang="ts">
 import { partyName, titledPartyName } from '@/utils/partyName'
+import { partyCategoryLabelKey } from '@/utils/partyCategory'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getDefaultCurrency } from '@/utils/currency'

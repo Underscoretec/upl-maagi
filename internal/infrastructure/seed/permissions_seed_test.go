@@ -219,8 +219,8 @@ func TestSeedAll_RealFiles(t *testing.T) {
 	assert.Equal(t, 2, count(t, db, "SELECT count(*) FROM identity.users"))
 	assert.Equal(t, 17, count(t, db, "SELECT count(*) FROM identity.roles"))
 	assert.Equal(t, 244, count(t, db, "SELECT count(*) FROM identity.role_permissions"))
-	assert.Equal(t, 24, count(t, db, "SELECT count(*) FROM documents.templates WHERE is_system_template"))
-	assert.Equal(t, 40, count(t, db, "SELECT count(*) FROM documents.template_versions")) // 24 v1 + 10 v2 + 5 v3 + 1 v4
+	assert.Equal(t, 42, count(t, db, "SELECT count(*) FROM documents.templates WHERE is_system_template"))
+	assert.Equal(t, 64, count(t, db, "SELECT count(*) FROM documents.template_versions")) // 42 v1 + 12 v2 + 7 v3 + 2 v4 + 1 v5
 
 	// SeedAll is idempotent as a whole.
 	require.NoError(t, s.SeedAll(ctx))

@@ -181,6 +181,13 @@ var registry = []ConfigDef{
 		Default:     json.RawMessage(`{}`), MinRole: RoleAgencyAdmin,
 	},
 	{
+		// ── Tax ── reading DGI receipts from their QR code
+		Key: "tax.receipts.dgi_lookup", Type: KnobBool, Group: GroupFinancial,
+		Description: "Read a DGI receipt from the tax authority's website when its QR code is scanned, to fill in the receipt and check it. Only the QR link is sent to the authority.",
+		Impact:      "Applies to receipts recorded from now on, in countries where reading receipts is available. Receipts can always be typed by hand.",
+		Default:     true, MinRole: RoleAgencyAdmin,
+	},
+	{
 		Key: "tax.declaration_fee.discount_percent", Type: KnobInt, Group: GroupFinancial,
 		Description: "Percentage taken off the legal declaration fee scale when the policy is a discount (0 to 100).",
 		Impact:      "Used only when the declaration fee policy is a discount.",

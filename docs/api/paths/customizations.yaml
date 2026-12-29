@@ -151,6 +151,15 @@
       — NOT a 404, because the resolution contract says missing = fall back to
       consumer defaults, not an error.
 
+      A composite value also carries `format` (how its fields print, one template line per printed
+      line), `format_by` and `formats` (the template per value of a select field, e.g. per address
+      kind), `parse` and `parse_values` (a regex whose named groups read a one-line value, and the fields
+      such a line sets) and `parties` (who is asked for it: owner, owner_organization, renter,
+      renter_organization) — used by `postal_address`. Select options may carry `descriptions` (a
+      secondary label per language, e.g. a legal form's full designation), `aliases` (other spellings,
+      for search) and `group` with `variant_translations`; a field's `option_groups` offer grouped options
+      as one choice followed by a second one (Côte d'Ivoire: SA, then its governance).
+
       See CHANGELOG v1.21.0.
     parameters:
     - name: name
@@ -322,6 +331,14 @@ components:
                 type: string
               label_key:
                 type: string
+              translations:
+                type: object
+                additionalProperties:
+                  type: string
+                description: 'The country pack''s label per language ({"fr": ..., "en": ...}); screens show it ahead of label_key.'
+              hidden:
+                type: boolean
+                description: 'Accepted (imports, stored values) but not offered on forms, e.g. indivision owners in Côte d''Ivoire.'
 
     UISchemaValidation:
       type: object

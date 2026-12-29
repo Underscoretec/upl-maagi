@@ -64,7 +64,7 @@ func (v *ImportValidator) ValidateOwnerRecord(record *domain.OwnerImportRecord) 
 	}
 
 	// Name validation based on owner type
-	if record.OwnerType == "individual" {
+	if domain.IsNaturalPersonCategory(record.OwnerType) {
 		if record.FirstName == "" {
 			errors = append(errors, domain.ImportValidationError{
 				Field:   "first_name",
@@ -81,7 +81,7 @@ func (v *ImportValidator) ValidateOwnerRecord(record *domain.OwnerImportRecord) 
 				Value:   record.LastName,
 			})
 		}
-	} else if record.OwnerType == "company" || record.OwnerType == "trust" || record.OwnerType == "partnership" {
+	} else if domain.IsOrganizationCategory(record.OwnerType) {
 		if record.CompanyName == "" {
 			errors = append(errors, domain.ImportValidationError{
 				Field:   "company_name",

@@ -96,7 +96,7 @@ Every writer creates a `Transaction` (and only a Transaction). The transactional
 **Advantages:**
 - `financial.transactions` is the definitive source of truth. The ledger is provably derivable.
 - The ledger is rebuildable: truncate and replay from transactions to recover from any data corruption.
-- Same handler pattern as three existing production handlers (`EngagementClosedFinancialHandler`, `EngagementTerminatedOwnerAccountHandler`, `TenantAgencyAccountProvisioningHandler`). No new infrastructure.
+- Same handler pattern as the existing production handlers (`EngagementTerminatedOwnerAccountHandler`, `TenantAgencyAccountProvisioningHandler`). No new infrastructure.
 - Future projections are additional event subscribers, not schema changes.
 
 **Trade-offs accepted:**
@@ -455,7 +455,7 @@ func (p *LedgerProjector) GetEventType() string { return "transaction.created" }
 func (p *LedgerProjector) GetHandlerName() string { return "LedgerProjector" }
 ```
 
-Pattern mirrors `EngagementClosedFinancialHandler` exactly:
+Pattern mirrors `EngagementTerminatedOwnerAccountHandler` (inbox idempotency, then a tenant transaction):
 1. Marshal event payload for `InboxStore`.
 2. Wrap body in `inbox.ProcessIdempotent` for handler-level dedup.
 3. Unmarshal `TransactionCreatedEvent` inside the idempotent body.

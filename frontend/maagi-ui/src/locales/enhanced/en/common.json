@@ -460,5 +460,11 @@
     "comingSoon": "This is not available yet.",
     "noDataToExport": "There is nothing to export.",
     "onlyCsv": "Only CSV files can be imported."
+  },
+  "fileDrop": {
+    "label": "Drop a file here or click to choose",
+    "labelMany": "Drop files here or click to choose",
+    "tooLarge": "{name} is larger than {max} MB.",
+    "wrongType": "{name} is not a supported file type."
   }
 }

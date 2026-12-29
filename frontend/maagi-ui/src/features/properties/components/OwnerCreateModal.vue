@@ -23,27 +23,30 @@
               <form @submit.prevent="handleSubmit" class="mt-4 space-y-4">
                 <!-- Owner Type -->
                 <div>
-                  <label class="label">Owner Type *</label>
-                  <select v-model="form.ownerType" class="input" required>
-                    <option value="">Select type</option>
-                    <option value="individual">Individual</option>
-                    <option value="corporate">Corporate</option>
-                  </select>
+                  <label class="label">{{ t('party_categories.label') }} *</label>
+                  <PartyCategorySelect v-model="form.ownerType" role="owner" required />
                 </div>
+
+                <LegalFormSelect
+                  v-if="isOrganizationCategory(form.ownerType)"
+                  id="ownerLegalForm"
+                  v-model="form.legalForm"
+                  data-testid="owner-legal-form"
+                />
 
                 <!-- Names -->
                 <div class="grid grid-cols-2 gap-4">
                   <div>
-                    <label class="label">{{ form.ownerType === 'corporate' ? 'Company Name' : 'First Name' }} *</label>
+                    <label class="label">{{ isOrganizationCategory(form.ownerType) ? 'Company Name' : 'First Name' }} *</label>
                     <input 
                       v-model="form.firstName" 
                       type="text" 
                       class="input" 
-                      :placeholder="form.ownerType === 'corporate' ? 'Company Name' : 'First Name'"
+                      :placeholder="isOrganizationCategory(form.ownerType) ? 'Company Name' : 'First Name'"
                       required 
                     />
                   </div>
-                  <div v-if="form.ownerType !== 'corporate'">
+                  <div v-if="!isOrganizationCategory(form.ownerType)">
                     <label class="label">Last Name *</label>
                     <input v-model="form.lastName" type="text" class="input" placeholder="Last Name" required />
                   </div>
@@ -121,6 +124,9 @@ import { useI18n } from 'vue-i18n'
 import { UsersIcon } from '@heroicons/vue/24/outline'
 import { customizationsApi, type UISchema } from '@/services/customizationsApi'
 import PhoneInput from '@/shared/components/PhoneInput.vue'
+import PartyCategorySelect from '@/shared/components/PartyCategorySelect.vue'
+import LegalFormSelect from '@/shared/components/LegalFormSelect.vue'
+import { isOrganizationCategory } from '@/utils/partyCategory'
 
 interface Emits {
   close: []
@@ -132,7 +138,8 @@ const emit = defineEmits<Emits>()
 const { t } = useI18n()
 
 const form = ref({
-  ownerType: '',
+  ownerType: 'individual',
+  legalForm: '',
   firstName: '',
   lastName: '',
   email: '',
@@ -215,7 +222,7 @@ const phoneValid = ref(true)
 const isFormValid = computed(() => {
   return phoneValid.value && form.value.ownerType !== '' &&
          form.value.firstName.trim() !== '' &&
-         (form.value.ownerType === 'corporate' || form.value.lastName.trim() !== '') &&
+         (isOrganizationCategory(form.value.ownerType) || form.value.lastName.trim() !== '') &&
          form.value.email.trim() !== '' &&
          form.value.phoneNumber.trim() !== ''
 })
@@ -236,7 +243,8 @@ async function handleSubmit() {
       email: form.value.email,
       phoneNumber: form.value.phoneNumber,
       address: form.value.address,
-      ownerType: form.value.ownerType
+      ownerType: form.value.ownerType,
+      legalForm: isOrganizationCategory(form.value.ownerType) ? form.value.legalForm : ''
     }
     
     emit('owner-created', newOwner)

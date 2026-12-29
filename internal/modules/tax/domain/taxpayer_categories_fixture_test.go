@@ -54,19 +54,23 @@ func loadCIPack() {
 	})
 }
 
-// ciCategories returns Côte d'Ivoire's taxpayer categories from the reference pack.
+// ciCategories returns Côte d'Ivoire's taxpayer categories (the newest catalog entry) from the reference pack.
 func ciCategories() domain.TaxpayerCategories {
 	loadCIPack()
-	for _, e := range ciPack.Catalog {
-		if e.RuleKey == domain.RuleKeyTaxpayerCategories {
-			var v struct {
-				Categories domain.TaxpayerCategories `json:"categories"`
-			}
-			if err := json.Unmarshal(e.Value, &v); err != nil {
-				panic(err)
-			}
-			return v.Categories
+	var latest *domain.CatalogEntry
+	for i, e := range ciPack.Catalog {
+		if e.RuleKey == domain.RuleKeyTaxpayerCategories && (latest == nil || e.Version > latest.Version) {
+			latest = &ciPack.Catalog[i]
 		}
 	}
-	panic("the CI pack has no taxpayer categories")
+	if latest == nil {
+		panic("the CI pack has no taxpayer categories")
+	}
+	var v struct {
+		Categories domain.TaxpayerCategories `json:"categories"`
+	}
+	if err := json.Unmarshal(latest.Value, &v); err != nil {
+		panic(err)
+	}
+	return v.Categories
 }

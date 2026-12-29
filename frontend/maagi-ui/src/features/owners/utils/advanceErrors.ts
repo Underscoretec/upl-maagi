@@ -11,6 +11,7 @@ const KNOWN_CODES = [
   'invalid_amount',
   'funds_check_unavailable',
   'advance_terms_locked',
+  'advance_paid_with_tax_payment',
 ]
 
 type Translate = (key: string) => string

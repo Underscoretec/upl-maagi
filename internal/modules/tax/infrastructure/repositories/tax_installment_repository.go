@@ -19,11 +19,7 @@ import (
 // SqlcTaxInstallmentRepository is the sqlc/pgx implementation of
 // interfaces.TaxInstallmentRepository. tax.tax_installments is FORCE ROW LEVEL SECURITY, so the
 // tenant-scoped methods run through database.InTenantTx. Money (amount/paid_amount/penalty_amount)
-// is jsonb; this repo (un)marshals it to domain.Money inline. The cross-tenant due-sweeper
-// (FindPendingDueWithin) runs under RunInSystemTx and reads via the SECURITY DEFINER function
-// tax.list_pending_installments_due_within — the runtime app_user role is NOBYPASSRLS, so a direct
-// cross-tenant read would return zero rows (this replaces the prior GORM path that only worked
-// because it ran as a Bypass-RLS superuser). The domain owns a subset of the wide table's columns;
+// is jsonb; this repo (un)marshals it to domain.Money inline. The domain owns a subset of the wide table's columns;
 // the deprecated split *_amount scalars keep their DB defaults.
 type SqlcTaxInstallmentRepository struct {
 	pool *pgxpool.Pool
@@ -140,33 +136,6 @@ func (r *SqlcTaxInstallmentRepository) FindNeedingReminders(ctx context.Context,
 			TenantID: idToPgUUID(tenantID), DueDate: pgTimestamptz(pastDue), LastReminderDate: pgTimestamptz(reminderBefore),
 		})
 	})
-}
-
-// FindPendingDueWithin returns all pending installments (across all tenants) whose due_date is
-// on or before now+withinDays. Cross-tenant: routed through the SECURITY DEFINER function under
-// RunInSystemTx (app_user is NOBYPASSRLS; tax_installments is FORCE RLS).
-func (r *SqlcTaxInstallmentRepository) FindPendingDueWithin(ctx context.Context, withinDays int) ([]*domain.TaxInstallment, error) {
-	cutoff := time.Now().UTC().AddDate(0, 0, withinDays)
-	var out []*domain.TaxInstallment
-	err := database.RunInSystemTx(ctx, r.pool, func(ctx context.Context, tx pgx.Tx) error {
-		rows, err := taxsqlc.NewQuerier(tx).FindPendingInstallmentsDueWithin(ctx, pgTimestamptz(cutoff))
-		if err != nil {
-			return err
-		}
-		out = make([]*domain.TaxInstallment, 0, len(rows))
-		for _, row := range rows {
-			inst, err := taxInstallmentToDomain(row)
-			if err != nil {
-				return err
-			}
-			out = append(out, inst)
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
 }
 
 // SaveBatch inserts multiple installments in one transaction. The batch is generated for a

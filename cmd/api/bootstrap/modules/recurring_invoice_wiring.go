@@ -294,8 +294,14 @@ func (a *recurringPlanAdapter) PlanForTenant(ctx context.Context, tenantID share
 			})
 		}
 
+		var propertyID *sharedDomain.ID
+		if !lease.PropertyID.IsEmpty() {
+			id := lease.PropertyID
+			propertyID = &id
+		}
 		out = append(out, financialServices.PlannedRecurringLease{
 			LeaseID:        lease.GetID(),
+			PropertyID:     propertyID,
 			ClientID:       clientID,
 			ClientName:     renter.GetFullName(),
 			ClientEmail:    renter.Email,

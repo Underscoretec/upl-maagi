@@ -60,10 +60,12 @@ func fundingPlanStatus(code string) int {
 	case domain.ErrCodePlanNotFound, domain.ErrCodePlanVersionNotFound:
 		return http.StatusNotFound
 	case domain.ErrCodePlanNotDraft, domain.ErrCodePlanNotProposed, domain.ErrCodePlanNotActive, domain.ErrCodePlanNotWithdrawable,
-		domain.ErrCodePlanNotTerminable, domain.ErrCodePlanInNegotiation, domain.ErrCodePlanConflict:
+		domain.ErrCodePlanNotTerminable, domain.ErrCodePlanInNegotiation, domain.ErrCodePlanConflict, domain.ErrCodePlanNotRunning:
 		return http.StatusConflict
 	case domain.ErrCodePlanOwnerNotResolved:
 		return http.StatusForbidden
+	case domain.ErrCodePlanReserveUnavailable:
+		return http.StatusServiceUnavailable
 	case domain.ErrCodePlanMandateInvalid, domain.ErrCodePlanCurrencyRequired:
 		return http.StatusUnprocessableEntity
 	}
@@ -164,14 +166,17 @@ func (h *FundingPlanHandler) CreateVersion(c *gin.Context) {
 }
 
 // agencyPatch is the body of PATCH /tax/funding-plans/versions/:id. With an action it moves the version
-// (propose, withdraw, terminate); without one it revises the terms of a draft.
+// (propose, withdraw, terminate, release_reserve); without one it revises the terms of a draft.
 type agencyPatch struct {
 	Action string `json:"action"`
 	Reason string `json:"reason"`
+	// FiscalYear is the year a release_reserve action closes.
+	FiscalYear int `json:"fiscal_year"`
 	services.PlanTermsRequest
 }
 
-// PatchVersion revises a draft or moves a version: propose, withdraw or terminate.
+// PatchVersion revises a draft or moves a version: propose, withdraw, terminate, or release the plan's
+// tax reserve at year close (release_reserve with fiscal_year).
 // @Summary Change a tax funding plan version
 // @Tags Tax Funding Plans
 // @Param id path string true "Version ID"
@@ -195,9 +200,12 @@ func (h *FundingPlanHandler) PatchVersion(c *gin.Context) {
 		res *services.FundingPlanVersionResponse
 		err error
 	)
-	if req.Action == "" {
+	switch req.Action {
+	case "":
 		res, err = h.service.ReviseDraft(c.Request.Context(), tenantID, id, req.PlanTermsRequest)
-	} else {
+	case services.PlanActionReleaseReserve:
+		res, err = h.service.ReleaseReserve(c.Request.Context(), tenantID, userID, id, req.FiscalYear)
+	default:
 		res, err = h.service.AgencyTransition(c.Request.Context(), tenantID, userID, id, req.Action, req.Reason)
 	}
 	if err != nil {

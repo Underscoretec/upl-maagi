@@ -265,3 +265,74 @@ other = "December"
 
 [StatementRevisionHeader]
 other = "Revised on {{.SupersededAt}}, supersedes version from {{.OriginalDate}}"
+
+[StatementTaxReserveSetAside]
+other = "Set aside for property tax (plan v{{.Version}})"
+
+[StatementTaxReserveReleased]
+other = "Tax reserve released (plan v{{.Version}})"
+
+# ── Owner Statement — Property tax section (P0.4d) ──
+
+[StatementPropertyTaxTitle]
+other = "Property tax"
+
+[StatementPropertyTaxReserveTitle]
+other = "Tax reserve"
+
+[StatementPropertyTaxReserveOpening]
+other = "Reserve at the start of the period"
+
+[StatementPropertyTaxReserveSetAside]
+other = "Set aside in the period"
+
+[StatementPropertyTaxReservePaid]
+other = "Paid to {{.Authority}}"
+
+[StatementPropertyTaxReserveReleased]
+other = "Released to you"
+
+[StatementPropertyTaxReserveClosing]
+other = "Reserve at the end of the period"
+
+[StatementPropertyTaxPaymentsTitle]
+other = "Payments of the period"
+
+[StatementPropertyTaxPaymentAgency]
+other = "Property tax paid to {{.Authority}}: instalment {{.Number}}/{{.Count}} {{.Year}}, {{.Property}}"
+
+[StatementPropertyTaxPaymentAgencyYear]
+other = "Property tax paid to {{.Authority}}: {{.Year}}, {{.Property}}"
+
+[StatementPropertyTaxPaymentOwner]
+other = "Property tax paid by you to {{.Authority}}: instalment {{.Number}}/{{.Count}} {{.Year}}, {{.Property}}"
+
+[StatementPropertyTaxPaymentOwnerYear]
+other = "Property tax paid by you to {{.Authority}}: {{.Year}}, {{.Property}}"
+
+[StatementPropertyTaxPaidByYou]
+other = "Paid by you"
+
+[StatementPropertyTaxReceiptMissing]
+other = "Receipt missing"
+
+[StatementPropertyTaxReceiptReceived]
+other = "Receipt {{.Number}}"
+
+[StatementPropertyTaxReceiptReceivedNoNumber]
+other = "Receipt received"
+
+[StatementPropertyTaxReceiptVerified]
+other = "Receipt {{.Number}} verified"
+
+[StatementPropertyTaxReceiptVerifiedNoNumber]
+other = "Receipt verified"
+
+[StatementPropertyTaxNote]
+other = "The tax reserve is money set aside from your rents for your property tax. Payments from the reserve do not change the balance to remit: the money left your balance when it was set aside."
+
+[StatementPropertyTaxAuthorityFallback]
+other = "the tax authority"
+
+[StatementPropertyTaxAuthorityNamed]
+other = "the {{.Name}}"

@@ -11,7 +11,11 @@ export type TaxpayerType = string
 export interface TaxpayerSubcategory {
   code: string
   labels?: Record<string, string> | null
+  /** What the subcategory is, per language ("Rents out properties"). */
+  descriptions?: Record<string, string> | null
   declaration_category?: string
+  /** Legal forms the subcategory is for (Côte d'Ivoire: the SCI kinds need the legal form sci); empty = any. */
+  legal_forms?: string[] | null
 }
 
 /** One of the country's taxpayer categories, as the rule set of a year lists them. */
@@ -101,6 +105,7 @@ const FISCAL_ERROR_KEYS: Record<string, string> = {
   'tax.classification.personal_asset_requires_individual_taxpayer': 'personalAssetNeedsIndividual',
   'tax.taxpayer.invalid_type': 'invalidTaxpayerType',
   'tax.taxpayer.invalid_subcategory': 'invalidSubcategory',
+  'tax.taxpayer.subcategory_legal_form': 'subcategoryLegalForm',
   'tax.declaration_fee.invalid_policy': 'invalidFeePolicy',
   'tax.declaration_fee.invalid_discount_percent': 'invalidDiscountPercent',
   'tax.declaration_fee.policy_not_allowed': 'feePolicyNotAllowed',

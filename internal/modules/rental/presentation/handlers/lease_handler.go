@@ -1,9 +1,11 @@
 package handlers
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"reflect"
 	"strings"
@@ -314,6 +316,17 @@ func (h *LeaseHandler) dispatchLeaseTransition(c *gin.Context, leaseID domain.ID
 				"Lease activation blocked by uncollected first payment", err)
 			return
 		}
+		// Renewal needs the property's active rental engagement, like creation.
+		switch {
+		case errors.Is(err, services.ErrNoRentalEngagement):
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "NO_RENTAL_ENGAGEMENT",
+				"The property has no rental engagement", err)
+			return
+		case errors.Is(err, services.ErrCannotAttachLiveLeaseToClosedEngagement):
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "LEASE_ENGAGEMENT_STATE_MISMATCH",
+				"The property's rental engagement is not active", err)
+			return
+		}
 		presentation.SendErrorResponse(c, http.StatusBadRequest,
 			fmt.Sprintf("Failed to %s lease", *req.Action), err)
 		return
@@ -451,21 +464,30 @@ func leaseFiltersFromQuery(q query.ListQuery) *rentalDomain.LeaseListFilters {
 // Go-internal type names; defers the full schema to the OpenAPI spec.
 func decodePatchLeaseRequest(body interface{ Read(p []byte) (int, error) }) (services.PatchLeaseRequest, error) {
 	var req services.PatchLeaseRequest
-	dec := json.NewDecoder(body)
+	raw, err := io.ReadAll(body)
+	if err != nil {
+		return req, err
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&req); err != nil {
 		var typeErr *json.UnmarshalTypeError
 		switch {
 		case errors.As(err, &typeErr):
+			field := typeErr.Field
+			if field == "" {
+				// A type's own UnmarshalJSON (domain.Money) reports the error without the field it sits in.
+				field = failingPatchField(raw)
+			}
 			// Prefer the field-name lookup — it knows about types whose
 			// UnmarshalJSON uses anonymous structs (e.g. domain.Money) and
 			// for which reflect.Type.Name() returns the empty string.
-			expected := expectedShapeForField(typeErr.Field)
+			expected := expectedShapeForField(field)
 			if expected == "" {
 				expected = friendlyTypeName(typeErr.Type)
 			}
 			return req, fmt.Errorf("field %q must be %s, got %s — see PATCH /rental/leases/{id} in the OpenAPI docs",
-				typeErr.Field, expected, typeErr.Value)
+				field, expected, typeErr.Value)
 		case strings.HasPrefix(err.Error(), "json: unknown field "):
 			field := strings.Trim(strings.TrimPrefix(err.Error(), "json: unknown field "), `"`)
 			return req, fmt.Errorf("unknown field %q — see PATCH /rental/leases/{id} in the OpenAPI docs", field)
@@ -480,6 +502,27 @@ func decodePatchLeaseRequest(body interface{ Read(p []byte) (int, error) }) (ser
 		}
 	}
 	return req, nil
+}
+
+// failingPatchField returns the top-level key of a PATCH body whose value does not decode, by decoding each key
+// on its own; empty when none can be singled out.
+func failingPatchField(raw []byte) string {
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(raw, &fields) != nil {
+		return ""
+	}
+	for key, value := range fields {
+		one, err := json.Marshal(map[string]json.RawMessage{key: value})
+		if err != nil {
+			continue
+		}
+		var probe services.PatchLeaseRequest
+		var typeErr *json.UnmarshalTypeError
+		if err := json.Unmarshal(one, &probe); errors.As(err, &typeErr) {
+			return key
+		}
+	}
+	return ""
 }
 
 // expectedShapeForField returns a human description of the expected JSON shape

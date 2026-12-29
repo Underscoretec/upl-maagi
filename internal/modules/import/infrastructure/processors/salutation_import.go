@@ -66,12 +66,12 @@ func importSalutation(record map[string]string, result *importDomain.ProcessResu
 	return code
 }
 
-// isRepresentedOwnerType reports whether an owner type is addressed through a
-// representative (company, trust, partnership, joint ownership, ...): anything
-// but an individual.
+// isRepresentedOwnerType reports whether an owner type (a category code) is addressed through a
+// representative: an organisation category (company, nonprofit, joint ownership,
+// ...), not a natural person (individual or sole proprietor).
 func isRepresentedOwnerType(ownerType string) bool {
-	t := strings.ToLower(strings.TrimSpace(ownerType))
-	return t != "" && t != "individual"
+	code, ok := domain.ParsePartyCategory(ownerType)
+	return ok && isOrganizationCategory(code)
 }
 
 // importOwnerSalutations resolves the owner's and the manager's salutation codes.

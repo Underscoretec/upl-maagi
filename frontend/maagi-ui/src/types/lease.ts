@@ -226,7 +226,9 @@ export interface LeaseRenewalOptions {
 }
 
 /** Renter/party type — mirrors backend domain.RenterType. */
-export type RenterType = 'individual' | 'company' | 'association' | 'government'
+export type RenterType =
+  | 'individual' | 'individual_enterprise' | 'company' | 'nonprofit' | 'public_body' | 'other_organization'
+  | 'association' | 'government'
 
 /** How the security deposit is held — mirrors backend domain.DepositCustody. */
 export type DepositCustody =
@@ -258,15 +260,19 @@ export type LeaseSubStatus =
  */
 export interface NewRenterInput {
   renterType: RenterType
+  legalForm?: string // legal form code of an organisation
   firstName?: string
   lastName?: string
   companyName?: string
   registrationNumber?: string
+  taxNumber?: string // fiscal number; never for a private individual
   contactPersonName?: string
   salutation?: string // title code of the renter, or of the contact person for a company
   email: string // required by backend
   phone: string // required by backend
   secondaryPhone?: string
+  /** Postal address (boite postale) of an organisation, when the country asks for it. */
+  postalAddress?: { fields: Record<string, string>; line?: string } | null
   idType?: string
   idNumber?: string
 }
@@ -689,6 +695,8 @@ export interface RentWithholdingRule {
   fiscal_year: number
   renter_types: string[]
   lease_types: string[]
+  /** The renter's tax number must be recorded before it withholds (country rule). */
+  requires_renter_tax_number?: boolean
   rates: { rate_category: string; rate_bps: number }[]
   labels: Record<string, string>
   proofs: { code: string; labels: Record<string, string> }[]

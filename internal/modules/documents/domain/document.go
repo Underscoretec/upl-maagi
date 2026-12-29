@@ -214,7 +214,7 @@ func defaultPrefixForType(docType DocumentType) string {
 	switch docType {
 	case TypeInvoice:
 		return "INV"
-	case TypeStatement:
+	case TypeStatement, TypeTaxStatement:
 		return "STMT"
 	case TypeLease:
 		return "LEASE"

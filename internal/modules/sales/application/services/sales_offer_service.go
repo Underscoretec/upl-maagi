@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maagi/internal/shared/application/persistence"
+	"maagi/internal/shared/infrastructure/messaging/outbox"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -86,6 +88,14 @@ type SalesOfferService struct {
 	// transaction routing without requiring a real TransactionService + database.
 	// In production this field is always nil.
 	altBOverrideForTest func(ctx context.Context, req financialServices.CreateTransactionRequest, tenantID sharedDomain.ID) error
+	events              salesEvents // the aggregates' events go to the outbox with each save
+}
+
+// WithEvents wires the outbox the offers' domain events are written to, in
+// the same transaction as each save. Returns the receiver.
+func (s *SalesOfferService) WithEvents(tx persistence.TxManager, w outbox.Writer) *SalesOfferService {
+	s.events = salesEvents{tx: tx, outbox: w}
+	return s
 }
 
 // WithCommissionResolver lets an accepted offer charge its sales engagement's
@@ -213,13 +223,13 @@ func (s *SalesOfferService) SubmitOffer(
 	}
 
 	// Save offer
-	if err := s.offerRepo.Create(ctx, offer); err != nil {
+	if err := s.events.save(ctx, offer, func(ctx context.Context) error { return s.offerRepo.Create(ctx, offer) }); err != nil {
 		return nil, fmt.Errorf("failed to create offer: %w", err)
 	}
 
 	// Increment listing inquiry count
 	listing.IncrementInquiryCount()
-	if err := s.listingRepo.Update(ctx, listing); err != nil {
+	if err := s.events.save(ctx, listing, func(ctx context.Context) error { return s.listingRepo.Update(ctx, listing) }); err != nil {
 		return nil, fmt.Errorf("failed to update listing inquiry count: %w", err)
 	}
 
@@ -255,7 +265,7 @@ func (s *SalesOfferService) AcceptOffer(
 		return nil, err
 	}
 
-	if err := s.offerRepo.Update(ctx, offer); err != nil {
+	if err := s.events.save(ctx, offer, func(ctx context.Context) error { return s.offerRepo.Update(ctx, offer) }); err != nil {
 		return nil, fmt.Errorf("failed to update offer: %w", err)
 	}
 
@@ -269,7 +279,7 @@ func (s *SalesOfferService) AcceptOffer(
 		return nil, err
 	}
 
-	if err := s.listingRepo.Update(ctx, listing); err != nil {
+	if err := s.events.save(ctx, listing, func(ctx context.Context) error { return s.listingRepo.Update(ctx, listing) }); err != nil {
 		return nil, fmt.Errorf("failed to update listing: %w", err)
 	}
 
@@ -285,7 +295,7 @@ func (s *SalesOfferService) AcceptOffer(
 				// Log error but continue
 				continue
 			}
-			if err := s.offerRepo.Update(ctx, o); err != nil {
+			if err := s.events.save(ctx, o, func(ctx context.Context) error { return s.offerRepo.Update(ctx, o) }); err != nil {
 				// Log error but continue
 				continue
 			}
@@ -399,7 +409,7 @@ func (s *SalesOfferService) RejectOffer(
 		return nil, err
 	}
 
-	if err := s.offerRepo.Update(ctx, offer); err != nil {
+	if err := s.events.save(ctx, offer, func(ctx context.Context) error { return s.offerRepo.Update(ctx, offer) }); err != nil {
 		return nil, fmt.Errorf("failed to update offer: %w", err)
 	}
 
@@ -421,7 +431,7 @@ func (s *SalesOfferService) CounterOffer(
 		return nil, err
 	}
 
-	if err := s.offerRepo.Update(ctx, offer); err != nil {
+	if err := s.events.save(ctx, offer, func(ctx context.Context) error { return s.offerRepo.Update(ctx, offer) }); err != nil {
 		return nil, fmt.Errorf("failed to update offer: %w", err)
 	}
 
@@ -442,7 +452,7 @@ func (s *SalesOfferService) WithdrawOffer(
 		return nil, err
 	}
 
-	if err := s.offerRepo.Update(ctx, offer); err != nil {
+	if err := s.events.save(ctx, offer, func(ctx context.Context) error { return s.offerRepo.Update(ctx, offer) }); err != nil {
 		return nil, fmt.Errorf("failed to update offer: %w", err)
 	}
 

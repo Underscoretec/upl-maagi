@@ -47,6 +47,11 @@ type FundingPlanService struct {
 	events   EventSaver
 	notifier FundingPlanNotifier
 	now      func() time.Time
+
+	// P0.3 part B: the set-aside records (periods, reserve held) and the reserve release at year close and
+	// termination. Both optional; see WithReserve.
+	setAsides interfaces.SetAsideRepository
+	releaser  ReserveReleaser
 }
 
 // NewFundingPlanService builds the service. events and notifier may be nil.
@@ -142,6 +147,8 @@ type FundingPlanVersionResponse struct {
 	SupersededAt        *time.Time                     `json:"superseded_at,omitempty"`
 	TerminatedAt        *time.Time                     `json:"terminated_at,omitempty"`
 	TerminationReason   string                         `json:"termination_reason,omitempty"`
+	// ReserveRelease is set when the action released the plan's tax reserve (year close, termination).
+	ReserveRelease *ReserveReleaseResponse `json:"reserve_release,omitempty"`
 }
 
 // MapFundingPlanVersion converts a version to its response.
@@ -176,6 +183,11 @@ type FundingPlanResponse struct {
 	ActiveVersionID *sharedDomain.ID `json:"active_version_id,omitempty"`
 	// AwaitingOwner is true while a version is proposed and waits for sign-off.
 	AwaitingOwner bool `json:"awaiting_owner"`
+	// Periods are the months deductions ran or were missed, newest first, with the gap each left (a single
+	// plan read only).
+	Periods []*PlanPeriodResponse `json:"periods,omitempty"`
+	// ReserveHeld is what the plan holds in the owner's tax reserve (a single plan read only).
+	ReserveHeld *int64 `json:"reserve_held_amount,omitempty"`
 }
 
 // FundingPlanListResponse is a page of plans.
@@ -302,6 +314,7 @@ func (s *FundingPlanService) ReviseDraft(ctx context.Context, tenantID, versionI
 func (s *FundingPlanService) AgencyTransition(ctx context.Context, tenantID, userID, versionID sharedDomain.ID, action, reason string) (*FundingPlanVersionResponse, error) {
 	var plan *domain.FundingPlan
 	var out *domain.FundingPlanVersion
+	var resp *ReserveReleaseResponse
 	err := s.tx.WithinTenantTx(ctx, tenantID.String(), func(ctx context.Context) error {
 		v, err := s.repo.GetVersion(ctx, tenantID, versionID)
 		if err != nil {
@@ -320,6 +333,7 @@ func (s *FundingPlanService) AgencyTransition(ctx context.Context, tenantID, use
 		}
 		prev, now := v.Status, s.now().UTC()
 		var eventType string
+		var released *ReserveReleaseResponse
 		switch action {
 		case PlanActionPropose:
 			if err := v.Propose(userID, now); err != nil {
@@ -342,6 +356,13 @@ func (s *FundingPlanService) AgencyTransition(ctx context.Context, tenantID, use
 			return err
 		}
 		out = v
+		if action == PlanActionTerminate {
+			// Deductions stop; the reserve the plan still holds follows the version's termination handling.
+			if released, err = s.terminationRelease(ctx, plan, v, userID, now); err != nil {
+				return err
+			}
+		}
+		resp = released
 		return s.publish(ctx, eventType, plan, v, userID)
 	})
 	if err != nil {
@@ -350,7 +371,9 @@ func (s *FundingPlanService) AgencyTransition(ctx context.Context, tenantID, use
 	if action == PlanActionPropose && s.notifier != nil {
 		s.notifier.NotifyPlanProposed(ctx, plan, out)
 	}
-	return MapFundingPlanVersion(out), nil
+	mapped := MapFundingPlanVersion(out)
+	mapped.ReserveRelease = resp
+	return mapped, nil
 }
 
 func (s *FundingPlanService) publish(ctx context.Context, eventType string, plan *domain.FundingPlan, v *domain.FundingPlanVersion, userID sharedDomain.ID) error {
@@ -373,7 +396,11 @@ func (s *FundingPlanService) GetPlan(ctx context.Context, tenantID, planID share
 	if err != nil {
 		return nil, err
 	}
-	return mapPlan(p, vs), nil
+	out := mapPlan(p, vs)
+	if out.Periods, out.ReserveHeld, err = s.planPeriods(ctx, tenantID, p.ID); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // ListPlans returns a page of plans with their versions, optionally for one owner.

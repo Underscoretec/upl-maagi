@@ -37,11 +37,21 @@
             data-testid="withholding-from-detail"
           />
         </div>
-        <button type="submit" class="btn-primary text-sm" :disabled="!from || saving" data-testid="withholding-save">
+        <button type="submit" class="btn-primary text-sm" :disabled="!from || saving || needsTaxNumber" data-testid="withholding-save">
           {{ t('leases.withholding.save') }}
         </button>
         <button type="button" class="btn-outline text-sm" @click="editing = false">{{ t('common.cancel') }}</button>
       </form>
+      <div v-if="(lease.rentWithholding || editing) && lease.renterId" class="mt-3 border-t border-gray-100 pt-3">
+        <p v-if="editing && needsTaxNumber" class="mb-2 text-xs text-amber-700" data-testid="withholding-needs-tax-number">
+          {{ t('leases.withholding.needsTaxNumber') }}
+        </p>
+        <RenterTaxNumberPrompt
+          :renter-id="lease.renterId"
+          input-id="lease-withholding-tax-number"
+          @known="renterHasTaxNumber = $event"
+        />
+      </div>
       <p v-if="errorMessage" class="mt-2 text-sm text-red-600" role="alert" data-testid="withholding-error">
         {{ errorMessage }}
       </p>
@@ -57,6 +67,7 @@ import { apiErrorMessage } from '@/utils/apiErrorMessage'
 import { formatCalendarDate } from '@/utils/date'
 import { useToast } from '@/composables/useToast'
 import type { Lease, RentWithholding, RentWithholdingRule } from '@/types/lease'
+import RenterTaxNumberPrompt from './RenterTaxNumberPrompt.vue'
 import { withholdingRateHint } from '../composables/rentWithholding'
 
 const props = defineProps<{ lease: Lease }>()
@@ -69,6 +80,10 @@ const editing = ref(false)
 const saving = ref(false)
 const from = ref('')
 const errorMessage = ref('')
+const renterHasTaxNumber = ref(true)
+
+// The country may require the renter's tax number before it withholds.
+const needsTaxNumber = computed(() => !!rule.value?.requires_renter_tax_number && !renterHasTaxNumber.value)
 
 const canEdit = computed(() => !!rule.value && !['terminated', 'expired', 'cancelled'].includes(props.lease.status))
 const rateHint = computed(() => withholdingRateHint(rule.value, locale.value, t))

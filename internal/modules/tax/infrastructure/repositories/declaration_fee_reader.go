@@ -33,6 +33,22 @@ func NewSqlcDeclarationFeeReader(pool *pgxpool.Pool) *SqlcDeclarationFeeReader {
 
 var _ interfaces.DeclarationFeeReader = (*SqlcDeclarationFeeReader)(nil)
 
+// OwnerLegalForm returns the owner's legal form ("" when none or when the owner is not found).
+func (r *SqlcDeclarationFeeReader) OwnerLegalForm(ctx context.Context, tenantID, ownerID sharedDomain.ID) (string, error) {
+	var out string
+	err := database.InTenantTx(ctx, r.pool, tenantID.String(), database.UserRoleFromContext(ctx), func(ctx context.Context, tx pgx.Tx) error {
+		lf, err := taxsqlc.NewQuerier(tx).GetOwnerLegalFormByID(ctx, taxdb.GetOwnerLegalFormByIDParams{
+			ID: idToPgUUID(ownerID), TenantID: idToPgUUID(tenantID),
+		})
+		out = lf
+		return err
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return out, err
+}
+
 // OwnerType returns the owner's type ("" when the owner is not found).
 func (r *SqlcDeclarationFeeReader) OwnerType(ctx context.Context, tenantID, ownerID sharedDomain.ID) (string, error) {
 	var out string

@@ -180,7 +180,7 @@ func (r *MoveEventRepository) List(ctx context.Context, tenantID sharedDomain.ID
 		       me.created_by, me.updated_by,
 		       COALESCE(NULLIF(TRIM(COALESCE(r.first_name,'') || ' ' || COALESCE(r.last_name,'')), ''), NULLIF(r.company_name,''), '')::text AS renter_name,
 		       COALESCE(prop.title, prop.property_code, '')::text AS property_title,
-		       CASE WHEN COALESCE(r.renter_type::text,'individual') = 'individual' THEN COALESCE(NULLIF(r.salutation,''),'') ELSE '' END::text AS renter_salutation
+		       CASE WHEN COALESCE(r.renter_type::text,'individual') IN ('individual', 'individual_enterprise') THEN COALESCE(NULLIF(r.salutation,''),'') ELSE '' END::text AS renter_salutation
 		` + fromJoin
 
 	err := database.RunInTenantTx(ctx, r.pilotPool, tenantID.String(), database.UserRoleFromContext(ctx),

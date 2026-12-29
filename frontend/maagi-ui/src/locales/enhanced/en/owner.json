@@ -56,17 +56,21 @@
   "type": "Owner Type",
   "ownerType": {
     "title": "Owner Type",
-    "individual": "Individual",
-    "corporate": "Corporate",
+    "individual": "Private individual",
+    "corporate": "Company",
     "company": "Company",
     "trust": "Trust",
     "partnership": "Partnership",
-    "joint_tenancy": "Joint Tenancy"
+    "joint_tenancy": "Joint ownership (indivision)",
+    "individual_enterprise": "Sole proprietorship",
+    "nonprofit": "Association / NGO",
+    "public_body": "Public institution",
+    "other_organization": "Other organization"
   },
-  "individual": "Individual",
-  "corporate": "Corporate",
+  "individual": "Private individual",
+  "corporate": "Company",
   "company": "Company",
-  "joint_tenancy": "Joint Tenancy",
+  "joint_tenancy": "Joint ownership (indivision)",
   "ownerCode": "Owner Code",
   "companyName": "Company Name",
   "managerName": "Manager Name",
@@ -195,12 +199,14 @@
   "defaultCommissionValue": "Default Commission Value",
   "taxManagementPreference": {
     "title": "Tax Management Preference",
-    "agency_managed": "Agency Managed",
-    "self_managed": "Self Managed"
+    "owner": "Managed by the owner",
+    "agency": "Managed by the agency",
+    "exempt": "Exempt"
   },
   "commissionType": {
     "percentage": "Percentage",
-    "fixed": "Fixed Amount"
+    "fixed": "Fixed amount",
+    "tiered": "Tiered"
   },
   "updating": "Updating...",
   "deleteConfirm": "Delete Owner",
@@ -556,7 +562,7 @@
     "documents": "Documents",
     "statements": "Statements",
     "communications": "Communications",
-    "bankAccounts": "Bank Accounts",
+    "bankAccounts": "Payout accounts",
     "advances": "Advances",
     "disbursements": "Disbursements"
   },
@@ -661,7 +667,8 @@
       "funds_check_unavailable": "The owner's funds could not be checked right now. Please try again.",
       "advance_terms_locked": "The terms of this advance can no longer be changed.",
       "invalid_rate": "Enter a percentage between 1 and 100.",
-      "invalid_fixed": "Enter a fixed amount greater than zero."
+      "invalid_fixed": "Enter a fixed amount greater than zero.",
+      "advance_paid_with_tax_payment": "This advance is paid when its tax payment is sent. Approve it, then send the payment from the Payment Center."
     },
     "kind": {
       "advance": "Advance",
@@ -698,21 +705,22 @@
       "available": "available",
       "owesAgency": "owes the agency",
       "cancel": "Cancel"
-    }
+    },
+    "taxPaymentReason": "Property tax paid for the owner beyond their tax reserve. Paid when the tax payment is sent; recovered from the owner's rent."
   },
   "bankAccounts": {
-    "title": "Bank Accounts",
-    "add": "Add an account",
-    "newAccount": "New bank account",
-    "primary": "Primary",
-    "empty": "No bank accounts on file. Add one to enable disbursements.",
-    "editHelp": "Update bank accounts. Leave the sensitive fields blank to keep the current value.",
-    "sensitiveWarning": "Bank account details are sensitive. Account numbers, IBAN, and SWIFT are masked when read back and edits are recorded for audit.",
-    "confirmDelete": "Remove the bank account at {bank}? This cannot be undone.",
+    "title": "Payout accounts",
+    "add": "Add account",
+    "newAccount": "New payout account",
+    "primary": "Preferred",
+    "empty": "No payout accounts on file. Add one to enable payouts.",
+    "editHelp": "Update payout accounts. Leave the sensitive fields blank to keep the current value.",
+    "sensitiveWarning": "Payout account details are sensitive. Account numbers, IBAN and SWIFT are masked when read back and edits are recorded for audit.",
+    "confirmDelete": "Remove the payout account at {bank}? This cannot be undone.",
     "revealFullValues": "Show full values",
     "hideFullValues": "Hide full values",
     "revealAuditNotice": "Full values are visible. This access is recorded in the audit log.",
-    "revealDenied": "You don't have permission to view full bank account values.",
+    "revealDenied": "You don't have permission to view full payout account values.",
     "fields": {
       "bankName": "Bank name",
       "accountHolderName": "Account holder",
@@ -1215,6 +1223,121 @@
     },
     "errors": {
       "loadFailed": "Failed to load tax engagement data. Please try again."
+    },
+    "files": {
+      "title": "Property tax files",
+      "subtitle": "What the tax authority assessed for each of your properties, what is paid and what remains.",
+      "year": "Year",
+      "allYears": "All years",
+      "empty": "No tax file for this year",
+      "emptyDescription": "Your agency has not recorded a property tax file for you yet.",
+      "loadError": "Your tax files could not be loaded. Try again in a moment.",
+      "assessed": "Assessed",
+      "remaining": "Remaining",
+      "paidTotal": "Paid",
+      "nextDue": "Next due",
+      "nextDueValue": "{amount} on {date}",
+      "nothingDue": "Nothing left to pay",
+      "paid": {
+        "from_reserve": "From your tax reserve",
+        "by_owner": "Paid by you",
+        "renter_withholding": "Withheld by the renter",
+        "statement": "From the DGI statement"
+      },
+      "payments": "Payments",
+      "noPayments": "No payment yet.",
+      "instalment": "Instalment {number}",
+      "payment": "Payment",
+      "receipt": {
+        "missing": "Receipt missing",
+        "received": "Receipt received",
+        "verified": "Receipt verified",
+        "statement": "Per DGI statement"
+      },
+      "viewReceipt": "View receipt",
+      "receiptError": "The receipt could not be opened. Try again in a moment.",
+      "source": {
+        "payment_center": "Paid by the agency",
+        "owner_direct": "Paid by you",
+        "dgi_statement": "DGI statement",
+        "migration": "Paid before",
+        "expense": "Paid by the agency"
+      }
+    },
+    "requests": {
+      "title": "Documents for your property tax",
+      "subtitle": "The documents your agency needs to manage your tax, and those it already holds.",
+      "authorization": "Your authorization to the agency",
+      "authorizationText": "You authorize the agency to obtain these documents from the tax authority on your behalf: {kinds}.",
+      "byContract": "Granted by your signed engagement contract.",
+      "approvedOn": "Approved on {date}.",
+      "approve": "Approve",
+      "revoke": "Revoke",
+      "asked": "Asked by the agency",
+      "held": "Held by the agency",
+      "send": "Send the document",
+      "notHeld": "I do not have it",
+      "submit": "Send",
+      "file": "Photo or scan",
+      "fileHint": "PDF or image, 20 MB at most.",
+      "why": "Why",
+      "returned": "Please send it again: {reason}",
+      "status": {
+        "received": "Sent",
+        "not_held": "You do not have it"
+      },
+      "kind": {
+        "notice": "Tax notice",
+        "statement": "Account statement",
+        "receipt": "Receipt",
+        "certificate": "Certificate"
+      },
+      "receiptOf": "Receipt for the payment of {date} ({amount})",
+      "sent": "Document sent to the agency",
+      "notHeldSent": "Answer sent to the agency",
+      "approved": "Authorization approved",
+      "revoked": "Authorization revoked",
+      "error": "Something went wrong. Try again.",
+      "open": "Open",
+      "noFile": "This document cannot be opened yet. Ask your agency for a copy."
+    },
+    "report": {
+      "title": "Your property tax report",
+      "subtitle": "Kept up to date by your agency: what was paid, what remains and why.",
+      "year": "Year",
+      "pdf": "Open the last report (PDF)",
+      "pack": "Download my documents",
+      "packError": "Your documents could not be downloaded. Try again later.",
+      "noFiles": "No tax file for {year}.",
+      "totals": {
+        "assessed": "Tax for the year",
+        "paid": "Paid",
+        "credits": "Credits",
+        "remaining": "Remaining"
+      },
+      "reserve": "Money set aside for your tax, available today: {amount}",
+      "remaining": "Remaining {amount}",
+      "nextDue": "Next instalment on {date}: {amount}",
+      "note": "Note from your agency: {note}",
+      "reasons": {
+        "no_notice": "The tax notice has not been received yet.",
+        "reserve_short": "The money set aside does not cover the instalment yet.",
+        "owner_paid_receipt_awaited": "You paid directly; we are waiting for the receipt.",
+        "plan_not_approved": "The plan for setting money aside is waiting for your approval.",
+        "no_plan": "No money is being set aside for this tax.",
+        "arrears": "Tax from earlier years remains to be paid.",
+        "paid_not_booked": "A payment is made and being recorded."
+      },
+      "services": "Services of the year",
+      "included": "included",
+      "service": {
+        "history_reconstruction": "History reconstruction",
+        "history_year": "Year of history",
+        "document_collection": "Visit to the tax office",
+        "certificate": "Tax certificate",
+        "representation": "Representation"
+      },
+      "catchUp": "To catch up: {amount} by {date}"
     }
   },
   "listSubtitle": "Manage all property owners in your portfolio",
@@ -1245,6 +1368,200 @@
     "no_managed_properties_tooltip": "This owner has no active properties, mandates, or ledger entries."
   },
   "create": {
+    "wizard": {
+      "stepsLabel": "Progress",
+      "stepOf": "Step {current} of {total}",
+      "backToOwners": "Back to owners",
+      "saveDraft": "Save draft",
+      "back": "Back",
+      "continue": "Continue",
+      "createOwner": "Create owner",
+      "createAndInvite": "Create & invite owner",
+      "created": "Owner created.",
+      "createdInvited": "Owner created. The invitation was sent.",
+      "steps": {
+        "details": "Owner details",
+        "documents": "Documents & tax",
+        "review": "Review & access"
+      },
+      "draft": {
+        "title": "You have an unfinished owner",
+        "body": "Saved {when}. Resume where you left off, or discard it.",
+        "resume": "Resume draft",
+        "discard": "Discard draft",
+        "saved": "Draft saved. No invitation was sent.",
+        "saveFailed": "The draft could not be saved on this device."
+      },
+      "cancel": {
+        "title": "Leave this form?",
+        "message": "You have unsaved changes. Save them as a draft to continue later?",
+        "moreOptions": "Other options",
+        "discardMessage": "Discard your changes and leave, or keep editing?",
+        "discard": "Discard changes",
+        "keep": "Keep editing"
+      },
+      "type": {
+        "title": "Owner type",
+        "subtitle": "Select the type of property owner.",
+        "moreTypes": "More types",
+        "moreMenuLabel": "Other owner types"
+      },
+      "typeChange": {
+        "title": "Change owner type?",
+        "message": "Changing the type removes what was entered for: {fields}. Email and phone are kept.",
+        "confirm": "Change type"
+      },
+      "lost": {
+        "person": "the person's title and names",
+        "organization": "the company or organization name",
+        "legalForm": "the legal form",
+        "representative": "the legal representative",
+        "designatedContact": "the designated contact",
+        "identification": "the identification",
+        "deceased": "the deceased details"
+      },
+      "person": {
+        "title": "Personal details",
+        "subtitle": "Basic information about the owner."
+      },
+      "contact": {
+        "title": "Contact details",
+        "subtitle": "How to reach the owner.",
+        "addPhone": "Add another phone"
+      },
+      "designated": {
+        "title": "Designated contact"
+      },
+      "company": {
+        "title": "Company details",
+        "subtitle": "Enter the legal and contact information.",
+        "registeredName": "Registered name",
+        "email": "Company email"
+      },
+      "representative": {
+        "title": "Legal representative",
+        "subtitle": "Signs for the owner and appears on documents.",
+        "fullName": "Full name"
+      },
+      "estate": {
+        "title": "Estate",
+        "subtitle": "Name the estate and the person who represents the heirs.",
+        "label": "Estate label",
+        "labelPlaceholder": "e.g. Estate of the late Kouassi Bernard",
+        "fillFromDeceased": "Fill the label from the deceased's name",
+        "labelTemplate": "Estate of the late {name}",
+        "representativeContact": "Representative contact",
+        "representativeName": "Representative",
+        "representativeEmail": "Representative email",
+        "deceasedTitle": "Deceased",
+        "deceasedSubtitle": "You can complete these details later from the owner profile.",
+        "deceasedName": "Deceased full name",
+        "deathDate": "Date of death",
+        "heirCount": "Number of heirs"
+      },
+      "duplicates": {
+        "title": "Possible existing owner",
+        "email": "An owner of your agency already uses this email address.",
+        "phone": "An owner of your agency already uses this phone number.",
+        "open": "Open {name}",
+        "note": "A shared contact alone is not a reason to merge two owners. You can continue."
+      },
+      "preview": {
+        "title": "Owner preview",
+        "subtitle": "A summary of the owner you're creating.",
+        "documentTitle": "Document preview",
+        "documentSubtitle": "How documents name this owner.",
+        "summaryTitle": "Owner summary",
+        "unnamed": "New owner",
+        "represented": "{owner}, represented by {representative}",
+        "kindGuidance": "Select the activity listed in the company documents. If unsure, leave it unspecified."
+      },
+      "onboarding": {
+        "title": "Onboarding",
+        "subtitle": "Track what's needed to complete setup.",
+        "documentsTax": "Documents & tax",
+        "bankAccount": "Payout account",
+        "portal": "Portal"
+      },
+      "status": {
+        "pending": "Pending",
+        "optional": "Optional",
+        "off": "Off",
+        "on": "On",
+        "complete": "Complete",
+        "added": "Added"
+      },
+      "tax": {
+        "profileCompany": "Company tax profile",
+        "profilePerson": "Individual tax profile",
+        "profileEstate": "Estate tax profile",
+        "profileOrganization": "Organization tax profile",
+        "estateNote": "The estate's tax information is separate from the representative's identification. Leave it blank while it is unresolved.",
+        "idTitle": "Representative identification",
+        "idTitlePerson": "Identification",
+        "idFor": "Record an identity document for {name}.",
+        "representativeFallback": "the representative",
+        "docType": "Document type",
+        "docNumber": "Document number",
+        "docNumberPlaceholder": "Enter number",
+        "addDocument": "Add another document",
+        "removeDocument": "Remove",
+        "missingTitle": "Missing documents?",
+        "missingBody": "You can add these later from the owner profile."
+      },
+      "review": {
+        "title": "Review owner",
+        "subtitle": "Review the information below before creating the property owner.",
+        "edit": "Edit",
+        "pending": "Pending",
+        "bankTitle": "Payout accounts",
+        "bankHint": "Add an account to enable automated payouts.",
+        "estateHold": "Payouts for an estate are held until the succession case and its representative are verified.",
+        "email": "Email",
+        "phone": "Phone"
+      },
+      "drawer": {
+        "title": "Add payout account",
+        "bankTransfer": "Bank transfer",
+        "accountNumber": "Account number / RIB",
+        "preferred": "Set as preferred payout account",
+        "preferredBadge": "Preferred",
+        "save": "Save account",
+        "required": "Enter the account holder, the bank and the account number.",
+        "method": "Payout method",
+        "bank": "Bank",
+        "bankPlaceholder": "Select bank",
+        "label": "Account label",
+        "labelPlaceholder": "Main account",
+        "provider": "Provider",
+        "providerPlaceholder": "Select provider",
+        "recipient": "Recipient number",
+        "otherMethod": "Method",
+        "otherPlaceholder": "Select method",
+        "otherReference": "Account or reference",
+        "required_bank": "Enter the account holder, the bank and the account number.",
+        "required_mobile_money": "Enter the account holder, the provider and the recipient number.",
+        "required_other": "Enter the account holder, the method and the account or reference."
+      },
+      "portal": {
+        "title": "Owner portal",
+        "subtitle": "Give the owner access to the Owner Portal to view their properties, documents and payouts.",
+        "invite": "Send invitation",
+        "offNote": "No email will be sent. You can invite the owner later.",
+        "recipient": "Invitation recipient",
+        "recipientHelp": "The invitation goes to the owner's email. Correct it here if needed.",
+        "afterTitle": "After creation",
+        "afterBody": "Add a property or link an existing one from the owner profile."
+      },
+      "errors": {
+        "registeredNameRequired": "Registered name is required",
+        "estateLabelRequired": "Estate label is required",
+        "representativeRequired": "The representative's full name is required",
+        "phoneInvalid": "Check the phone number",
+        "successionFailed": "Owner created, but the deceased details could not be saved. Add them from the owner profile.",
+        "bankPartial": "Owner created, but {count} payout account(s) could not be saved. Add them from the owner profile."
+      }
+    },
     "title": "Add Property Owner",
     "subtitle": "Create a new property owner profile",
     "banking": {
@@ -1354,5 +1671,131 @@
       "proof": "Payment reference",
       "status": "Status"
     }
+  },
+  "succession": {
+    "title": "Succession",
+    "subtitle": "The estate of a deceased owner and who inherits.",
+    "status": {
+      "pending": "Pending",
+      "verified": "Verified",
+      "disputed": "Disputed"
+    },
+    "deceased": "Deceased",
+    "deathDate": "Date of death",
+    "reportedOn": "Reported on",
+    "heirCount": "Number of heirs",
+    "notes": "Notes",
+    "notRecorded": "Not recorded",
+    "edit": "Edit",
+    "verify": "Verify",
+    "dispute": "Dispute",
+    "reopen": "Reopen",
+    "confirm": {
+      "verify": "Mark this succession as verified?",
+      "dispute": "Mark this succession as disputed?",
+      "reopen": "Reopen this succession for review?"
+    },
+    "updated": "Succession updated.",
+    "saved": "Succession saved.",
+    "actionError": "The succession could not be updated. Try again.",
+    "loadError": "The succession could not be loaded.",
+    "held": {
+      "title": "Payouts to this owner are held",
+      "succession_not_verified": "Payouts stay held until the succession is verified.",
+      "representative_not_verified": "Payouts stay held until the legal representative is verified.",
+      "goToRepresentatives": "Go to the representatives"
+    },
+    "form": {
+      "title": "Succession details",
+      "salutation": "Title",
+      "deceasedName": "Name of the deceased",
+      "deathDate": "Date of death",
+      "reportedOn": "Reported on",
+      "heirCount": "Number of heirs",
+      "notes": "Notes",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "report": {
+      "action": "Report a death",
+      "title": "Report a death",
+      "explain": "Reporting a death changes nothing else about this owner: ownership, payee and engagements stay as they are. It opens a succession case to review.",
+      "save": "Report the death",
+      "done": "The death has been reported. A succession case is open for review."
+    },
+    "indivision": {
+      "title": "Confirm the succession",
+      "body": "This owner is recorded as an indivision. If the owners are heirs of an estate, confirm it as a succession: the current manager stays the legal representative and a case opens for review.",
+      "confirm": "Confirm as a succession",
+      "keep": "Keep as indivision",
+      "confirmMessage": "Record this owner as a succession? A succession case will be opened for review.",
+      "confirmed": "The owner is now recorded as a succession."
+    }
+  },
+  "representatives": {
+    "title": "Representatives",
+    "subtitle": "The people who act for this owner.",
+    "empty": "No representative recorded yet.",
+    "add": "Add a representative",
+    "edit": "Edit",
+    "makePrimary": "Make primary",
+    "verify": "Verify",
+    "reject": "Reject",
+    "remove": "Remove",
+    "primary": "Primary",
+    "since": "since {date}",
+    "until": "until {date}",
+    "roles": {
+      "legal_representative": "Legal representative",
+      "authorized_signatory": "Authorized signatory",
+      "contact": "Main contact",
+      "payee": "Payee"
+    },
+    "status": {
+      "unverified": "Unverified",
+      "verified": "Verified",
+      "rejected": "Rejected"
+    },
+    "form": {
+      "role": "Role",
+      "salutation": "Title",
+      "fullName": "Full name",
+      "phone": "Phone",
+      "email": "Email",
+      "primary": "Primary for this role",
+      "from": "Start date",
+      "to": "End date",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "confirmRemove": "Remove {name} from this owner's representatives?",
+    "saved": "Representative saved.",
+    "removed": "Representative removed.",
+    "updated": "Representative updated.",
+    "loadError": "Could not load the representatives.",
+    "saveError": "Could not save the representative."
+  },
+  "identityBlock": "Identity",
+  "legalRepresentative": "Legal representative",
+  "legalRepresentativeHint": "Signs for the company and appears on documents: “SCI X, represented by …”.",
+  "designatedContactSection": "Designated contact (optional)",
+  "contactBlock": "Contact",
+  "payout": {
+    "method": {
+      "bank": "Bank transfer",
+      "mobile_money": "Mobile money",
+      "other": "Other"
+    },
+    "saveFailed": "The payout account could not be saved. Check the details and try again.",
+    "loadFailed": "The payout accounts could not be loaded.",
+    "deleteFailed": "The payout account could not be removed."
+  },
+  "editPage": {
+    "loadFailed": "The owner could not be loaded.",
+    "saved": "Owner updated.",
+    "saveFailed": "The owner could not be saved. Check the details and try again.",
+    "settingsTitle": "Status & settings",
+    "personalExtra": "Further details",
+    "legacyAddress": "This owner has an address from an earlier version. Check it, then save to keep it as the postal address."
   }
 }

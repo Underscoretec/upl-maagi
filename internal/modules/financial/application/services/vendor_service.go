@@ -67,8 +67,17 @@ type VendorService struct {
 	eventBus          sharedDomain.EventBus
 	logger            sharedDomain.Logger
 	tx                persistence.TxManager
-	outboxStore outbox.Writer
-	quotaChecker QuotaChecker
+	outboxStore       outbox.Writer
+	quotaChecker      QuotaChecker
+	// tenantCurrency resolves the agency's currency for a vendor created without one.
+	tenantCurrency TenantCurrencyResolver
+}
+
+// WithTenantCurrency wires the agency currency resolver: a vendor (and its account)
+// created without a currency takes the agency's. Returns the receiver.
+func (s *VendorService) WithTenantCurrency(r TenantCurrencyResolver) *VendorService {
+	s.tenantCurrency = r
+	return s
 }
 
 // QuotaChecker enforces the tenant's subscription-plan vendor count quota at
@@ -147,9 +156,9 @@ func (s *VendorService) Create(ctx context.Context, req CreateVendorRequest, ten
 		}
 	}
 
-	currency := req.Currency
+	currency := currencyFor(ctx, s.tenantCurrency, tenantID, req.Currency)
 	if currency == "" {
-		currency = "XOF"
+		currency = "XOF" // no resolver wired and no currency given
 	}
 
 	vendor, err := domain.NewVendor(tenantID, actorID, req.VendorKind, req.DisplayName)

@@ -115,6 +115,7 @@ type DueRecurringPeriod struct {
 // sweeper stays free of the rental domain.
 type PlannedRecurringLease struct {
 	LeaseID        sharedDomain.ID
+	PropertyID     *sharedDomain.ID // the lease's property, carried onto each invoice
 	ClientID       sharedDomain.ID
 	ClientName     string
 	ClientEmail    string
@@ -330,6 +331,7 @@ func recurringInput(tenantID sharedDomain.ID, plan PlannedRecurringLease, period
 		TenantID:       tenantID,
 		By:             plan.By,
 		LeaseID:        plan.LeaseID,
+		PropertyID:     plan.PropertyID,
 		ClientID:       plan.ClientID,
 		ClientName:     plan.ClientName,
 		ClientEmail:    plan.ClientEmail,

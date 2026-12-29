@@ -377,6 +377,8 @@
         "owner.created",
         "owner.status_changed",
         "owner.verified",
+        "owner.succession_opened",
+        "owner.succession_status_changed",
         "owner.contact_updated",
         "owner.agreement.created",
         "owner.agreement.submitted_for_signature",
@@ -538,7 +540,12 @@
         "tax.funding_plan.proposed",
         "tax.funding_plan.approved",
         "tax.funding_plan.rejected",
-        "tax.funding_plan.terminated"
+        "tax.funding_plan.terminated",
+        "tax.account_statement.recorded",
+        "tax.account_statement.file_attached",
+        "tax.account_statement.difference_resolved",
+        "tax.receipt.recorded",
+        "tax.receipt.verified"
       ]
     },
     {
@@ -1924,6 +1931,18 @@
       "stream": "owner-events",
       "description": "Emitted when an owner is verified"
     },
+    "owner.succession_opened": {
+      "version": 1,
+      "category": "owner",
+      "stream": "owner-events",
+      "description": "Emitted when a succession case is opened for an owner (a death is reported, or the owner becomes a succession)"
+    },
+    "owner.succession_status_changed": {
+      "version": 1,
+      "category": "owner",
+      "stream": "owner-events",
+      "description": "Emitted when an owner's succession case is verified, disputed or reopened"
+    },
     "owner.contact_updated": {
       "version": 1,
       "category": "owner",
@@ -2269,6 +2288,36 @@
       "category": "tax",
       "stream": "tax-events",
       "description": "Emitted when a tax payment is cancelled"
+    },
+    "tax.account_statement.recorded": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when a DGI account statement is recorded, with the outcome of each row"
+    },
+    "tax.account_statement.file_attached": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when the file of a recorded DGI account statement is attached or replaced"
+    },
+    "tax.account_statement.difference_resolved": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when the differences of a DGI account statement row are resolved (outcome and note)"
+    },
+    "tax.receipt.recorded": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when a DGI receipt is recorded with the payments it proves (or completed after being read from its file)"
+    },
+    "tax.receipt.verified": {
+      "version": 1,
+      "category": "tax",
+      "stream": "tax-events",
+      "description": "Emitted when a DGI receipt is verified, with its payments, tax files and owners"
     },
     "tax.legal_proceeding.created": {
       "version": 1,

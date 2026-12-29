@@ -67,7 +67,7 @@ type CatalogEntry struct {
 	// {windows} for calendar.declaration, {splits} for calendar.instalments, {day_of_month} for
 	// withholding.remittance, {triggers, statutory_days, statutory_rule, statutory_rule_confirmed} for
 	// supplementary.triggers, {categories} for taxpayer.categories, a RentWithholdingRule for
-	// withholding.rent_at_source.
+	// withholding.rent_at_source, {codes} for notice.dgi_codes.
 	Value                   json.RawMessage    `json:"value"`
 	EffectiveFromFiscalYear int                `json:"effective_from_fiscal_year"`
 	EffectiveToFiscalYear   *int               `json:"effective_to_fiscal_year"`
@@ -194,6 +194,14 @@ func (e CatalogEntry) Validate() error {
 			return bad("rent withholding is unreadable")
 		}
 		if err := r.Validate(); err != nil {
+			return bad(err.Error())
+		}
+	case e.RuleKey == RuleKeyNatureCodes:
+		codes, err := parseNatureCodes(e.Value)
+		if err != nil {
+			return bad("nature codes are unreadable")
+		}
+		if err := codes.validate(); err != nil {
 			return bad(err.Error())
 		}
 	case e.RuleKey == RuleKeyTaxpayerCategories:
@@ -402,6 +410,17 @@ func ResolveRuleSet(catalog []CatalogEntry, rc RulesContext, countryCode string,
 		}
 		r.Source, r.CatalogEntryID, r.CatalogVersion = e.Source, e.ID, e.Version
 		rs.RentWithholding = &r
+		use(e)
+	}
+	if e, ok := pickInForce(catalog, fiscalYear, func(c CatalogEntry) bool { return c.RuleKey == RuleKeyNatureCodes }); ok {
+		codes, err := parseNatureCodes(e.Value)
+		if err != nil {
+			return nil, NewFiscalError(ErrCodeInvalidCatalog, "catalog entry "+e.ID+": unreadable nature codes")
+		}
+		for i := range codes {
+			codes[i].Source = e.Source
+		}
+		rs.NatureCodes = codes
 		use(e)
 	}
 	cal, err := tpl.Snapshot(fiscalYear)

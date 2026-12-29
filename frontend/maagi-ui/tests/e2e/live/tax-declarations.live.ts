@@ -1,5 +1,5 @@
 /**
- * Live end-to-end (real dev backend, no mocks): the Declarations screen pages, searches, filters and
+ * Live end-to-end (real dev backend, no mocks): the old yearly records screen (formerly Declarations) pages, searches, filters and
  * counts on the server. The spec creates 23 declarations for fiscal year 2031 (a year no agency uses
  * yet) on the agency's first taxpayers, checks the API and the screen, then deletes them.
  *
@@ -82,7 +82,7 @@ test('the API pages, searches, filters and counts', async ({ request }) => {
 
 test('the screen pages through the server and filters', async ({ page }) => {
   await signIn(page, session)
-  await page.goto(`/property-tax/declarations?year=${YEAR}`)
+  await page.goto(`/property-tax/declarations/records?year=${YEAR}`)
   const rows = page.locator('[data-testid^="declaration-row-"]')
   await expect(page.getByTestId('declarations-total')).toContainText(String(COUNT))
   await expect(rows).toHaveCount(20)

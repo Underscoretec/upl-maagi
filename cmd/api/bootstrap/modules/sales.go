@@ -3,6 +3,7 @@ package modules
 import (
 	"context"
 	"fmt"
+	"maagi/internal/shared/infrastructure/database"
 
 	"maagi/cmd/api/bootstrap"
 	"maagi/internal/modules/auth/interfaces/http/middleware"
@@ -63,6 +64,15 @@ func (m *SalesModule) Startup(ctx context.Context, app *bootstrap.Application) e
 	m.listingService = salesServices.NewSalesListingService(m.listingRepo)
 	m.viewingService = salesServices.NewSalesViewingService(m.viewingRepo, m.listingRepo)
 	m.offerService = salesServices.NewSalesOfferService(m.offerRepo, m.listingRepo)
+
+	// The listings', viewings' and offers' domain events go to the outbox with each
+	// save, in one transaction.
+	if app.PilotPgxPool != nil && app.OutboxStore != nil {
+		tx := database.NewPgxTxManager(app.PilotPgxPool)
+		m.listingService.WithEvents(tx, app.OutboxStore)
+		m.viewingService.WithEvents(tx, app.OutboxStore)
+		m.offerService.WithEvents(tx, app.OutboxStore)
+	}
 
 	app.ServiceRegistry.MustRegister("sales.listingService", m.listingService)
 	app.ServiceRegistry.MustRegister("sales.viewingService", m.viewingService)

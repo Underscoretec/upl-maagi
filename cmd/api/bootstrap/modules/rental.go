@@ -62,9 +62,11 @@ type RentalModule struct {
 
 	// Services
 	renterProfileService *rentalServices.RenterProfileService
-	leaseService         *rentalServices.LeaseService
-	paymentService       *rentalServices.PaymentService
-	prospectService      *rentalServices.ProspectService
+	// renterRepresentatives: the people who act for a renter (legal representative, signatory, contact).
+	renterRepresentatives *rentalServices.RenterRepresentativesService
+	leaseService          *rentalServices.LeaseService
+	paymentService        *rentalServices.PaymentService
+	prospectService       *rentalServices.ProspectService
 
 	vettingWorkflowService     *rentalServices.VettingWorkflowService
 	renterActivationService    *rentalServices.RenterActivationService
@@ -190,7 +192,10 @@ func (m *RentalModule) Startup(ctx context.Context, app *bootstrap.Application) 
 	tenantRepo := tenantModule.GetTenantRepository()
 
 	// Create renter profile service (used by bulk import and gRPC)
-	m.renterProfileService = rentalServices.NewRenterProfileService(m.renterProfileRepo, tenantRepo)
+	m.renterProfileService = rentalServices.NewRenterProfileService(m.renterProfileRepo, tenantRepo).WithPartyVocabulary(mustPartyVocabularyResolver(app))
+	// The renter form's contact person feeds the renter's representatives (legal representative, contact).
+	m.renterRepresentatives = rentalServices.NewRenterRepresentativesService(rentalRepos.NewRenterPartyRoleRepository(app.PilotPgxPool), m.renterProfileRepo)
+	m.renterProfileService.WithRepresentatives(m.renterRepresentatives)
 
 	// Create renter code service and wire it into the profile service
 	renterCodeService := rentalServices.NewRenterCodeService(m.renterProfileRepo)
@@ -740,6 +745,12 @@ func (m *RentalModule) RegisterRoutes(app *bootstrap.Application, authMiddleware
 	// Wire party event repository for party change audit trail
 	partyEventRepo := rentalRepos.NewLeasePartyEventRepository(app.PilotPgxPool)
 	m.leaseService.WithPartyEventRepository(partyEventRepo)
+	// Lease parties (renters or named persons) are saved in their own table.
+	partyWriter, ok := rentalRepos.NewLeaseRepository(app.PilotPgxPool).(rentalServices.LeasePartyWriter)
+	if !ok {
+		return fmt.Errorf("the lease repository does not save lease parties")
+	}
+	m.leaseService.WithLeasePartyWriter(partyWriter)
 
 	// Create transfer handler for lease transfers between renters
 	transferRepo := rentalRepos.NewLeaseTransferRepository(app.PilotPgxPool)
@@ -774,6 +785,7 @@ func (m *RentalModule) RegisterRoutes(app *bootstrap.Application, authMiddleware
 		reminderHandler,
 		authMiddleware,
 	)
+	rentalRoutes.SetupRenterRepresentativeRoutes(app.Router, rentalHandlers.NewRenterRepresentativesHandler(m.renterRepresentatives), authMiddleware)
 
 	// Wire public invitation dependencies: user/role repos + auth service for JWT issuance.
 	// These are retrieved from the User and Auth modules which are always started before Rental.

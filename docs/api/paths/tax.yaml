@@ -15,7 +15,7 @@
 /tax/accounts:
   get:
     summary: List tax accounts
-    description: Retrieve all property tax accounts (paginated). Each account carries owner_name (the company name, or first and last names), owner_salutation (the title code of an individual owner, empty for a company) and owner_type, so screens name the owner with their title. Requires `tax:view`.
+    description: Retrieve all property tax accounts (paginated). `search` keeps the accounts whose owner's name or code matches it (accent- and case-insensitive). Each account carries owner_name (the company name, or first and last names), owner_salutation (the title code of an individual owner, empty for a company) and owner_type, so screens name the owner with their title. Requires `tax:view`.
     responses:
       '200':
         description: Success
@@ -31,6 +31,13 @@
         description: Not Found
       '500':
         description: Internal Server Error
+    parameters:
+    - name: search
+      in: query
+      required: false
+      description: The owner's name or code, accent- and case-insensitive.
+      schema:
+        type: string
     tags:
     - Tax Accounts
   post:
@@ -1611,7 +1618,7 @@
 /tax/authority:
   get:
     summary: "The tax authority of the tenant's country"
-    description: "From the country pack (tax.authority): country_code, name and short_name per language (for Côte d'Ivoire Direction Générale des Impôts, DGI), identifier_label (the taxpayer identifier the authority gives, for Côte d'Ivoire the NCC), identifier_example (optional, for a form's placeholder), tax_centres and accounting_posts (code, name, optional city) an agency picks from, and source. Error codes tax.country_unknown (422) when the tenant has no country, tax.authority.not_found (404) when the pack has no authority. Requires `tax:view`."
+    description: "From the country pack (tax.authority): country_code, name and short_name per language (for Côte d'Ivoire Direction Générale des Impôts, DGI), identifier_label (the taxpayer identifier the authority gives, for Côte d'Ivoire the NCC), identifier_example (optional, for a form's placeholder), tax_centres and accounting_posts (code, name, optional city) an agency picks from, and source. Each accounting post carries `payee_id`, the agency's stable payee for Payment Center payments to that post (POST /disbursements with payee_type tax_authority and accounting_post); the top-level `payee_id` is the authority's own payee, for a payment that names no post. Error codes tax.country_unknown (422) when the tenant has no country, tax.authority.not_found (404) when the pack has no authority. Requires `tax:view`."
     responses:
       '200':
         description: Success
@@ -1634,7 +1641,7 @@
 /tax/fiscal-years:
   get:
     summary: "List the fiscal years of the tenant country"
-    description: "Newest first: id, country_code, fiscal_year, rule_set_id (the rule set of that year), status (open, closing, closed), opened_at, closed_at, dossier_count and unverified_rates. Error code tax.country_unknown. Requires `tax:view`."
+    description: "Newest first: id, country_code, fiscal_year, rule_set_id (the rule set of that year), status (open, closing, closed), opened_at, closed_at, dossier_count and unverified_rates. For a year not closed, eligible_properties counts the properties under an active tax engagement for the year (one per owner and property) and missing_files lists those whose owner has no tax file for them yet (property_id, property_name, property_code, owner with owner_id, name and salutation); opening the year again (POST) creates them. A closed year has eligible_properties 0 and an empty missing_files. Error code tax.country_unknown. Requires `tax:view`."
     responses:
       '200':
         description: Success
@@ -1771,7 +1778,7 @@
 /tax/dossiers/{id}:
   get:
     summary: "Get a tax file"
-    description: "The tax file with fiscal_year, country_code, rule_set_id, fiscal_year_status, the taxpayer, current_owner_id, registered_taxpayer_owner_id, funding_party_owner_id, taxpayer_profile_id, the taxable asset (with kind), every property it covers, components (the taxes a notice of the year may carry, from the country pack: code and label, then penalties), its notices (tax notices with their lines, cancelled ones included) and its obligations (instalments with amount, paid, outstanding and status), and its totals. Error code tax.dossier.not_found. Requires `tax:view`."
+    description: "The tax file with fiscal_year, country_code, rule_set_id, fiscal_year_status, the taxpayer, current_owner_id, registered_taxpayer_owner_id, funding_party_owner_id, taxpayer_profile_id, the taxable asset (with kind), every property it covers, components (the taxes a notice of the year may carry, from the country pack: code and label, then penalties), nature_codes (the tax authority's notice line codes the year's pack knows: code, label as printed, labels per language, and component when the pack maps the code to one), its notices (tax notices with their lines, article_number, lines_status, instalment_terms (the terms printed on the notice, empty for one recorded before they were recorded) and unmapped_lines, cancelled ones included), instalment_terms_options (the year's instalment terms from the country pack: terms, dates, percentages) and default_instalment_terms (those of the taxpayer's category, empty when unknown), estimated_total (the amount communicated to the owner before the notice), previous_year_total (last year's tax when last year has no tax file) and internal_note (the agency's internal note, never shown to the owner), from the opening position import, its obligations (instalments with amount, paid, outstanding and status), its credits (each with held: true when the notice has no line mapped to the components the credit reduces, so it is not applied), its accounting_post (the post of its notice, else the taxpayer profile's), its payments (TaxPaymentAllocation: the payments to the tax authority allocated to its instalments, newest first, with source payment_center, status planned, sent or released, receipt_status and receipt_id and receipt_number when a DGI receipt proves it), its outside_payments (the payments written outside the Payment Center, newest first: source owner_direct, dgi_statement, migration or expense, status completed, in_progress or cancelled, the instalment paid, receipt_status missing, received, verified or statement, receipt_id and receipt_number (the DGI receipt record that proves it, POST /tax/receipts), counts_as_paid, cancellable, replaced_amount) and its totals (credits_held and lines_to_complete_count besides the amounts). Instalments carry the same allocated, payable and funding fields as GET /tax/obligations. Error code tax.dossier.not_found. Requires `tax:view`."
     responses:
       '200':
         description: Success
@@ -1803,10 +1810,97 @@
         format: uuid
     tags:
     - Tax Files
+  patch:
+    summary: "Record a payment outside the Payment Center on a tax file, record its paid to date, cancel a payment, or set the note for the owner"
+    description: "action record_owner_payment: a payment the owner made directly to the tax authority: date, amount, accounting_post (where the owner paid), receipt_number (optional: the payment counts at once and shows receipt_status missing until the receipt is in; a receipt number typed here creates the receipt record at once, received, without its file, or joins the receipt of that number at the same post that is not verified), notes and allocations ([{installment_id, amount}], adding up to the amount; the agency may choose instalments of any tax file of the same taxpayer, past years included; without allocations the amount pays this tax file's instalments in due date order). It writes one payment per instalment (source owner_direct, paid by the owner), recomputes the instalments and raises tax.payment.recorded; there is no ledger leg and the owner's tax reserve is untouched. The opening payment of a DGI account statement the tax file holds gives way to it (replaced_opening_payment). Returns payment_id, applied (instalment_id, dossier_id, fiscal_year, instalment_number, amount), amount, currency, receipt_status and replaced_opening_payment. Error codes tax.dossier.not_found, tax.dossier.closed, tax.dossier.taxpayer_required, tax.payment.invalid_allocation, tax.payment.obligation_not_found, tax.payment.obligation_not_payable, tax.payment.obligation_overallocated, tax.payment.currency_mismatch, tax.payment.mixed_posts, tax.invalid_amount. action record_paid_to_date: date and amount, what the owner paid to date when no statement is at hand: a payment (source migration, to confirm with a statement) for the amount above what MAAGI already holds for the file (payments, sent Payment Center payments, credits of renter withholding), applied to its instalments in due date order. Returns the same fields and held; payment_id is empty when nothing was written (the amount equals what MAAGI holds). An amount below what MAAGI holds is refused with 409 tax.payment.paid_to_date_below_held and the amount held in the error details (held). action cancel_payment: payment_id of a payment by the owner whose receipt is not verified; its payments stop counting as paid and leave their receipt (cancelling again changes nothing; a receipt left with no payment and no file is removed, with its file it waits as to_complete). Error codes tax.payment.not_found, tax.payment.not_cancellable (409). action set_owner_note: owner_note, the agency's note for the owner (why a payment is late, what the agency is doing; empty clears it, at most 2000 characters, 422 tax.dossier.owner_note_too_long); returns the tax file, which carries owner_note and owner_note_updated_at. Requires `tax:manage`."
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Tax file ID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [action]
+            properties:
+              action:
+                type: string
+                enum: [record_owner_payment, record_paid_to_date, cancel_payment, set_owner_note]
+              owner_note:
+                type: string
+                maxLength: 2000
+                description: "set_owner_note: the agency's note for the owner (empty clears it)"
+              date:
+                type: string
+                format: date-time
+                description: "record_owner_payment, record_paid_to_date: the payment's date"
+              amount:
+                type: integer
+                minimum: 1
+                description: "record_owner_payment, record_paid_to_date: minor units of the tax file's currency; for the paid to date, the total paid to date"
+              accounting_post:
+                type: string
+                maxLength: 64
+                description: "record_owner_payment: where the owner paid"
+              receipt_number:
+                type: string
+                maxLength: 100
+                description: "record_owner_payment: the DGI receipt's number, optional"
+              notes:
+                type: string
+                maxLength: 1000
+              allocations:
+                type: array
+                maxItems: 200
+                description: "record_owner_payment: the instalments paid; they add up to amount"
+                items:
+                  type: object
+                  required: [installment_id, amount]
+                  properties:
+                    installment_id:
+                      type: string
+                      format: uuid
+                    amount:
+                      type: integer
+                      minimum: 1
+                      description: "Minor units"
+              payment_id:
+                type: string
+                format: uuid
+                description: "cancel_payment: the payment to cancel, as listed in outside_payments"
+    tags:
+    - Tax Files
 /tax/notices:
   post:
     summary: "Record a tax notice on a tax file"
-    description: "Records the tax authority's notice as one amount line per tax: lines is a list of component and amount (minor units of currency, default the tax file's currency); component is one of the year's taxes listed in components on the tax file (the categories of the year's rule set, from the country pack, for example irf, ipf and tvha in Côte d'Ivoire) or penalties. A component appears once; zero amounts make no line; at least one amount must be positive. Also notice_number, issue_date, optional due_date, document_url and notes. Creates the instalments from the country calendar of the tax file's year, each rounded down and the last taking the remainder so they add up to the notice exactly. A tax file holds one notice at a time; a correction cancels the notice first. When the taxpayer type is unknown the notice is kept without instalments and warnings holds tax.obligations.taxpayer_type_required. The response has notice (with lines and total), obligations and warnings. Error codes tax.dossier.not_found, tax.dossier.closed, tax.dossier.taxpayer_required, tax.assessment.already_recorded, tax.assessment.notice_number_required, tax.assessment.issue_date_required, tax.assessment.unknown_component, tax.assessment.duplicate_component, tax.invalid_amount, tax.validation_failed. Requires `tax:manage`."
+    description: "Records the tax authority's notice as printed. Each line has the authority's nature_code and nature_label (the label defaults to the country pack's for a code it knows), optionally base and rate_bps, and amount (minor units of currency, default the tax file's currency). Its component comes from the pack's mapping of the code (nature_codes on the tax file); a code the pack does not map, or maps to no component of the year, is kept with its label and flagged unmapped, never forced into a tax. A line may instead name its component (one of the year's taxes listed in components on the tax file, or penalties) without a nature code; such a component appears once. Zero amounts make no line; at least one amount must be positive. The total is the sum of the lines; total, when given, must equal it. total_only: true records the notice by its total alone (total required, no lines), during the migration of a past year: the notice has lines_status to_complete until its lines are entered with PATCH action complete_lines. article_number is the authority's key printed on the notice (spaces removed, digits only). Also notice_number, issue_date, optional due_date, document_url and notes. Creates the instalments from the country calendar of the tax file's year, per the notice's instalment_terms (the terms printed on it, default the taxpayer's category's; recorded on the notice), each rounded down and the last taking the remainder so they add up to the notice exactly. A tax file holds one notice at a time; a correction cancels the notice first. Instalments are created from the total (also for a notice recorded by its total). When the taxpayer type is unknown and no instalment_terms are given, the notice is kept without instalments and warnings holds tax.obligations.taxpayer_type_required. Property tax expenses linked to the tax file pay the new instalments (P0.4e); warnings holds tax.expense_links.not_applied when they could not. The response has notice (with lines, total, article_number, lines_status, instalment_terms and unmapped_lines), obligations and warnings. Error codes tax.dossier.not_found, tax.dossier.closed, tax.dossier.taxpayer_required, tax.assessment.already_recorded, tax.assessment.notice_number_required, tax.assessment.issue_date_required, tax.assessment.unknown_component, tax.assessment.duplicate_component, tax.assessment.line_identity_required, tax.assessment.invalid_nature_code, tax.assessment.nature_label_required, tax.assessment.invalid_article_number, tax.assessment.total_mismatch, tax.assessment.total_only_with_lines, tax.assessment.invalid_instalment_terms, tax.invalid_amount, tax.validation_failed. Requires `tax:manage`."
     responses:
       '201':
         description: Success
@@ -1834,7 +1928,7 @@
         application/json:
           schema:
             type: object
-            required: [dossier_id, notice_number, issue_date, lines]
+            required: [dossier_id, notice_number, issue_date]
             properties:
               dossier_id:
                 type: string
@@ -1851,19 +1945,57 @@
                 type: string
                 format: date-time
                 description: "Due date on the notice, optional"
+              article_number:
+                type: string
+                maxLength: 40
+                description: "Article number printed by the tax authority (spaces are removed; digits only)"
+              accounting_post:
+                type: string
+                maxLength: 64
+                description: "The accounting post the notice is paid at (number as printed). It belongs to the notice: the tax file and the Pay tax grouping read it from here. The taxpayer profile's post when empty"
+              instalment_terms:
+                type: string
+                maxLength: 40
+                description: "The instalment terms printed on the notice (P0.2e): one of the tax file's instalment_terms_options (Côte d'Ivoire: individual, four instalments; individual_enterprise or legal_entity, two). Default: the terms of the taxpayer's category. 422 tax.assessment.invalid_instalment_terms when the year has no such terms"
               lines:
                 type: array
-                description: "One amount per tax of the year, or penalties"
+                maxItems: 50
+                description: "The notice's lines as printed; required unless total_only"
                 items:
                   type: object
-                  required: [component, amount]
+                  required: [amount]
                   properties:
+                    nature_code:
+                      type: string
+                      maxLength: 10
+                      description: "The tax authority's nature code as printed (letters and digits, up to 10)"
+                    nature_label:
+                      type: string
+                      maxLength: 200
+                      description: "The nature as printed; defaults to the pack's label for a known code"
+                    base:
+                      type: integer
+                      minimum: 0
+                      description: "Base, minor units, optional"
+                    rate_bps:
+                      type: integer
+                      minimum: 0
+                      maximum: 100000
+                      description: "Rate in basis points (100 = 1%), optional"
                     component:
                       type: string
-                      description: "A tax of the year (see components on the tax file) or penalties"
+                      description: "A tax of the year (see components on the tax file) or penalties; required without nature_code, otherwise taken from the pack's mapping"
                     amount:
                       type: integer
+                      minimum: 0
                       description: "Minor units"
+              total_only:
+                type: boolean
+                description: "Record the notice by its total alone (no lines); flagged lines_status to_complete"
+              total:
+                type: integer
+                minimum: 0
+                description: "Notice total, minor units: required with total_only, otherwise optional and checked against the lines"
               currency:
                 type: string
                 description: "ISO currency, default the tax file currency"
@@ -1878,7 +2010,7 @@
 /tax/notices/{id}:
   get:
     summary: "Get a tax notice"
-    description: "id, dossier_id, notice_number, status (recorded, cancelled), issue_date, due_date, lines (component and amount, a money object) and total, document_url, notes, source (manual, import) and verification (recorded, imported_unverified: carried over from an import without the document). Error code tax.assessment.not_found. Requires `tax:view`."
+    description: "id, dossier_id, notice_number, article_number, status (recorded, cancelled), lines_status (complete, or to_complete for a notice recorded by its total alone), issue_date, due_date, lines (nature_code, nature_label, base and amount as money objects, rate_bps, component when mapped, unmapped: true for a nature code the country pack does not map), unmapped_lines, total, document_url, notes, source (manual, import) and verification (recorded, imported_unverified: carried over from an import without the document). Error code tax.assessment.not_found. Requires `tax:view`."
     responses:
       '200':
         description: Success
@@ -1911,8 +2043,8 @@
     tags:
     - Tax Files
   patch:
-    summary: "Cancel a tax notice"
-    description: "action cancel: the notice is cancelled together with its unpaid instalments; instalments already paid stay. Returns cancelled_instalments. Error code tax.assessment.not_found (also when already cancelled). Requires `tax:manage`."
+    summary: "Cancel a tax notice, enter the lines of a notice recorded by its total, or set its accounting post"
+    description: "action cancel: the notice is cancelled together with its unpaid instalments; instalments already paid stay. Returns cancelled_instalments. Error code tax.assessment.not_found (also when already cancelled). action complete_lines: for a notice recorded by its total alone (lines_status to_complete), lines (as on POST /tax/notices) and optionally article_number. The lines must add up to the recorded total: the instalments were created from it and are unchanged, so a different total is a correction (cancel the notice and record it again). Returns the notice, now lines_status complete. Error codes tax.assessment.not_found, tax.assessment.lines_already_complete (409), tax.assessment.total_mismatch, tax.dossier.closed and the line error codes of POST /tax/notices. action set_accounting_post: accounting_post is the post the notice is paid at; it belongs to the notice (the tax file and the Pay tax grouping read it from here, the taxpayer profile's post is only the default for a new notice); empty clears it. Returns the notice. Error codes tax.assessment.not_found, tax.invalid_accounting_post. action set_instalment_terms: instalment_terms are the terms the DGI printed on the notice (P0.2e); the tax file's instalments are rescheduled from the notice's total (those nothing refers to are replaced, the others cancelled). Returns the notice. Error codes tax.assessment.not_found, tax.assessment.invalid_instalment_terms (422), tax.assessment.instalments_in_use (409: an instalment is paid, partly paid, in a Payment Center payment planned or sent, or has a payment record; cancel the notice and record it again), tax.dossier.closed. Requires `tax:manage`."
     responses:
       '200':
         description: Success
@@ -1952,13 +2084,1692 @@
             properties:
               action:
                 type: string
-                description: "cancel"
+                enum: [cancel, complete_lines, set_accounting_post, set_instalment_terms]
+              instalment_terms:
+                type: string
+                maxLength: 40
+                description: "set_instalment_terms: one of the tax file's instalment_terms_options"
+              accounting_post:
+                type: string
+                maxLength: 64
+                description: "set_accounting_post: the accounting post the notice is paid at (empty clears it: the taxpayer profile's post then applies)"
+              lines:
+                type: array
+                maxItems: 50
+                description: "complete_lines: the notice's lines as printed"
+                items:
+                  type: object
+                  required: [amount]
+                  properties:
+                    nature_code:
+                      type: string
+                      maxLength: 10
+                      description: "The tax authority's nature code as printed (letters and digits, up to 10)"
+                    nature_label:
+                      type: string
+                      maxLength: 200
+                      description: "The nature as printed; defaults to the pack's label for a known code"
+                    base:
+                      type: integer
+                      minimum: 0
+                      description: "Base, minor units, optional"
+                    rate_bps:
+                      type: integer
+                      minimum: 0
+                      maximum: 100000
+                      description: "Rate in basis points (100 = 1%), optional"
+                    component:
+                      type: string
+                      description: "A tax of the year (see components on the tax file) or penalties; required without nature_code, otherwise taken from the pack's mapping"
+                    amount:
+                      type: integer
+                      minimum: 0
+                      description: "Minor units"
+              article_number:
+                type: string
+                maxLength: 40
+                description: "complete_lines: the article number, when not recorded yet"
+    tags:
+    - Tax Files
+/tax/account-statements:
+  get:
+    summary: "List DGI account statements"
+    description: "One page of the DGI account statements of the tenant, newest statement first, without their rows (row_count and difference_count instead). Filters: owner_id, taxpayer_profile_id, status (draft, recorded), file_missing (true: statements without their file; false: with it), page, page_size. Each statement carries file_missing. Requires `tax:view`."
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: owner_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+    - name: taxpayer_profile_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+    - name: status
+      in: query
+      schema:
+        type: string
+        enum: [draft, recorded]
+    - name: file_missing
+      in: query
+      description: "true: only the statements without their file; false: only those with it"
+      schema:
+        type: boolean
+    - name: page
+      in: query
+      schema:
+        type: integer
+    - name: page_size
+      in: query
+      schema:
+        type: integer
+    tags:
+    - Tax Account Statements
+  post:
+    summary: "Create a DGI account statement as a draft"
+    description: "The DGI account statement (fiche de compte) of one taxpayer account, typed by hand: taxpayer_profile_id (or owner_id: the owner's taxpayer profile of the tenant's country, created when missing), account_number as printed (NCC), statement_at (the date and time printed), tax_label, file_id (the uploaded statement, files module), the total row as printed (total) and one row per notice with the statement's columns. Amounts are minor units; the currency defaults to the country's. A draft may hold rows that do not add up to the total yet; recording is refused until they do. Returns the statement with its rows. Error codes tax.statement.taxpayer_required, tax.statement.date_required, tax.statement.invalid_row, tax.statement.duplicate_position, tax.assessment.invalid_article_number, tax.invalid_amount. Requires `tax:manage`."
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [statement_at, rows]
+            properties:
+              taxpayer_profile_id:
+                type: string
+                format: uuid
+                description: "The taxpayer profile the statement belongs to; or owner_id"
+              owner_id:
+                type: string
+                format: uuid
+              account_number:
+                type: string
+                maxLength: 100
+                description: "The taxpayer account number (NCC) as printed"
+              statement_at:
+                type: string
+                format: date-time
+                description: "The statement's date and time as printed"
+              tax_label:
+                type: string
+                maxLength: 100
+                description: "The tax as printed (Impôt Foncier)"
+              file_id:
+                type: string
+                format: uuid
+                description: "The uploaded statement (files module)"
+              currency:
+                type: string
+                minLength: 3
+                maxLength: 3
+              total:
+                type: object
+                description: "The total row as printed"
+                properties:
+                  amount_issued:
+                    type: integer
+                    minimum: 0
+                    description: "Montant de l'émission, minor units"
+                  amount_enforced:
+                    type: integer
+                    minimum: 0
+                    description: "Montant poursuivi"
+                  penalties:
+                    type: integer
+                    minimum: 0
+                    description: "Pénalités"
+                  relief:
+                    type: integer
+                    minimum: 0
+                    description: "Dégrèvement"
+                  allowances:
+                    type: integer
+                    minimum: 0
+                    description: "Abattements"
+                  transfers:
+                    type: integer
+                    minimum: 0
+                    description: "Transferts (kept on the row only)"
+                  paid:
+                    type: integer
+                    minimum: 0
+                    description: "Montant réglé"
+                  payment_in_progress:
+                    type: integer
+                    minimum: 0
+                    description: "Paiement en cours: a mobile payment the operator has not confirmed"
+                  remaining:
+                    type: integer
+                    minimum: 0
+                    description: "Reste à payer"
+              rows:
+                type: array
+                maxItems: 500
+                items:
+                  type: object
+                  required: [fiscal_year]
+                  properties:
+                    position:
+                      type: integer
+                      minimum: 0
+                      description: "The Ordre column; the row's rank when 0"
+                    article_number:
+                      type: string
+                      maxLength: 40
+                      description: "N° de l'avis: the notice's article number (spaces removed, digits only), the key to the tax file"
+                    cadastral_reference:
+                      type: string
+                      maxLength: 100
+                      description: "Réf. cadastrale, compared with the taxpayer's assets without spaces, dashes or case"
+                    accounting_post:
+                      type: string
+                      maxLength: 64
+                      description: "PC: accounting post number"
+                    accounting_post_name:
+                      type: string
+                      maxLength: 200
+                      description: "Libellé PC"
+                    fiscal_year:
+                      type: integer
+                      minimum: 2000
+                      maximum: 2200
+                      description: "Exercice"
+                    amount_issued:
+                      type: integer
+                      minimum: 0
+                      description: "Montant de l'émission, minor units"
+                    amount_enforced:
+                      type: integer
+                      minimum: 0
+                      description: "Montant poursuivi"
+                    penalties:
+                      type: integer
+                      minimum: 0
+                      description: "Pénalités"
+                    relief:
+                      type: integer
+                      minimum: 0
+                      description: "Dégrèvement"
+                    allowances:
+                      type: integer
+                      minimum: 0
+                      description: "Abattements"
+                    transfers:
+                      type: integer
+                      minimum: 0
+                      description: "Transferts (kept on the row only)"
+                    paid:
+                      type: integer
+                      minimum: 0
+                      description: "Montant réglé"
+                    payment_in_progress:
+                      type: integer
+                      minimum: 0
+                      description: "Paiement en cours: a mobile payment the operator has not confirmed"
+                    remaining:
+                      type: integer
+                      minimum: 0
+                      description: "Reste à payer"
+    tags:
+    - Tax Account Statements
+/tax/account-statements/{id}:
+  get:
+    summary: "Get a DGI account statement with its rows and their outcomes"
+    description: "The statement: id, taxpayer_profile_id, owner_id, account_number, statement_at, tax_label, file_id, file_missing (the statement's file is not attached; recording does not need it and the statement stays flagged until it is attached), status (draft, recorded), currency, total (the total row as printed), row_count, difference_count, recorded_at and rows. Each row carries the columns as typed (position, article_number, cadastral_reference, accounting_post, accounting_post_name, fiscal_year, amount_issued, amount_enforced, penalties, relief, allowances, transfers, paid, payment_in_progress, remaining) and, once recorded, what recording did: dossier_id (the tax file), match (article, year_and_asset, created, unmatched), opening_payment (the opening payment written), withholding_pending (the part of the paid amount explained by renter withholding whose proof is pending), penalty_recorded, relief_recorded and differences ([{code, dgi_amount, maagi_amount}] with codes paid_in_maagi_not_booked, remaining_gap, issued_mismatch, penalties_lower, relief_lower, unmatched, unapplied_payment, taxpayer_type_required, relief_not_recorded, no_calendar). Error code tax.statement.not_found. Requires `tax:view`."
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Statement ID
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Tax Account Statements
+  patch:
+    summary: "Edit a draft DGI account statement, or record it"
+    description: "Without action, edits a draft: the fields given replace what is stored (rows replace all the rows). action record records the statement once, in one transaction, row by row. A row is matched to a tax file by article number, else by fiscal year and the cadastral reference of the taxpayer's assets; a tax file of another taxpayer is refused (422 tax.statement.other_taxpayer, details position). A row without tax file creates a past-year tax file (origin dgi_statement) with a notice recorded by its total (lines to complete) and its instalments from the pack's calendar of that year. Penalties become an obligation of the file (instalment kind penalty, source dgi_statement) due at the statement's date; relief and allowances a credit (source dgi_relief); transfers stay on the row. What the DGI shows paid beyond what MAAGI holds (payments, sent Payment Center payments, credits of renter withholding, earlier opening payments) is first matched to renter withholding whose proof is pending (withholding_pending, nothing written), the rest is an opening payment (source dgi_statement) dated at the statement and applied to the instalments by due date. A payment in progress is kept as a payment in progress and not counted as paid. MAAGI's remaining is compared with the DGI's reste à payer; anything that does not settle is a difference on the row. A later statement of the same taxpayer is recorded on top and writes only what it adds. Recording does not need the statement file: a statement without it is recorded and carries file_missing until the file is attached. Raises tax.account_statement.recorded. action attach_file attaches or replaces the file (file_id) of a draft or a recorded statement and changes nothing else; on a recorded statement it raises tax.account_statement.file_attached (400 tax.statement.file_required without file_id). Returns the statement with each row's outcome. Error codes tax.statement.not_found, tax.statement.already_recorded (409), tax.statement.total_mismatch (422, details columns), tax.statement.other_taxpayer (422), tax.statement.account_number_mismatch (422: the account number typed is not the taxpayer profile's; spaces, dots, dashes and case are ignored), tax.statement.no_rows, tax.statement.invalid_row, tax.statement.duplicate_position. action resolve_difference (P0.5a) resolves the differences of one row of a recorded statement: row_id, outcome (dgi_corrected, receipt_given_to_office, maagi_corrected, other) and an optional note; the statement's file must be attached. Nothing on the tax file changes; the row carries resolution (outcome, note, resolved_by, resolved_at) and the statement open_difference_rows; raises tax.account_statement.difference_resolved, and the row's task closes. Error codes tax.statement.file_missing (422), tax.statement.not_recorded (409), tax.statement.row_not_found (404), tax.statement.no_difference (422), tax.statement.difference_resolved (409), tax.statement.invalid_outcome (422). action read_file (P0.5d) reads the draft's attached PDF downloaded from the DGI (a text layer; a scan answers 422 tax.statement.unreadable) and replaces its content: statement_at, account_number (one that is not the taxpayer profile's is refused, tax.statement.account_number_mismatch), tax_label, taxpayer_name as printed, rows and total, payments (Part 2) and withholdings (Parts 3 and 4); read_from_file becomes true and read_issues lists what the reader noticed (rows_total_mismatch, payments_total_mismatch, row_inconsistent, no_rows, date_unreadable, total_unreadable). It needs the file (tax.statement.file_required) and a country with a reader (tax.statement.reading_unavailable). Recording then matches each payment line by receipt number to a payment MAAGI holds for the notice's tax file (match existing; another amount is the difference payment_amount_mismatch, on the line and its row), writes the others as payments (source dgi_statement) dated at the settlement date (else the order date) with their receipt number (match recorded, payment_id), within what the DGI shows paid beyond what MAAGI holds; a line beyond that is opening (already counted) and a line without tax file unmatched. What the DGI shows paid beyond the lines stays the opening payment. A row whose own figures do not add up (issued + penalties − relief − allowances − transfers − paid against the remaining printed) carries the difference row_inconsistent and is kept as printed. Requires `tax:manage`."
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Statement ID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              action:
+                type: string
+                enum: [record, attach_file, resolve_difference, read_file]
+                description: "record: record the draft. attach_file: attach or replace the file (file_id) of a draft or a recorded statement. resolve_difference: resolve the differences of one row (row_id, outcome, note). read_file: read the draft's attached PDF downloaded from the DGI into its content (P0.5d). Without action the fields below edit the draft"
+              payments:
+                type: array
+                maxItems: 1000
+                description: "Part 2, the payments per notice as printed (replaces all; usually read from the file)"
+                items:
+                  type: object
+                  properties:
+                    position: {type: integer, minimum: 0}
+                    article_number: {type: string, maxLength: 40}
+                    payment_reference: {type: string, maxLength: 100}
+                    payment_mode: {type: string, maxLength: 60}
+                    ordered_on: {type: string, format: date-time}
+                    settled_on: {type: string, format: date-time}
+                    receipt_number: {type: string, maxLength: 100}
+                    amount: {type: integer, minimum: 0}
+                    in_progress: {type: integer, minimum: 0}
+              withholdings:
+                type: array
+                maxItems: 1000
+                description: "Parts 3 (applied to a notice) and 4 (not yet applied), tax withheld at source as printed (replaces all)"
+                items:
+                  type: object
+                  properties:
+                    part: {type: integer, enum: [3, 4]}
+                    position: {type: integer, minimum: 0}
+                    article_number: {type: string, maxLength: 40}
+                    code: {type: string, maxLength: 40}
+                    accounting_post: {type: string, maxLength: 64}
+                    payer_account_number: {type: string, maxLength: 40}
+                    payer_name: {type: string, maxLength: 200}
+                    kind: {type: string, maxLength: 40}
+                    payment_reference: {type: string, maxLength: 100}
+                    receipt_number: {type: string, maxLength: 100}
+                    dated_on: {type: string, format: date-time}
+                    initial_amount: {type: integer, minimum: 0}
+                    applied_amount: {type: integer, minimum: 0}
+                    remaining_amount: {type: integer, minimum: 0}
+              row_id:
+                type: string
+                format: uuid
+                description: "resolve_difference: the row"
+              outcome:
+                type: string
+                enum: [dgi_corrected, receipt_given_to_office, maagi_corrected, other]
+                description: "resolve_difference: what happened"
+              note:
+                type: string
+                maxLength: 2000
+                description: "resolve_difference: optional"
+              account_number:
+                type: string
+                maxLength: 100
+              statement_at:
+                type: string
+                format: date-time
+              tax_label:
+                type: string
+                maxLength: 100
+              file_id:
+                type: string
+                format: uuid
+              total:
+                type: object
+                description: "The total row as printed"
+                properties:
+                  amount_issued:
+                    type: integer
+                    minimum: 0
+                    description: "Montant de l'émission, minor units"
+                  amount_enforced:
+                    type: integer
+                    minimum: 0
+                    description: "Montant poursuivi"
+                  penalties:
+                    type: integer
+                    minimum: 0
+                    description: "Pénalités"
+                  relief:
+                    type: integer
+                    minimum: 0
+                    description: "Dégrèvement"
+                  allowances:
+                    type: integer
+                    minimum: 0
+                    description: "Abattements"
+                  transfers:
+                    type: integer
+                    minimum: 0
+                    description: "Transferts (kept on the row only)"
+                  paid:
+                    type: integer
+                    minimum: 0
+                    description: "Montant réglé"
+                  payment_in_progress:
+                    type: integer
+                    minimum: 0
+                    description: "Paiement en cours: a mobile payment the operator has not confirmed"
+                  remaining:
+                    type: integer
+                    minimum: 0
+                    description: "Reste à payer"
+              rows:
+                type: array
+                maxItems: 500
+                description: "Replaces every row"
+                items:
+                  type: object
+                  required: [fiscal_year]
+                  properties:
+                    position:
+                      type: integer
+                      minimum: 0
+                      description: "The Ordre column; the row's rank when 0"
+                    article_number:
+                      type: string
+                      maxLength: 40
+                      description: "N° de l'avis: the notice's article number (spaces removed, digits only), the key to the tax file"
+                    cadastral_reference:
+                      type: string
+                      maxLength: 100
+                      description: "Réf. cadastrale, compared with the taxpayer's assets without spaces, dashes or case"
+                    accounting_post:
+                      type: string
+                      maxLength: 64
+                      description: "PC: accounting post number"
+                    accounting_post_name:
+                      type: string
+                      maxLength: 200
+                      description: "Libellé PC"
+                    fiscal_year:
+                      type: integer
+                      minimum: 2000
+                      maximum: 2200
+                      description: "Exercice"
+                    amount_issued:
+                      type: integer
+                      minimum: 0
+                      description: "Montant de l'émission, minor units"
+                    amount_enforced:
+                      type: integer
+                      minimum: 0
+                      description: "Montant poursuivi"
+                    penalties:
+                      type: integer
+                      minimum: 0
+                      description: "Pénalités"
+                    relief:
+                      type: integer
+                      minimum: 0
+                      description: "Dégrèvement"
+                    allowances:
+                      type: integer
+                      minimum: 0
+                      description: "Abattements"
+                    transfers:
+                      type: integer
+                      minimum: 0
+                      description: "Transferts (kept on the row only)"
+                    paid:
+                      type: integer
+                      minimum: 0
+                      description: "Montant réglé"
+                    payment_in_progress:
+                      type: integer
+                      minimum: 0
+                      description: "Paiement en cours: a mobile payment the operator has not confirmed"
+                    remaining:
+                      type: integer
+                      minimum: 0
+                      description: "Reste à payer"
+    tags:
+    - Tax Account Statements
+/tax/accounts/{id}/documents:
+  get:
+    summary: "A taxpayer's documents"
+    description: "Every document the taxpayer's tax calls for, from from_year (default: the year of the first tax file) to the current year (property tax redesign P0.5b): the notice of each tax file, the account statement of each year, the receipt of each payment (Payment Center payments per disbursement, payments by the owner per payment) and the certificates recorded or asked for. Each has a key (notice:<tax file>, statement:<year>, receipt:<payment_center|owner>:<id>, certificate:<kind>:<year>) and a status: held (read from the records: held_by, and file_missing when the record has no file), missing, requested (requested_from tax_office or owner, requested_at, request_id; reason when sent back to the owner), received (the owner sent owner_file_id, received_at, to check), not_held (the owner does not have it: owner_note) or not_available (reason); counts sums them. authorization is the owner's tax authorization in force or proposed (null when none). certificate_kinds are the certificates the country's authority issues (name, issuer, requirements, days_to_issue, default_year it would attest, blocked when unpaid_due, what is overdue on the taxpayer's tax files, would generally refuse it); certificates are those recorded (valid when filed and not expired). Error codes tax.document.taxpayer_not_found (404), tax.invalid_fiscal_year. Requires `tax:view`."
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Taxpayer profile ID
+      schema:
+        type: string
+        format: uuid
+    - name: from_year
+      in: query
+      required: false
+      schema:
+        type: integer
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+  patch:
+    summary: "Ask the tax office for documents, mark them not available, or reset them"
+    description: "action request_at_office needs the owner's tax authorization in force covering each document's kind (409 tax.document.authorization_required, details key and kind). action request_from_owner: keys are asked of the owner in one request; the owner gets one message (email, SMS, WhatsApp where configured) linking to the owner portal and, after 7 days with documents unanswered, one reminder. action send_back: documents the owner answered for (received or not_held) are asked again, with reason required (409 tax.document.not_answered otherwise). action request_at_office: keys (documents not held) are asked for at the tax office in one request; the task documents_at_office of their accounting post lists them until each is held or reset. A key certificate:<kind>:<year> asks for a certificate the country pack lists. action mark_not_available: keys cannot be had; reason is required (422 tax.document.reason_required). action reset: forgets what was recorded for keys. A held document cannot be requested or marked (409 tax.document.held); an unknown key is refused (422 tax.document.unknown, details key). Returns the taxpayer's documents. Requires `tax:manage`."
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Taxpayer profile ID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [action, keys]
+            properties:
+              action:
+                type: string
+                enum: [request_at_office, request_from_owner, send_back, mark_not_available, reset]
+              keys:
+                type: array
+                minItems: 1
+                maxItems: 200
+                items:
+                  type: string
+                  maxLength: 200
+              reason:
+                type: string
+                maxLength: 1000
+              note:
+                type: string
+                maxLength: 1000
+              from_year:
+                type: integer
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+/tax/certificates:
+  post:
+    summary: "Record a tax certificate"
+    description: "A certificate the tax authority issued to a taxpayer (P0.5b): taxpayer_profile_id, kind (a certificate the country pack lists; 422 tax.certificate.unknown_kind otherwise), fiscal_year (the year it attests), issued_on, issuing_office, valid_until (default from the kind: 31 December of the issue year for Côte d'Ivoire's tax compliance certificate), file_id, notes. Requires `tax:manage`."
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [taxpayer_profile_id, kind, fiscal_year]
+            properties:
+              taxpayer_profile_id: {type: string, format: uuid}
+              kind: {type: string, maxLength: 60}
+              fiscal_year: {type: integer, minimum: 2000, maximum: 2200}
+              issued_on: {type: string, format: date-time}
+              issuing_office: {type: string, maxLength: 200}
+              valid_until: {type: string, format: date-time}
+              file_id: {type: string, format: uuid}
+              notes: {type: string, maxLength: 2000}
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+/tax/certificates/{id}:
+  patch:
+    summary: "Edit a tax certificate or attach its file"
+    description: "The fields given replace what is stored; file_id attaches or replaces the file. Error codes tax.certificate.not_found (404), tax.certificate.unknown_kind (422). Requires `tax:manage`."
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              kind: {type: string, maxLength: 60}
+              fiscal_year: {type: integer}
+              issued_on: {type: string, format: date-time}
+              issuing_office: {type: string, maxLength: 200}
+              valid_until: {type: string, format: date-time}
+              file_id: {type: string, format: uuid}
+              notes: {type: string, maxLength: 2000}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+  delete:
+    summary: "Remove a tax certificate recorded by mistake"
+    description: "Error code tax.certificate.not_found (404). Requires `tax:manage`."
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+/tax/authorizations:
+  get:
+    summary: "The owners' tax authorizations"
+    description: "The authorizations owners gave the agency to obtain their tax documents from the tax authority on their behalf (property tax redesign P0.5b2), newest first, optionally of one taxpayer. Each has the document kinds covered (notice, statement, receipt, certificate), source (contract: the signed engagement contract carries the clause; owner_portal: approved by the owner in the portal), status (proposed, approved, revoked), valid_from, valid_to, contract_signed_on, approved_at, revoked_at, file_id. Requires `tax:view`."
+    parameters:
+    - name: taxpayer_profile_id
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+  post:
+    summary: "Record an owner's tax authorization"
+    description: "source contract: granted by the owner's signed engagement contract; contract_signed_on is required (422 tax.authorization.invalid_dates) and the authorization is in force at once, from that date unless valid_from says otherwise. source owner_portal: proposed; the owner gets a message (tax_authorization_request) asking them to approve it in the owner portal. kinds: at least one (422 tax.authorization.invalid_kinds). One proposed or approved authorization per taxpayer (409 tax.authorization.exists). Requires `tax:manage`."
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [taxpayer_profile_id, kinds, source]
+            properties:
+              taxpayer_profile_id: {type: string, format: uuid}
+              kinds:
+                type: array
+                minItems: 1
+                maxItems: 4
+                items: {type: string, enum: [notice, statement, receipt, certificate]}
+              source: {type: string, enum: [contract, owner_portal]}
+              engagement_id: {type: string, format: uuid}
+              contract_signed_on: {type: string, format: date-time}
+              valid_from: {type: string, format: date-time}
+              valid_to: {type: string, format: date-time}
+              file_id: {type: string, format: uuid}
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+/tax/authorizations/{id}:
+  patch:
+    summary: "Revoke an owner's tax authorization"
+    description: "action revoke. Error codes tax.authorization.not_found (404), tax.authorization.revoked (409). Requires `tax:manage`."
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [action]
+            properties:
+              action: {type: string, enum: [revoke]}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+/tax/office-visits:
+  post:
+    summary: "Mark a visit to the tax office done"
+    description: "Records the visit to accounting_post (empty: documents without a post) on visited_on (default today; not in the future, 422 tax.service.invalid) as work of the expanded tax service (document_collection) for each taxpayer on the post's visit sheet, once per owner, post and day; charged to the owners who signed for it. Returns how many taxpayers were on the sheet and for how many it was recorded. Requires `tax:manage`."
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              accounting_post: {type: string, maxLength: 100}
+              visited_on: {type: string, format: date-time}
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+  get:
+    summary: "The visit sheet of an accounting post"
+    description: "Per taxpayer whose documents were asked for at the tax office of accounting_post (none: documents without a post) and are not held yet: the owner, the taxpayer account number (reading it is audited like any full read of the account number), the taxable assets with their reference at the tax authority, the documents to obtain, and the authorization the agency acts under. Requires `tax:view`."
+    parameters:
+    - name: accounting_post
+      in: query
+      required: false
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+/tax/owner-reports:
+  get:
+    summary: "The owner's tax report"
+    description: "The owner's property tax report of fiscal_year (default: the latest year up to this one with a tax file of the owner, so January still shows the closing year), read live from the records (property tax redesign P0.5c). report: the owner (owner_name, owner_salutation, the person's title code, none for a company), per tax file the year's tax (the notice total; before the notice last year's amount with estimated), what was paid by source with the payments and the numbers of their verified receipts, credits, what remains, arrears, the next instalment, the reasons for any delay (the register's codes) and the agent's note; for the year the totals, the reserve, the monthly set-asides, the next due dates, the documents (held, being collected, missing, not available) and the certificates; schedule is quarterly or half_yearly (legal entities). history: the reports printed for the owner (period_key 2026-Q1, 2026-H1 or on_demand:<id>, document_id, sent_at, sent_to). Requires `tax:view`."
+    parameters:
+    - name: owner_id
+      in: query
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: fiscal_year
+      in: query
+      required: false
+      schema:
+        type: integer
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+  post:
+    summary: "Print the owner's tax report, and send it"
+    description: "Prints the report of fiscal_year with the agency's tax_statement template (version 2); send also emails it to the owner with the PDF attached (and texts them where configured, tax_report_notice) and records where it went. The response is the printed report (pdf_url, pdf_status ready or rendering). Reports also go on a schedule to every owner with a tax file: from the day after each quarter ends, for a week (after June and December for legal entities), once per owner and period. Error codes tax.report.no_tax_file (422), tax.report.unavailable (503). Requires `tax:manage`."
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [owner_id, fiscal_year]
+            properties:
+              owner_id: {type: string, format: uuid}
+              fiscal_year: {type: integer, minimum: 2000, maximum: 2200}
+              send: {type: boolean}
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+/tax/owner-reports/{id}/file:
+  get:
+    summary: "Open a printed report"
+    description: "A link (url, one hour) to the PDF of a printed report of owner_id. Error codes tax.report.not_found (404), tax.report.not_ready (409, still printing). Requires `tax:view`."
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: owner_id
+      in: query
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+/tax/accounts/{id}/document-pack:
+  get:
+    summary: "A taxpayer's document pack"
+    description: "A ZIP of the files held for the taxpayer from from_year to to_year (default: the first tax file's year to this year) of the kinds chosen, one folder per year, with a contents list naming every document of the selection and, for those not in the pack, why (missing, being collected, not available with the reason, held without a file). lang words the names and the list (default French). At most 300 files and 200 MB. Error codes tax.document_pack.empty, tax.document_pack.too_large (422). Requires `tax:view`."
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Taxpayer profile ID
+      schema:
+        type: string
+        format: uuid
+    - name: from_year
+      in: query
+      required: false
+      schema:
+        type: integer
+    - name: to_year
+      in: query
+      required: false
+      schema:
+        type: integer
+    - name: kinds
+      in: query
+      required: false
+      description: "Comma-separated: notice, statement, receipt, certificate (default all)"
+      schema:
+        type: string
+    - name: lang
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [en, fr]
+    responses:
+      '200':
+        description: A ZIP file (Content-Disposition names it; X-Files-Count is the number of files)
+        content:
+          application/zip:
+            schema:
+              type: string
+              format: binary
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+/tax/service-prices:
+  get:
+    summary: "The expanded tax service's prices"
+    description: "Every service of the expanded tax service (property tax redesign P0.5e) with its unit (history_reconstruction once per taxpayer, history_year per year of history, document_collection per visit, certificate per certificate, representation per case) and the agency's default price in minor units (zero until set, RG9). The tax report and the document pack are never charged. Requires `tax:view`."
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+  put:
+    summary: "Set the expanded tax service's prices"
+    description: "The agency's default prices (prices: service and amount in minor units, zero or more). They prefill what an owner signs for; an owner is charged only the price they signed. Error codes tax.service.unknown, tax.service.invalid (422). Requires `tax:manage`."
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [prices]
+            properties:
+              prices:
+                type: array
+                maxItems: 20
+                items:
+                  type: object
+                  required: [service, amount]
+                  properties:
+                    service: {type: string, enum: [history_reconstruction, history_year, document_collection, certificate, representation]}
+                    amount: {type: integer, minimum: 0}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+/tax/owner-services:
+  get:
+    summary: "The services an owner signed for"
+    description: "Every service with signed (the owner signed for it with the tax engagement or an amendment, at amount, on signed_on) or the agency's price. Requires `tax:view`."
+    parameters:
+    - name: owner_id
+      in: query
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+  put:
+    summary: "Record the services an owner signed for"
+    description: "Replaces what the owner signed for: services with their price; signed_on required when any (422 tax.service.invalid). An empty list: none. Work done from signed_on is charged at these prices. Requires `tax:manage`."
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [owner_id]
+            properties:
+              owner_id: {type: string, format: uuid}
+              signed_on: {type: string, format: date-time}
+              services:
+                type: array
+                maxItems: 20
+                items:
+                  type: object
+                  required: [service, amount]
+                  properties:
+                    service: {type: string, enum: [history_reconstruction, history_year, document_collection, certificate, representation]}
+                    amount: {type: integer, minimum: 0}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+/tax/service-items:
+  get:
+    summary: "Work of the expanded tax service"
+    description: "The work done, of owner_id and fiscal_year when given, newest first: service, quantity, unit_amount and amount (what the owner pays; zero when they did not sign for the service or the work predates their signature), charged (posted as an agency fee on the owner's account, listed on the owner statement). Certificates recorded with their file and tax office visits marked done are recorded on their own. Requires `tax:view`."
+    parameters:
+    - name: owner_id
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    - name: fiscal_year
+      in: query
+      required: false
+      schema:
+        type: integer
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+  post:
+    summary: "Record work of the expanded tax service"
+    description: "Work done for an owner (history_reconstruction, history_year with quantity the years, representation, document_collection): charged to the owner when they signed for the service, booked on a property of their tax files (422 tax.service.no_property when they have none). Error codes tax.service.unknown, tax.service.invalid (422). Requires `tax:manage`."
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [owner_id, service]
+            properties:
+              owner_id: {type: string, format: uuid}
+              taxpayer_profile_id: {type: string, format: uuid}
+              service: {type: string, enum: [history_reconstruction, history_year, document_collection, certificate, representation]}
+              quantity: {type: integer, minimum: 1, maximum: 100}
+              description: {type: string, maxLength: 500}
+              performed_on: {type: string, format: date-time}
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+/tax/service-items/{id}:
+  delete:
+    summary: "Remove work recorded by mistake"
+    description: "Only while it is not charged. Error codes tax.service.item_not_found (404), tax.service.item_charged (409). Requires `tax:manage`."
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+/tax/service-report:
+  get:
+    summary: "The expanded tax service's report"
+    description: "Per owner for fiscal_year (default: the latest year up to this one with tax files): the work done per service, the fees charged, the time logged on tax tasks created in the year and the fee per hour; tasks naming no owner (a tax office visit for many) in a row of their own (unassigned). Requires `tax:view`."
+    parameters:
+    - name: fiscal_year
+      in: query
+      required: false
+      schema:
+        type: integer
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+/tax/accounts/{id}/arrears-plans:
+  get:
+    summary: "A taxpayer's arrears payment plans"
+    description: "Payment plans agreed with the tax office for the taxpayer's past years' arrears (property tax redesign P0.4g), newest agreement first. arrears is what the taxpayer owes for past years, read live on its tax files of this year. Each plan's progress: covered (the arrears it takes out of the catch-up), paid (towards the arrears since the agreement), overdue, each date's remaining and overdue flag, the next date. Requires `tax:view`."
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Taxpayer profile ID
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+/tax/arrears-plans:
+  post:
+    summary: "Record an arrears payment plan"
+    description: "A plan agreed with the tax office: taxpayer_profile_id, reference, agreed_on (not in the future), dates with their amounts in minor units (one per date; the total is their sum), the agreement file, notes. Error codes tax.arrears_plan.invalid (422), tax.document.taxpayer_not_found (404). Requires `tax:manage`."
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [taxpayer_profile_id, agreed_on, dates]
+            properties:
+              taxpayer_profile_id: {type: string, format: uuid}
+              reference: {type: string, maxLength: 200}
+              agreed_on: {type: string, format: date-time}
+              dates:
+                type: array
+                minItems: 1
+                maxItems: 60
+                items:
+                  type: object
+                  required: [due_date, amount]
+                  properties:
+                    due_date: {type: string, format: date-time}
+                    amount: {type: integer, minimum: 1}
+              file_id: {type: string, format: uuid}
+              notes: {type: string, maxLength: 2000}
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+/tax/arrears-plans/{id}:
+  patch:
+    summary: "Cancel an arrears payment plan, or update it"
+    description: "action cancel (the tax office ended it; its arrears go back into the catch-up) or update (reference, notes, file_id). Error codes tax.arrears_plan.not_found (404), tax.arrears_plan.cancelled (409). Requires `tax:manage`."
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [action]
+            properties:
+              action: {type: string, enum: [cancel, update]}
+              reference: {type: string, maxLength: 200}
+              notes: {type: string, maxLength: 2000}
+              file_id: {type: string, format: uuid}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+/tax/expense-links:
+  get:
+    summary: "Property tax paid through owner expenses"
+    description: "Property tax redesign P0.4e. The agency's paid property tax expenses borne by an owner (categories property_tax and land_tax, outside the old instalment path; money held back, purpose reserve_held, is left out), oldest first. The imported expense carries only its statement's date, so it may have paid that year or the year before: nothing is linked without the agency's choice. Each: expense_id, owner_id, owner_name, owner_salutation, description, amount, currency, paid_on, paid_with_advance (an advance to the owner funded it), years (the statement's year and the year before), choices (the owner's open tax files of those years: dossier_id, fiscal_year, asset_label), and either link (id, kind tax_file with dossier_id, fiscal_year, asset_label, applied: what its payments put on the instalments, pending: what waits until instalments exist or have room; or kind earlier_year: an earlier year covered by the DGI account statement; origin manual or suggested) or, when not linked, a hint: suggested (the tax file the statement's year would give) with suggest_reason single_file, single_property, no_tax_file or choose. Totals: count, unlinked_count, unlinked_amount, linked_amount, pending_amount, earlier_year_count, earlier_year_amount, currency, and legacy_instalments_without_file (open instalments of the old model with no tax file). Optional owner_id. Requires `tax:view`."
+    parameters:
+    - name: owner_id
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+  post:
+    summary: "Say what property tax expenses paid"
+    description: "links: [{expense_id, dossier_id}] for a tax file of the expense's statement year or the year before, or [{expense_id, earlier_year: true}] for an earlier year covered by the DGI account statement (no tax file, nothing written). A linked expense becomes its tax file's payment: tax payments of source expense, paid by the owner, spread over the instalments in due date order; what they cannot take waits on the link and is applied when instalments are created (a notice recorded or its instalment terms corrected). Nothing posts to the ledger: the expense already charged the owner. Each expense is linked on its own; results per expense: link_id, dossier_id, applied, pending, or error (tax.expense_link.expense_not_found, tax.expense_link.already_linked, tax.expense_link.file_required, tax.expense_link.invalid_file). Requires `tax:manage`."
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [links]
+            properties:
+              links:
+                type: array
+                minItems: 1
+                maxItems: 500
+                items:
+                  type: object
+                  required: [expense_id]
+                  properties:
+                    expense_id: {type: string, format: uuid}
+                    dossier_id: {type: string, format: uuid}
+                    earlier_year: {type: boolean}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+/tax/expense-links/{id}:
+  patch:
+    summary: "Unlink a property tax expense"
+    description: "action unlink: the link (or the earlier-year entry) ends, its payments are cancelled and the instalments recomputed; the expense can be linked again. Error code tax.expense_link.not_found (404). Requires `tax:manage`."
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [action]
+            properties:
+              action: {type: string, enum: [unlink]}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Files
+/tax/register:
+  get:
+    summary: "The tax status register of a fiscal year"
+    description: "One row per tax file of the fiscal year (default: the current year), read from the records on each call; nothing is stored (property tax redesign P0.5a). Each row: dossier_id, owner (id, name, code), taxpayer_profile_id, taxpayer_type, asset_label, asset_authority_reference, properties (id, title, code), accounting_post and article_number (of the notice, else the taxpayer profile's post), currency, assessed, notice_count, previous_assessed (last year's notice total for the same asset, else last year's tax the opening position import gave, null without either) and gap (assessed less it, null without a notice); estimated (the amount communicated to the owner before the notice, from the opening position import) and estimate_gap (assessed less it, with a notice); paid (total, as the instalments show it; from_reserve, advance, by_owner, opening; credits_withholding and credits_relief on top); obligations, remaining (obligations less paid less applied credits), arrears (carried in), next_due_date and next_due_amount, overdue_amount, planned (held by Payment Center payments not yet sent); reserve_available (the owner's tax reserve less what payments not yet sent hold) and shortfall (what is overdue on the owner's tax files of the year beyond that reserve; the same on each of the owner's rows); documents (notice held, to_complete or missing; notice_imported true when a notice was imported and not yet checked against the paper notice; statement held when a recorded statement is dated in the year or later, file_missing, else to_request; last_statement_at; receipts_missing); open_differences (statement rows of the file with differences not resolved); flags (overdue, shortfall, no_notice, lines_to_complete, receipts_missing, statement_file_missing, differences, statement_to_request, taxpayer_account_missing, credits_held); reasons a payment is late, in display order (no_notice, reserve_short, owner_paid_receipt_awaited, plan_not_approved, no_plan, arrears, paid_not_booked); owner_note. totals_by_accounting_post and totals add up the rows (rows, assessed, paid, credits, remaining, arrears, overdue_amount, reserve_available, shortfall), each owner's reserve and shortfall counted once per total. Amounts in minor units of currency. Not paged. Error codes tax.invalid_fiscal_year, tax.invalid_id, tax.invalid_flag, tax.country_unknown. Requires `tax:view`."
+    parameters:
+    - name: fiscal_year
+      in: query
+      required: false
+      schema:
+        type: integer
+    - name: accounting_post
+      in: query
+      required: false
+      schema:
+        type: string
+    - name: owner_id
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    - name: flag
+      in: query
+      required: false
+      description: "One flag, or missing_documents (no notice, lines to complete, a receipt or a statement missing)"
+      schema:
+        type: string
+        enum: [overdue, shortfall, no_notice, lines_to_complete, receipts_missing, statement_file_missing, differences, statement_to_request, taxpayer_account_missing, credits_held, missing_documents]
+    - name: search
+      in: query
+      required: false
+      description: "Owner, property, asset or article number; accent- and case-insensitive"
+      schema:
+        type: string
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
     tags:
     - Tax Files
 /tax/obligations:
   get:
     summary: "List instalments of tax files"
-    description: "One page of instalments (standard pagination envelope), earliest due first. An unpaid instalment (pending, due or partial) past its due date reads as overdue, and the status filter uses that status: id, dossier_id, notice_id, number, quarter, due_date, status, amount, paid and outstanding (money objects), payment_date, source (assessment, import, manual), asset_label and taxpayer (owner_id, name, salutation). For a fiscal year of the tenant's country (default the current year; none when the year is not open) or one tax file (dossier_id). Error codes tax.invalid_status, tax.invalid_date, tax.invalid_id, tax.country_unknown. Requires `tax:view`."
+    description: "One page of instalments (standard pagination envelope), earliest due first. An unpaid instalment (pending, due or partial) past its due date reads as overdue, and the status filter uses that status: id, dossier_id, notice_id, number, quarter, due_date, status, amount, paid and outstanding (money objects), payment_date, source (assessment, import, manual), asset_label and taxpayer (owner_id, name, salutation), fiscal_year, accounting_post (the country pack's code of the post the taxpayer pays at; empty for the authority itself), allocated (held by payments to the tax authority not yet sent) and payable (outstanding less allocated), and the funding of a payment from the owner's tax reserve: reserve_available (the owner's reserve), reserve_committed (its part held by payments not yet sent), proposed_from_reserve (rows taken in list order per owner, each up to payable, until the free reserve is used) and shortfall (payable less proposed_from_reserve). For a fiscal year of the tenant's country (default the current year; none when the year is not open) or one tax file (dossier_id); with payable=true, the instalments still to pay of every fiscal year, past years first, then by due date (the Pay tax list). Error codes tax.invalid_status, tax.invalid_date, tax.invalid_id, tax.invalid_filter, tax.country_unknown. Requires `tax:view`."
     responses:
       '200':
         description: Success
@@ -2008,6 +3819,25 @@
       schema:
         type: string
         format: date
+    - name: payable
+      in: query
+      required: false
+      description: "true: instalments still to pay (pending, due, partial or overdue with something left) of every fiscal year, past years first; fiscal_year is ignored"
+      schema:
+        type: boolean
+    - name: owner_id
+      in: query
+      required: false
+      description: One taxpayer (owner)
+      schema:
+        type: string
+        format: uuid
+    - name: accounting_post
+      in: query
+      required: false
+      description: Instalments whose taxpayer profile names this accounting post
+      schema:
+        type: string
     - name: page
       in: query
       required: false
@@ -2118,7 +3948,7 @@
 /tax/funding-plans/{id}:
   get:
     summary: "Get a tax funding plan"
-    description: "One plan with all its versions. Error code: tax.funding_plan.not_found. Requires `tax:view`."
+    description: "One plan with all its versions, the months its deductions ran or were missed (planned, set aside and the shortfall each left) and what it holds in the owner's tax reserve. Error code: tax.funding_plan.not_found. Requires `tax:view`."
     responses:
       '200':
         description: Success
@@ -2156,7 +3986,7 @@
 /tax/funding-plans/versions/{id}:
   patch:
     summary: "Revise or move a tax funding plan version"
-    description: "With no action, replaces the terms of a draft version (any other status is refused: a proposed version is never edited, withdraw it and draft a new one). With action propose (draft to proposed, sent to the owner for sign-off, emits tax.funding_plan.proposed), withdraw (draft or proposed to withdrawn) or terminate (approved or active to terminated, reason required, emits tax.funding_plan.terminated). Error codes: tax.funding_plan.version_not_found, tax.funding_plan.not_draft, tax.funding_plan.not_withdrawable, tax.funding_plan.not_terminable, tax.funding_plan.termination_reason_required, tax.funding_plan.invalid_action, tax.funding_plan.conflict. Requires `tax:plan_propose`."
+    description: "With no action, replaces the terms of a draft version (any other status is refused: a proposed version is never edited, withdraw it and draft a new one). With action propose (draft to proposed, sent to the owner for sign-off, emits tax.funding_plan.proposed), withdraw (draft or proposed to withdrawn) or terminate (approved or active to terminated, reason required, emits tax.funding_plan.terminated; when no other version of the plan is active, the reserve the plan still holds is released to the owner's available funds per the version's termination_handling, and the response carries reserve_release). With action release_reserve and fiscal_year, releases the plan's tax reserve at year close: what the plan holds less what the owner's tax files still owe for that year goes back to the owner's available funds (statement line Tax reserve released); repeating it for the same year changes nothing; the version must be active, superseded or terminated. Error codes: tax.funding_plan.version_not_found, tax.funding_plan.not_draft, tax.funding_plan.not_withdrawable, tax.funding_plan.not_terminable, tax.funding_plan.termination_reason_required, tax.funding_plan.invalid_action, tax.funding_plan.not_running, tax.funding_plan.invalid_period, tax.funding_plan.reserve_unavailable, tax.funding_plan.conflict. Requires `tax:plan_propose`."
     responses:
       '200':
         description: Success
@@ -2199,14 +4029,15 @@
             - $ref: ../components/schemas/tax.yaml#/TaxFundingPlanTerms
             - type: object
               properties:
-                action: {type: string, enum: [propose, withdraw, terminate]}
+                action: {type: string, enum: [propose, withdraw, terminate, release_reserve]}
                 reason: {type: string, description: "Required with terminate"}
+                fiscal_year: {type: integer, description: "Required with release_reserve: the year being closed"}
     tags:
     - Tax Funding Plans
 /tax/withholding-proofs:
   get:
     summary: Renter withholding proof requests
-    description: "Renter withholding at source (property tax redesign §6.2): one proof request per lease, owner and owner instalment date (the first instalment date of the owner's category on or after the day the renter must pay the tax authority, the remittance day of the month after the rent period). Derived from the rent invoices carrying a rent_withholding line each time the list is read; requests no invoice backs any more are removed while still expected and without documents. Each item: lease, owner, renter and property (ids and names), due_date, period_from/period_to (the rent months covered), amount withheld (minor units) and currency, invoice_count, status (expected, partial, received, verified, requested, credited), overdue, required_proofs (codes from the country pack) and documents. `unresolved` counts withheld invoices whose owner has no taxpayer category. Requires `tax:view`."
+    description: "Renter withholding at source (property tax redesign §6.2): one proof request per lease, owner and owner instalment date (the first instalment date of the owner's category on or after the day the renter must pay the tax authority, the remittance day of the month after the rent period). Derived from the rent invoices carrying a rent_withholding line each time the list is read; requests no invoice backs any more are removed while still expected and without documents. Each item: lease, owner, renter and property (ids and names), renter_tax_number (empty when not recorded), due_date, period_from/period_to (the rent months covered), amount withheld (minor units) and currency, invoice_count, status (expected, partial, received, verified, requested, credited), overdue, required_proofs (codes from the country pack) and documents. `unresolved` counts withheld invoices whose owner has no taxpayer category. dgi_statement (P0.5d2) is set when a recorded DGI account statement of the owner lists in Part 3 withholding by this renter (same taxpayer number, spaces, dots and dashes ignored) for a fiscal year of the proof's rent: statement_id, statement_at, fiscal_year, applied_amount and receipt_numbers of the latest such statement. It is information for the agency and changes nothing: verifying the proof still needs the renter's documents. GET /tax/withholding-proofs/{id} carries it too. Requires `tax:view`."
     parameters:
     - {name: status, in: query, required: false, schema: {type: string, enum: [expected, partial, received, verified, requested, credited]}}
     - {name: lease_id, in: query, required: false, schema: {type: string, format: uuid}}
@@ -2303,3 +4134,590 @@
         description: Not on this request
       '409':
         description: Already verified
+/tax/receipts:
+  get:
+    summary: "List DGI receipts"
+    description: "One page of the DGI receipts (quittances) of the tenant, newest receipt date first, without their lines (line_count, lines_total and gap instead). Filters: accounting_post, status (reading, to_complete, received, verified), file_missing (true: receipts without their file; false: with it), taxpayer_profile_id, date_from and date_to (YYYY-MM-DD, on the receipt's date), search (the receipt's number, accent- and case-insensitive), page, page_size. Requires `tax:view`."
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: accounting_post
+      in: query
+      schema:
+        type: string
+    - name: status
+      in: query
+      schema:
+        type: string
+        enum: [reading, to_complete, received, verified]
+    - name: file_missing
+      in: query
+      description: "true: only the receipts without their file; false: only those with it"
+      schema:
+        type: boolean
+    - name: taxpayer_profile_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+    - name: date_from
+      in: query
+      schema:
+        type: string
+        format: date
+    - name: date_to
+      in: query
+      schema:
+        type: string
+        format: date
+    - name: search
+      in: query
+      description: "The receipt's number"
+      schema:
+        type: string
+    - name: page
+      in: query
+      schema:
+        type: integer
+    - name: page_size
+      in: query
+      schema:
+        type: integer
+    tags:
+    - Tax Receipts
+  post:
+    summary: "Record a DGI receipt"
+    description: "Records a DGI receipt (quittance) with the payments it proves, or from its file alone. A receipt records one payment at one accounting post: number as printed (unique per accounting post), receipt_date, accounting_post, amount as printed (minor units), currency (defaults to the payments', then the taxpayer's country's, then the tenant's), payment_mode, payment_reference, payer_name, taxpayer_profile_id, file_id (files module), dgi_link (the QR link of a Côte d'Ivoire receipt) and notes. payments names what the receipt proves: allocation_id (a Payment Center allocation that was sent) or payment_id (a payment by the owner: a payment row, or the payment_id of the payment, which takes all its rows), with amount (the payment's own when omitted) and article_number (the tax file's notice when omitted). The payments must be at the receipt's accounting post (a payment whose post is not known fits any) and proven by no other receipt. The lines need not add up to the receipt's amount: a receipt can pay something MAAGI does not know, such as a penalty; the difference is returned as gap and kept for follow-up. Each payment then shows receipt_status received and carries receipt_id and receipt_number. Without payments the receipt needs file_id and is recorded as to_complete. The QR code of file_id (a photo or a scan: JPEG or PNG; for a PDF its text layer's links and its embedded scan) is read at once: a link of the country's authority is kept as dgi_link and its receipt number fills number (a number typed must be the same: tax.receipt.link_number_mismatch, 422). Where the country has the receipt lookup (Côte d'Ivoire) and it is on for the agency (agency setting tax.receipts.dgi_lookup, default true; the platform can switch the country off), the receipt is then stored reading and a background job fetches the official PDF from the authority (only the link is sent), fills the receipt in (header, payer, payment mode, reference, amount, the PDF becomes file_id and the photo moves to photo_file_id) and matches each row of the PDF to a payment with no receipt by the notice's article number and the amount. When every row matched, the taxpayer's NCC and the post agree, the receipt is verified with verified_source dgi (raising tax.receipt.recorded and tax.receipt.verified); otherwise it is received (at least one line) or to_complete, and lookup_issues says what did not match. A lookup that fails is tried 3 times over about an hour, then the receipt is to_complete with lookup_error. A receipt created with payments is not looked up. Raises tax.receipt.recorded. Error codes tax.receipt.duplicate (409), tax.receipt.payment_already_proven (409), tax.receipt.payment_not_found (404: the payment does not exist, or was not sent), tax.receipt.other_post (422), tax.receipt.payments_required (422), tax.receipt.number_required (422), tax.receipt.date_required (422), tax.receipt.invalid_line (422), tax.receipt.taxpayer_not_found (404), tax.invalid_amount. Requires `tax:manage`."
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              number:
+                type: string
+                maxLength: 100
+                description: "The receipt's number as printed; required with payments"
+              receipt_date:
+                type: string
+                format: date
+              accounting_post:
+                type: string
+                maxLength: 64
+              amount:
+                type: integer
+                minimum: 0
+                description: "The receipt's amount as printed, minor units"
+              currency:
+                type: string
+                minLength: 3
+                maxLength: 3
+              taxpayer_profile_id:
+                type: string
+                format: uuid
+              payer_name:
+                type: string
+                maxLength: 255
+              payment_mode:
+                type: string
+                maxLength: 100
+              payment_reference:
+                type: string
+                maxLength: 255
+              file_id:
+                type: string
+                format: uuid
+                description: "The uploaded receipt (files module); required without payments"
+              dgi_link:
+                type: string
+                maxLength: 2000
+              notes:
+                type: string
+                maxLength: 1000
+              payments:
+                type: array
+                maxItems: 200
+                items:
+                  type: object
+                  description: "A payment the receipt proves: allocation_id or payment_id"
+                  properties:
+                    allocation_id:
+                      type: string
+                      format: uuid
+                      description: "A Payment Center allocation that was sent"
+                    payment_id:
+                      type: string
+                      format: uuid
+                      description: "A payment by the owner: a payment row, or the payment_id of the payment (all its rows)"
+                    amount:
+                      type: integer
+                      minimum: 0
+                      description: "What the receipt shows for the payment, minor units; the payment's own when omitted"
+                    article_number:
+                      type: string
+                      maxLength: 40
+                      description: "The notice's number as printed; the tax file's notice when omitted"
+    tags:
+    - Tax Receipts
+/tax/receipts/candidates:
+  get:
+    summary: "Payments a DGI receipt may be given"
+    description: "The payments no receipt proves yet, newest first, up to 500: the sent Payment Center payments (kind allocation, id is the allocation's, to send as allocation_id) and the completed payments by the owner (kind payment, id is the payment row's, to send as payment_id). Each has dossier_id, owner_id, owner_name, owner_salutation, asset_label, fiscal_year, instalment_number (0 when the payment is not tied to one), accounting_post (empty when not known: it fits any post), article_number (the tax file's notice), amount (minor units), currency and paid_on (YYYY-MM-DD). Filters: accounting_post, from and to (the day it was paid), dossier_id (one tax file). Requires `tax:view`."
+    parameters:
+    - name: accounting_post
+      in: query
+      required: false
+      schema: {type: string}
+    - name: from
+      in: query
+      required: false
+      description: First day paid (YYYY-MM-DD)
+      schema: {type: string, format: date}
+    - name: to
+      in: query
+      required: false
+      description: Last day paid (YYYY-MM-DD)
+      schema: {type: string, format: date}
+    - name: dossier_id
+      in: query
+      required: false
+      schema: {type: string, format: uuid}
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid filter (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Receipts
+/tax/receipts/{id}:
+  get:
+    summary: "Get a DGI receipt with its lines"
+    description: "The receipt: id, number, receipt_date, accounting_post, taxpayer_profile_id, payer_name, payment_mode, payment_reference, amount and currency, file_id, photo_file_id, file_missing (the file is not attached: the receipt cannot be verified), status (reading, to_complete, received, verified), verified_by, verified_at, verified_source (agent or dgi), dgi_link, lookup_error and lookup_issues (what the DGI lookup could not settle, as codes: a failure unreachable, not_found, rate_limited, server_error, refused, redirect_refused, not_pdf, too_large, unreadable, number_mismatch, invalid_link, duplicate_number or file_not_stored, or what did not match row_unmatched:<article number>, amount_mismatch:<article number>, post_mismatch:<article number>, currency_mismatch:<article number>, ncc_mismatch, ncc_missing, ncc_unchecked, taxpayer_unknown), notes, line_count, lines_total, gap (the receipt's amount less the lines) and lines: one per payment it proves with allocation_id or payment_id, dossier_id, owner_id, article_number and amount. Error code tax.receipt.not_found. Requires `tax:view`."
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Receipt ID
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Tax Receipts
+  patch:
+    summary: "Edit a DGI receipt, attach its file, verify it or reopen it"
+    description: "Without action, edits a receipt that is not verified: the fields given replace what is stored, and payments replace all the lines (the payments of the old lines go back to receipt missing, the new ones to received; the checks of the creation apply). A to_complete receipt typed in full becomes received and raises tax.receipt.recorded. action attach_file attaches or replaces the file (file_id; 422 tax.receipt.file_required without it). action verify checks the receipt against its file: it needs the file (422 tax.receipt.file_required) and at least one payment (422 tax.receipt.payments_required); its payments then show receipt_status verified, verified_source is agent and tax.receipt.verified is raised (a receipt already verified is returned as it is, nothing raised). action unverify reopens a verified receipt: it and its payments are received again. A verified receipt cannot be edited or have its file replaced (409 tax.receipt.verified). Error codes tax.receipt.not_found, tax.receipt.verified, tax.receipt.duplicate, tax.receipt.payment_already_proven, tax.receipt.payment_not_found, tax.receipt.other_post, tax.receipt.file_required, tax.receipt.payments_required. Requires `tax:manage`."
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Receipt ID
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              action:
+                type: string
+                enum: [attach_file, verify, unverify]
+                description: "attach_file: attach or replace the file (file_id). verify: verify against the file. unverify: reopen a verified receipt. Without action the fields below edit the receipt"
+              number:
+                type: string
+                maxLength: 100
+              receipt_date:
+                type: string
+                format: date
+              accounting_post:
+                type: string
+                maxLength: 64
+              amount:
+                type: integer
+                minimum: 0
+              taxpayer_profile_id:
+                type: string
+                format: uuid
+              payer_name:
+                type: string
+                maxLength: 255
+              payment_mode:
+                type: string
+                maxLength: 100
+              payment_reference:
+                type: string
+                maxLength: 255
+              file_id:
+                type: string
+                format: uuid
+              notes:
+                type: string
+                maxLength: 1000
+              payments:
+                type: array
+                maxItems: 200
+                description: "Replaces all the lines"
+                items:
+                  type: object
+                  description: "A payment the receipt proves: allocation_id or payment_id"
+                  properties:
+                    allocation_id:
+                      type: string
+                      format: uuid
+                      description: "A Payment Center allocation that was sent"
+                    payment_id:
+                      type: string
+                      format: uuid
+                      description: "A payment by the owner: a payment row, or the payment_id of the payment (all its rows)"
+                    amount:
+                      type: integer
+                      minimum: 0
+                      description: "What the receipt shows for the payment, minor units; the payment's own when omitted"
+                    article_number:
+                      type: string
+                      maxLength: 40
+                      description: "The notice's number as printed; the tax file's notice when omitted"
+    tags:
+    - Tax Receipts
+  delete:
+    summary: "Remove a DGI receipt"
+    description: "Removes a receipt that is not verified: its lines go and its payments go back to receipt missing. Error codes tax.receipt.not_found, tax.receipt.verified (409). Requires `tax:manage`."
+    responses:
+      '200':
+        description: Success
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '500':
+        description: Internal Server Error
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Receipt ID
+      schema:
+        type: string
+        format: uuid
+    tags:
+    - Tax Receipts
+/tax/property-declarations:
+  get:
+    summary: "The property declarations"
+    description: "The declarations the agency prepares and files for its owners (one per parcel and fiscal year, tied to the tax file), soonest statutory deadline first, with the count per status (counts) and the open declarations legally_overdue or past_internal_target (attention), over the same filters. status takes one status or several separated by commas; deadline_state keeps the declarations in that deadline state. Each declaration carries kind (annual, initial, supplementary), status (fiscal_review_scheduled, declaration_required, no_filing_required, in_preparation, awaiting_approval, ready_for_submission, submitted, acknowledged, cancelled), declaration_category, statutory_due_date, internal_targets, next_target, deadline_state (on_track, past_internal_target, legally_overdue: only a statutory date in the past is legally overdue), requires_owner_approval, annual_rental_value, fee (scale, excl_vat, vat, total, policy; minor units) and the actions it allows. Requires `tax:view`."
+    parameters:
+    - {name: fiscal_year, in: query, schema: {type: integer}}
+    - {name: status, in: query, description: "One status, or several separated by commas", schema: {type: string}}
+    - {name: deadline_state, in: query, schema: {type: string, enum: [on_track, past_internal_target, legally_overdue]}}
+    - {name: kind, in: query, schema: {type: string, enum: [annual, initial, supplementary]}}
+    - {name: declaration_category, in: query, schema: {type: string}}
+    - {name: owner_id, in: query, schema: {type: string, format: uuid}}
+    - {name: dossier_id, in: query, schema: {type: string, format: uuid}}
+    - {name: search, in: query, schema: {type: string}}
+    - {name: include_cancelled, in: query, schema: {type: boolean}}
+    responses:
+      '200':
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Declarations
+  post:
+    summary: "Create a property declaration on a tax file"
+    description: "kind annual (starts at the yearly review), initial (a new acquisition) or supplementary (a change under CGI article 177: trigger is one of the rule set's supplementary triggers; discovery_date defaults to today). requires_owner_approval sends it to the owner before filing (off by default). The statutory deadline comes from the declaration window of the taxpayer's category; a supplementary declaration has none computed (its filing target is the discovery date plus the agency's supplementary days) unless statutory_due_date is given. Error codes tax.declaration.invalid (422), tax.declaration.exists (409), tax.dossier.not_found (404), tax.dossier.closed (409). Requires `tax:manage`."
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [dossier_id, kind]
+            properties:
+              dossier_id: {type: string, format: uuid}
+              kind: {type: string, enum: [annual, initial, supplementary]}
+              requires_owner_approval: {type: boolean}
+              trigger: {type: string}
+              trigger_note: {type: string, maxLength: 2000}
+              effective_date: {type: string, format: date}
+              discovery_date: {type: string, format: date}
+              statutory_due_date: {type: string, format: date}
+              notes: {type: string, maxLength: 4000}
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Declarations
+/tax/property-declarations/{id}:
+  get:
+    summary: "A property declaration"
+    description: "One declaration with its form once prepared: the taxpayer (the account number's last four characters only), the parcel and its properties, one row per lease in force during the reference year (the year before the fiscal year) with the monthly rent, the rent annualised and whether it is included. Error code tax.declaration.not_found (404). Requires `tax:view`."
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '200':
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Declarations
+  patch:
+    summary: "Move a property declaration through its workflow"
+    description: "action record_review (outcome declaration_required or annual_review_only, note; annual_review_only is refused with tax.declaration.filing_required for a category that files every year), prepare (fills the form from the agency's data and calculates the fee; again while in preparation to refresh it, keeping the rows left out), set_lease (lease_id, included, reason to leave one out), mark_ready (to the owner when approval is required, otherwise ready to file; tax.declaration.form_missing before preparing), record_approval (approved true with date, note, file_id; or false with the corrections in note), set_owner_approval (requires_owner_approval, until marked ready), submit (date, reference, method paper or online; charges the declaration fee to the owner once), acknowledge (date, reference, file_id), set_statutory_due_date (date; empty clears), notes (note), cancel (reason; not once filed). Error codes tax.declaration.not_found (404), tax.declaration.invalid_state (409), tax.declaration.invalid, tax.declaration.reason_required, tax.declaration.filing_required, tax.declaration.form_missing (422). Requires `tax:manage`."
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [action]
+            properties:
+              action: {type: string, enum: [record_review, prepare, set_lease, mark_ready, record_approval, set_owner_approval, submit, acknowledge, set_statutory_due_date, notes, cancel]}
+              outcome: {type: string, enum: [declaration_required, annual_review_only]}
+              note: {type: string, maxLength: 4000}
+              date: {type: string, format: date}
+              reference: {type: string, maxLength: 200}
+              method: {type: string, enum: [paper, online]}
+              file_id: {type: string, format: uuid}
+              approved: {type: boolean}
+              requires_owner_approval: {type: boolean}
+              lease_id: {type: string, format: uuid}
+              included: {type: boolean}
+              reason: {type: string, maxLength: 2000}
+    responses:
+      '200':
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Declarations
+/tax/declaration-campaigns:
+  get:
+    summary: "The declaration campaigns of a fiscal year"
+    description: "One entry per declaration category of the fiscal year's rule set, soonest deadline first: code, window_start, statutory_due_date, annual_required, tax_files (open tax files whose taxpayer is in the category) and with_declaration (those with their annual declaration). unclassified counts the tax files whose taxpayer has no type yet. Error code tax.fiscal_year.not_found (404). Requires `tax:view`."
+    parameters:
+    - {name: fiscal_year, in: query, required: true, schema: {type: integer}}
+    responses:
+      '200':
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Declarations
+  post:
+    summary: "Start the declarations of a fiscal year for a category"
+    description: "Creates the annual declaration of every open tax file of fiscal_year whose taxpayer is in declaration_category and has none yet, with the category's deadline and internal targets; requires_owner_approval applies to each. Running it again creates only the missing ones. Returns created and already_started. Error codes tax.declaration.invalid (422), tax.fiscal_year.not_found (404). Requires `tax:manage`."
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [fiscal_year, declaration_category]
+            properties:
+              fiscal_year: {type: integer}
+              declaration_category: {type: string}
+              requires_owner_approval: {type: boolean}
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '400':
+        description: Invalid request (error code in the body)
+      '401':
+        description: Unauthorized
+      '403':
+        description: Forbidden
+      '404':
+        description: Not Found (error code in the body)
+      '409':
+        description: Conflict (error code in the body)
+      '422':
+        description: Unprocessable (error code in the body)
+      '500':
+        description: Internal Server Error
+    tags:
+    - Tax Declarations

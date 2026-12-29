@@ -55,9 +55,17 @@
               <p class="mt-2 text-xs text-gray-500" data-testid="payee-type-hint">{{ t(`disbursement.dialog.hint.${form.payeeType}`) }}</p>
             </div>
 
-            <!-- Tax authority / other: a name, no record to pick. -->
-            <div v-if="isSynthetic">
-              <label for="payee-free-name" class="mb-1 block text-sm font-medium text-gray-700">{{ t(form.payeeType === 'tax_authority' ? 'disbursement.modal.taxAuthorityName' : 'disbursement.modal.otherPayeeName') }}</label>
+            <!-- Tax authority: a payment to it pays owners' instalments, chosen in Pay tax. -->
+            <div v-if="form.payeeType === 'tax_authority'" class="rounded-md border border-primary-200 bg-primary-50 p-3" data-testid="tax-authority-use-pay-tax">
+              <p class="text-sm text-gray-800">{{ t('paymentCenter.payTax.useDialogNotice') }}</p>
+              <button type="button" class="mt-2 rounded-md bg-primary-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-700" data-testid="open-pay-tax" @click="openPayTax">
+                {{ t('paymentCenter.payTax.action') }}
+              </button>
+            </div>
+
+            <!-- Tax authority without posts / other: a name, no record to pick. -->
+            <div v-else-if="form.payeeType === 'other'">
+              <label for="payee-free-name" class="mb-1 block text-sm font-medium text-gray-700">{{ t('disbursement.modal.otherPayeeName') }}</label>
               <input id="payee-free-name" ref="freeNameInput" v-model="form.freeTextPayeeName" type="text" maxlength="200" class="input" data-testid="payee-free-name">
             </div>
 
@@ -360,8 +368,9 @@
  * New Disbursement: who (payee type and payee), how much and into which account, then review.
  * Every payee type says where the money comes from: an owner is paid from what they have
  * available (more needs an agency advance, prepared as a one-owner batch), a vendor for approved
- * bills (the amount is their total), a renter from the deposit held, the tax authority from tax
- * withheld, anyone else from agency funds with a reason. Creating it leaves a draft in Payables.
+ * bills (the amount is their total), a renter from the deposit held, anyone else from agency
+ * funds with a reason. A payment to the tax authority pays owners' instalments and is made from
+ * the Pay tax dialog (this form points to it). Creating it leaves a draft in Payables.
  */
 import { computed, nextTick, ref, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -408,6 +417,8 @@ const emit = defineEmits<{
   (e: 'created', disbursement: Disbursement): void
   /** More than the owner had available, with an agency advance: prepared as a batch. */
   (e: 'batchCreated', batch: DisbursementBatch): void
+  /** A payment to the tax authority is made from the Pay tax dialog. */
+  (e: 'payTax'): void
 }>()
 
 const STEP_KEYS = ['payee', 'amount', 'review'] as const
@@ -459,6 +470,8 @@ const form = ref({
   freeTextPayeeName: '',
   /** Tax authority / other have no record; one id is kept for the payment and its account. */
   syntheticId: '',
+  /** Tax authority: the accounting post paid (its payee id is syntheticId). */
+  accountingPost: '',
   amount: 0, // minor units
   currency: '',
   destinationId: null as string | null,
@@ -613,6 +626,7 @@ function selectPayeeType(type: DisbursementPayeeType): void {
   form.value.amount = 0
   form.value.notes = ''
   form.value.syntheticId = type === 'tax_authority' || type === 'other' ? newId() : ''
+  form.value.accountingPost = ''
   form.value.freeTextPayeeName = type === 'tax_authority' ? t('disbursement.payeeType.tax_authority') : ''
   payeeSearchQuery.value = ''
   selectedBills.value = new Set()
@@ -726,7 +740,8 @@ const selectedAccountLabel = computed(() => {
 })
 
 async function loadAccounts(): Promise<void> {
-  if (!payeeKeyId.value || isSynthetic.value) return
+  // The tax authority has a stable payee per accounting post, so its saved accounts are found again.
+  if (!payeeKeyId.value || form.value.payeeType === 'other') return
   accountsLoading.value = true
   try {
     await destinationStore.fetchForPayee(form.value.payeeType, payeeKeyId.value)
@@ -793,9 +808,11 @@ async function createNewDestination(): Promise<void> {
 const canProceed = computed(() => {
   switch (currentStep.value) {
     case 1:
+      if (form.value.payeeType === 'tax_authority') return false
       return isSynthetic.value ? payeeDisplayName.value.length > 0 : !!form.value.payeeId
     case 2:
     case 3:
+      if (form.value.payeeType === 'tax_authority') return false
       if (ownerOwes.value || !(amount.value > 0)) return false
       if (form.value.payeeType === 'owner' && ownerFunds.value && shortfall.value > 0) {
         return shortfallChoice.value === 'advance' && advanceFits.value
@@ -915,7 +932,7 @@ function resetForm(): void {
   shortfallChoice.value = ''
   selectedBills.value = new Set()
   form.value = {
-    payeeType: 'owner', payeeId: '', payeeName: '', freeTextPayeeName: '', syntheticId: '',
+    payeeType: 'owner', payeeId: '', payeeName: '', freeTextPayeeName: '', syntheticId: '', accountingPost: '',
     amount: 0, currency: '', destinationId: null, method: 'cash', notes: '',
   }
 }
@@ -938,6 +955,11 @@ async function open(): Promise<void> {
     }
   }
   void nextTick(() => payeeSearchInput.value?.focus())
+}
+
+function openPayTax(): void {
+  emit('payTax')
+  closeModal()
 }
 
 function closeModal(): void {

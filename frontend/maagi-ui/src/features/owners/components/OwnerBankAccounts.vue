@@ -18,7 +18,7 @@
         type="button"
         class="inline-flex items-center gap-1.5 px-3 py-1.5 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
         data-testid="add-bank-account-btn"
-        @click="openAddForm"
+        @click="openDrawer"
       >
         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -49,7 +49,7 @@
 
     <!-- Empty state -->
     <p
-      v-else-if="accounts.length === 0 && !showForm"
+      v-else-if="accounts.length === 0"
       class="text-sm text-gray-400 italic"
       data-testid="bank-accounts-empty"
     >
@@ -70,14 +70,14 @@
         <!-- Card header: bank icon + name + primary badge -->
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-sm">
-              🏦
+            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-700">
+              <component :is="edit.method === 'mobile_money' ? DevicePhoneMobileIcon : BuildingLibraryIcon" class="h-4 w-4" aria-hidden="true" />
             </div>
-            <span class="text-sm font-medium text-gray-900">
-              {{ edit.bankName || t('owner.bankAccounts.newAccount') }}
+            <span class="text-sm font-medium text-gray-900" :data-testid="`bank-account-title-${edit.id}`">
+              {{ headline(edit) }}
             </span>
             <span v-if="edit.isPrimary" class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-700">
-              {{ t('owner.bankAccounts.primary') }}
+              {{ t('owner.create.wizard.drawer.preferredBadge') }}
             </span>
           </div>
           <div class="flex items-center gap-3">
@@ -120,7 +120,7 @@
         <!-- Editable fields -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <!-- Bank name (dropdown + Other escape) -->
-          <div>
+          <div v-if="edit.method === 'bank'">
             <label class="block text-xs font-medium text-gray-700 mb-1">{{ t('owner.bankAccounts.fields.bankName') }} *</label>
             <select
               v-model="edit.bankSelection"
@@ -144,6 +144,12 @@
             />
           </div>
 
+          <!-- Mobile money and other methods: the provider as saved -->
+          <div v-else>
+            <label class="block text-xs font-medium text-gray-700 mb-1">{{ t(edit.method === 'mobile_money' ? 'owner.create.wizard.drawer.provider' : 'owner.create.wizard.drawer.otherMethod') }}</label>
+            <input v-model="edit.bankName" type="text" class="block w-full text-sm rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+          </div>
+
           <!-- Account holder name -->
           <div>
             <label class="block text-xs font-medium text-gray-700 mb-1">{{ t('owner.bankAccounts.fields.accountHolderName') }} *</label>
@@ -158,7 +164,7 @@
                current value sits in the placeholder so the operator sees
                what's stored without it being part of the submission. -->
           <div>
-            <label class="block text-xs font-medium text-gray-700 mb-1">{{ t('owner.bankAccounts.fields.accountNumber') }}</label>
+            <label class="block text-xs font-medium text-gray-700 mb-1">{{ t(edit.method === 'mobile_money' ? 'owner.create.wizard.drawer.recipient' : 'owner.bankAccounts.fields.accountNumber') }}</label>
             <div class="relative">
               <input
                 v-model="edit.accountNumberNew"
@@ -171,7 +177,7 @@
           </div>
 
           <!-- Bank code — also masked by the BE on read, treat as sensitive. -->
-          <div>
+         <div v-if="edit.method === 'bank'">
             <label class="block text-xs font-medium text-gray-700 mb-1">{{ t('owner.bankAccounts.fields.bankCode') }}</label>
             <div class="relative">
               <input
@@ -185,7 +191,7 @@
           </div>
 
           <!-- IBAN — sensitive, leave-blank-to-keep -->
-          <div>
+         <div v-if="edit.method === 'bank'">
             <label class="block text-xs font-medium text-gray-700 mb-1">{{ t('owner.bankAccounts.fields.iban') }}</label>
             <div class="relative">
               <input
@@ -199,7 +205,7 @@
           </div>
 
           <!-- SWIFT — sensitive, leave-blank-to-keep -->
-          <div>
+         <div v-if="edit.method === 'bank'">
             <label class="block text-xs font-medium text-gray-700 mb-1">{{ t('owner.bankAccounts.fields.swift') }}</label>
             <div class="relative">
               <input
@@ -212,6 +218,18 @@
             </div>
           </div>
 
+          <!-- Label -->
+          <div>
+            <label class="block text-xs font-medium text-gray-700 mb-1">{{ t('owner.create.wizard.drawer.label') }}</label>
+            <input
+              v-model="edit.label"
+              type="text"
+              class="block w-full text-sm rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+              :placeholder="t('owner.create.wizard.drawer.labelPlaceholder')"
+              :data-testid="`bank-account-label-${edit.id}`"
+            />
+          </div>
+
           <!-- Primary checkbox -->
           <div class="md:col-span-2">
             <label class="flex items-center gap-2 text-sm text-gray-700">
@@ -220,7 +238,7 @@
                 type="checkbox"
                 class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
               />
-              {{ t('owner.bankAccounts.fields.markPrimary') }}
+              {{ t('owner.create.wizard.drawer.preferred') }}
             </label>
           </div>
         </div>
@@ -252,7 +270,7 @@
 
     <!-- Sensitive-data warning banner (same style as identity docs) -->
     <div
-      v-if="accounts.length > 0 || showForm"
+      v-if="accounts.length > 0"
       class="rounded-md bg-amber-50 border border-amber-200 p-3"
     >
       <p class="text-xs text-amber-700">
@@ -260,108 +278,17 @@
       </p>
     </div>
 
-    <!-- Add form -->
-    <div v-if="showForm" class="border border-dashed border-gray-300 rounded-md p-4 bg-gray-50">
-      <h4 class="text-sm font-medium text-gray-900 mb-3">{{ t('owner.bankAccounts.newAccount') }}</h4>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">{{ t('owner.bankAccounts.fields.bankName') }} *</label>
-          <select
-            v-model="bankSelection"
-            class="block w-full text-sm rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-            data-testid="new-bank-select"
-            @change="onBankSelectionChange"
-          >
-            <option value="" disabled>
-              {{ banksLoading ? t('common.loading') : t('payments.cheque.bankPlaceholder') }}
-            </option>
-            <option v-for="bank in banks" :key="bank.id" :value="bank.short_name">
-              {{ bank.short_name }} — {{ bank.full_name }}
-            </option>
-            <option value="__other__">{{ t('payments.cheque.bankOther') }}</option>
-          </select>
-          <input
-            v-if="useOtherBank"
-            v-model="form.bankName"
-            type="text"
-            class="mt-2 block w-full text-sm rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-            :placeholder="t('payments.cheque.bankOtherPlaceholder')"
-            data-testid="new-bank-other"
-          />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">{{ t('owner.bankAccounts.fields.accountHolderName') }} *</label>
-          <input
-            v-model="form.accountHolderName"
-            type="text"
-            class="block w-full text-sm rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-            data-testid="new-account-holder"
-          />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">{{ t('owner.bankAccounts.fields.accountNumber') }} *</label>
-          <input
-            v-model="form.accountNumber"
-            type="text"
-            class="block w-full text-sm rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 font-mono"
-            data-testid="new-account-number"
-          />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">{{ t('owner.bankAccounts.fields.bankCode') }}</label>
-          <input
-            v-model="form.bankCode"
-            type="text"
-            class="block w-full text-sm rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 font-mono"
-          />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">{{ t('owner.bankAccounts.fields.iban') }}</label>
-          <input
-            v-model="form.iban"
-            type="text"
-            class="block w-full text-sm rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 font-mono"
-          />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">{{ t('owner.bankAccounts.fields.swift') }}</label>
-          <input
-            v-model="form.swift"
-            type="text"
-            class="block w-full text-sm rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 font-mono"
-          />
-        </div>
-        <div class="md:col-span-2">
-          <label class="flex items-center gap-2 text-sm text-gray-700">
-            <input
-              v-model="form.isPrimary"
-              type="checkbox"
-              class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-            />
-            {{ t('owner.bankAccounts.fields.markPrimary') }}
-          </label>
-        </div>
-      </div>
-      <p v-if="formError" class="mt-2 text-sm text-red-600">{{ formError }}</p>
-      <div class="mt-4 flex justify-end gap-2">
-        <button
-          type="button"
-          class="px-3 py-1.5 text-sm border border-gray-300 rounded-md text-gray-700 bg-white hover:bg-gray-50"
-          @click="cancelForm"
-        >
-          {{ t('common.cancel') }}
-        </button>
-        <button
-          type="button"
-          class="px-3 py-1.5 text-sm rounded-md text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50"
-          :disabled="isSaving || !formValid"
-          data-testid="save-bank-account-btn"
-          @click="saveAccount"
-        >
-          {{ isSaving ? t('common.saving') : t('common.save') }}
-        </button>
-      </div>
-    </div>
+    <!-- Adding an account uses the same drawer as the owner wizard. -->
+    <OwnerBankAccountDrawer
+      :open="drawerOpen"
+      :owner-name="ownerName"
+      :owner-kind="ownerKind"
+      :has-accounts="accounts.length > 0"
+      :saving="isSaving"
+      :server-error="formError ?? ''"
+      @close="closeDrawer"
+      @save="saveAccount"
+    />
   </div>
 </template>
 
@@ -369,9 +296,13 @@
 import { confirmDialog } from '@/composables/useConfirmDialog'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { LockClosedIcon } from '@heroicons/vue/24/outline'
+import { BuildingLibraryIcon, DevicePhoneMobileIcon, LockClosedIcon } from '@heroicons/vue/24/outline'
 import { ownerService } from '@/services/ownerService'
 import { bankCatalogApi, type BankCatalogEntry } from '@/services/bankCatalogApi'
+import { apiErrorMessage } from '@/utils/apiErrorMessage'
+import OwnerBankAccountDrawer from './create/OwnerBankAccountDrawer.vue'
+import { payoutAccountBody, type BankAccountDraft, type PayoutMethod } from '../utils/ownerWizard'
+import { payoutMethodLabel, payoutMethodOf } from '../utils/payoutAccounts'
 import { paymentDestinationApi } from '@/services/paymentDestinationApi'
 import AccountHistoryList from '@/features/financial/components/accounts/AccountHistoryList.vue'
 import AccountNumberChangedChip from '@/features/financial/components/accounts/AccountNumberChangedChip.vue'
@@ -379,9 +310,12 @@ import { useAccountReveal } from '@/features/financial/components/accounts/useAc
 
 interface Props {
   ownerId: string
+  /** The owner as named in the drawer; the holder of a new account starts as this. */
+  ownerName?: string
+  ownerKind?: 'person' | 'organization' | 'estate'
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { ownerName: '', ownerKind: 'organization' })
 const { t } = useI18n()
 
 interface BankAccount {
@@ -396,33 +330,23 @@ interface BankAccount {
   isActive: boolean
   isVerified: boolean
   currency: string
+  method: PayoutMethod
+  label: string
 }
 
 const accounts = ref<BankAccount[]>([])
 const loading = ref(false)
 const error = ref<string | null>(null)
-const showForm = ref(false)
+const drawerOpen = ref(false)
 const isSaving = ref(false)
 const actingId = ref<string | null>(null)
 const formError = ref<string | null>(null)
-
-const form = reactive({
-  bankName: '',
-  accountHolderName: '',
-  accountNumber: '',
-  bankCode: '',
-  iban: '',
-  swift: '',
-  isPrimary: false,
-})
 
 // Bank catalog dropdown — same source as the cheque-payment flow so the
 // agency's known banks are consistent across surfaces. The sentinel
 // `__other__` lets the operator escape to a free-text bank name.
 const banks = ref<BankCatalogEntry[]>([])
 const banksLoading = ref(false)
-const bankSelection = ref('')
-const useOtherBank = computed(() => bankSelection.value === '__other__')
 
 async function loadBanks(): Promise<void> {
   banksLoading.value = true
@@ -436,48 +360,13 @@ async function loadBanks(): Promise<void> {
   }
 }
 
-function onBankSelectionChange(): void {
-  if (bankSelection.value === '__other__') {
-    // Clear out the previously-picked bank's auto-filled values so the
-    // operator types fresh data; SWIFT specifically should not carry over.
-    form.bankName = ''
-    form.swift = ''
-    return
-  }
-  const picked = banks.value.find((b) => b.short_name === bankSelection.value)
-  if (picked) {
-    form.bankName = picked.short_name
-    if (picked.swift_code) {
-      form.swift = picked.swift_code
-    }
-  }
-}
-
-const formValid = computed(() =>
-  form.bankName.trim() !== '' &&
-  form.accountHolderName.trim() !== '' &&
-  form.accountNumber.trim() !== '',
-)
-
-function resetForm(): void {
-  form.bankName = ''
-  form.accountHolderName = ''
-  form.accountNumber = ''
-  form.bankCode = ''
-  form.iban = ''
-  form.swift = ''
-  form.isPrimary = accounts.value.length === 0
-  bankSelection.value = ''
+function openDrawer(): void {
   formError.value = null
+  drawerOpen.value = true
 }
 
-function openAddForm(): void {
-  resetForm()
-  showForm.value = true
-}
-
-function cancelForm(): void {
-  showForm.value = false
+function closeDrawer(): void {
+  drawerOpen.value = false
   formError.value = null
 }
 
@@ -506,7 +395,7 @@ async function fetchAccounts(): Promise<void> {
         bankName: (r.bank_name as string) ?? '',
         // Backend uses `account_name` (the legacy field that the create
         // endpoint accepts as `account_holder_name` and stores there).
-        accountHolderName: (r.account_name as string) ?? '',
+        accountHolderName: (r.account_name as string) ?? (r.account_holder_name as string) ?? '',
         accountNumber: acctLast4 ? '•••• ' + acctLast4 : '',
         bankCode: routingLast4 ? '•••• ' + routingLast4 : '',
         iban: ibanLast4 ? '•••• ' + ibanLast4 : '',
@@ -515,12 +404,14 @@ async function fetchAccounts(): Promise<void> {
         isActive: Boolean(r.is_active),
         isVerified: Boolean(r.is_verified),
         currency: (r.currency as string) ?? '',
+        method: payoutMethodOf(r.account_type),
+        label: (r.label as string) ?? '',
       }
     })
     reveal.hideAll() // fresh cards show masked numbers
     rebuildEdits()
   } catch (err) {
-    error.value = err instanceof Error ? err.message : 'Failed to load bank accounts'
+    error.value = apiErrorMessage(err, t, 'owner.payout.loadFailed')
   } finally {
     loading.value = false
   }
@@ -534,6 +425,8 @@ async function fetchAccounts(): Promise<void> {
 // the PATCH leaves the stored value unchanged).
 interface EditableBankAccount {
   id: string
+  method: PayoutMethod
+  label: string
   bankName: string
   bankSelection: string
   accountHolderName: string
@@ -582,6 +475,8 @@ function makeEdit(acc: BankAccount): EditableBankAccount {
   const known = banks.value.find((b) => b.short_name === acc.bankName)
   return {
     id: acc.id,
+    method: acc.method,
+    label: acc.label,
     bankName: acc.bankName,
     bankSelection: known ? acc.bankName : (acc.bankName ? '__other__' : ''),
     accountHolderName: acc.accountHolderName,
@@ -611,6 +506,7 @@ function isEditDirty(idx: number): boolean {
   return (
     e.bankName !== s.bankName ||
     e.accountHolderName !== s.accountHolderName ||
+    e.label !== s.label ||
     e.isPrimary !== s.isPrimary ||
     e.accountNumberNew.trim() !== '' ||
     e.bankCodeNew.trim() !== '' ||
@@ -655,6 +551,7 @@ async function saveEdit(idx: number): Promise<void> {
   const patch: Record<string, string | boolean> = {}
   if (e.bankName !== s.bankName) patch.bankName = e.bankName.trim()
   if (e.accountHolderName !== s.accountHolderName) patch.accountHolderName = e.accountHolderName.trim()
+  if (e.label !== s.label) patch.label = e.label.trim()
   if (e.isPrimary !== s.isPrimary) patch.isPrimary = e.isPrimary
   if (e.accountNumberNew.trim() !== '') patch.accountNumber = e.accountNumberNew.trim()
   if (e.bankCodeNew.trim() !== '') patch.bankCode = e.bankCodeNew.trim()
@@ -664,33 +561,31 @@ async function saveEdit(idx: number): Promise<void> {
     await ownerService.updateBankAccount(props.ownerId, e.id, patch)
     await fetchAccounts()
   } catch (err) {
-    e.error = err instanceof Error ? err.message : 'Failed to save bank account'
+    e.error = apiErrorMessage(err, t, 'owner.payout.saveFailed')
   } finally {
     e.isSaving = false
   }
 }
 
-async function saveAccount(): Promise<void> {
-  if (!formValid.value || isSaving.value) return
+async function saveAccount(account: BankAccountDraft): Promise<void> {
+  if (isSaving.value) return
   isSaving.value = true
   formError.value = null
   try {
-    await ownerService.createBankAccount(props.ownerId, {
-      bankName: form.bankName.trim(),
-      accountHolderName: form.accountHolderName.trim(),
-      accountNumber: form.accountNumber.trim(),
-      bankCode: form.bankCode.trim() || undefined,
-      iban: form.iban.trim() || undefined,
-      swift: form.swift.trim() || undefined,
-      isPrimary: form.isPrimary,
-    })
-    showForm.value = false
+    await ownerService.createBankAccount(props.ownerId, payoutAccountBody(account))
+    drawerOpen.value = false
     await fetchAccounts()
   } catch (err) {
-    formError.value = err instanceof Error ? err.message : 'Failed to save bank account'
+    formError.value = apiErrorMessage(err, t, 'owner.payout.saveFailed')
   } finally {
     isSaving.value = false
   }
+}
+
+/** The card's title: the bank or provider, with the label when one is set. */
+function headline(edit: EditableBankAccount): string {
+  const name = edit.bankName || payoutMethodLabel(edit.method, t)
+  return edit.label ? `${name} · ${edit.label}` : name
 }
 
 async function confirmDelete(acc: { id: string; bankName: string }): Promise<void> {
@@ -700,7 +595,7 @@ async function confirmDelete(acc: { id: string; bankName: string }): Promise<voi
     await ownerService.deleteBankAccount(props.ownerId, acc.id)
     await fetchAccounts()
   } catch (err) {
-    error.value = err instanceof Error ? err.message : 'Failed to delete bank account'
+    error.value = apiErrorMessage(err, t, 'owner.payout.deleteFailed')
   } finally {
     actingId.value = null
   }

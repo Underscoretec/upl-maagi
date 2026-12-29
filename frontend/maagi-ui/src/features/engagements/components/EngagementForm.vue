@@ -406,11 +406,14 @@ async function loadProperties() {
       const name = titledPartyName(owner, t)
       if (name) ownerMap.set(owner.id, name)
     }
+    // ?owner_id= (from the owners list) offers only that owner's properties.
+    const ownerScope = typeof route.query.owner_id === 'string' ? route.query.owner_id : ''
     propertyOptions.value = (properties as Array<Record<string, any>>)
       .filter(p => {
         const status = String(p.status || '').toLowerCase()
         return status !== 'draft' && status !== 'archived'
       })
+      .filter(p => !ownerScope || (p.ownerId || p.owner_id) === ownerScope)
       .map(p => ({
         id: p.id,
         title: p.title || p.name || t('engagements.unnamedProperty'),
@@ -717,6 +720,13 @@ onMounted(async () => {
   const type = route.query.type as string | undefined
   if (type && (services as string[]).includes(type)) service.value = type as EngagementType
   const preselect = (route.query.property_id || route.query.propertyId) as string | undefined
+  const onlyProperty = !preselect && typeof route.query.owner_id === 'string' && propertyOptions.value.length === 1 ? propertyOptions.value[0].id : ''
+  if (onlyProperty) {
+    propertyId.value = onlyProperty
+    const option = propertyOptions.value[0]
+    ownerName.value = option.ownerName || ''
+    await loadContext(option.id, option.title)
+  }
   if (preselect) {
     propertyId.value = preselect
     const option = propertyOptions.value.find(o => o.id === preselect)

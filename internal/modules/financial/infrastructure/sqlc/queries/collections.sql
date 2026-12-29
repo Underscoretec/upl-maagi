@@ -65,7 +65,7 @@ WITH base AS (
             NULLIF(p.payer_email, ''),
             ''
         )::text AS payer_name,
-        COALESCE(CASE WHEN COALESCE(r.renter_type, 'individual') = 'individual'
+        COALESCE(CASE WHEN COALESCE(r.renter_type, 'individual') IN ('individual', 'individual_enterprise')
                        AND TRIM(COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, '')) <> ''
                       THEN NULLIF(r.salutation, '') END, '')::text AS payer_salutation,
         COALESCE(prop.title, prop.property_code, '')::text AS property_title,

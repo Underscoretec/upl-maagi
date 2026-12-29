@@ -12,6 +12,7 @@ import (
 	"maagi/internal/modules/financial/infrastructure/reconciliation"
 	"maagi/internal/modules/financial/infrastructure/repositories"
 	reportingServices "maagi/internal/modules/reporting/application/services"
+	tenantDomain "maagi/internal/modules/tenant/domain"
 	sharedConfig "maagi/internal/shared/config"
 	"maagi/internal/shared/customizations"
 	"maagi/internal/shared/documentrender"
@@ -57,7 +58,8 @@ func (m *FinancialModule) Startup(ctx context.Context, app *bootstrap.Applicatio
 	m.receiptNumberer = financialServices.NewReceiptNumberer()
 	m.receiptRepo = repositories.NewReceiptRepository(app.PilotPgxPool)
 	if concreteInv, ok := m.invoiceRepo.(*repositories.InvoiceRepository); ok {
-		m.legacyInvoiceWriter = financialServices.NewLegacyInvoiceImportService(concreteInv)
+		m.legacyInvoiceWriter = financialServices.NewLegacyInvoiceImportService(concreteInv).
+			WithLeaseProperty(leasePropertyAdapter{app: app})
 		// Emit invoice.created per imported invoice so the renter-AR ledger charge
 		// posts (otherwise imported invoices are only credited by payments →
 		// negative balances + 0 outstanding). PDF render is skipped for imports.
@@ -423,7 +425,9 @@ func (m *FinancialModule) Startup(ctx context.Context, app *bootstrap.Applicatio
 	if app.PilotPgxPool != nil {
 		m.commissionResolver = financialServices.NewCommissionResolver(
 			repositories.NewCommissionRuleRepository(app.PilotPgxPool)).
-			WithLeaseRent(leaseMonthlyRentAdapter{pool: app.PilotPgxPool})
+			WithLeaseRent(leaseMonthlyRentAdapter{pool: app.PilotPgxPool}).
+			// Every consumer completes a lease's chain the same way: its unit, its engagement and its property.
+			WithLeaseScope(rentalEngagementReaderAdapter{pool: app.PilotPgxPool}, leasePropertyAdapter{app: app})
 	}
 
 	m.renterAccountService = financialServices.NewRenterAccountService(
@@ -516,6 +520,38 @@ func (m *FinancialModule) Startup(ctx context.Context, app *bootstrap.Applicatio
 
 	// P5: wire agency account repo into owner account service for the payout cash leg.
 	m.ownerAccountService.SetAgencyAccountRepo(m.agencyAccountRepo)
+
+	// Owner and agency accounts open in the agency's currency (Settings →
+	// Localization, filled from its country), not a hard-coded one. The tenant
+	// repository registers in its own module, so it is looked up when needed.
+	tenantCurrency := func(ctx context.Context, tenantID sharedDomain.ID) (string, error) {
+		if r, ok := app.RepositoryRegistry.Get("tenant.tenant").(tenantDomain.TenantRepository); ok {
+			return r.GetTenantCurrency(ctx, tenantID)
+		}
+		return "", nil
+	}
+	m.ownerAccountService.WithTenantCurrency(tenantCurrency)
+	m.agencyAccountService.WithTenantCurrency(tenantCurrency)
+
+	// An owner's ledger account opens when one of their engagements activates. A
+	// direct call: the engagement module does not publish its events.
+	if engagementModule, ok := app.ModuleRegistry.GetModule("Engagement").(*EngagementModule); ok && engagementModule.GetEngagementService() != nil {
+		engagementModule.GetEngagementService().WithOwnerAccounts(engagementOwnerAccountAdapter{accounts: m.ownerAccountService, logger: app.Logger})
+	}
+
+	// Owners with an active engagement but no ledger account (created in the app
+	// before engagement activation opened one) get theirs now. Idempotent, in the
+	// background so it never delays the start.
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		defer cancel()
+		n, err := m.ownerAccountService.OpenMissingAccounts(ctx, repositories.NewOwnersWithoutAccountReader(app.PilotPgxPool))
+		if err != nil {
+			app.Logger.Warn("Opening missing owner accounts failed", sharedDomain.Field{Key: "error", Value: err.Error()})
+		} else if n > 0 {
+			app.Logger.Info("Opened missing owner accounts", sharedDomain.Field{Key: "count", Value: n})
+		}
+	}()
 
 	// Wire engagement + agency stats into KPI tracker for dashboard KPIs
 	kpiTrackerTyped := kpiTracker.(*reportingServices.KPITrackerService)
@@ -795,6 +831,7 @@ func (m *FinancialModule) Startup(ctx context.Context, app *bootstrap.Applicatio
 		database.NewPgxTxManager(app.PilotPgxPool),
 		app.OutboxStore,
 	)
+	m.vendorService.WithTenantCurrency(tenantCurrency)
 
 	// Subscription-plan vendor quota (S3b.3). EntitlementModule (Priority 1) is up
 	// before this module, so the service resolves here. Nil-safe if unavailable.

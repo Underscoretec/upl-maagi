@@ -57,6 +57,14 @@ func textPtr(t pgtype.Text) *string {
 	return &s
 }
 
+// optBool maps a nullable *bool to a pgtype.Bool (nil ⇒ SQL NULL).
+func optBool(b *bool) pgtype.Bool {
+	if b == nil {
+		return pgtype.Bool{}
+	}
+	return pgtype.Bool{Bool: *b, Valid: true}
+}
+
 // --- timestamps / dates -----------------------------------------------------
 
 func pgTimestamptz(t time.Time) pgtype.Timestamptz { return pgtype.Timestamptz{Time: t, Valid: true} }

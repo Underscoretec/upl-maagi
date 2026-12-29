@@ -967,6 +967,19 @@ const router = createRouter({
       }
     },
 
+    // Design-system style guide (agency admins only, not in the navigation)
+    {
+      path: '/design-system',
+      name: 'design-system',
+      component: () => import('@/views/dev/DesignSystemView.vue'),
+      beforeEnter: requireAgencyAdmin(),
+      meta: {
+        title: 'Design System',
+        requiresAuth: true,
+        requiresRole: ['agency_admin', 'agency_owner']
+      }
+    },
+
     // Scheduling Routes
     {
       path: '/schedules',
@@ -1615,12 +1628,33 @@ const router = createRouter({
       }
     },
     {
+      // Property declarations on the tax files (P1.3); the old yearly records moved to /declarations/records.
       path: '/property-tax/declarations',
       name: 'property-tax-declarations',
+      component: () => import('@/features/property-tax/views/PropertyDeclarationsView.vue'),
+      beforeEnter: requireAuth,
+      meta: {
+        title: 'tax.declarations.menuTitle',
+        requiresAuth: true
+      }
+    },
+    {
+      path: '/property-tax/declarations/records',
+      name: 'property-tax-declaration-records',
       component: () => import('@/features/property-tax/views/TaxDeclarationsView.vue'),
       beforeEnter: requireAuth,
       meta: {
         title: 'propertyTax.records.title',
+        requiresAuth: true
+      }
+    },
+    {
+      path: '/property-tax/property-declarations/:id',
+      name: 'property-tax-property-declaration',
+      component: () => import('@/features/property-tax/views/PropertyDeclarationView.vue'),
+      beforeEnter: requireAuth,
+      meta: {
+        title: 'tax.declarations.menuTitle',
         requiresAuth: true
       }
     },
@@ -1640,7 +1674,27 @@ const router = createRouter({
       component: () => import('@/features/property-tax/views/OwnerTaxSummaryView.vue'),
       beforeEnter: requireAuth,
       meta: {
-        title: 'Owner Tax Summary',
+        title: 'tax.ownerSummary.title',
+        requiresAuth: true
+      }
+    },
+    {
+      path: '/property-tax/register',
+      name: 'property-tax-register',
+      component: () => import('@/features/property-tax/views/TaxRegisterView.vue'),
+      beforeEnter: requireAuth,
+      meta: {
+        title: 'tax.register.title',
+        requiresAuth: true
+      }
+    },
+    {
+      path: '/property-tax/expense-links',
+      name: 'property-tax-expense-links',
+      component: () => import('@/features/property-tax/views/TaxExpenseLinksView.vue'),
+      beforeEnter: requireAuth,
+      meta: {
+        title: 'tax.expenseLinks.title',
         requiresAuth: true
       }
     },
@@ -1651,6 +1705,66 @@ const router = createRouter({
       beforeEnter: requireAuth,
       meta: {
         title: 'tax.files.title',
+        requiresAuth: true
+      }
+    },
+    {
+      path: '/property-tax/statements',
+      name: 'property-tax-statements',
+      component: () => import('@/features/property-tax/views/TaxStatementsView.vue'),
+      beforeEnter: requireAuth,
+      meta: {
+        title: 'tax.statements.title',
+        requiresAuth: true
+      }
+    },
+    {
+      path: '/property-tax/statements/new',
+      name: 'property-tax-statement-new',
+      component: () => import('@/features/property-tax/views/TaxStatementView.vue'),
+      beforeEnter: requireAuth,
+      meta: {
+        title: 'tax.statements.newTitle',
+        requiresAuth: true
+      }
+    },
+    {
+      path: '/property-tax/statements/:id',
+      name: 'property-tax-statement',
+      component: () => import('@/features/property-tax/views/TaxStatementView.vue'),
+      beforeEnter: requireAuth,
+      meta: {
+        title: 'tax.statements.title',
+        requiresAuth: true
+      }
+    },
+    {
+      path: '/property-tax/receipts',
+      name: 'property-tax-receipts',
+      component: () => import('@/features/property-tax/views/TaxReceiptsView.vue'),
+      beforeEnter: requireAuth,
+      meta: {
+        title: 'tax.receipts.title',
+        requiresAuth: true
+      }
+    },
+    {
+      path: '/property-tax/receipts/new',
+      name: 'property-tax-receipt-new',
+      component: () => import('@/features/property-tax/views/TaxReceiptView.vue'),
+      beforeEnter: requireAuth,
+      meta: {
+        title: 'tax.receipts.newTitle',
+        requiresAuth: true
+      }
+    },
+    {
+      path: '/property-tax/receipts/:id',
+      name: 'property-tax-receipt',
+      component: () => import('@/features/property-tax/views/TaxReceiptView.vue'),
+      beforeEnter: requireAuth,
+      meta: {
+        title: 'tax.receipts.title',
         requiresAuth: true
       }
     },
@@ -1671,6 +1785,36 @@ const router = createRouter({
       beforeEnter: requireAuth,
       meta: {
         title: 'tax.files.title',
+        requiresAuth: true
+      }
+    },
+    {
+      path: '/property-tax/services',
+      name: 'property-tax-services',
+      component: () => import('@/features/property-tax/views/TaxServicesView.vue'),
+      beforeEnter: requireAuth,
+      meta: {
+        title: 'tax.services.title',
+        requiresAuth: true
+      }
+    },
+    {
+      path: '/property-tax/office-visits',
+      name: 'property-tax-office-visit',
+      component: () => import('@/features/property-tax/views/TaxOfficeVisitView.vue'),
+      beforeEnter: requireAuth,
+      meta: {
+        title: 'tax.visit.back',
+        requiresAuth: true
+      }
+    },
+    {
+      path: '/property-tax/accounts/:id/documents',
+      name: 'property-tax-taxpayer-documents',
+      component: () => import('@/features/property-tax/views/TaxpayerDocumentsView.vue'),
+      beforeEnter: requireAuth,
+      meta: {
+        title: 'tax.documents.pageTitle',
         requiresAuth: true
       }
     },

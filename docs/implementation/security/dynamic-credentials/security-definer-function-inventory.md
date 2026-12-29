@@ -1,5 +1,9 @@
 # MAAGI Database SECURITY DEFINER Function Inventory
 
+Rev 46 (2026-12-27): one function dropped. `tax.list_pending_installments_due_within` (#25) is removed with the installment-due sweep it served (property tax P0.4e, `20261227065057`): instalments belong to yearly tax files, so the sweep that drafted owner expenses for instalments without one is retired. `tax.list_property_tax_accounts_by_ids` stays (tax reminders).
+
+Rev 45 (2026-12-28): + `financial.find_owners_without_account` (owners with an active engagement and no open ledger account across agencies, for the startup pass that opens their accounts, `20261229055134`).
+
 Rev 44 (2026-12-19): no new function. `tax.list_pending_installments_due_within` (#25) now leaves out instalments that belong to a yearly tax file (`dossier_id IS NOT NULL`, property tax P0.2, `20261219084249`): the installment-due sweep no longer drafts owner expenses for them. Signature, owner, `search_path` and grant unchanged.
 
 Rev 43 (2026-12-13): no new function. The installment-due sweep (`ConsolidatedTaxService.MarkInstallmentsDue`) now resolves each installment's account through `tax.list_property_tax_accounts_by_ids` (#27) — `tax.tax_installments.tax_account_id` references `tax.property_tax_accounts`, so its old lookup through `tax.get_tax_account_by_id` (#28, over the legacy `tax.tax_accounts`) never matched. #28 has no production caller left (only its own integration test). Also corrected: #27 was never renamed to `list_property_tax_account_owners` — the live name is still `list_property_tax_accounts_by_ids`.
@@ -118,7 +122,7 @@ Source of truth, regenerated from `pg_proc WHERE prosecdef` on the cut-over dev 
 | 24 | `rental.lookup_invitation_tenant` | `(p_token text)` | Pre-auth renter invite |
 | 25 | `tax.get_tax_account_by_id` | `(p_id uuid)` | Cross-tenant sweep — **no production caller since 2026-12-13** (sweep moved to #28) |
 | 26 | `tax.list_installments_for_reminders` | `(p_statuses text[], p_due_from timestamptz, p_due_to timestamptz)` | Cross-tenant reminder |
-| 27 | `tax.list_pending_installments_due_within` | `(p_cutoff timestamptz)` | Cross-tenant sweep |
+| 27 | ~~`tax.list_pending_installments_due_within`~~ (dropped Rev 46) | `(p_cutoff timestamptz)` | Cross-tenant sweep (retired) |
 | 28 | `tax.list_property_tax_accounts_by_ids` | `(p_ids uuid[])` | Cross-tenant reminder + installment-due sweep (never renamed — an earlier revision of this table listed it as `list_property_tax_account_owners`) |
 | 29 | `tenant.list_tenants_for_workflow_reconciler` | `()` | Broadest bypass (reconciler) |
 | 30 | `tenant.lookup_tenant_by_id` | `(p_tenant_id uuid)` | Multi-tenant switch |
@@ -126,6 +130,7 @@ Source of truth, regenerated from `pg_proc WHERE prosecdef` on the cut-over dev 
 | 32 | `reporting.find_expired_report_results` | `(p_now timestamptz, p_limit int)` | System job: report result cleanup across agencies **(NEW 2026-11-23)** |
 | 33 | `engagement.find_due_scheduled_engagements` | `(p_as_of date, p_limit int)` | System job: daily engagement handover across agencies **(NEW 2026-11-27)** |
 | 34 | `engagement.find_due_tax_fees` | `(p_as_of date, p_limit int)` | System job: yearly tax management fee across agencies **(NEW 2026-11-27)** |
+| 35 | `financial.find_owners_without_account` | `(p_limit int)` | Startup pass: owners with an active engagement and no open ledger account, across agencies **(NEW 2026-12-28)** |
 | 31 | `tenant.lookup_tenant_name` | `(p_tenant_id uuid)` | Pre-auth login |
 
 ---
@@ -160,7 +165,7 @@ Source of truth, regenerated from `pg_proc WHERE prosecdef` on the cut-over dev 
 | 22 | `user_management.lookup_role_with_permissions(uuid)` | `(p_role_id) → TABLE(...)` | `20260430000002` | Multi-tenant switch: role + permission slugs by ID; bypasses FORCE RLS on `user_management.roles`. | `tenant_switching_service.go` `applyMembershipRole` | ✅ `pg_catalog, user_management` |
 | 23 | `financial.lookup_payment_tenant_by_reference(text)` | `(p_reference) → TABLE(tenant_id, payment_id)` | `20260924001024` | Pre-tenant: resolve the owning tenant + payment id from a payment_number for an UNAUTHENTICATED mobile-money webhook (no tenant context yet); caller then sets RLS context and re-reads. Returns only two ids. | `payment_webhook_tenant_resolver.go` `TenantForPaymentReference` (financial) | ✅ `pg_catalog, financial` |
 | 24 | `financial.list_stuck_pending_payments(timestamptz, int)` | `(p_before, p_limit) → TABLE(id, tenant_id, provider)` | `20260924012715` | Cross-tenant: pending/processing payments older than p_before, for the reconciliation sweeper (P0-4) running on the background scheduler with no tenant in scope. Returns only ids + provider (no payment data). | `payment_reconciliation_reader.go` `ListStuckPending` (financial) | ✅ `pg_catalog, financial` |
-| 25 | `tax.list_pending_installments_due_within(timestamptz)` | `(p_cutoff) → SETOF tax.tax_installments` | `20261003074810`, `20261219084249` | Cross-tenant: pending installments without a yearly tax file due on/before p_cutoff for the Phase-6 installment-due sweeper (TaxInstallmentDueScheduler) running as NOBYPASSRLS `app_user` with no tenant GUC. `tax.tax_installments` is FORCE RLS. | `tax_installment_repository.go` `FindPendingDueWithin` (tax) | ✅ `pg_catalog, tax` |
+| 25 | ~~`tax.list_pending_installments_due_within(timestamptz)`~~ dropped `20261227065057` | `(p_cutoff) → SETOF tax.tax_installments` | `20261003074810`, `20261219084249` | Cross-tenant: pending installments without a yearly tax file due on/before p_cutoff for the Phase-6 installment-due sweeper (TaxInstallmentDueScheduler) running as NOBYPASSRLS `app_user` with no tenant GUC. `tax.tax_installments` is FORCE RLS. | `tax_installment_repository.go` `FindPendingDueWithin` (tax) | ✅ `pg_catalog, tax` |
 | 26 | `tax.list_installments_for_reminders(text[], timestamptz, timestamptz)` | `(p_statuses, p_due_from, p_due_to) → SETOF tax.tax_installments` | `20261003165402` | Cross-tenant: installments filtered by `payment_status = ANY(p_statuses)` + nullable due-date window, for the tax reminder scheduler (upcoming/overdue/escalation) running cross-tenant. | `tax_reminder_reader.go` `findForReminders` (tax) | ✅ `pg_catalog, tax` |
 | 27 | `tax.list_property_tax_accounts_by_ids(uuid[])` | `(p_ids) → SETOF tax.property_tax_accounts` | `20261003165402` | Cross-tenant: resolve a batch of property tax accounts by id so the reminder reader can attach each installment's owner_id to the reminder event. Reader reads only id + owner_id. | `tax_reminder_reader.go` `findForReminders` (tax) | ✅ `pg_catalog, tax` |
 | 28 | `tax.get_tax_account_by_id(uuid)` | `(p_id) → SETOF tax.tax_accounts` | `20261003182016` | Cross-tenant: load a single tax account (`deleted_at IS NULL`) so the installment-due sweeper can populate the TaxInstallmentDueEvent payload (property/owner/jurisdiction/tenant). `tax.tax_accounts` is FORCE RLS. Replaces the GORM read on `consolidated_tax_store.go`. | `consolidated_tax_repository.go` `GetTaxAccountByIDCrossTenant` (tax) | ✅ `pg_catalog, tax` |
@@ -220,7 +225,8 @@ Source of truth, regenerated from `pg_proc WHERE prosecdef` on the cut-over dev 
 - **Boundary:** the reconciliation sweeper runs on the background scheduler with no tenant in scope and must find payments stuck in `pending`/`processing` across **all** tenants to poll the provider and drive them terminal. `financial.payments` is FORCE RLS, so a direct NOBYPASSRLS read returns zero rows. This function returns only the id + tenant_id + provider for stuck rows older than `p_before`, bounded by `p_limit`; the sweeper then reconciles each under its own tenant.
 - **Posture:** read-only, bounded by `p_limit`, filtered to `status IN ('pending','processing') AND created_at < p_before`, `search_path` pinned to `pg_catalog, financial`, `EXECUTE` granted to `app_user`. Returns no payment data beyond the ids + provider. Low risk. Mirrors `financial.list_due_recurring_expense_schedules`.
 
-### 25. `tax.list_pending_installments_due_within(timestamptz)`
+### 25. `tax.list_pending_installments_due_within(timestamptz)` — DROPPED (Rev 46, `20261227065057`)
+- **Dropped** with the retired installment-due sweep (property tax P0.4e). The entry is kept for history.
 - **Migration:** `20261003074810_add_list_pending_installments_due_within_function.sql` (GORM-exit, tax installment slice).
 - **Boundary:** the Phase-6 `TaxInstallmentDueScheduler` runs on the background scheduler with no tenant in scope and must find pending installments due within a window across **all** tenants to transition them to `due` and emit `TaxInstallmentDueEvent`. `tax.tax_installments` is FORCE RLS → a direct NOBYPASSRLS read returns zero rows. Replaces the prior GORM path that only worked because it ran as a Bypass-RLS superuser.
 - **Posture:** `LANGUAGE sql STABLE`, filtered to `payment_status = 'pending' AND due_date <= p_cutoff`, `search_path` pinned to `pg_catalog, tax`, `EXECUTE` granted to `app_user`. Called via `RunInSystemTx`. Low risk. Mirrors `financial.list_stuck_pending_payments`.

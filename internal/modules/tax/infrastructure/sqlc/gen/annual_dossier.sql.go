@@ -52,6 +52,36 @@ func (q *Queries) CancelUnpaidObligationsOfAssessment(ctx context.Context, arg C
 	return result.RowsAffected(), nil
 }
 
+const completeAssessmentLines = `-- name: CompleteAssessmentLines :execrows
+UPDATE tax.tax_notices
+SET lines_status = 'complete', article_number = COALESCE($1::text, article_number),
+    updated_by = $2, updated_at = now()
+WHERE tenant_id = $3 AND id = $4 AND dossier_id IS NOT NULL
+  AND status <> 'cancelled' AND lines_status = 'to_complete'
+`
+
+type CompleteAssessmentLinesParams struct {
+	ArticleNumber pgtype.Text `json:"article_number"`
+	UpdatedBy     pgtype.UUID `json:"updated_by"`
+	TenantID      pgtype.UUID `json:"tenant_id"`
+	ID            pgtype.UUID `json:"id"`
+}
+
+// Marks a notice recorded by its total as complete once its lines are entered (and sets the article number
+// when given). Touches nothing when the notice is cancelled or already complete.
+func (q *Queries) CompleteAssessmentLines(ctx context.Context, arg CompleteAssessmentLinesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, completeAssessmentLines,
+		arg.ArticleNumber,
+		arg.UpdatedBy,
+		arg.TenantID,
+		arg.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const countActiveAssessments = `-- name: CountActiveAssessments :one
 SELECT count(*) FROM tax.tax_notices
 WHERE tenant_id = $1 AND dossier_id = $2 AND status <> 'cancelled'
@@ -69,9 +99,57 @@ func (q *Queries) CountActiveAssessments(ctx context.Context, arg CountActiveAss
 	return count, err
 }
 
+const countInstalmentsInUseOfAssessment = `-- name: CountInstalmentsInUseOfAssessment :one
+SELECT count(*) FROM tax.tax_installments i
+WHERE i.tenant_id = $1 AND i.assessment_id = $2 AND i.payment_status <> 'cancelled'
+  AND (COALESCE((i.paid_amount->>'amount')::bigint, 0) > 0 OR i.payment_status IN ('paid', 'partial')
+       OR EXISTS (SELECT 1 FROM tax.tax_payment_allocations a
+                  WHERE a.tenant_id = i.tenant_id AND a.installment_id = i.id AND a.status IN ('planned', 'sent'))
+       OR EXISTS (SELECT 1 FROM tax.tax_payments p
+                  WHERE p.tenant_id = i.tenant_id AND p.installment_id = i.id AND p.status <> 'cancelled'))
+`
+
+type CountInstalmentsInUseOfAssessmentParams struct {
+	TenantID     pgtype.UUID `json:"tenant_id"`
+	AssessmentID pgtype.UUID `json:"assessment_id"`
+}
+
+// Instalments of a notice that something already pays: an amount paid, a Payment Center allocation planned or
+// sent, or a payment record (owner-direct, paid to date) not cancelled. Their schedule can no longer change.
+func (q *Queries) CountInstalmentsInUseOfAssessment(ctx context.Context, arg CountInstalmentsInUseOfAssessmentParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countInstalmentsInUseOfAssessment, arg.TenantID, arg.AssessmentID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const deleteUnreferencedInstalmentsOfAssessment = `-- name: DeleteUnreferencedInstalmentsOfAssessment :execrows
+DELETE FROM tax.tax_installments i
+WHERE i.tenant_id = $1 AND i.assessment_id = $2 AND i.payment_status <> 'cancelled'
+  AND COALESCE((i.paid_amount->>'amount')::bigint, 0) = 0
+  AND NOT EXISTS (SELECT 1 FROM tax.tax_payment_allocations a WHERE a.tenant_id = i.tenant_id AND a.installment_id = i.id)
+  AND NOT EXISTS (SELECT 1 FROM tax.tax_payments p WHERE p.tenant_id = i.tenant_id AND p.installment_id = i.id)
+`
+
+type DeleteUnreferencedInstalmentsOfAssessmentParams struct {
+	TenantID     pgtype.UUID `json:"tenant_id"`
+	AssessmentID pgtype.UUID `json:"assessment_id"`
+}
+
+// Instalments of a notice nothing refers to (no allocation, even released, no payment record) are replaced by
+// the new schedule; the others are cancelled (CancelUnpaidObligationsOfAssessment), keeping their history.
+func (q *Queries) DeleteUnreferencedInstalmentsOfAssessment(ctx context.Context, arg DeleteUnreferencedInstalmentsOfAssessmentParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteUnreferencedInstalmentsOfAssessment, arg.TenantID, arg.AssessmentID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getAssessment = `-- name: GetAssessment :one
 SELECT id, dossier_id, tax_account_id, notice_number, status, issue_date, due_date, document_url, notes, currency, source,
-       verification, created_by, created_at
+       verification, created_by, created_at, article_number, accounting_post, lines_status, instalment_terms,
+       COALESCE((amount->>'amount')::bigint, 0)::bigint AS total
 FROM tax.tax_notices
 WHERE tenant_id = $1 AND id = $2 AND dossier_id IS NOT NULL
 `
@@ -82,20 +160,25 @@ type GetAssessmentParams struct {
 }
 
 type GetAssessmentRow struct {
-	ID           pgtype.UUID        `json:"id"`
-	DossierID    pgtype.UUID        `json:"dossier_id"`
-	TaxAccountID pgtype.UUID        `json:"tax_account_id"`
-	NoticeNumber string             `json:"notice_number"`
-	Status       string             `json:"status"`
-	IssueDate    pgtype.Timestamptz `json:"issue_date"`
-	DueDate      pgtype.Timestamptz `json:"due_date"`
-	DocumentUrl  pgtype.Text        `json:"document_url"`
-	Notes        pgtype.Text        `json:"notes"`
-	Currency     string             `json:"currency"`
-	Source       string             `json:"source"`
-	Verification string             `json:"verification"`
-	CreatedBy    pgtype.UUID        `json:"created_by"`
-	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	ID              pgtype.UUID        `json:"id"`
+	DossierID       pgtype.UUID        `json:"dossier_id"`
+	TaxAccountID    pgtype.UUID        `json:"tax_account_id"`
+	NoticeNumber    string             `json:"notice_number"`
+	Status          string             `json:"status"`
+	IssueDate       pgtype.Timestamptz `json:"issue_date"`
+	DueDate         pgtype.Timestamptz `json:"due_date"`
+	DocumentUrl     pgtype.Text        `json:"document_url"`
+	Notes           pgtype.Text        `json:"notes"`
+	Currency        string             `json:"currency"`
+	Source          string             `json:"source"`
+	Verification    string             `json:"verification"`
+	CreatedBy       pgtype.UUID        `json:"created_by"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	ArticleNumber   pgtype.Text        `json:"article_number"`
+	AccountingPost  string             `json:"accounting_post"`
+	LinesStatus     string             `json:"lines_status"`
+	InstalmentTerms string             `json:"instalment_terms"`
+	Total           int64              `json:"total"`
 }
 
 func (q *Queries) GetAssessment(ctx context.Context, arg GetAssessmentParams) (GetAssessmentRow, error) {
@@ -116,6 +199,11 @@ func (q *Queries) GetAssessment(ctx context.Context, arg GetAssessmentParams) (G
 		&i.Verification,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.ArticleNumber,
+		&i.AccountingPost,
+		&i.LinesStatus,
+		&i.InstalmentTerms,
+		&i.Total,
 	)
 	return i, err
 }
@@ -128,10 +216,13 @@ SELECT d.id, d.tenant_id, d.fiscal_year_id, d.taxable_asset_id, d.taxpayer_profi
        ta.label AS asset_label, ta.authority_reference AS asset_authority_reference, ta.kind AS asset_kind,
        (COALESCE(NULLIF(trim(COALESCE(o.company_name, '')), ''),
                  trim(COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, ''))))::text AS owner_name,
-       COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') = 'individual'
+       COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') IN ('individual', 'individual_enterprise')
                      THEN NULLIF(o.salutation, '') END, '')::text AS owner_salutation,
        COALESCE(o.owner_code, '')::text AS owner_code,
-       COALESCE(pta.taxpayer_type, '')::text AS taxpayer_type
+       COALESCE(pta.taxpayer_type, '')::text AS taxpayer_type,
+       upper(trim(COALESCE(pta.accounting_post, '')))::text AS profile_accounting_post,
+       d.owner_note, d.owner_note_updated_by, d.owner_note_updated_at,
+       d.estimated_total, d.previous_year_total, d.internal_note
 FROM tax.annual_dossiers d
 JOIN tax.fiscal_years fy ON fy.id = d.fiscal_year_id AND fy.tenant_id = d.tenant_id
 JOIN tax.taxable_assets ta ON ta.id = d.taxable_asset_id AND ta.tenant_id = d.tenant_id
@@ -175,6 +266,13 @@ type GetDossierRow struct {
 	OwnerSalutation           string             `json:"owner_salutation"`
 	OwnerCode                 string             `json:"owner_code"`
 	TaxpayerType              string             `json:"taxpayer_type"`
+	ProfileAccountingPost     string             `json:"profile_accounting_post"`
+	OwnerNote                 string             `json:"owner_note"`
+	OwnerNoteUpdatedBy        pgtype.UUID        `json:"owner_note_updated_by"`
+	OwnerNoteUpdatedAt        pgtype.Timestamptz `json:"owner_note_updated_at"`
+	EstimatedTotal            pgtype.Int8        `json:"estimated_total"`
+	PreviousYearTotal         pgtype.Int8        `json:"previous_year_total"`
+	InternalNote              string             `json:"internal_note"`
 }
 
 func (q *Queries) GetDossier(ctx context.Context, arg GetDossierParams) (GetDossierRow, error) {
@@ -210,6 +308,13 @@ func (q *Queries) GetDossier(ctx context.Context, arg GetDossierParams) (GetDoss
 		&i.OwnerSalutation,
 		&i.OwnerCode,
 		&i.TaxpayerType,
+		&i.ProfileAccountingPost,
+		&i.OwnerNote,
+		&i.OwnerNoteUpdatedBy,
+		&i.OwnerNoteUpdatedAt,
+		&i.EstimatedTotal,
+		&i.PreviousYearTotal,
+		&i.InternalNote,
 	)
 	return i, err
 }
@@ -306,32 +411,38 @@ func (q *Queries) GetFiscalYearByID(ctx context.Context, arg GetFiscalYearByIDPa
 const insertAssessment = `-- name: InsertAssessment :exec
 INSERT INTO tax.tax_notices (id, tenant_id, tax_account_id, dossier_id, notice_number, notice_type, status, issue_date,
                              due_date, title, amount, document_url, response_required, notes, currency, source,
-                             verification, created_by, created_at, updated_at)
+                             verification, article_number, accounting_post, lines_status, instalment_terms, created_by, created_at, updated_at)
 VALUES ($1, $2, $3, $4, $5,
         'assessment', $6, $7, $8, $9,
         jsonb_build_object('amount', $10::bigint, 'currency', $11::text),
         $12, false, $13, $11, $14,
-        $15, $16, $17, $17)
+        $15, $16, $17, $18,
+        $19, $20,
+        $21, $21)
 `
 
 type InsertAssessmentParams struct {
-	ID           pgtype.UUID        `json:"id"`
-	TenantID     pgtype.UUID        `json:"tenant_id"`
-	TaxAccountID pgtype.UUID        `json:"tax_account_id"`
-	DossierID    pgtype.UUID        `json:"dossier_id"`
-	NoticeNumber string             `json:"notice_number"`
-	Status       string             `json:"status"`
-	IssueDate    pgtype.Timestamptz `json:"issue_date"`
-	DueDate      pgtype.Timestamptz `json:"due_date"`
-	Title        string             `json:"title"`
-	Total        int64              `json:"total"`
-	Currency     string             `json:"currency"`
-	DocumentUrl  pgtype.Text        `json:"document_url"`
-	Notes        pgtype.Text        `json:"notes"`
-	Source       string             `json:"source"`
-	Verification string             `json:"verification"`
-	CreatedBy    pgtype.UUID        `json:"created_by"`
-	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	ID              pgtype.UUID        `json:"id"`
+	TenantID        pgtype.UUID        `json:"tenant_id"`
+	TaxAccountID    pgtype.UUID        `json:"tax_account_id"`
+	DossierID       pgtype.UUID        `json:"dossier_id"`
+	NoticeNumber    string             `json:"notice_number"`
+	Status          string             `json:"status"`
+	IssueDate       pgtype.Timestamptz `json:"issue_date"`
+	DueDate         pgtype.Timestamptz `json:"due_date"`
+	Title           string             `json:"title"`
+	Total           int64              `json:"total"`
+	Currency        string             `json:"currency"`
+	DocumentUrl     pgtype.Text        `json:"document_url"`
+	Notes           pgtype.Text        `json:"notes"`
+	Source          string             `json:"source"`
+	Verification    string             `json:"verification"`
+	ArticleNumber   pgtype.Text        `json:"article_number"`
+	AccountingPost  string             `json:"accounting_post"`
+	LinesStatus     string             `json:"lines_status"`
+	InstalmentTerms string             `json:"instalment_terms"`
+	CreatedBy       pgtype.UUID        `json:"created_by"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
 }
 
 func (q *Queries) InsertAssessment(ctx context.Context, arg InsertAssessmentParams) error {
@@ -351,6 +462,10 @@ func (q *Queries) InsertAssessment(ctx context.Context, arg InsertAssessmentPara
 		arg.Notes,
 		arg.Source,
 		arg.Verification,
+		arg.ArticleNumber,
+		arg.AccountingPost,
+		arg.LinesStatus,
+		arg.InstalmentTerms,
 		arg.CreatedBy,
 		arg.CreatedAt,
 	)
@@ -451,36 +566,52 @@ func (q *Queries) InsertFiscalYear(ctx context.Context, arg InsertFiscalYearPara
 }
 
 const insertNoticeLine = `-- name: InsertNoticeLine :exec
-INSERT INTO tax.tax_notice_lines (tenant_id, notice_id, component_code, amount)
-VALUES ($1, $2, $3, $4)
+INSERT INTO tax.tax_notice_lines (tenant_id, notice_id, position, component_code, nature_code, nature_label, base_amount,
+                                  rate_bps, amount)
+VALUES ($1, $2, $3, $4,
+        $5, $6, $7, $8,
+        $9)
 `
 
 type InsertNoticeLineParams struct {
 	TenantID      pgtype.UUID `json:"tenant_id"`
 	NoticeID      pgtype.UUID `json:"notice_id"`
-	ComponentCode string      `json:"component_code"`
+	Position      int32       `json:"position"`
+	ComponentCode pgtype.Text `json:"component_code"`
+	NatureCode    pgtype.Text `json:"nature_code"`
+	NatureLabel   pgtype.Text `json:"nature_label"`
+	BaseAmount    pgtype.Int8 `json:"base_amount"`
+	RateBps       pgtype.Int4 `json:"rate_bps"`
 	Amount        int64       `json:"amount"`
 }
 
+// A line as printed (nature code and label, base, rate) with the component the pack maps it to, or a line
+// recorded by component alone. component_code is null for a nature code no component fits.
 func (q *Queries) InsertNoticeLine(ctx context.Context, arg InsertNoticeLineParams) error {
 	_, err := q.db.Exec(ctx, insertNoticeLine,
 		arg.TenantID,
 		arg.NoticeID,
+		arg.Position,
 		arg.ComponentCode,
+		arg.NatureCode,
+		arg.NatureLabel,
+		arg.BaseAmount,
+		arg.RateBps,
 		arg.Amount,
 	)
 	return err
 }
 
 const insertObligation = `-- name: InsertObligation :exec
-INSERT INTO tax.tax_installments (id, tenant_id, tax_account_id, dossier_id, assessment_id, source, installment_number,
+INSERT INTO tax.tax_installments (id, tenant_id, tax_account_id, dossier_id, assessment_id, source, kind, installment_number,
                                   tax_year, quarter, due_date, amount, paid_amount, payment_status, created_at, updated_at,
                                   created_by)
 VALUES ($1, $2, $3, $4, $5,
-        $6, $7, $8, $9, $10,
-        jsonb_build_object('amount', $11::bigint, 'currency', $12::text),
-        jsonb_build_object('amount', 0, 'currency', $12::text),
-        'pending', $13, $13, $14)
+        $6, COALESCE($7::text, 'instalment'), $8, $9,
+        $10, $11,
+        jsonb_build_object('amount', $12::bigint, 'currency', $13::text),
+        jsonb_build_object('amount', 0, 'currency', $13::text),
+        'pending', $14, $14, $15)
 `
 
 type InsertObligationParams struct {
@@ -490,6 +621,7 @@ type InsertObligationParams struct {
 	DossierID         pgtype.UUID        `json:"dossier_id"`
 	AssessmentID      pgtype.UUID        `json:"assessment_id"`
 	Source            pgtype.Text        `json:"source"`
+	Kind              pgtype.Text        `json:"kind"`
 	InstallmentNumber int32              `json:"installment_number"`
 	TaxYear           int32              `json:"tax_year"`
 	Quarter           pgtype.Int4        `json:"quarter"`
@@ -508,6 +640,7 @@ func (q *Queries) InsertObligation(ctx context.Context, arg InsertObligationPara
 		arg.DossierID,
 		arg.AssessmentID,
 		arg.Source,
+		arg.Kind,
 		arg.InstallmentNumber,
 		arg.TaxYear,
 		arg.Quarter,
@@ -522,7 +655,8 @@ func (q *Queries) InsertObligation(ctx context.Context, arg InsertObligationPara
 
 const listAssessmentsByDossier = `-- name: ListAssessmentsByDossier :many
 SELECT id, dossier_id, notice_number, status, issue_date, due_date, document_url, notes, currency, source, verification,
-       created_by, created_at
+       created_by, created_at, article_number, accounting_post, lines_status, instalment_terms,
+       COALESCE((amount->>'amount')::bigint, 0)::bigint AS total
 FROM tax.tax_notices
 WHERE tenant_id = $1 AND dossier_id = $2
 ORDER BY issue_date, created_at
@@ -534,19 +668,24 @@ type ListAssessmentsByDossierParams struct {
 }
 
 type ListAssessmentsByDossierRow struct {
-	ID           pgtype.UUID        `json:"id"`
-	DossierID    pgtype.UUID        `json:"dossier_id"`
-	NoticeNumber string             `json:"notice_number"`
-	Status       string             `json:"status"`
-	IssueDate    pgtype.Timestamptz `json:"issue_date"`
-	DueDate      pgtype.Timestamptz `json:"due_date"`
-	DocumentUrl  pgtype.Text        `json:"document_url"`
-	Notes        pgtype.Text        `json:"notes"`
-	Currency     string             `json:"currency"`
-	Source       string             `json:"source"`
-	Verification string             `json:"verification"`
-	CreatedBy    pgtype.UUID        `json:"created_by"`
-	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	ID              pgtype.UUID        `json:"id"`
+	DossierID       pgtype.UUID        `json:"dossier_id"`
+	NoticeNumber    string             `json:"notice_number"`
+	Status          string             `json:"status"`
+	IssueDate       pgtype.Timestamptz `json:"issue_date"`
+	DueDate         pgtype.Timestamptz `json:"due_date"`
+	DocumentUrl     pgtype.Text        `json:"document_url"`
+	Notes           pgtype.Text        `json:"notes"`
+	Currency        string             `json:"currency"`
+	Source          string             `json:"source"`
+	Verification    string             `json:"verification"`
+	CreatedBy       pgtype.UUID        `json:"created_by"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	ArticleNumber   pgtype.Text        `json:"article_number"`
+	AccountingPost  string             `json:"accounting_post"`
+	LinesStatus     string             `json:"lines_status"`
+	InstalmentTerms string             `json:"instalment_terms"`
+	Total           int64              `json:"total"`
 }
 
 func (q *Queries) ListAssessmentsByDossier(ctx context.Context, arg ListAssessmentsByDossierParams) ([]ListAssessmentsByDossierRow, error) {
@@ -572,6 +711,11 @@ func (q *Queries) ListAssessmentsByDossier(ctx context.Context, arg ListAssessme
 			&i.Verification,
 			&i.CreatedBy,
 			&i.CreatedAt,
+			&i.ArticleNumber,
+			&i.AccountingPost,
+			&i.LinesStatus,
+			&i.InstalmentTerms,
+			&i.Total,
 		); err != nil {
 			return nil, err
 		}
@@ -628,7 +772,7 @@ SELECT d.id, d.fiscal_year_id, d.taxable_asset_id, d.taxpayer_profile_id, d.taxp
        ta.label AS asset_label, ta.authority_reference AS asset_authority_reference,
        (COALESCE(NULLIF(trim(COALESCE(o.company_name, '')), ''),
                  trim(COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, ''))))::text AS owner_name,
-       COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') = 'individual'
+       COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') IN ('individual', 'individual_enterprise')
                      THEN NULLIF(o.salutation, '') END, '')::text AS owner_salutation,
        COALESCE(o.owner_code, '')::text AS owner_code,
        COALESCE(pta.taxpayer_type, '')::text AS taxpayer_type,
@@ -636,11 +780,13 @@ SELECT d.id, d.fiscal_year_id, d.taxable_asset_id, d.taxpayer_profile_id, d.taxp
        COALESCE(prop.property_code, '')::text AS property_code,
        COALESCE(n.assessed, 0)::bigint AS assessed,
        COALESCE(n.notice_count, 0)::bigint AS notice_count,
+       COALESCE(n.lines_to_complete, 0)::bigint AS lines_to_complete_count,
        COALESCE(i.due_total, 0)::bigint AS obligations_total,
        COALESCE(i.paid_total, 0)::bigint AS paid_total,
        i.next_due_date::timestamptz AS next_due_date,
        COALESCE(i.overdue_count, 0)::bigint AS overdue_count,
        COALESCE(cr.credits_total, 0)::bigint AS credits_total,
+       COALESCE(cr.credits_held, 0)::bigint AS credits_held,
        count(*) OVER () AS total_count
 FROM tax.annual_dossiers d
 JOIN tax.taxable_assets ta ON ta.id = d.taxable_asset_id AND ta.tenant_id = d.tenant_id
@@ -654,9 +800,11 @@ LEFT JOIN LATERAL (
     ORDER BY tap.created_at LIMIT 1
 ) prop ON true
 LEFT JOIN LATERAL (
-    SELECT SUM((SELECT COALESCE(SUM(nl.amount), 0) FROM tax.tax_notice_lines nl
-                 WHERE nl.tenant_id = tn.tenant_id AND nl.notice_id = tn.id)) AS assessed,
-           count(*) AS notice_count
+    -- The notice total (tax.tax_notices.amount): the sum of its lines, or the total alone of a notice
+    -- whose lines are still to complete.
+    SELECT SUM(COALESCE((tn.amount->>'amount')::bigint, 0)) AS assessed,
+           count(*) AS notice_count,
+           count(*) FILTER (WHERE tn.lines_status = 'to_complete') AS lines_to_complete
     FROM tax.tax_notices tn
     WHERE tn.tenant_id = d.tenant_id AND tn.dossier_id = d.id AND tn.status <> 'cancelled'
 ) n ON true
@@ -670,13 +818,26 @@ LEFT JOIN LATERAL (
     WHERE ti.tenant_id = d.tenant_id AND ti.dossier_id = d.id AND ti.payment_status NOT IN ('cancelled', 'waived')
 ) i ON true
 LEFT JOIN LATERAL (
-    -- Credits on the owner's tax for this year on a property of the file's asset (renter withholding).
-    SELECT SUM(c.amount) AS credits_total
-    FROM tax.tax_credits c
-    JOIN tax.fiscal_years cfy ON cfy.id = d.fiscal_year_id
-    WHERE c.tenant_id = d.tenant_id AND c.owner_id = d.taxpayer_owner_id AND c.fiscal_year = cfy.fiscal_year
-      AND c.property_id IN (SELECT tap.property_id FROM tax.taxable_asset_properties tap
-                            WHERE tap.tenant_id = d.tenant_id AND tap.asset_id = d.taxable_asset_id)
+    -- Credits on the owner's tax for this year on a property of the file's asset (renter withholding). A
+    -- credit against components is held when the file has a notice and no line of it is mapped to one of
+    -- those components (a notice recorded by its total, or lines the pack does not map): it is not applied.
+    SELECT SUM(cc.amount) FILTER (WHERE NOT cc.held) AS credits_total,
+           SUM(cc.amount) FILTER (WHERE cc.held) AS credits_held
+    FROM (
+        SELECT c.amount,
+               (cardinality(c.components) > 0
+                AND EXISTS (SELECT 1 FROM tax.tax_notices tn
+                            WHERE tn.tenant_id = d.tenant_id AND tn.dossier_id = d.id AND tn.status <> 'cancelled')
+                AND NOT EXISTS (SELECT 1 FROM tax.tax_notices tn
+                                JOIN tax.tax_notice_lines nl ON nl.notice_id = tn.id AND nl.tenant_id = tn.tenant_id
+                                WHERE tn.tenant_id = d.tenant_id AND tn.dossier_id = d.id AND tn.status <> 'cancelled'
+                                  AND nl.component_code = ANY(c.components))) AS held
+        FROM tax.tax_credits c
+        JOIN tax.fiscal_years cfy ON cfy.id = d.fiscal_year_id
+        WHERE c.tenant_id = d.tenant_id AND c.owner_id = d.taxpayer_owner_id AND c.fiscal_year = cfy.fiscal_year
+          AND c.property_id IN (SELECT tap.property_id FROM tax.taxable_asset_properties tap
+                                WHERE tap.tenant_id = d.tenant_id AND tap.asset_id = d.taxable_asset_id)
+    ) cc
 ) cr ON true
 WHERE d.tenant_id = $1
   AND d.fiscal_year_id = $2
@@ -728,11 +889,13 @@ type ListDossiersRow struct {
 	PropertyCode            string             `json:"property_code"`
 	Assessed                int64              `json:"assessed"`
 	NoticeCount             int64              `json:"notice_count"`
+	LinesToCompleteCount    int64              `json:"lines_to_complete_count"`
 	ObligationsTotal        int64              `json:"obligations_total"`
 	PaidTotal               int64              `json:"paid_total"`
 	NextDueDate             pgtype.Timestamptz `json:"next_due_date"`
 	OverdueCount            int64              `json:"overdue_count"`
 	CreditsTotal            int64              `json:"credits_total"`
+	CreditsHeld             int64              `json:"credits_held"`
 	TotalCount              int64              `json:"total_count"`
 }
 
@@ -780,11 +943,13 @@ func (q *Queries) ListDossiers(ctx context.Context, arg ListDossiersParams) ([]L
 			&i.PropertyCode,
 			&i.Assessed,
 			&i.NoticeCount,
+			&i.LinesToCompleteCount,
 			&i.ObligationsTotal,
 			&i.PaidTotal,
 			&i.NextDueDate,
 			&i.OverdueCount,
 			&i.CreditsTotal,
+			&i.CreditsHeld,
 			&i.TotalCount,
 		); err != nil {
 			return nil, err
@@ -858,10 +1023,10 @@ func (q *Queries) ListFiscalYears(ctx context.Context, arg ListFiscalYearsParams
 }
 
 const listNoticeLines = `-- name: ListNoticeLines :many
-SELECT notice_id, component_code, amount
+SELECT notice_id, component_code, nature_code, nature_label, base_amount, rate_bps, amount
 FROM tax.tax_notice_lines
 WHERE tenant_id = $1 AND notice_id = ANY($2::uuid[])
-ORDER BY notice_id, created_at, component_code
+ORDER BY notice_id, position, created_at, component_code
 `
 
 type ListNoticeLinesParams struct {
@@ -871,11 +1036,15 @@ type ListNoticeLinesParams struct {
 
 type ListNoticeLinesRow struct {
 	NoticeID      pgtype.UUID `json:"notice_id"`
-	ComponentCode string      `json:"component_code"`
+	ComponentCode pgtype.Text `json:"component_code"`
+	NatureCode    pgtype.Text `json:"nature_code"`
+	NatureLabel   pgtype.Text `json:"nature_label"`
+	BaseAmount    pgtype.Int8 `json:"base_amount"`
+	RateBps       pgtype.Int4 `json:"rate_bps"`
 	Amount        int64       `json:"amount"`
 }
 
-// The lines of the given notices (one amount per tax of the year, and penalties).
+// The lines of the given notices, in the order they were entered.
 func (q *Queries) ListNoticeLines(ctx context.Context, arg ListNoticeLinesParams) ([]ListNoticeLinesRow, error) {
 	rows, err := q.db.Query(ctx, listNoticeLines, arg.TenantID, arg.NoticeIds)
 	if err != nil {
@@ -885,7 +1054,15 @@ func (q *Queries) ListNoticeLines(ctx context.Context, arg ListNoticeLinesParams
 	items := []ListNoticeLinesRow{}
 	for rows.Next() {
 		var i ListNoticeLinesRow
-		if err := rows.Scan(&i.NoticeID, &i.ComponentCode, &i.Amount); err != nil {
+		if err := rows.Scan(
+			&i.NoticeID,
+			&i.ComponentCode,
+			&i.NatureCode,
+			&i.NatureLabel,
+			&i.BaseAmount,
+			&i.RateBps,
+			&i.Amount,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -902,34 +1079,54 @@ SELECT ti.id, ti.dossier_id, ti.assessment_id, ti.installment_number, ti.quarter
        COALESCE((ti.amount->>'amount')::bigint, 0)::bigint AS amount,
        COALESCE((ti.paid_amount->>'amount')::bigint, 0)::bigint AS paid,
        COALESCE(ti.amount->>'currency', '')::text AS currency,
-       ti.payment_date, COALESCE(ti.source, '')::text AS source,
+       ti.payment_date, COALESCE(ti.source, '')::text AS source, ti.kind::text AS kind,
        d.taxpayer_owner_id, d.taxable_asset_id, ta.label AS asset_label,
        (COALESCE(NULLIF(trim(COALESCE(o.company_name, '')), ''),
                  trim(COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, ''))))::text AS owner_name,
-       COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') = 'individual'
+       COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') IN ('individual', 'individual_enterprise')
                      THEN NULLIF(o.salutation, '') END, '')::text AS owner_salutation,
+       fy.fiscal_year::int AS fiscal_year,
+       upper(trim(COALESCE(NULLIF(np.accounting_post, ''), pta.accounting_post, '')))::text AS accounting_post,
+       (SELECT COALESCE(SUM(a.amount), 0) FROM tax.tax_payment_allocations a
+         WHERE a.tenant_id = ti.tenant_id AND a.installment_id = ti.id AND a.status = 'planned')::bigint AS allocated,
        count(*) OVER () AS total_count
 FROM tax.tax_installments ti
 JOIN tax.annual_dossiers d ON d.id = ti.dossier_id AND d.tenant_id = ti.tenant_id
+JOIN tax.fiscal_years fy ON fy.id = d.fiscal_year_id AND fy.tenant_id = d.tenant_id
 JOIN tax.taxable_assets ta ON ta.id = d.taxable_asset_id AND ta.tenant_id = d.tenant_id
 JOIN owner.owners o ON o.id = d.taxpayer_owner_id AND o.tenant_id = d.tenant_id
+LEFT JOIN tax.property_tax_accounts pta ON pta.id = d.taxpayer_profile_id AND pta.tenant_id = d.tenant_id
+LEFT JOIN LATERAL (
+    -- The post belongs to the notice (P0.4f): the file's notice, the taxpayer profile's post when it has none.
+    SELECT tn.accounting_post FROM tax.tax_notices tn
+    WHERE tn.tenant_id = ti.tenant_id AND tn.dossier_id = ti.dossier_id AND tn.status <> 'cancelled' AND tn.accounting_post <> ''
+    ORDER BY (tn.id = ti.assessment_id) DESC, tn.issue_date, tn.created_at LIMIT 1
+) np ON true
 WHERE ti.tenant_id = $1
   AND ($2::uuid IS NULL OR d.fiscal_year_id = $2::uuid)
   AND ($3::uuid IS NULL OR ti.dossier_id = $3::uuid)
   AND ($4::text IS NULL OR (CASE WHEN ti.payment_status IN ('pending', 'due', 'partial') AND ti.due_date::date < CURRENT_DATE THEN 'overdue' ELSE COALESCE(ti.payment_status, 'pending') END) = $4::text)
   AND ($5::date IS NULL OR ti.due_date::date <= $5::date)
-ORDER BY ti.due_date, owner_name, ti.installment_number
-LIMIT $7 OFFSET $6
+  AND ($6::uuid IS NULL OR d.taxpayer_owner_id = $6::uuid)
+  AND ($7::text IS NULL OR upper(trim(COALESCE(NULLIF(np.accounting_post, ''), pta.accounting_post, ''))) = upper($7::text))
+  AND (NOT $8::bool
+       OR (COALESCE(ti.payment_status, 'pending') IN ('pending', 'due', 'partial', 'overdue')
+           AND COALESCE((ti.amount->>'amount')::bigint, 0) > COALESCE((ti.paid_amount->>'amount')::bigint, 0)))
+ORDER BY CASE WHEN $8::bool THEN fy.fiscal_year ELSE 0 END, ti.due_date, owner_name, ti.installment_number
+LIMIT $10 OFFSET $9
 `
 
 type ListObligationsParams struct {
-	TenantID     pgtype.UUID `json:"tenant_id"`
-	FiscalYearID pgtype.UUID `json:"fiscal_year_id"`
-	DossierID    pgtype.UUID `json:"dossier_id"`
-	Status       pgtype.Text `json:"status"`
-	DueBefore    pgtype.Date `json:"due_before"`
-	PageOffset   int32       `json:"page_offset"`
-	PageLimit    int32       `json:"page_limit"`
+	TenantID       pgtype.UUID `json:"tenant_id"`
+	FiscalYearID   pgtype.UUID `json:"fiscal_year_id"`
+	DossierID      pgtype.UUID `json:"dossier_id"`
+	Status         pgtype.Text `json:"status"`
+	DueBefore      pgtype.Date `json:"due_before"`
+	OwnerID        pgtype.UUID `json:"owner_id"`
+	AccountingPost pgtype.Text `json:"accounting_post"`
+	Payable        bool        `json:"payable"`
+	PageOffset     int32       `json:"page_offset"`
+	PageLimit      int32       `json:"page_limit"`
 }
 
 type ListObligationsRow struct {
@@ -945,17 +1142,25 @@ type ListObligationsRow struct {
 	Currency          string             `json:"currency"`
 	PaymentDate       pgtype.Timestamptz `json:"payment_date"`
 	Source            string             `json:"source"`
+	Kind              string             `json:"kind"`
 	TaxpayerOwnerID   pgtype.UUID        `json:"taxpayer_owner_id"`
 	TaxableAssetID    pgtype.UUID        `json:"taxable_asset_id"`
 	AssetLabel        string             `json:"asset_label"`
 	OwnerName         string             `json:"owner_name"`
 	OwnerSalutation   string             `json:"owner_salutation"`
+	FiscalYear        int32              `json:"fiscal_year"`
+	AccountingPost    string             `json:"accounting_post"`
+	Allocated         int64              `json:"allocated"`
 	TotalCount        int64              `json:"total_count"`
 }
 
 // Instalments of tax files, with the tax file's owner and asset, for a fiscal year or a tax file. An unpaid
 // instalment past its due date reads as overdue (nothing has to mark it); status filters on that effective
-// status. due_before keeps instalments due on or before a date.
+// status. due_before keeps instalments due on or before a date. payable keeps the instalments still to pay
+// (pending, due or partial with something left) of every fiscal year, past years first, then by due date
+// (property tax redesign P0.4b). allocated is what payments not yet sent hold on the instalment; accounting_post
+// is the post of the file's notice, else the one the taxpayer profile names (the service maps it to the country
+// pack's code).
 func (q *Queries) ListObligations(ctx context.Context, arg ListObligationsParams) ([]ListObligationsRow, error) {
 	rows, err := q.db.Query(ctx, listObligations,
 		arg.TenantID,
@@ -963,6 +1168,9 @@ func (q *Queries) ListObligations(ctx context.Context, arg ListObligationsParams
 		arg.DossierID,
 		arg.Status,
 		arg.DueBefore,
+		arg.OwnerID,
+		arg.AccountingPost,
+		arg.Payable,
 		arg.PageOffset,
 		arg.PageLimit,
 	)
@@ -986,11 +1194,15 @@ func (q *Queries) ListObligations(ctx context.Context, arg ListObligationsParams
 			&i.Currency,
 			&i.PaymentDate,
 			&i.Source,
+			&i.Kind,
 			&i.TaxpayerOwnerID,
 			&i.TaxableAssetID,
 			&i.AssetLabel,
 			&i.OwnerName,
 			&i.OwnerSalutation,
+			&i.FiscalYear,
+			&i.AccountingPost,
+			&i.Allocated,
 			&i.TotalCount,
 		); err != nil {
 			return nil, err
@@ -1070,4 +1282,181 @@ func (q *Queries) ListTaxMandatesForYear(ctx context.Context, arg ListTaxMandate
 		return nil, err
 	}
 	return items, nil
+}
+
+const listYearFileCoverage = `-- name: ListYearFileCoverage :many
+SELECT e.id AS engagement_id,
+       e.property_id,
+       COALESCE(e.owner_id, p.owner_id)::uuid AS owner_id,
+       COALESCE(NULLIF(p.title, ''), p.property_code, '')::text AS property_label,
+       COALESCE(p.property_code, '')::text AS property_code,
+       (COALESCE(NULLIF(trim(COALESCE(o.company_name, '')), ''),
+                 trim(COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, ''))))::text AS owner_name,
+       COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') IN ('individual', 'individual_enterprise')
+                     THEN NULLIF(o.salutation, '') END, '')::text AS owner_salutation,
+       EXISTS (SELECT 1 FROM tax.annual_dossiers d
+                 JOIN tax.taxable_asset_properties tap ON tap.asset_id = d.taxable_asset_id AND tap.tenant_id = d.tenant_id
+                WHERE d.tenant_id = e.tenant_id AND d.fiscal_year_id = $1
+                  AND d.taxpayer_owner_id = COALESCE(e.owner_id, p.owner_id)
+                  AND tap.property_id = e.property_id)::boolean AS has_file
+FROM engagement.engagements e
+JOIN property.properties p ON p.id = e.property_id AND p.tenant_id = e.tenant_id
+JOIN owner.owners o ON o.id = COALESCE(e.owner_id, p.owner_id) AND o.tenant_id = e.tenant_id AND o.deleted_at IS NULL
+WHERE e.tenant_id = $2
+  AND e.engagement_type = 'tax'
+  AND e.status = 'active'
+  AND e.property_id IS NOT NULL
+  AND (e.start_date IS NULL OR e.start_date <= make_date($3::int, 12, 31))
+  AND (e.end_date IS NULL OR e.end_date >= make_date($3::int, 1, 1))
+ORDER BY owner_name, property_label, e.id
+`
+
+type ListYearFileCoverageParams struct {
+	FiscalYearID pgtype.UUID `json:"fiscal_year_id"`
+	TenantID     pgtype.UUID `json:"tenant_id"`
+	FiscalYear   int32       `json:"fiscal_year"`
+}
+
+type ListYearFileCoverageRow struct {
+	EngagementID    pgtype.UUID `json:"engagement_id"`
+	PropertyID      pgtype.UUID `json:"property_id"`
+	OwnerID         pgtype.UUID `json:"owner_id"`
+	PropertyLabel   string      `json:"property_label"`
+	PropertyCode    string      `json:"property_code"`
+	OwnerName       string      `json:"owner_name"`
+	OwnerSalutation string      `json:"owner_salutation"`
+	HasFile         bool        `json:"has_file"`
+}
+
+// The properties under an active tax engagement for the year (the eligible properties), each with whether its
+// owner already has the year's tax file for the property's taxable asset. Opening the year again creates the
+// missing ones. One row per engagement, like ListTaxMandatesForYear.
+func (q *Queries) ListYearFileCoverage(ctx context.Context, arg ListYearFileCoverageParams) ([]ListYearFileCoverageRow, error) {
+	rows, err := q.db.Query(ctx, listYearFileCoverage, arg.FiscalYearID, arg.TenantID, arg.FiscalYear)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListYearFileCoverageRow{}
+	for rows.Next() {
+		var i ListYearFileCoverageRow
+		if err := rows.Scan(
+			&i.EngagementID,
+			&i.PropertyID,
+			&i.OwnerID,
+			&i.PropertyLabel,
+			&i.PropertyCode,
+			&i.OwnerName,
+			&i.OwnerSalutation,
+			&i.HasFile,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockActiveAssessment = `-- name: LockActiveAssessment :one
+SELECT id FROM tax.tax_notices
+WHERE tenant_id = $1 AND id = $2 AND dossier_id IS NOT NULL AND status <> 'cancelled'
+FOR UPDATE
+`
+
+type LockActiveAssessmentParams struct {
+	TenantID pgtype.UUID `json:"tenant_id"`
+	ID       pgtype.UUID `json:"id"`
+}
+
+// Locks a notice that is not cancelled, before its instalments are rescheduled (P0.2e).
+func (q *Queries) LockActiveAssessment(ctx context.Context, arg LockActiveAssessmentParams) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, lockActiveAssessment, arg.TenantID, arg.ID)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const setDossierOwnerNote = `-- name: SetDossierOwnerNote :execrows
+UPDATE tax.annual_dossiers SET owner_note = $1, owner_note_updated_by = $2,
+    owner_note_updated_at = $3, updated_by = $2, updated_at = $3
+WHERE tenant_id = $4 AND id = $5
+`
+
+type SetDossierOwnerNoteParams struct {
+	OwnerNote string             `json:"owner_note"`
+	UpdatedBy pgtype.UUID        `json:"updated_by"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	TenantID  pgtype.UUID        `json:"tenant_id"`
+	ID        pgtype.UUID        `json:"id"`
+}
+
+// The note for the owner on a tax file (P0.5a): why a payment is late, what the agency is doing.
+func (q *Queries) SetDossierOwnerNote(ctx context.Context, arg SetDossierOwnerNoteParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setDossierOwnerNote,
+		arg.OwnerNote,
+		arg.UpdatedBy,
+		arg.UpdatedAt,
+		arg.TenantID,
+		arg.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setNoticeAccountingPost = `-- name: SetNoticeAccountingPost :execrows
+UPDATE tax.tax_notices
+SET accounting_post = $1, updated_by = $2, updated_at = now()
+WHERE tenant_id = $3 AND id = $4 AND dossier_id IS NOT NULL AND status <> 'cancelled'
+`
+
+type SetNoticeAccountingPostParams struct {
+	AccountingPost string      `json:"accounting_post"`
+	UpdatedBy      pgtype.UUID `json:"updated_by"`
+	TenantID       pgtype.UUID `json:"tenant_id"`
+	ID             pgtype.UUID `json:"id"`
+}
+
+// The accounting post belongs to the notice (P0.4f). A cancelled notice keeps its post.
+func (q *Queries) SetNoticeAccountingPost(ctx context.Context, arg SetNoticeAccountingPostParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setNoticeAccountingPost,
+		arg.AccountingPost,
+		arg.UpdatedBy,
+		arg.TenantID,
+		arg.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setNoticeInstalmentTerms = `-- name: SetNoticeInstalmentTerms :execrows
+UPDATE tax.tax_notices
+SET instalment_terms = $1, updated_by = $2, updated_at = now()
+WHERE tenant_id = $3 AND id = $4 AND dossier_id IS NOT NULL AND status <> 'cancelled'
+`
+
+type SetNoticeInstalmentTermsParams struct {
+	InstalmentTerms string      `json:"instalment_terms"`
+	UpdatedBy       pgtype.UUID `json:"updated_by"`
+	TenantID        pgtype.UUID `json:"tenant_id"`
+	ID              pgtype.UUID `json:"id"`
+}
+
+func (q *Queries) SetNoticeInstalmentTerms(ctx context.Context, arg SetNoticeInstalmentTermsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setNoticeInstalmentTerms,
+		arg.InstalmentTerms,
+		arg.UpdatedBy,
+		arg.TenantID,
+		arg.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

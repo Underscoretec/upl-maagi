@@ -26,11 +26,13 @@ type CreateTaskRequest struct {
 //	action == "complete"            → (no fields)
 //	action == "snooze"              → snoozed_until
 //	action == "cancel"              → reason
+//	action == "set_time_spent"      → time_spent_minutes (null clears it)
 type PatchTaskRequest struct {
-	Action         string     `json:"action" binding:"required"`
-	AssigneeUserID string     `json:"assignee_user_id,omitempty"`
-	SnoozedUntil   *time.Time `json:"snoozed_until,omitempty"`
-	Reason         string     `json:"reason,omitempty"`
+	Action           string     `json:"action" binding:"required"`
+	AssigneeUserID   string     `json:"assignee_user_id,omitempty"`
+	SnoozedUntil     *time.Time `json:"snoozed_until,omitempty"`
+	Reason           string     `json:"reason,omitempty"`
+	TimeSpentMinutes *int       `json:"time_spent_minutes,omitempty"`
 }
 
 // TaskListResponse is the response for GET /api/v1/tasks.

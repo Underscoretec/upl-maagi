@@ -1926,6 +1926,10 @@
         - sales_commission
         - renter_refund
         - manual_adjustment
+        - tax_payment
+        - owner_tax_reserve
+        - owner_tax_reserve_release
+        - owner_tax_reserve_payment
         - unknown
     - name: entry_type
       in: query
@@ -2703,6 +2707,10 @@
         - sales_commission
         - renter_refund
         - manual_adjustment
+        - tax_payment
+        - owner_tax_reserve
+        - owner_tax_reserve_release
+        - owner_tax_reserve_payment
         - unknown
     - name: entry_type
       in: query
@@ -3285,7 +3293,7 @@
     summary: Get or auto-create agency account
     description: 'Retrieves the agency account for the current tenant. If no account exists,
 
-      automatically creates one with default settings.
+      automatically creates one in the agency''s currency (Settings, Localization).
 
       '
     operationId: getAgencyAccount
@@ -3391,6 +3399,10 @@
         - sales_commission
         - renter_refund
         - manual_adjustment
+        - tax_payment
+        - owner_tax_reserve
+        - owner_tax_reserve_release
+        - owner_tax_reserve_payment
         - unknown
     - name: entry_type
       in: query
@@ -5304,7 +5316,9 @@
       (recovery_plan, the number of instalments as detail and the agreement as reference),
       payments failed in the last 60 days
       (failed_payment, with the failure reason as detail), owners whose collections are not
-      cleared yet (waiting_clearance), owners who owe the agency (owes_agency) and imported
+      cleared yet (waiting_clearance), owners who owe the agency (owes_agency), successions whose
+      payouts are held (payout_held: the owner's balance as amount, the reason succession_not_verified
+      or representative_not_verified as detail) and imported
       statement lines to sort out (statement_line: the line's review reason as detail, its text as
       description, the suggested cost category as category; sorted out with PATCH
       /financial/review-items/{id}, never resolved or dismissed). Each item has
@@ -5344,7 +5358,7 @@
       description: Only this kind
       schema:
         type: string
-        enum: [advance_approval, recovery_plan, signature, missing_bank, failed_payment, waiting_clearance, owes_agency, statement_line]
+        enum: [advance_approval, recovery_plan, signature, missing_bank, failed_payment, waiting_clearance, owes_agency, statement_line, payout_held]
     responses:
       '200':
         description: The queue
@@ -5489,7 +5503,7 @@
                   routing_code: { type: string }
               payment_terms: { type: string }
               notes: { type: string }
-              currency: { type: string, example: XOF }
+              currency: { type: string, example: XOF, description: "ISO 4217; empty takes the agency's currency" }
               metadata: { type: object, additionalProperties: true }
     responses:
       '201': { description: Vendor created, content: { application/json: { schema: { $ref: ../components/schemas/common.yaml#/APIResponse } } } }

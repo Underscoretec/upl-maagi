@@ -82,10 +82,10 @@ func (s *LeaseService) CreateLease(ctx context.Context, req CreateLeaseRequest, 
 		if !found {
 			return nil, ErrNoRentalEngagement
 		}
-		// Allowed unconditionally when the mandate is active.
+		// Allowed unconditionally when the engagement is active.
 		// For any other state (closed, paused, draft, …) only terminal lease statuses
 		// may be persisted — this blocks accidental creation of live leases on
-		// properties whose mandate has already ended (e.g. a CSV import with the wrong
+		// properties whose engagement has already ended (e.g. a CSV import with the wrong
 		// lease_status value).
 		if engStatus != "active" {
 			isLeaseTerminal := req.Status == rentalDomain.LeaseStatusTerminated ||
@@ -194,9 +194,11 @@ func (s *LeaseService) CreateLease(ctx context.Context, req CreateLeaseRequest, 
 		lease.UnitID = resolvedUnitID
 	}
 
-	// Set engagement ID if provided
-	if req.EngagementID != nil && !req.EngagementID.IsZero() {
-		lease.EngagementID = req.EngagementID
+	// Link the lease to its property's rental engagement (the creation check above made sure there is one).
+	live := !(req.Status == rentalDomain.LeaseStatusTerminated || req.Status == rentalDomain.LeaseStatusExpired ||
+		req.Status == rentalDomain.LeaseStatusCancelled || req.Status == rentalDomain.LeaseStatusRenewed)
+	if err := s.linkRentalEngagement(ctx, lease, req.EngagementID, live, tenantID); err != nil {
+		return nil, err
 	}
 
 	// Phase 2: persist any sparse per-lease cadence override the caller supplied
@@ -239,8 +241,15 @@ func (s *LeaseService) CreateLease(ctx context.Context, req CreateLeaseRequest, 
 	// unit when a txManager is wired (C3.2b) — covers the import, which creates leases via this path, so a
 	// failed override sync rolls the lease back rather than losing a cadence override once leases.settings
 	// is gone. Only overriding leases write a row; column stays authoritative until C3.5.
+	// rental.lease.created is saved to the outbox with the lease, so the lease and its event commit together.
 	if err := s.persistLeaseWithOverrideSync(ctx, tenantID, lease, func(c context.Context) error {
-		return s.leaseRepo.Create(c, lease)
+		if err := s.leaseRepo.Create(c, lease); err != nil {
+			return err
+		}
+		if s.outboxStore == nil {
+			return nil
+		}
+		return s.outboxStore.SaveEventCtx(c, buildLeaseCreatedEvent(lease, createdBy))
 	}); err != nil {
 		return nil, fmt.Errorf("failed to save lease: %w", err)
 	}
@@ -314,8 +323,6 @@ func (s *LeaseService) CreateLease(ctx context.Context, req CreateLeaseRequest, 
 			// TODO: Add proper logging when logger is available
 		}
 	}
-
-	// TODO: Publish lease created event when event interface is properly implemented
 
 	// Rent is billed by invoices (first invoice on activation, then the
 	// recurring generator); lease creation writes no payment rows.

@@ -11,6 +11,9 @@ import (
 	sharedDomain "maagi/internal/shared/domain"
 )
 
+// taxStatementDocumentType is the document type the owner's tax statement and tax report print as.
+const taxStatementDocumentType = docDomain.TypeTaxStatement
+
 // TaxStatementService generates tax statements and summaries for owners. All DB
 // access is delegated to the reader (infrastructure), keeping this service free
 // of a persistence driver; the service owns statement/summary assembly.
@@ -20,6 +23,8 @@ type TaxStatementService struct {
 	logger         sharedDomain.Logger
 	// tenantCountry gives the agency's country, whose currency the statements use.
 	tenantCountry TenantCountryResolver
+	// ownerReport, when set, makes the owner statement print the owner's tax report (P0.5c).
+	ownerReport OwnerReportBuilder
 }
 
 // SetTenantCountry supplies the lookup of the agency's country (its currency is the statements' currency).
@@ -179,6 +184,15 @@ func (s *TaxStatementService) GenerateOwnerStatement(
 		sharedDomain.Field{Key: "year", Value: req.Year},
 	)
 
+	if s.ownerReport != nil && !req.OwnerID.IsEmpty() {
+		report, err := s.ownerReport.Build(ctx, req.TenantID, req.OwnerID, req.Year)
+		if err != nil {
+			return nil, fmt.Errorf("failed to read the tax report: %w", err)
+		}
+		return s.RenderTaxReport(ctx, OwnerTaxReportRender{TenantID: req.TenantID, OwnerID: req.OwnerID, FiscalYear: req.Year, Language: req.Language,
+			GeneratedBy: req.GeneratedBy, Data: ReportTemplateData(report, "", req.Language)})
+	}
+
 	// 1. Gather all data for the owner
 	statementData, err := s.gatherOwnerStatementData(ctx, req)
 	if err != nil {
@@ -198,7 +212,7 @@ func (s *TaxStatementService) GenerateOwnerStatement(
 
 	genReq := docServices.GenerateDocumentRequest{
 		TenantID:      req.TenantID,
-		DocumentType:  docDomain.TypeStatement,
+		DocumentType:  docDomain.TypeTaxStatement,
 		Title:         title,
 		Description:   fmt.Sprintf("Property tax statement for owner %s, tax year %d", req.OwnerCode, req.Year),
 		Language:      req.Language,
@@ -627,7 +641,7 @@ func (s *TaxStatementService) populateOwnerInfo(
 	}
 
 	// Build display name
-	if owner.OwnerType == "company" || owner.OwnerType == "joint_tenancy" {
+	if sharedDomain.IsOrganizationCategory(owner.OwnerType) {
 		data.OwnerName = owner.CompanyName
 	} else {
 		data.OwnerName = fmt.Sprintf("%s %s", owner.FirstName, owner.LastName)

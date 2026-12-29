@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
+	"maagi/internal/modules/owner/application/interfaces"
 	ownerDomain "maagi/internal/modules/owner/domain"
 	"maagi/internal/modules/owner/infrastructure/audit"
 	ownerEncryption "maagi/internal/modules/owner/infrastructure/encryption"
-	"maagi/internal/modules/owner/application/interfaces"
 	"maagi/internal/shared/domain"
 	sharedDomain "maagi/internal/shared/domain"
 )
@@ -67,12 +67,12 @@ var rolesAllowedFullAccess = map[string]bool{
 	"agency_manager":           true,
 	"agency_financial_manager": true,
 	// Role names (as stored in JWT/context by auth middleware)
-	"Agency Administrator":         true,
-	"Agency Admin":                 true,
-	"Finance Manager":              true,
-	"Financial Manager":            true,
-	"Agency Financial Manager":     true,
-	"Agency Manager":               true,
+	"Agency Administrator":     true,
+	"Agency Admin":             true,
+	"Finance Manager":          true,
+	"Financial Manager":        true,
+	"Agency Financial Manager": true,
+	"Agency Manager":           true,
 }
 
 // HasFullAccessPermission checks if the user has permission to view full sensitive data
@@ -105,19 +105,20 @@ func (s *SensitiveDataService) GetFinancialAccountsMasked(
 	responses := make([]*OwnerFinancialAccountResponse, len(maskedData))
 	for i, data := range maskedData {
 		responses[i] = &OwnerFinancialAccountResponse{
-			ID:                  data.ID,
-			OwnerID:             data.OwnerID,
-			AccountName:         data.AccountName,
-			AccountType:         data.AccountType,
-			BankName:            data.BankName,
-			AccountNumberLast4:  data.AccountNumberLast4,
-			IBANLast4:           data.IBANLast4,
-			SwiftCodePartial:    data.SwiftCodeFirst4,
-			RoutingNumberLast4:  data.RoutingNumberLast4,
-			IsPrimary:           data.IsPrimary,
-			IsActive:            data.IsActive,
-			Currency:            data.Currency,
-			IsEncrypted:         data.IsEncrypted,
+			ID:                 data.ID,
+			OwnerID:            data.OwnerID,
+			AccountName:        data.AccountName,
+			AccountType:        data.AccountType,
+			BankName:           data.BankName,
+			AccountNumberLast4: data.AccountNumberLast4,
+			IBANLast4:          data.IBANLast4,
+			SwiftCodePartial:   data.SwiftCodeFirst4,
+			RoutingNumberLast4: data.RoutingNumberLast4,
+			IsPrimary:          data.IsPrimary,
+			IsActive:           data.IsActive,
+			Currency:           data.Currency,
+			IsEncrypted:        data.IsEncrypted,
+			Label:              accounts[i].Label,
 		}
 	}
 
@@ -205,32 +206,38 @@ func (s *SensitiveDataService) MaskOwnerResponse(owner *OwnerResponse) *Redacted
 	}
 
 	response := &RedactedOwnerResponse{
-		ID:                 owner.ID,
-		CreatedAt:          owner.CreatedAt,
-		UpdatedAt:          owner.UpdatedAt,
-		CreatedBy:          owner.CreatedBy,
-		UpdatedBy:          owner.UpdatedBy,
-		TenantID:           owner.TenantID,
-		Version:            owner.Version,
-		FirstName:          owner.FirstName,
-		LastName:           owner.LastName,
-		CompanyName:        owner.CompanyName,
-		ManagerName:        owner.ManagerName,
-		Salutation:         owner.Salutation,
-		ManagerSalutation:  owner.ManagerSalutation,
-		Email:              owner.Email,
-		Phone:              owner.Phone,
-		SecondaryPhone:     owner.SecondaryPhone,
-		OwnerType:          owner.OwnerType,
-		OwnerCode:          owner.OwnerCode,
-		Status:             owner.Status,
-		VerificationStatus: owner.VerificationStatus,
-		IDVerificationStatus: owner.IDVerificationStatus,
-		InvitationStatus:   owner.InvitationStatus,
-		HasLinkedUser:      owner.HasLinkedUser,
-		PropertiesCount:    owner.PropertiesCount,
-		Address:            owner.Address,
-		Metadata:           owner.Metadata,
+		ID:                      owner.ID,
+		CreatedAt:               owner.CreatedAt,
+		UpdatedAt:               owner.UpdatedAt,
+		CreatedBy:               owner.CreatedBy,
+		UpdatedBy:               owner.UpdatedBy,
+		TenantID:                owner.TenantID,
+		Version:                 owner.Version,
+		FirstName:               owner.FirstName,
+		LastName:                owner.LastName,
+		CompanyName:             owner.CompanyName,
+		ManagerName:             owner.ManagerName,
+		Salutation:              owner.Salutation,
+		ManagerSalutation:       owner.ManagerSalutation,
+		LegalForm:               owner.LegalForm,
+		PostalAddress:           owner.PostalAddress,
+		DisplayName:             owner.DisplayName,
+		TaxManagementPreference: owner.TaxManagementPreference,
+		DefaultCommissionType:   owner.DefaultCommissionType,
+		DefaultCommissionValue:  owner.DefaultCommissionValue,
+		Email:                   owner.Email,
+		Phone:                   owner.Phone,
+		SecondaryPhone:          owner.SecondaryPhone,
+		OwnerType:               owner.OwnerType,
+		OwnerCode:               owner.OwnerCode,
+		Status:                  owner.Status,
+		VerificationStatus:      owner.VerificationStatus,
+		IDVerificationStatus:    owner.IDVerificationStatus,
+		InvitationStatus:        owner.InvitationStatus,
+		HasLinkedUser:           owner.HasLinkedUser,
+		PropertiesCount:         owner.PropertiesCount,
+		Address:                 owner.Address,
+		Metadata:                owner.Metadata,
 		// Copy masked identity document fields
 		PassportNumberMasked: owner.PassportNumberMasked,
 		NationalIDMasked:     owner.NationalIDMasked,
@@ -340,6 +347,7 @@ func convertToFullBankAccountResponse(account *ownerDomain.OwnerFinancialAccount
 		IsPrimary:         account.IsPrimary,
 		Currency:          account.Currency,
 		Notes:             account.Notes,
+		Label:             account.Label,
 		CreatedAt:         account.CreatedAt,
 		UpdatedAt:         account.UpdatedAt,
 	}

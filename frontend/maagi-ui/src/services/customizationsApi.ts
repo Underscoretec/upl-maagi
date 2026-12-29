@@ -211,6 +211,30 @@ export interface UISchemaValidation {
 export interface UISchemaFieldOption {
   value: string
   labelKey?: string
+  /** The country pack's label per language ({ fr, en }); shown ahead of labelKey. */
+  translations?: Record<string, string>
+  /** The longer wording per language, e.g. the full legal designation behind an abbreviation. */
+  descriptions?: Record<string, string>
+  /** Other names the option is found under when searching ("Société civile immobilière" for SCI). */
+  aliases?: string[]
+  /** The option group it belongs to (see UISchemaField.optionGroups); a group shows once in the menu. */
+  group?: string
+  /** What the option is called inside its group's second field (e.g. "Board of directors"). */
+  variantTranslations?: Record<string, string>
+  /** A shorter label per language for narrow places such as a table column ("Sole proprietor"). */
+  shortTranslations?: Record<string, string>
+  /** Accepted but not offered on forms (e.g. indivision owners in Côte d'Ivoire). */
+  hidden?: boolean
+}
+
+/** A group of options shown as one entry, the member being chosen in a second field. */
+export interface UISchemaOptionGroup {
+  value: string
+  labelKey?: string
+  translations?: Record<string, string>
+  descriptions?: Record<string, string>
+  /** i18n key of the second field's label (e.g. "Governance structure"). */
+  variantLabelKey?: string
 }
 
 export interface UISchemaField {
@@ -227,7 +251,8 @@ export interface UISchemaField {
   groupKey?: string
   /** Shown (and required) only while every named field has that value,
    *  e.g. { identification: 'idu' }. */
-  appliesWhen?: Record<string, string>
+  appliesWhen?: Record<string, string | boolean>
+  optionGroups?: UISchemaOptionGroup[]
 }
 
 export interface UISchema {
@@ -236,6 +261,18 @@ export interface UISchema {
   /** True when the country pack does NOT declare this schema. Consumers
    *  fall back to their own defaults. */
   empty: boolean
+  /** Postal address only: how the printed line is composed, e.g. "{zone} BP {box} {city} {zone}". */
+  format?: string
+  /** Postal address only: the field whose value picks the format (e.g. "kind"). */
+  formatBy?: string
+  /** Postal address only: one format per value of `formatBy`. */
+  formats?: Record<string, string>
+  /** Postal address only: the parties that are asked for it (owner, renter_organization, ...). */
+  parties?: string[]
+  /** Postal address only: a regex (Go syntax, named groups) that reads a one-line address into fields. */
+  parse?: string
+  /** Postal address only: field values that go with a successful parse (e.g. kind: po_box). */
+  parseValues?: Record<string, string>
 }
 
 // Wire shapes (snake_case) — the exact JSON returned by
@@ -253,6 +290,21 @@ interface UISchemaValidationWire {
 interface UISchemaFieldOptionWire {
   value: string
   label_key?: string
+  translations?: Record<string, string>
+  descriptions?: Record<string, string>
+  aliases?: string[]
+  group?: string
+  variant_translations?: Record<string, string>
+  short_translations?: Record<string, string>
+  hidden?: boolean
+}
+
+interface UISchemaOptionGroupWire {
+  value: string
+  label_key?: string
+  translations?: Record<string, string>
+  descriptions?: Record<string, string>
+  variant_label_key?: string
 }
 
 interface UISchemaFieldWire {
@@ -265,13 +317,20 @@ interface UISchemaFieldWire {
   value?: unknown
   options?: UISchemaFieldOptionWire[]
   group_key?: string
-  applies_when?: Record<string, string>
+  applies_when?: Record<string, string | boolean>
+  option_groups?: UISchemaOptionGroupWire[]
 }
 
 interface UISchemaWire {
   name: string
   fields: UISchemaFieldWire[]
   empty: boolean
+  format?: string
+  format_by?: string
+  formats?: Record<string, string>
+  parties?: string[]
+  parse?: string
+  parse_values?: Record<string, string>
 }
 
 interface UISchemasResponse {
@@ -282,6 +341,12 @@ function schemaFromWire(w: UISchemaWire): UISchema {
   return {
     name: w.name,
     empty: w.empty,
+    format: w.format,
+    formatBy: w.format_by || undefined,
+    formats: w.formats ?? undefined,
+    parties: w.parties ?? undefined,
+    parse: w.parse || undefined,
+    parseValues: w.parse_values ?? undefined,
     fields: (w.fields ?? []).map((f) => ({
       key: f.key,
       input: f.input,
@@ -299,9 +364,26 @@ function schemaFromWire(w: UISchemaWire): UISchema {
           }
         : undefined,
       value: f.value,
-      options: f.options?.map((o) => ({ value: o.value, labelKey: o.label_key })),
+      options: f.options?.map((o) => ({
+        value: o.value,
+        labelKey: o.label_key,
+        translations: o.translations,
+        descriptions: o.descriptions,
+        aliases: o.aliases ?? undefined,
+        group: o.group || undefined,
+        variantTranslations: o.variant_translations,
+        shortTranslations: o.short_translations,
+        hidden: o.hidden,
+      })),
       groupKey: f.group_key,
       appliesWhen: f.applies_when,
+      optionGroups: f.option_groups?.map((g) => ({
+        value: g.value,
+        labelKey: g.label_key,
+        translations: g.translations,
+        descriptions: g.descriptions,
+        variantLabelKey: g.variant_label_key,
+      })),
     })),
   }
 }

@@ -117,7 +117,7 @@ func (s *OwnerStatementService) GetStatementPDFURL(ctx context.Context, statemen
 		DocumentType: documentsDomain.TypeStatement,
 		Title:        fmt.Sprintf("Owner Statement - %s", statement.StatementNumber),
 		Description:  fmt.Sprintf("Financial statement for %s", statement.OwnerName),
-		Language:     "fr",
+		Language:     s.statementDocumentLanguage(ctx, statement.TenantID),
 		Data:         s.statementDocumentData(ctx, statement, periodOption),
 		EntityRef:     &entityRef,
 		RelatedEntity: fmt.Sprintf("owner_statement:%s", statement.ID.String()),

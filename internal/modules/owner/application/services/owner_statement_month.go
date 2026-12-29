@@ -83,7 +83,7 @@ func (s *OwnerStatementService) StatementMonth(ctx context.Context, tenantID dom
 		if o.OwnerCode != nil {
 			row.OwnerCode = *o.OwnerCode
 		}
-		if o.OwnerType == "" || o.OwnerType == string(ownerDomain.OwnerTypeIndividual) {
+		if o.IsPerson() {
 			row.Salutation = o.Salutation
 		}
 		if st, ok := byOwner[o.ID]; ok {

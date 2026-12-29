@@ -37,13 +37,6 @@
           >
             <div class="py-1">
               <button
-                @click="showImportWizard = true; showBulkMenu = false"
-                class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-              >
-                <ArrowUpTrayIcon class="h-4 w-4 mr-3" />
-                {{ t('propertyTax.actions.import') }}
-              </button>
-              <button
                 @click="exportRecords(); showBulkMenu = false"
                 class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
               >
@@ -73,15 +66,6 @@
       :is-open="showCreateModal"
       @update:is-open="showCreateModal = $event"
       @created="handleRecordCreated"
-    />
-
-    <!-- Import Wizard Modal -->
-    <BulkImportWizard
-      :is-open="showImportWizard"
-      :allowed-types="['tax_records']"
-      initial-type="tax_records"
-      @update:is-open="showImportWizard = $event"
-      @import-completed="handleImportCompleted"
     />
 
     <!-- Delete Confirmation Modal -->
@@ -475,7 +459,6 @@ import { useTaxPermissions } from '../composables/useTaxPermissions'
 import {
   MagnifyingGlassIcon,
   ArrowDownTrayIcon,
-  ArrowUpTrayIcon,
   ChartBarIcon,
   EyeIcon,
   ScaleIcon,
@@ -490,7 +473,6 @@ import {
 } from '@heroicons/vue/24/outline'
 import InstallmentStatusCell from '../components/InstallmentStatusCell.vue'
 import CreateTaxRecordModal from '../components/CreateTaxRecordModal.vue'
-import BulkImportWizard from '@/features/import/components/BulkImportWizard.vue'
 import ListPagination from '@/components/common/ListPagination.vue'
 import propertyTaxApi, { type TaxDeclaration, type DeclarationStatusCounts } from '@/services/propertyTaxApi'
 import { useToast } from '@/composables/useToast'
@@ -519,7 +501,6 @@ const total = ref(0)
 const statusCounts = ref<DeclarationStatusCounts>({ paid: 0, partial: 0, due: 0, overdue: 0 })
 const taxCenters = ref<string[]>([])
 const showCreateModal = ref(false)
-const showImportWizard = ref(false)
 const showDeleteModal = ref(false)
 const showBulkMenu = ref(false)
 const bulkMenuRef = ref<HTMLElement | null>(null)
@@ -746,12 +727,6 @@ function generateReport() {
 function handleRecordCreated() {
   // Close modal and refresh the list
   showCreateModal.value = false
-  fetchDeclarations()
-}
-
-function handleImportCompleted() {
-  // Close modal and refresh the list
-  showImportWizard.value = false
   fetchDeclarations()
 }
 

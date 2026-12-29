@@ -23,14 +23,20 @@ const (
 )
 
 // Ledger categories of the tax reserve. owner_tax_reserve moves money into the reserve, owner_tax_reserve_release
-// moves it back to the owner's available funds.
+// moves it back to the owner's available funds, and owner_tax_reserve_payment takes it out of the reserve to pay
+// the owner's property tax (property tax redesign P0.4).
 const (
 	CategoryOwnerTaxReserve        = "owner_tax_reserve"
 	CategoryOwnerTaxReserveRelease = "owner_tax_reserve_release"
+	CategoryOwnerTaxReservePayment = "owner_tax_reserve_payment"
 )
 
-// Source types of the tax reserve legs.
-const SourceTypeOwnerTaxReserve = "owner_tax_reserve"
+// Source types of the tax reserve legs. A set-aside or release is sourced on its plan version; a payment on
+// the caller's source (the tax payment allocation it pays).
+const (
+	SourceTypeOwnerTaxReserve        = "owner_tax_reserve"
+	SourceTypeOwnerTaxReservePayment = "owner_tax_reserve_payment"
+)
 
 // Validate returns an error when the bucket is not a recognised value.
 func (b OwnerBucket) Validate() error {
@@ -43,7 +49,8 @@ func (b OwnerBucket) Validate() error {
 	}
 }
 
-// IsTaxReserveCategory reports whether a ledger category is one of the two tax reserve movements.
+// IsTaxReserveCategory reports whether a ledger category is one of the two tax reserve movements that net to
+// zero on the owner (set-aside and release). A payment from the reserve is not one: it lowers the balance.
 func IsTaxReserveCategory(category string) bool {
 	return category == CategoryOwnerTaxReserve || category == CategoryOwnerTaxReserveRelease
 }

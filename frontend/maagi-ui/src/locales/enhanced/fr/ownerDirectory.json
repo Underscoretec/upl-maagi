@@ -1,0 +1,292 @@
+{
+  "addOwner": "Ajouter un propriétaire",
+  "tabs": {
+    "owners": "Propriétaires",
+    "groups": "Groupes de propriétaires"
+  },
+  "options": {
+    "label": "Options de la liste",
+    "select": "Sélectionner des propriétaires",
+    "exitSelect": "Quitter la sélection",
+    "import": "Importer des propriétaires",
+    "export": "Exporter les propriétaires (CSV)"
+  },
+  "kpi": {
+    "all": "Tous les propriétaires",
+    "active": "Actifs",
+    "inactive": "Inactifs",
+    "breakdown": "Répartition des propriétaires",
+    "breakdownShort": "Types",
+    "scopeLabel": "{label} : {count}",
+    "allShort": "Tous"
+  },
+  "breakdown": {
+    "title": "Répartition des propriétaires",
+    "subtitle": "{count} propriétaires au total",
+    "hint": "Choisissez une catégorie pour filtrer",
+    "showAll": "Afficher tous les propriétaires",
+    "filterBy": "Filtrer par {label} : {count}"
+  },
+  "toolbar": {
+    "search": "Rechercher un nom, une référence, un e-mail, un téléphone ou un représentant",
+    "filters": "Filtres",
+    "filtersCount": "Filtres ({count})",
+    "columns": "Colonnes",
+    "searchShort": "Rechercher"
+  },
+  "count": "{count} propriétaire | {count} propriétaires",
+  "chips": {
+    "clear": "Effacer les filtres",
+    "remove": "Retirer le filtre : {label}",
+    "contactPerson": "Contact : {name}",
+    "value": {
+      "contact_assigned": "Renseigné",
+      "contact_missing": "Manquant",
+      "properties_with": "Avec biens",
+      "properties_without": "Sans bien",
+      "engagement_rental": "Location",
+      "engagement_tax": "Fiscalité",
+      "engagement_sales": "Vente",
+      "engagement_none": "Aucun",
+      "tax_complete": "Complet",
+      "tax_incomplete": "Incomplet",
+      "tax_missing": "Manquant",
+      "payout_configured": "Configuré",
+      "payout_missing": "Manquant",
+      "documents_complete": "Complets",
+      "documents_incomplete": "Incomplets"
+    }
+  },
+  "filters": {
+    "title": "Filtres",
+    "criteria": "{count} critère sélectionné | {count} critères sélectionnés",
+    "pending": "Modifications en attente",
+    "category": "Catégorie de propriétaire",
+    "contact": "Contact principal",
+    "contactName": "Nom du contact",
+    "properties": "Biens",
+    "engagement": "Mandat",
+    "taxProfile": "Profil fiscal",
+    "payoutAccount": "Compte de reversement",
+    "documents": "Documents",
+    "documentsNote": "Les documents expirés ne peuvent pas encore être filtrés.",
+    "reset": "Réinitialiser",
+    "apply": "Appliquer les filtres",
+    "options": {
+      "contactAll": "Tous les contacts",
+      "contactAssigned": "Renseigné",
+      "contactMissing": "Manquant",
+      "contactPerson": "Une personne précise",
+      "propertiesAny": "Indifférent",
+      "propertiesWith": "Avec biens",
+      "propertiesWithout": "Sans bien",
+      "engagementAny": "Tous les mandats",
+      "engagementRental": "Location",
+      "engagementTax": "Fiscalité",
+      "engagementSales": "Vente",
+      "engagementNone": "Aucun",
+      "taxAny": "Tous les profils",
+      "taxComplete": "Complet",
+      "taxIncomplete": "Incomplet",
+      "taxMissing": "Manquant",
+      "payoutAny": "Tous les comptes",
+      "payoutConfigured": "Configuré",
+      "payoutMissing": "Manquant",
+      "documentsAny": "Tous les états",
+      "documentsComplete": "Complets",
+      "documentsIncomplete": "Incomplets"
+    },
+    "chips": {
+      "engagement": {
+        "rental": "Location",
+        "tax": "Fiscalité",
+        "sales": "Vente"
+      }
+    }
+  },
+  "columns": {
+    "title": "Colonnes",
+    "subtitle": "Choisissez et réordonnez les colonnes affichées",
+    "fixed": "Fixe",
+    "restore": "Rétablir par défaut",
+    "save": "Enregistrer les colonnes",
+    "saved": "Colonnes enregistrées",
+    "moveUp": "Monter {column}",
+    "moveDown": "Descendre {column}",
+    "hiddenByWidth": "Trop large pour cet écran. Conservée pour les écrans plus larges."
+  },
+  "table": {
+    "caption": "Propriétaires",
+    "owner": "Propriétaire",
+    "type": "Type",
+    "contact": "Contact principal",
+    "properties": "Biens",
+    "status": "Statut",
+    "actions": "Actions",
+    "email": "E-mail",
+    "engagements": "Mandats",
+    "taxProfile": "Profil fiscal",
+    "payoutStatus": "Compte de reversement",
+    "created": "Créé le"
+  },
+  "row": {
+    "noContact": "Aucun contact principal",
+    "phoneUnavailable": "Téléphone indisponible",
+    "propertiesCount": "{count} bien | {count} biens",
+    "select": "Sélectionner {name}",
+    "selectAll": "Sélectionner tous les propriétaires de la page",
+    "openQuickView": "Ouvrir la fiche de {name}",
+    "openProperties": "Afficher les {count} biens de {name}",
+    "menuLabel": "Actions pour {name} ({reference})",
+    "copyReference": "Copier la référence {reference}",
+    "copied": "Copié"
+  },
+  "status": {
+    "active": "Actif",
+    "inactive": "Inactif"
+  },
+  "menu": {
+    "view": "Voir la fiche du propriétaire",
+    "edit": "Modifier le propriétaire",
+    "addProperty": "Ajouter un bien",
+    "createEngagement": "Créer un mandat",
+    "statements": "Voir les relevés",
+    "payout": "Gérer les comptes de reversement",
+    "representatives": "Gérer les représentants",
+    "deactivate": "Désactiver le propriétaire",
+    "activate": "Activer le propriétaire"
+  },
+  "quick": {
+    "title": "Fiche du propriétaire",
+    "legalName": "Dénomination légale",
+    "displayName": "Nom affiché",
+    "category": "Catégorie",
+    "legalForm": "Forme juridique",
+    "reference": "Référence",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "contact": "Contact principal",
+    "address": "Adresse postale",
+    "properties": "Biens",
+    "notProvided": "Non renseigné",
+    "openFull": "Ouvrir la page complète"
+  },
+  "bulk": {
+    "label": "Actions sur les propriétaires sélectionnés",
+    "selected": "{count} sélectionné(s)",
+    "export": "Exporter",
+    "assignContact": "Affecter un contact",
+    "addToGroup": "Ajouter à un groupe",
+    "deactivate": "Désactiver",
+    "activate": "Activer",
+    "clear": "Effacer la sélection"
+  },
+  "assign": {
+    "title": "Affecter un contact",
+    "subtitle": "Définir une personne comme contact principal de {count} propriétaire | Définir une personne comme contact principal de {count} propriétaires",
+    "nameRequired": "Saisissez le nom du contact.",
+    "preview": "Propriétaires concernés",
+    "more": "et {count} autres",
+    "submit": "Affecter le contact"
+  },
+  "group": {
+    "title": "Ajouter à un groupe",
+    "subtitle": "Ajouter {count} propriétaire à un groupe | Ajouter {count} propriétaires à un groupe",
+    "pick": "Groupe de propriétaires",
+    "placeholder": "Choisir un groupe",
+    "none": "Il n'y a pas encore de groupe de propriétaires. Créez-en un dans l'onglet Groupes de propriétaires.",
+    "loadFailed": "Les groupes n'ont pas pu être chargés.",
+    "submit": "Ajouter au groupe"
+  },
+  "confirm": {
+    "deactivateTitle": "Désactiver le propriétaire",
+    "activateTitle": "Activer le propriétaire",
+    "deactivateOne": "Désactiver {owner} ? Le propriétaire reste dans le portefeuille mais apparaît comme inactif.",
+    "activateOne": "Activer {owner} ?",
+    "deactivateMany": "Désactiver {count} propriétaire ? | Désactiver {count} propriétaires ?",
+    "activateMany": "Activer {count} propriétaire ? | Activer {count} propriétaires ?",
+    "deactivateDone": "{owner} a été désactivé.",
+    "activateDone": "{owner} a été activé.",
+    "deactivateFailed": "{owner} n'a pas pu être désactivé.",
+    "activateFailed": "{owner} n'a pas pu être activé."
+  },
+  "reasons": {
+    "alreadyActive": "Déjà actif",
+    "alreadyInactive": "Déjà inactif",
+    "alreadyContact": "Déjà le contact principal",
+    "alreadyInGroup": "Déjà dans le groupe",
+    "failed": "N'a pas pu être mis à jour"
+  },
+  "result": {
+    "title": {
+      "assignContact": "Affecter un contact",
+      "addToGroup": "Ajouter à un groupe",
+      "deactivate": "Désactiver",
+      "activate": "Activer"
+    },
+    "summary": "{done} effectué(s), {skipped} ignoré(s), {failed} en échec",
+    "skipped": "Ignorés ({count})",
+    "failed": "En échec ({count})",
+    "keptSelected": "Les propriétaires en échec restent sélectionnés pour réessayer.",
+    "announce": "{action} : {done} effectué(s), {skipped} ignoré(s), {failed} en échec."
+  },
+  "export": {
+    "name": "Nom affiché",
+    "legalName": "Dénomination légale",
+    "reference": "Référence",
+    "category": "Catégorie",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "contact": "Contact principal",
+    "contactPhone": "Téléphone du contact",
+    "status": "Statut",
+    "done": "{count} propriétaire exporté | {count} propriétaires exportés"
+  },
+  "empty": {
+    "title": "Aucun propriétaire ici",
+    "hint": "Il n'y a aucun propriétaire dans cette vue.",
+    "noMatchTitle": "Aucun propriétaire ne correspond",
+    "noMatchHint": "Modifiez la recherche ou effacez les filtres pour voir plus de propriétaires."
+  },
+  "errors": {
+    "loadFailed": "Les propriétaires n'ont pas pu être chargés.",
+    "filterInvalid": "Un des filtres n'est pas valide. Effacez les filtres et réessayez.",
+    "retry": "Réessayer",
+    "exportFailed": "L'export n'a pas abouti. Réessayez."
+  },
+  "pager": {
+    "range": "{from}–{to} sur {total}",
+    "perPage": "{count} par page",
+    "pageSize": "Propriétaires par page",
+    "previous": "Page précédente",
+    "next": "Page suivante"
+  },
+  "announce": {
+    "results": "{count} propriétaire | {count} propriétaires"
+  },
+  "displayName": {
+    "label": "Nom affiché",
+    "hint": "Affiché dans les listes et les en-têtes. Facultatif.",
+    "placeholderHint": "Laissez vide pour afficher : {name}",
+    "review": "Nom affiché"
+  },
+  "groupsCount": "{count} groupe | {count} groupes",
+  "profile": {
+    "none": "Aucun",
+    "tax": {
+      "complete": "Complet",
+      "incomplete": "Incomplet",
+      "missing": "Manquant"
+    },
+    "payout": {
+      "configured": "Configuré",
+      "missing": "Manquant"
+    },
+    "engagements": "Mandats"
+  },
+  "sort": {
+    "by": "Trier par {column}",
+    "asc": "trié par ordre croissant",
+    "desc": "trié par ordre décroissant"
+  }
+}

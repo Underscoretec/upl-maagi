@@ -265,3 +265,74 @@ other = "Décembre"
 
 [StatementRevisionHeader]
 other = "Révisé le {{.SupersededAt}}, remplace la version du {{.OriginalDate}}"
+
+[StatementTaxReserveSetAside]
+other = "Mis de côté pour l'impôt foncier (plan v{{.Version}})"
+
+[StatementTaxReserveReleased]
+other = "Réserve d'impôt libérée (plan v{{.Version}})"
+
+# ── Relevé de propriétaire — Section Impôt foncier (P0.4d) ──
+
+[StatementPropertyTaxTitle]
+other = "Impôt foncier"
+
+[StatementPropertyTaxReserveTitle]
+other = "Réserve d'impôt"
+
+[StatementPropertyTaxReserveOpening]
+other = "Réserve en début de période"
+
+[StatementPropertyTaxReserveSetAside]
+other = "Mis de côté sur la période"
+
+[StatementPropertyTaxReservePaid]
+other = "Versé à {{.Authority}}"
+
+[StatementPropertyTaxReserveReleased]
+other = "Libéré à votre profit"
+
+[StatementPropertyTaxReserveClosing]
+other = "Réserve en fin de période"
+
+[StatementPropertyTaxPaymentsTitle]
+other = "Paiements de la période"
+
+[StatementPropertyTaxPaymentAgency]
+other = "Impôt foncier versé à {{.Authority}} : échéance {{.Number}}/{{.Count}} {{.Year}}, {{.Property}}"
+
+[StatementPropertyTaxPaymentAgencyYear]
+other = "Impôt foncier versé à {{.Authority}} : {{.Year}}, {{.Property}}"
+
+[StatementPropertyTaxPaymentOwner]
+other = "Impôt foncier payé par vous à {{.Authority}} : échéance {{.Number}}/{{.Count}} {{.Year}}, {{.Property}}"
+
+[StatementPropertyTaxPaymentOwnerYear]
+other = "Impôt foncier payé par vous à {{.Authority}} : {{.Year}}, {{.Property}}"
+
+[StatementPropertyTaxPaidByYou]
+other = "Payé par vous"
+
+[StatementPropertyTaxReceiptMissing]
+other = "Quittance manquante"
+
+[StatementPropertyTaxReceiptReceived]
+other = "Quittance {{.Number}}"
+
+[StatementPropertyTaxReceiptReceivedNoNumber]
+other = "Quittance reçue"
+
+[StatementPropertyTaxReceiptVerified]
+other = "Quittance {{.Number}} vérifiée"
+
+[StatementPropertyTaxReceiptVerifiedNoNumber]
+other = "Quittance vérifiée"
+
+[StatementPropertyTaxNote]
+other = "La réserve d'impôt est l'argent mis de côté sur vos loyers pour votre impôt foncier. Les paiements faits sur la réserve ne changent pas le solde à reverser : l'argent a quitté votre solde au moment de sa mise de côté."
+
+[StatementPropertyTaxAuthorityFallback]
+other = "l'administration fiscale"
+
+[StatementPropertyTaxAuthorityNamed]
+other = "l'administration fiscale ({{.Name}})"

@@ -1,0 +1,8 @@
+{
+  "subcategory_label": "{form} type",
+  "subcategory_unknown": "Not specified",
+  "subcategory_unknown_hint": "Confirm later",
+  "search": "Search legal forms",
+  "no_match": "No matching legal form",
+  "governance": "Governance structure"
+}

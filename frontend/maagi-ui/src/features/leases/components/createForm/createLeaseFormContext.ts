@@ -47,6 +47,8 @@ export interface CreateLeaseFormContext {
   withholdingRule: Ref<RentWithholdingRule | null>
   /** The rule lets the chosen renter withhold on this lease type. */
   withholdingAllowed: ComputedRef<boolean>
+  /** The existing renter picked for the lease (null for a new renter, who gets the tax number inline). */
+  withholdingRenterId: ComputedRef<string | null>
 }
 
 const KEY: InjectionKey<CreateLeaseFormContext> = Symbol('createLeaseForm')

@@ -1,11 +1,12 @@
 # Account Ledger Module - Design and Architecture Document
 
-## Version 4.1 - October 2026
+## Version 4.2 - December 2026
 
 ### Changelog
 
 | Version | Date | Changes |
 |---|---|---|
+| 4.2 | December 2026 | **When each account opens** (new section under Domain Model). Owner accounts now open when one of the owner's engagements activates (`EngagementService` calls `OwnerAccountService.EnsureAccount` through `OwnerLedgerAccountOpener` after the activation commits; a direct call because the engagement module does not publish its events); before, only the hierarchy import and `POST /accounts/owners` opened them, so an owner created in the app had none and their renters' payments skipped the owner and agency legs. A startup pass opens the missing accounts of existing owners with an active engagement (`financial.find_owners_without_account`, `OpenMissingAccounts`). Owner and agency accounts open in the agency's currency (`TenantCurrencyResolver`, Settings → Localization) instead of a hard-coded XOF: `GET /accounts/agency`, tenant provisioning, the imports. The renter account lifecycle is corrected (it opens with the lease's first invoice, at signing, not at activation). The vendor account, a ledger account type since 3.0 but never described, gets its section, table, endpoints and service; vendors take the agency's currency when none is given; party accounts are set apart as payment destinations, not ledger accounts; the `agency_accounts` table is described. Security, testing, migration and file reference sections brought up to date (RLS on all five tables with `app.current_tenant()` and `app_user`, the pre-baseline migrations archived and the migrations since the baseline listed, the pgx/sqlc repositories, the current test files and the E2E script, 14 account statuses). |
 | 4.1 | October 2026 | **Owner balance cache fixed.** `owner_accounts.balance` is now a ledger-derived projection (`RecomputeOwnerBalanceFromLedger` = Σ owner legs), closing the v4.0 Known Divergence #1: the invoice-first `rent_income` legs were overwriting (not accumulating) because `applyRentCollectionSplit` read via a `GetByID` that ignored the ambient tx. `applyRentCollectionSplit` now uses `GetByIDForUpdate` + the post-insert recompute; an operator-run idempotent `reconcile-owner-balances` admin endpoint heals existing data (dev KCRA: cache now == ledger net +145.4M). |
 | 4.0 | October 2026 | **Aligned to the implemented "Model B" trust accounting.** Documents the `agency_bucket` dimension (cash / commission / deposit_liability / renter_credit / other) that now separates client money from agency P&L on each agency ledger leg — superseding the per-`kind` agency-account rows. Replaced the triple-entry rent example with the live **invoice-first 4-leg flow** (renter −full, agency +full trust cash, owner +net rent income, agency +commission) and the real category vocabulary. Marked the SUM=0 `transaction_reconciliation` view **obsolete under Model B** (trust legs intentionally never net to zero per transaction) and documented the intended-but-unenforced `TrustImbalance` identity. Re-scored the 3.1 "Known Divergences" against current code/DB (most fixed/superseded via buckets) and recorded the one confirmed live defect: the **owner `owner_accounts.balance` cache double-counts the payout** (ledger +145.4M vs cache −268.6M for KCRA; reproduced deterministically by the 2026-10-18 clean re-import). Grounded against the KCRA dev tenant. |
 | 3.1 | October 2026 | Added "Known Divergences & Latent Bugs (as of 2026-10)" under Double-Entry Accounting: documents the unbalanced `owner_period_payout` transaction, the agency commission/cash commingling, the missing rent cash-in leg, the gross-vs-net payout bug (fixed), and the mislabeled dashboard "Net Balance". Surfaced by the KCRA re-import reconciliation. (Re-scored in v4.0.) |
@@ -150,7 +151,7 @@ graph TB
 
 ### RenterAccount Aggregate Root
 
-Tracks what a renter owes (or is owed) for a specific lease. **One account per renter per lease.** Opened when the lease activates, closed when the balance settles after termination.
+Tracks what a renter owes (or is owed) for a specific lease. **One account per renter per lease.** Opened when the lease's first invoice is issued (at signing; at creation in the prospect-to-renter flow), closed when the balance settles after termination. See [When each account opens](#when-each-account-opens).
 
 ```go
 type RenterAccount struct {
@@ -226,7 +227,7 @@ stateDiagram-v2
 
 ### OwnerAccount Aggregate Root
 
-Tracks what the agency owes an owner. **One account per owner** (spans all their properties). Opened when the owner is onboarded, rarely closed.
+Tracks what the agency owes an owner. **One account per owner** (spans all their properties). Opened when one of the owner's engagements activates (not when the owner is created), rarely closed. See [When each account opens](#when-each-account-opens).
 
 ```go
 type OwnerAccount struct {
@@ -289,7 +290,7 @@ stateDiagram-v2
 
 ### AgencyAccount Aggregate Root
 
-Tracks the agency's own financial account. **One account per tenant** (shared across all properties and engagements). Opened automatically on first use, rarely closed.
+Tracks the agency's own financial account. **One account per tenant** (shared across all properties and engagements). Opened automatically on first use, in the agency's currency, rarely closed. See [When each account opens](#when-each-account-opens).
 
 ```go
 type AgencyAccount struct {
@@ -332,7 +333,7 @@ The agency account supports two primary entry types:
 
 | Method | Purpose |
 |--------|---------|
-| `GetOrCreateAccount(tenantID)` | Auto-creates agency account if none exists (UNIQUE constraint on tenant_id) |
+| `GetOrCreateAccount(tenantID)` | Auto-creates the agency account if none exists, in the agency's currency (UNIQUE constraint on tenant_id) |
 | `PostIncome(amount, category, description)` | Records income entry |
 | `PostExpense(amount, category, description)` | Records expense entry |
 | `UpdateBalance(newBalance)` | Sets balance after ledger entry is posted |
@@ -357,6 +358,43 @@ movements no longer pollute the reported "Net Balance". `AgencyBalances`
 (`cash − (owner payables + deposit_liability + renter_credit + other + commission)`),
 the intended Model-B reconciliation check — but note it is **not currently
 enforced anywhere in runtime code** (see Reconciliation).
+
+### VendorAccount Aggregate Root
+
+Tracks what the agency owes a vendor (utilities, suppliers, service providers). **One account per vendor** (unique on `tenant_id, vendor_id`). Opened in the same transaction as the vendor (`VendorService.Create`), so a vendor never exists without its account; there is no separate opening step.
+
+```go
+type VendorAccount struct {
+    AggregateRoot
+    VendorID ID
+    Balance  Money               // positive = agency owes the vendor
+    Currency string              // the vendor's, else the agency's
+    Status   VendorAccountStatus // active | suspended | closed
+}
+```
+
+| Method | Effect |
+|---|---|
+| `Credit(amount)` | Payable increases (an approved expense, `PostExpenseAccrual`) |
+| `Debit(amount)` | Payable cleared (the expense paid, `PostExpensePayment`: vendor leg −X, agency cash leg +X) |
+| `Suspend` / `Reactivate` / `Close` | Status changes; postings require an active account in the account's currency |
+
+Vendor legs also come from ledger adjustments (`AccountTypeVendor`) and expense voids (`PostExpenseVoid`).
+
+**Not to be confused with party accounts.** `financial.party_accounts` (`domain.PartyAccount`) are payment destinations, not ledger accounts: an owner's bank or mobile money details for payouts, an agency's collection accounts where renters pay (`payments.collection_account_id`). They hold no balance and receive no ledger entries.
+
+### When each account opens
+
+No account is created by a database trigger; each opens through a get-or-create step, so the paths below never create a second account.
+
+| Account | Opens | Paths | Currency |
+|---|---|---|---|
+| Renter (one per renter and lease) | When the lease's first invoice is issued: at signing (`POST /leases` creates a draft without one), at creation in the prospect-to-renter flow | `FirstInvoiceOnActivation.OnLeaseSigned`, `OnLeaseCreated` (prospect-to-renter), and on `rental.lease.activated` as a safety net for older leases; switching a lease to invoice billing (`EnsureRenterAccountForLease`); the hierarchy import; `POST /accounts/renters` | The lease's |
+| Owner (one per owner) | When one of the owner's engagements activates (rental, tax or sales) | `EngagementService` activation (by hand or the daily scheduled handover) → `OwnerLedgerAccountOpener` → `OwnerAccountService.EnsureAccount` (opens, or reopens an account closed by status), after the activation commits, best effort; the account takes the owner's name, email and phone from the owner record and the activated engagement's percentage rate (else 5%); the hierarchy import opens its own account (the owner's name and contact from the file, the file's commission rate; closed when the owner has no active engagement, reopened by its reconciliation sweep) and activates its engagements with `WithoutOwnerAccountOpening`, so activation does not open it first; `POST /accounts/owners`; at startup, `OpenMissingAccounts` for existing owners with an active engagement and none (`financial.find_owners_without_account`, security definer, `app_user` only) | The agency's (`TenantCurrencyResolver`, Settings → Localization, filled from its country) |
+| Vendor (one per vendor) | With the vendor, in the same transaction | `VendorService.Create` (`POST /vendors`) | The vendor's, else the agency's |
+| Agency (one per agency) | On first use | The first posting that needs it, in the same transaction (rent commission, expense, owner advance, agency income: `GetOrCreateCtx`); `GET /accounts/agency`; `tenant.created` provisioning; the imports | The agency's |
+
+Creating an owner does not open an account: an owner without an engagement has nothing to hold. Without an owner account a renter's payment is still applied to its invoice, but the owner and agency legs are skipped with a warning (`invoice_ledger_poster.go`), which is why the account opens as soon as an engagement activates. A closed owner account is a status: `closed_at` is not set by the application.
 
 ### LedgerEntry Entity
 
@@ -836,6 +874,14 @@ CREATE TABLE financial.owner_accounts (
 | `idx_owner_accounts_status` | `status` | Filter by status |
 | `uq_owner_accounts_owner_active` | `(owner_id) WHERE closed_at IS NULL` | **Business invariant**: one open account per owner |
 
+### Table: `financial.agency_accounts`
+
+One row per agency (`kind = commission_revenue`, unique on `tenant_id, kind`). Columns: `id`, `tenant_id`, `name`, `status`, `balance` (JSONB money), `currency`, `fiscal_year_start`, `opened_at`, `closed_at`, `notes`, `metadata`, `kind`, `version`, audit columns. Under Model B, cash, commission, deposit liability and renter credit are buckets on the agency ledger legs (`agency_bucket`), not separate rows; the `cash` and `deposit_liability` kinds remain only on agencies created before the M2 collapse. RLS: `tenant_id = app.current_tenant()`, FORCE.
+
+### Table: `financial.vendor_accounts`
+
+One row per vendor (unique on `tenant_id, vendor_id`). Columns: `id`, `tenant_id`, `vendor_id`, `balance` (JSONB money, positive = agency owes the vendor), `currency`, `status` (active, suspended, closed), `version`, audit columns. RLS: `tenant_id = app.current_tenant()`, FORCE.
+
 ### Table: `financial.ledger_entries`
 
 ```sql
@@ -890,7 +936,7 @@ CREATE TABLE financial.ledger_entries (
 
 ### Row-Level Security
 
-All three tables have RLS policies enforcing tenant isolation:
+All the account tables and the ledger have RLS policies enforcing tenant isolation:
 
 ```sql
 ALTER TABLE financial.renter_accounts ENABLE ROW LEVEL SECURITY;
@@ -1284,6 +1330,19 @@ Returns net balance, MTD income, and MTD expenses.
 // Response: 201 Created with LedgerEntry
 ```
 
+### Vendor Account Endpoints
+
+Vendor routes are gated by the plan's `vendors` module (403 `entitlement.module_disabled` when off).
+
+| Method | Path | Does |
+|---|---|---|
+| `POST` | `/vendors` | Creates the vendor and its account (in the vendor's currency, else the agency's) |
+| `GET` | `/vendors/:id/account` | The vendor's account: balance (what the agency owes), status |
+| `GET` | `/vendors/:id/expenses` | The vendor's expenses |
+| `GET` | `/vendors/payables/aging` | What the agency owes its vendors, by age |
+
+There is no endpoint to post to a vendor account directly: vendor legs come from expenses (approval, payment, void) and ledger adjustments.
+
 ### Permission Requirements
 
 All endpoints are protected by `RequirePermission("financial", action)`:
@@ -1341,7 +1400,7 @@ Manages the full renter account lifecycle including the complex settlement orche
 
 | Method | Description |
 |--------|-------------|
-| `CreateRenterAccount(req)` | Opens account when lease activates |
+| `CreateRenterAccount(req)` / `EnsureRenterAccount(req)` | Opens the account with the lease's first invoice (get-or-create) |
 | `InitiateSettlement(accountID, dueDate)` | Transitions to `settling` |
 | `CompleteSettlement(accountID)` | Routes to final status based on balance |
 | `ProcessSettlement(req)` | **Full orchestration**: posts deductions, applies deposit, transitions |
@@ -1359,7 +1418,9 @@ Manages owner accounts with credit/debit/payout operations.
 
 | Method | Description |
 |--------|-------------|
-| `OpenAccount(req)` | Creates account during owner onboarding |
+| `OpenAccount(req)` | Creates the account (in the agency's currency when none is given); used by the import and `POST /accounts/owners` |
+| `EnsureAccount(ownerID, opts)` | Get-or-create on engagement activation: opens the account (owner's name and contact from the owner record, `opts.CommissionRate` or 5%), or reopens one closed by status |
+| `OpenMissingAccounts(lister)` | Startup pass: opens the accounts of owners with an active engagement and none |
 | `PostCredit(req)` | Posts credit entry (increases what agency owes) |
 | `PostDebit(req)` | Posts debit entry (reduces what agency owes) |
 | `PostPayout(req)` | Records payout, transitions status, records payout date |
@@ -1374,11 +1435,23 @@ Manages the agency's own financial account (one per tenant).
 
 | Method | Description |
 |--------|-------------|
-| `GetOrCreateAccount(tenantID)` | Auto-creates agency account if none exists (UNIQUE constraint on tenant_id) |
+| `GetOrCreateAccount(tenantID)` | Auto-creates the agency account if none exists, in the agency's currency (UNIQUE constraint on tenant_id) |
 | `PostIncome(req)` | Posts income entry (commission, fees) |
 | `PostExpense(req)` | Posts expense entry (office costs, marketing) |
 | `GetLedgerEntries(tenantID, page, pageSize)` | Paginated agency ledger |
 | `GetStats(tenantID)` | Net balance, MTD income, MTD expenses |
+
+---
+
+### VendorService
+
+| Method | Description |
+|--------|-------------|
+| `Create(req)` | Creates the vendor and its account in one transaction (currency: the request's, else the agency's) |
+| `GetAccount(vendorID)` | The vendor's account |
+| `GetPayablesAgingReport(asOf)` | What the agency owes its vendors, by age |
+
+Vendor postings run through `LedgerService` (`PostExpenseAccrual`, `PostExpensePayment`, `PostExpenseVoid`) and `LedgerAdjustmentService`.
 
 ---
 
@@ -1435,9 +1508,11 @@ When a payment webhook reports `status=completed`, the `PaymentService` automati
 
 | Module | Integration Point | Mechanism |
 |--------|------------------|-----------|
-| **Rental** | Lease activation → create renter account | Service call |
+| **Rental** | First invoice issued (signing; creation in the prospect-to-renter flow; activation as a safety net) → create renter account | Service call (get-or-create) |
 | **Rental** | Lease termination → process settlement | NATS event `LeaseSettlementCalculatedEvent` |
-| **Owner** | Owner onboarding → create owner account | Service call |
+| **Engagement** | Engagement activated → open (or reopen) the owner account | Service call (`OwnerLedgerAccountOpener`, wired in bootstrap), synchronous with the activation |
+| **Engagement** | Owner's last active engagement closed → owner account closed / pending payout / overpaid | NATS event `engagement.closed` (`EngagementTerminatedOwnerAccountHandler`) |
+| **Tenant** | Agency currency for new owner and agency accounts | `TenantRepository.GetTenantCurrency` |
 | **Invoice** | Invoice sent → post charge to renter | Service call with idempotency check |
 | **Payment** | Payment completed → post triple-entry | Service call with idempotency check |
 
@@ -1596,7 +1671,7 @@ State shape:
 ### i18n
 
 Full translations in both English (`en/accounts.json`) and French (`fr/accounts.json`) covering:
-- All 13 account statuses (8 renter + 5 owner)
+- All 14 account statuses (8 renter + 6 owner)
 - 6 ledger entry types
 - Table headers, filter labels, action buttons
 - Settlement workflow messages
@@ -1616,132 +1691,132 @@ Full translations in both English (`en/accounts.json`) and French (`fr/accounts.
 
 ### Row-Level Security
 
-All three tables (`renter_accounts`, `owner_accounts`, `ledger_entries`) have RLS policies:
+Every account table and the ledger (`renter_accounts`, `owner_accounts`, `agency_accounts`, `vendor_accounts`, `ledger_entries`) has `FORCE ROW LEVEL SECURITY` and the tenant isolation policy:
 
 ```sql
-CREATE POLICY tenant_isolation ON financial.renter_accounts
-    FOR ALL USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::UUID);
+CREATE POLICY tenant_isolation ON financial.owner_accounts USING (tenant_id = app.current_tenant());
 ```
 
-The `maagi_app` role (used by the API) is subject to RLS. The `maagi_user` role (used by migrations) bypasses RLS.
+The API runs every tenant read and write as `app_user` on the pgx pool, with the agency set per transaction (`database.RunInTenantTx`), so RLS applies. Reads across agencies, for system jobs only, go through security definer functions granted to `app_user` alone (for this module `financial.find_owners_without_account`, the startup pass that opens missing owner accounts; see `docs/implementation/security/dynamic-credentials/security-definer-function-inventory.md`). Migrations run as `migration_role`.
 
 ### Data Protection
 
-- **Immutable ledger**: `LedgerEntry` records are never updated or deleted in application code
-- **Optimistic locking**: `version` column on all three tables prevents concurrent balance corruption
-- **Transactional integrity**: All balance updates happen within database transactions with outbox event saving
-- **Balance sign validation**: Domain methods enforce that accounts cannot close with non-zero balances
+- **Immutable ledger**: `LedgerEntry` rows are never updated or deleted; a correction is a new entry, written only through ledger adjustments (create, approve, post; see [Read-Only Ledger Refactor](#read-only-ledger-refactor-phase-2b))
+- **Optimistic locking**: the `version` column on every account table prevents concurrent balance corruption; balance writes re-read the account `FOR UPDATE` inside the posting transaction
+- **Transactional integrity**: every balance update runs in one database transaction with its ledger entries and outbox events
+- **Derived balances**: the owner balance is a projection of the owner's ledger legs (`RecomputeOwnerBalanceFromLedger`, 4.1); the agency balances are per bucket from the ledger (Model B)
+- **Balance sign validation**: domain methods refuse to close an account with a non-zero balance
 
 ---
 
 ## Testing Strategy
 
-### Unit Tests
+### Unit Tests (`internal/modules/financial/`)
 
-| Test File | Coverage | Tests |
-|-----------|----------|-------|
-| `domain/renter_account_test.go` | State machine, business rules, invariants | Status transitions, settlement flow, arrears detection |
-| `domain/owner_account_test.go` | State machine, business rules | Status transitions, payout recording |
-| `domain/ledger_entry_test.go` | Entry creation, builder methods | Builder pattern, validation |
-| `application/services/renter_account_settlement_test.go` | Settlement orchestration | ProcessSettlement, deductions, deposit return |
-| `application/services/owner_account_service_test.go` | Owner account operations | Open, credit, debit, payout |
-| `presentation/handlers/account_handler_test.go` | HTTP handlers | All endpoints: create, get, list, stats, settlement, ledger, charges, payments |
+| Test File | Coverage |
+|-----------|----------|
+| `domain/renter_account_test.go` | Renter state machine (8 statuses), settlement, arrears |
+| `domain/owner_account_test.go` | Owner state machine (6 statuses), payout recording, reopen |
+| `domain/vendor_account_test.go` | Vendor credit, debit, status changes, currency checks |
+| `domain/ledger_entry_test.go` | Entry creation, builder methods |
+| `application/services/renter_account_settlement_test.go` | Settlement orchestration (deductions, deposit return) |
+| `application/services/owner_account_service_test.go` | Owner account operations (credit, debit, payout) |
+| `application/services/owner_account_ensure_test.go` | Opening on engagement activation, reopen, a concurrent open, the startup pass, the agency currency for owner and agency accounts |
+| `application/services/agency_account_service_altb_test.go` | Agency income and expense postings |
+| `application/services/vendor_service_test.go` | Vendor and vendor account creation (one transaction, agency currency) |
+| `presentation/handlers/account_handler_test.go` | HTTP handlers for the account endpoints |
 
-**Total documented tests**: 122 across domain, service, and handler layers.
+### Integration Tests (`internal/modules/financial/integration_tests/`, real Postgres)
+
+Account services on the pgx write path (`owner_account_service_pgx_test.go`, `renter_account_service_pgx_test.go`, `agency_account_service_pgx_test.go`), missing owner accounts across agencies (`owner_account_missing_open_test.go`), invoice ledger posting with its owner and agency legs and idempotency (`invoice_ledger_posting_*_test.go`), the ledger projector and rebuild (`ledger_projector_*_test.go`, `ledger_projection_test.go`, `ledger_rebuild_test.go`), ledger adjustments (`ledger_adjustment_service_pgx_test.go`), reconciliation (`invoice_ledger_reconciliation_integration_test.go`) and agency isolation (`owner_bank_accounts_isolation_test.go`). The vendor account repository has its own (`infrastructure/repositories/vendor_account_repository_integration_test.go`).
+
+### End-to-End
+
+`scripts/ops/smoke-e2e-ledger-accounts.sh` checks over the API that each account opens when it should, in the agency's currency, and that the first invoice's payment reaches the renter, owner and agency ledgers (see [When each account opens](#when-each-account-opens)).
 
 ### Test Patterns
 
-- **Domain tests**: Pure unit tests with no database or HTTP dependencies
-- **Handler tests**: Mock services injected via interfaces, Gin test context with tenant/user middleware simulation
-- **Service tests**: Transaction rollback pattern for database isolation (when running integration tests)
+- **Domain tests**: pure unit tests, no database or HTTP
+- **Service tests**: ports faked (repositories, ctx-only writers, an inline `TxManager`, an outbox fake)
+- **Handler tests**: mock services, Gin test context with tenant and user set
+- **Integration tests**: a migrated Postgres container shared by the package, writes through `database.RunInTenantTx` as `app_user`
 
 ---
 
 ## Migration Strategy
 
-### Migrations Applied
+The schema is the November 2026 baseline (`20261103201816_baseline_schema.sql`); the migrations that built the module before it (February 2026: `20260211000001_account_ledger_tables.sql`, `20260211000003_enable_rls_account_ledger_tables.sql`, `20260220000001_add_engagement_fks.sql`, `20260223000001_create_agency_accounts.sql`, `20260223000002_agency_accounts_permissions.sql`) are archived under `migrations/archive/pre-baseline-20261103/`.
+
+### Migrations since the baseline
 
 | Migration | Purpose |
 |-----------|---------|
-| `20260211000001_account_ledger_tables.sql` | Creates all 3 tables, indexes, unique constraints, and reconciliation view |
-| `20260211000003_enable_rls_account_ledger_tables.sql` | Enables RLS and creates tenant_isolation policies |
-| `20260220000001_add_engagement_fks.sql` | Adds `engagement_id` FK to renter_accounts and ledger_entries, with backfill queries |
-| `20260223000001_create_agency_accounts.sql` | Creates `financial.agency_accounts` table with UNIQUE on tenant_id, JSONB balance, RLS policy |
-| `20260223000002_agency_accounts_permissions.sql` | Grants for `maagi_app` role on agency_accounts |
+| `20261121192718_ledger_owner_advances_bucket.sql` | `owner_advances` agency bucket: an owner advance is a separate amount owed, not a negative owner balance |
+| `20261121201140_review_bucket.sql` | `review` bucket for lines the rules cannot place yet |
+| `20261129155646_billing_mode_default_invoice.sql` | New leases and renter accounts default to invoice billing |
+| `20261129173750_drop_rent_payments.sql` | Schedule billing (`rental.rent_payments`) retired |
+| `20261219085130_ledger_owner_tax_reserve_bucket.sql` | `owner_bucket` dimension on ledger legs (the owner's tax reserve, ring-fenced in the client account) |
+| `20261229055134_owners_without_ledger_account.sql` | `financial.find_owners_without_account` (security definer) for the startup pass that opens missing owner accounts |
 
 ### Schema Permissions
 
-The `financial` schema already has grants for `maagi_app` from earlier financial module migrations. No additional permission migration was needed because the tables are created within the existing `financial` schema.
+Tables in the `financial` schema are granted to `app_user`, the role the API's pgx pool runs as. A new security definer function is granted to `app_user` only (`REVOKE ALL ... FROM PUBLIC`).
 
 ---
 
 ## File Reference
 
-### Backend
+### Backend (`internal/modules/financial/`)
 
 | File | Purpose |
 |------|---------|
-| `internal/modules/financial/domain/renter_account.go` | RenterAccount aggregate root |
-| `internal/modules/financial/domain/owner_account.go` | OwnerAccount aggregate root |
-| `internal/modules/financial/domain/agency_account.go` | AgencyAccount aggregate root |
-| `internal/modules/financial/domain/ledger_entry.go` | LedgerEntry entity |
-| `internal/modules/financial/domain/account_events.go` | Domain events (7 event types) |
-| `internal/modules/financial/domain/account_repositories.go` | Repository interfaces |
-| `internal/modules/financial/infrastructure/repositories/renter_account_repository.go` | RenterAccount GORM implementation |
-| `internal/modules/financial/infrastructure/repositories/owner_account_repository.go` | OwnerAccount GORM implementation |
-| `internal/modules/financial/infrastructure/repositories/agency_account_repository.go` | AgencyAccount GORM implementation |
-| `internal/modules/financial/infrastructure/repositories/ledger_repository.go` | Ledger GORM implementation |
-| `internal/modules/financial/application/services/renter_account_service.go` | RenterAccountService |
-| `internal/modules/financial/application/services/owner_account_service.go` | OwnerAccountService |
-| `internal/modules/financial/application/services/agency_account_service.go` | AgencyAccountService |
-| `internal/modules/financial/application/services/ledger_service.go` | LedgerService (double-entry) |
-| `internal/modules/financial/presentation/handlers/account_handler.go` | HTTP handlers (1100 lines) |
-| `internal/modules/financial/presentation/routes/financial_routes.go` | Route registration |
+| `domain/renter_account.go`, `owner_account.go`, `agency_account.go`, `vendor_account.go` | Account aggregates |
+| `domain/ledger_entry.go`, `agency_bucket.go` | Ledger entry; agency buckets (Model B) |
+| `domain/party_account.go` | Payment destinations (not ledger accounts) |
+| `domain/account_events.go`, `account_repositories.go`, `vendor_account_repository.go` | Domain events; repository interfaces |
+| `infrastructure/repositories/{renter,owner,agency,vendor}_account_repository.go` | Account repositories (pgx/sqlc) |
+| `infrastructure/repositories/*_account_sqlc_reader.go`, `*_account_pgx_writer.go` | Reads (sqlc) and ctx-only writes on the open transaction |
+| `infrastructure/repositories/owners_without_account_reader.go` | Owners with an active engagement and no open account, across agencies |
+| `infrastructure/repositories/ledger_repository.go` | Ledger entries |
+| `infrastructure/sqlc/queries/*_account.sql` | Account queries |
+| `application/services/renter_account_service.go`, `owner_account_service.go`, `agency_account_service.go`, `vendor_service.go` | Account services |
+| `application/services/ledger_service*.go`, `ledger_adjustment_service*.go` | Postings (rent, expenses, adjustments) |
+| `application/services/first_invoice_on_activation.go` | Opens the renter account with the first invoice |
+| `infrastructure/events/ledger_projector*.go` | Projects transactions into ledger legs |
+| `presentation/handlers/account_handler*.go`, `vendor_handler.go` | HTTP handlers |
+| `presentation/routes/financial_routes.go` | Route registration |
+| `cmd/api/bootstrap/modules/engagement_owner_account_adapter.go` | Engagement activation → owner account |
+| `cmd/api/bootstrap/modules/financial_startup.go` | Wiring: agency currency, the startup pass |
 
 ### Database
 
 | File | Purpose |
 |------|---------|
-| `internal/infrastructure/database/migrations/20260211000001_account_ledger_tables.sql` | Table creation |
-| `internal/infrastructure/database/migrations/20260211000003_enable_rls_account_ledger_tables.sql` | RLS policies |
-| `internal/infrastructure/database/migrations/20260220000001_add_engagement_fks.sql` | Engagement FK + backfill |
-| `internal/infrastructure/database/migrations/20260223000001_create_agency_accounts.sql` | Agency accounts table |
-| `internal/infrastructure/database/migrations/20260223000002_agency_accounts_permissions.sql` | Agency accounts maagi_app grants |
+| `internal/infrastructure/database/migrations/20261103201816_baseline_schema.sql` | The account tables, their indexes, RLS policies and grants |
+| `internal/infrastructure/database/migrations/20261229055134_owners_without_ledger_account.sql` | The startup pass's cross-agency function |
 
-### Frontend
+### Frontend (`frontend/maagi-ui/src/`)
 
 | File | Purpose |
 |------|---------|
-| `frontend/maagi-ui/src/types/account.ts` | TypeScript interfaces |
-| `frontend/maagi-ui/src/services/accountApi.ts` | API client service |
-| `frontend/maagi-ui/src/stores/accountStore.ts` | Pinia store |
-| `frontend/maagi-ui/src/features/financial/views/AccountsListView.vue` | Tabbed list view (3 tabs) |
-| `frontend/maagi-ui/src/features/financial/views/AccountDetailView.vue` | Detail + ledger |
-| `frontend/maagi-ui/src/features/financial/components/PostLedgerEntryModal.vue` | Single ledger entry posting modal |
-| `frontend/maagi-ui/src/features/financial/components/BatchLedgerWizard.vue` | 4-step batch operations wizard |
-| `frontend/maagi-ui/src/locales/enhanced/en/accounts.json` | English translations |
-| `frontend/maagi-ui/src/locales/enhanced/fr/accounts.json` | French translations |
-
-### Tests
-
-| File | Tests |
-|------|-------|
-| `domain/renter_account_test.go` | Renter account domain logic |
-| `domain/owner_account_test.go` | Owner account domain logic |
-| `domain/ledger_entry_test.go` | Ledger entry creation |
-| `application/services/renter_account_settlement_test.go` | Settlement orchestration |
-| `application/services/owner_account_service_test.go` | Owner account service |
-| `presentation/handlers/account_handler_test.go` | HTTP handler tests |
+| `types/account.ts` | TypeScript interfaces |
+| `services/accountApi.ts` | API client |
+| `stores/accountStore.ts` | Pinia store |
+| `features/financial/views/AccountsListView.vue` | Tabbed list view |
+| `features/financial/views/AccountDetailView.vue` | Detail and ledger |
+| `features/financial/components/PostLedgerEntryModal.vue` | Single ledger entry |
+| `features/financial/components/BatchLedgerWizard.vue` | Batch operations wizard |
+| `locales/enhanced/{en,fr}/accounts.json` | Translations |
 
 ### Documentation
 
 | File | Purpose |
 |------|---------|
-| `docs/api/openapi.yaml` | OpenAPI 3.0 spec (36+ endpoints, 25+ schemas) |
+| `docs/api/openapi.yaml` | OpenAPI spec |
 | `docs/proposals/agency/leases/terminated-lease-outstanding-balance.md` | Original design proposal |
 | `docs/implementation/agency/leases/ACCOUNT_LEDGER_IMPLEMENTATION_PLAN.md` | Implementation plan |
 | `docs/implementation/agency/leases/ACCOUNT_LEDGER_PROGRESS_TRACKER.md` | Progress tracker |
-| `docs/architecture/account-ledger-swad.md` | This document (Version 3.0) |
+| `docs/architecture/account-ledger-swad.md` | This document (version 4.2) |
 | `docs/architecture/expense-module-architecture.md` | Expense module architecture (companion document) |
 
 ---

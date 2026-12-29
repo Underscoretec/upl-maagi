@@ -105,6 +105,7 @@ var knobScope = map[string]LayerScope{
 	// declaration fee policy: agency-level only; the country's fee scale is the cap (no country override)
 	"tax.declaration_fee.policy":           {Tenant: true},
 	"tax.declaration_fee.discount_percent": {Tenant: true},
+	"tax.receipts.dgi_lookup":              {Tenant: true},
 	// internal declaration calendar: the pack gives the defaults, the agency may override (statutory dates never change)
 	"tax.declaration.reminder_days":               {Tenant: true},
 	"tax.supplementary_declaration.internal_days": {Tenant: true},

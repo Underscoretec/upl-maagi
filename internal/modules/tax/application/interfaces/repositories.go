@@ -50,10 +50,6 @@ type TaxInstallmentRepository interface {
 	FindByStatus(ctx context.Context, tenantID domain.ID, status taxDomain.InstallmentStatus) ([]*taxDomain.TaxInstallment, error)
 	FindOverdue(ctx context.Context, tenantID domain.ID) ([]*taxDomain.TaxInstallment, error)
 
-	// FindPendingDueWithin returns all pending installments (across all tenants) whose
-	// due_date falls on or before now+withinDays.  Used by the Phase 6 daily cron job.
-	// It also fetches the parent TaxAccount so the service can build the event payload.
-	FindPendingDueWithin(ctx context.Context, withinDays int) ([]*taxDomain.TaxInstallment, error)
 	// UpdateBatch persists a batch of installment updates inside a single transaction.
 	UpdateBatch(ctx context.Context, installments []*taxDomain.TaxInstallment) error
 }
@@ -103,7 +99,9 @@ type PropertyTaxAccountRepository interface {
 	GetByOwnerAndJurisdiction(ctx context.Context, tenantID, ownerID domain.ID, jurisdictionCode string) (*taxDomain.PropertyTaxAccount, error)
 	GetByOwnerCode(ctx context.Context, tenantID domain.ID, ownerCode string) (*taxDomain.PropertyTaxAccount, error)
 	ListByOwner(ctx context.Context, tenantID, ownerID domain.ID) ([]*taxDomain.PropertyTaxAccount, error)
-	ListByTenant(ctx context.Context, tenantID domain.ID, offset, limit int) ([]*taxDomain.PropertyTaxAccount, int64, error)
+	// ListByTenant lists the tenant's taxpayer profiles; a non-empty search keeps those whose owner's name or
+	// code matches it.
+	ListByTenant(ctx context.Context, tenantID domain.ID, search string, offset, limit int) ([]*taxDomain.PropertyTaxAccount, int64, error)
 	ListByStatus(ctx context.Context, tenantID domain.ID, status taxDomain.PropertyTaxAccountStatus) ([]*taxDomain.PropertyTaxAccount, error)
 	ListByJurisdiction(ctx context.Context, tenantID domain.ID, jurisdictionCode string) ([]*taxDomain.PropertyTaxAccount, error)
 
@@ -173,6 +171,8 @@ type OwnerName struct {
 type DeclarationFeeReader interface {
 	// OwnerType returns the owner's type ("" when not found).
 	OwnerType(ctx context.Context, tenantID, ownerID domain.ID) (string, error)
+	// OwnerLegalForm returns the owner's legal form ("" when none or not found).
+	OwnerLegalForm(ctx context.Context, tenantID, ownerID domain.ID) (string, error)
 	// OwnerNames returns the names of the given owners, keyed by owner ID (missing owners are left out).
 	OwnerNames(ctx context.Context, tenantID domain.ID, ownerIDs []domain.ID) (map[domain.ID]OwnerName, error)
 	// PropertyOwnerID returns the property's owner (the zero ID when not found).

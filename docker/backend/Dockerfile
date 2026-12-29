@@ -48,7 +48,8 @@ FROM alpine:3.24
 # - curl: healthcheck
 # - chromium: headless PDF generation via ChromeDP
 # - font-dejavu: glyphs Open Sans lacks (✓ and other symbols printed blank)
-RUN apk --no-cache add ca-certificates curl chromium font-dejavu
+# - poppler-utils: pdftotext, which reads the text of the tax authority's official receipts
+RUN apk --no-cache add ca-certificates curl chromium font-dejavu poppler-utils
 
 # Keep every template font (Arial, Helvetica, Segoe UI, Roboto, generic
 # families) on Open Sans as before; DejaVu only fills missing glyphs. Same

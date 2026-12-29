@@ -188,6 +188,7 @@ const TRANSLATED_WARNINGS = new Set([
   'warning_owner_manager_salutation_unknown',
   'warning_owner_manager_salutation_ignored',
   'warning_renter_salutation_unknown',
+  'warning_legal_form_unknown',
 ])
 
 function warningText(w: ImportPreviewWarning): string {

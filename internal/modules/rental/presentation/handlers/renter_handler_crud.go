@@ -13,6 +13,7 @@ import (
 
 	"maagi/internal/modules/rental/application/services"
 	rentalDomain "maagi/internal/modules/rental/domain"
+	"maagi/internal/shared/customizations"
 	"maagi/internal/shared/domain"
 	"maagi/internal/shared/presentation"
 	"maagi/internal/shared/query"
@@ -70,6 +71,9 @@ func (h *RenterProfileHandler) CreateRenterProfile(c *gin.Context) {
 
 	response, err := h.renterProfileService.CreateRenterProfile(c.Request.Context(), req, tenantIDParsed, userIDParsed)
 	if err != nil {
+		if sendRenterInputError(c, err) {
+			return
+		}
 		if errors.Is(err, rentalDomain.ErrRenterQuotaExceeded) {
 			presentation.SendErrorResponseWithCode(c, http.StatusConflict,
 				"entitlement.quota_exceeded", "Your plan's renter limit has been reached.", nil)
@@ -287,6 +291,9 @@ func (h *RenterProfileHandler) UpdateRenterProfile(c *gin.Context) {
 
 	response, err := h.renterProfileService.UpdateRenterProfile(c.Request.Context(), profileID, req, tenantIDParsed, userIDParsed)
 	if err != nil {
+		if sendRenterInputError(c, err) {
+			return
+		}
 		statusCode := http.StatusInternalServerError
 		message := "Failed to update renter profile"
 
@@ -563,4 +570,15 @@ func (h *RenterProfileHandler) FindRenterByCode(c *gin.Context) {
 	}
 
 	presentation.SendSuccessResponse(c, http.StatusOK, "Renter found", profile)
+}
+
+// sendRenterInputError answers a category or legal form the agency's country does not have with a coded
+// 400. Reports whether it responded.
+func sendRenterInputError(c *gin.Context, err error) bool {
+	var de *domain.DomainError
+	if errors.As(err, &de) && (de.Type == domain.ErrCodeInvalidPartyCategory || de.Type == domain.ErrCodeInvalidLegalForm || de.Type == domain.ErrCodeInvalidPostalAddress || de.Type == customizations.ErrCodeInvalidTaxNumber) {
+		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, de.Type, de.Message, nil)
+		return true
+	}
+	return false
 }

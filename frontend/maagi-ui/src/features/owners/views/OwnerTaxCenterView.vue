@@ -86,6 +86,21 @@
         </div>
       </div>
 
+      <!-- Property tax files: assessed, paid, remaining and the receipts -->
+      <div class="mb-8">
+        <OwnerTaxFiles />
+      </div>
+
+      <!-- The owner's tax report, kept up to date, and their documents in one download (P0.5c) -->
+      <div class="mb-8">
+        <OwnerTaxReport />
+      </div>
+
+      <!-- Documents the agency asked for, the authorization, the documents it holds (P0.5b2) -->
+      <div class="mb-8">
+        <OwnerTaxDocumentRequests />
+      </div>
+
       <!-- Main Content -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
@@ -352,6 +367,9 @@ import {
 import { ownerPortalService } from '@/services/ownerPortalService'
 import type { ManagementAgreement, LegalDocument } from '@/types/ownerPortal'
 import { formatCalendarDate } from '@/utils/date'
+import OwnerTaxFiles from '../components/OwnerTaxFiles.vue'
+import OwnerTaxDocumentRequests from '../components/OwnerTaxDocumentRequests.vue'
+import OwnerTaxReport from '../components/OwnerTaxReport.vue'
 
 const { t } = useI18n()
 

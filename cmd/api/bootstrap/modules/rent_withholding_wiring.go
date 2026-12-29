@@ -46,7 +46,7 @@ func (a rentWithholdingPolicyAdapter) RentWithholdingRule(ctx context.Context, t
 		return nil, nil
 	}
 	view := &rentalServices.RentWithholdingRuleView{
-		FiscalYear: on.Year(), RenterTypes: append([]string{}, rule.RenterTypes...),
+		FiscalYear: on.Year(), RenterTypes: append([]string{}, rule.RenterTypes...), RequiresRenterTaxNumber: rule.RequiresRenterTaxNumber,
 		LeaseTypes: append([]string{}, rule.LeaseTypes...), Labels: rule.Labels,
 		Rates: []rentalServices.RentWithholdingRateView{}, Proofs: []rentalServices.RentWithholdingProofView{},
 	}
@@ -70,7 +70,7 @@ func sortedRateCategories(m map[string]int) []string {
 
 // rentWithholdingLinesAdapter implements financialServices.RentWithholdingSource: for a lease whose renter
 // withholds on the period's first day, one deduction at the property owner's rate (the owner's tax
-// profile category, else the category of the owner's type), labelled in the country's language. The
+// profile subcategory when the rule maps it, else its category, else the category of the owner's type), labelled in the country's language. The
 // owner/agency split is per property owner (the renter account's owner), so the whole rent is withheld at
 // that owner's rate.
 type rentWithholdingLinesAdapter struct {
@@ -97,7 +97,7 @@ func (a rentWithholdingLinesAdapter) RentWithholdingLines(ctx context.Context, t
 			rs = &r
 		}
 	}
-	bps, ok, err := rs.RentWithholdingRateBps(lease.TaxpayerType, lease.OwnerType)
+	bps, ok, err := rs.RentWithholdingRateBps(lease.TaxpayerType, lease.TaxpayerSubcategory, lease.OwnerType)
 	if err != nil {
 		return nil, err
 	}

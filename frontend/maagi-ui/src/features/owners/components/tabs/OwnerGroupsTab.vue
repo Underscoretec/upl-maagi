@@ -1,69 +1,43 @@
 <template>
   <div class="owner-groups-tab">
-    <!-- Actions Bar -->
-    <div class="mb-6 flex items-center justify-between">
-      <div class="flex items-center space-x-4">
-        <div class="relative">
-          <MagnifyingGlassIcon class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          <input
-            v-model="searchQuery"
-            type="text"
-            :placeholder="$t('navigation.ownerGroups.searchGroups')"
-            class="w-64 rounded-md border-gray-300 pl-10 pr-4 py-2 text-sm focus:border-primary-500 focus:ring-primary-500"
-          />
-        </div>
-      </div>
-      <button
-        @click="showCreateModal = true"
-        class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-      >
-        <PlusIcon class="h-4 w-4 mr-2" />
+    <!-- Toolbar: only on the list, like the owners list -->
+    <div v-if="!selectedGroup" class="mb-3 flex flex-wrap items-center gap-3" data-testid="groups-toolbar">
+      <label class="relative min-w-0 flex-1 basis-48 sm:basis-64">
+        <span class="sr-only">{{ $t('navigation.ownerGroups.searchGroups') }}</span>
+        <MagnifyingGlassIcon class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+        <input
+          v-model="searchQuery"
+          type="search"
+          :placeholder="$t('navigation.ownerGroups.searchGroups')"
+          class="h-11 w-full rounded-lg border border-gray-300 bg-white pl-9 pr-3 text-sm text-gray-900 placeholder-gray-500 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+          data-testid="groups-search"
+        />
+      </label>
+      <DsButton data-testid="groups-create" @click="showCreateModal = true">
+        <template #icon><PlusIcon class="h-4 w-4" /></template>
         {{ $t('navigation.ownerGroups.create') }}
-      </button>
+      </DsButton>
     </div>
 
-    <!-- Stats Cards -->
-    <div class="grid grid-cols-3 gap-4 mb-6">
-      <div class="bg-white rounded-lg border border-gray-200 p-4">
-        <p class="text-sm text-gray-500">{{ $t('navigation.ownerGroups.title') }}</p>
-        <p class="text-2xl font-bold text-gray-900">{{ groups.length }}</p>
-      </div>
-      <div class="bg-white rounded-lg border border-gray-200 p-4">
-        <p class="text-sm text-gray-500">{{ $t('navigation.ownerGroups.active') }}</p>
-        <p class="text-2xl font-bold text-green-600">{{ groups.filter(g => g.status === 'active').length }}</p>
-      </div>
-      <div class="bg-white rounded-lg border border-gray-200 p-4">
-        <p class="text-sm text-gray-500">{{ $t('navigation.ownerGroups.system') }}</p>
-        <p class="text-2xl font-bold text-blue-600">{{ groups.filter(g => g.is_system).length }}</p>
-      </div>
+    <!-- Loading -->
+    <div v-if="isLoading" class="rounded-xl border border-gray-200 bg-white p-4" aria-busy="true" data-testid="groups-loading">
+      <div v-for="n in 5" :key="n" class="my-2 h-10 animate-pulse rounded-lg bg-gray-100" />
     </div>
 
-    <!-- Groups List -->
-    <div v-if="isLoading" class="text-center py-12">
-      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
-      <p class="mt-2 text-sm text-gray-500">{{ $t('common.loading') }}</p>
-    </div>
-
-    <div v-else-if="groups.length === 0 && !selectedGroup" class="text-center py-12 bg-white rounded-lg border border-gray-200">
-      <UserGroupIcon class="mx-auto h-12 w-12 text-gray-400" />
-      <h3 class="mt-2 text-sm font-medium text-gray-900">{{ $t('navigation.ownerGroups.noGroups') }}</h3>
-      <p class="mt-1 text-sm text-gray-500">{{ $t('navigation.ownerGroups.noGroupsDescription') }}</p>
-      <div class="mt-6">
-        <button
-          @click="showCreateModal = true"
-          class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700"
-        >
-          <PlusIcon class="h-4 w-4 mr-2" />
+    <DsEmptyState v-else-if="groups.length === 0 && !selectedGroup" :title="$t('navigation.ownerGroups.noGroups')" :description="$t('navigation.ownerGroups.noGroupsDescription')" data-testid="groups-empty">
+      <template #icon><UserGroupIcon class="h-10 w-10" /></template>
+      <template #actions>
+        <DsButton @click="showCreateModal = true">
+          <template #icon><PlusIcon class="h-4 w-4" /></template>
           {{ $t('navigation.ownerGroups.create') }}
-        </button>
-      </div>
-    </div>
+        </DsButton>
+      </template>
+    </DsEmptyState>
 
-    <div v-else-if="filteredGroups.length === 0 && !selectedGroup" class="text-center py-12 bg-white rounded-lg border border-gray-200">
-      <MagnifyingGlassIcon class="mx-auto h-12 w-12 text-gray-400" />
-      <h3 class="mt-2 text-sm font-medium text-gray-900">{{ $t('navigation.ownerGroups.noSearchResults') }}</h3>
-      <p class="mt-1 text-sm text-gray-500">{{ $t('navigation.ownerGroups.noSearchResultsDescription') }}</p>
-    </div>
+    <DsEmptyState v-else-if="filteredGroups.length === 0 && !selectedGroup" :title="$t('navigation.ownerGroups.noSearchResults')" :description="$t('navigation.ownerGroups.noSearchResultsDescription')" data-testid="groups-no-match">
+      <template #icon><MagnifyingGlassIcon class="h-10 w-10" /></template>
+      <template #actions><DsButton variant="secondary" @click="searchQuery = ''">{{ $t('ownerDirectory.chips.clear') }}</DsButton></template>
+    </DsEmptyState>
 
     <!-- Group Detail Panel (when a group is selected) -->
     <div v-else-if="selectedGroup" class="space-y-4">
@@ -79,7 +53,7 @@
           <button
             v-if="!selectedGroup.is_system"
             @click="editGroup(selectedGroup)"
-            class="inline-flex items-center px-3 py-1.5 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
+            class="btn-outline inline-flex min-h-[44px] items-center"
           >
             <PencilIcon class="h-4 w-4 mr-1" />
             Edit
@@ -87,7 +61,7 @@
           <button
             v-if="!selectedGroup.is_system"
             @click="confirmDelete(selectedGroup)"
-            class="inline-flex items-center px-3 py-1.5 border border-red-300 rounded-md shadow-sm text-sm font-medium text-red-700 bg-white hover:bg-red-50"
+            class="inline-flex min-h-[44px] items-center rounded-md border border-red-300 bg-white px-3 text-sm font-medium text-red-700 hover:bg-red-50"
           >
             <TrashIcon class="h-4 w-4 mr-1" />
             Delete
@@ -141,8 +115,8 @@
             >
               <div>
                 <span class="font-medium text-gray-900">{{ titledPartyName(owner, t) }}</span>
-                <span v-if="owner.owner_code" class="ml-2 text-xs font-mono text-gray-400">{{ owner.owner_code }}</span>
-                <span v-if="owner.owner_type === 'company'" class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">Company</span>
+                <span v-if="owner.owner_code" class="ml-2 rounded bg-primary-50 px-2 py-0.5 text-xs font-mono text-primary-700">{{ owner.owner_code }}</span>
+                <span v-if="isOrganizationCategory(owner.owner_type)" class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">{{ $t(partyCategoryLabelKey(owner.owner_type)) }}</span>
                 <br v-if="owner.email" />
                 <span v-if="owner.email" class="text-gray-500 text-xs">{{ owner.email }}</span>
               </div>
@@ -187,7 +161,7 @@
             </button>
             <button
               @click="pendingMembers = []"
-              class="inline-flex items-center px-3 py-1.5 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
+              class="btn-outline inline-flex min-h-[44px] items-center"
             >
               Cancel
             </button>
@@ -216,8 +190,8 @@
           >
             <div>
               <span class="text-sm font-medium text-gray-900">{{ member.company_name || titledName(member.owner_name, member.owner_salutation, t) || `${member.first_name || ''} ${member.last_name || ''}`.trim() || 'Unknown' }}</span>
-              <span v-if="member.owner_code" class="ml-2 text-xs font-mono text-gray-400">{{ member.owner_code }}</span>
-              <span v-if="member.owner_type === 'company'" class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">Company</span>
+              <span v-if="member.owner_code" class="ml-2 rounded bg-primary-50 px-2 py-0.5 text-xs font-mono text-primary-700">{{ member.owner_code }}</span>
+              <span v-if="isOrganizationCategory(member.owner_type)" class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">{{ $t(partyCategoryLabelKey(member.owner_type)) }}</span>
               <span v-if="member.email" class="ml-2 text-sm text-gray-500">{{ member.email }}</span>
             </div>
             <button
@@ -232,140 +206,87 @@
       </div>
     </div>
 
-    <!-- Groups Table (when no group selected) -->
-    <div v-else class="bg-white shadow overflow-hidden rounded-lg">
-      <table class="min-w-full divide-y divide-gray-200">
-        <thead class="bg-gray-50">
-          <tr>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              {{ $t('navigation.ownerGroups.name') }}
-            </th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              {{ $t('navigation.ownerGroups.type') }}
-            </th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              {{ $t('navigation.ownerGroups.members') }}
-            </th>
-            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Actions
-            </th>
-          </tr>
-        </thead>
-        <tbody class="bg-white divide-y divide-gray-200">
-          <tr
-            v-for="group in filteredGroups"
-            :key="group.id"
-            class="hover:bg-gray-50 cursor-pointer"
-            @click="selectGroup(group)"
-          >
-            <td class="px-6 py-4 whitespace-nowrap">
-              <div class="flex items-center">
-                <div>
-                  <div class="text-sm font-medium text-gray-900">{{ group.name }}</div>
-                  <div class="text-sm text-gray-500">{{ group.description }}</div>
-                </div>
-                <span
-                  v-if="group.is_system"
-                  class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800"
-                >
-                  {{ $t('navigation.ownerGroups.system') }}
-                </span>
-              </div>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
-                :class="{
-                  'bg-green-100 text-green-800': group.group_type === 'manual',
-                  'bg-purple-100 text-purple-800': group.group_type === 'rule_based',
-                  'bg-amber-100 text-amber-800': group.group_type === 'hybrid'
-                }"
-              >
-                {{ $t(`navigation.ownerGroups.types.${group.group_type === 'rule_based' ? 'ruleBased' : group.group_type}`) }}
-              </span>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-              {{ $t('navigation.ownerGroups.memberCount', { count: group.member_count || 0 }) }}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
-              <button
-                v-if="!group.is_system"
-                @click.stop="editGroup(group)"
-                class="inline-flex items-center px-3 py-1.5 border border-gray-300 rounded-md shadow-sm text-xs font-medium text-gray-700 bg-white hover:bg-gray-50"
-              >
-                <PencilIcon class="h-3.5 w-3.5 mr-1" />
-                {{ $t('navigation.ownerGroups.edit') }}
-              </button>
-              <button
-                v-if="!group.is_system"
-                @click.stop="confirmDelete(group)"
-                class="inline-flex items-center px-3 py-1.5 border border-red-300 rounded-md shadow-sm text-xs font-medium text-red-700 bg-white hover:bg-red-50"
-              >
-                <TrashIcon class="h-3.5 w-3.5 mr-1" />
-                {{ $t('navigation.ownerGroups.delete') }}
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Create/Edit Modal -->
-    <div v-if="showCreateModal || showEditModal" class="fixed inset-0 z-50 overflow-y-auto">
-      <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-        <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" @click="closeModal"></div>
-        <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
-          <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-            <h3 class="text-lg font-medium text-gray-900 mb-4">
-              {{ showEditModal ? $t('navigation.ownerGroups.edit') : $t('navigation.ownerGroups.create') }}
-            </h3>
-            <div class="space-y-4">
-              <div>
-                <label class="block text-sm font-medium text-gray-700">{{ $t('navigation.ownerGroups.name') }}</label>
-                <input
-                  v-model="formData.name"
-                  type="text"
-                  class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
+    <!-- Groups table (when no group selected) -->
+    <div v-else class="rounded-xl border border-gray-200 bg-white p-3 sm:p-4">
+      <p class="mb-2 text-right text-sm font-medium text-gray-600" data-testid="groups-count">{{ $t('ownerDirectory.groupsCount', { count: filteredGroups.length }, filteredGroups.length) }}</p>
+      <div class="overflow-x-auto">
+        <table class="w-full table-fixed border-collapse text-left" data-testid="groups-table">
+          <caption class="sr-only">{{ $t('navigation.ownerGroups.title') }}</caption>
+          <colgroup>
+            <col />
+            <col style="width: 150px" />
+            <col style="width: 130px" />
+            <col style="width: 56px" />
+          </colgroup>
+          <thead class="bg-gray-50 text-xs font-medium uppercase tracking-wider text-gray-500">
+            <tr>
+              <th scope="col" class="px-3 py-3">{{ $t('navigation.ownerGroups.name') }}</th>
+              <th scope="col" class="px-3 py-3">{{ $t('navigation.ownerGroups.type') }}</th>
+              <th scope="col" class="px-3 py-3">{{ $t('navigation.ownerGroups.members') }}</th>
+              <th scope="col" class="py-3 pr-2"><span class="sr-only">{{ $t('ownerDirectory.table.actions') }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="group in pagedGroups" :key="group.id" class="border-t border-gray-100 align-middle hover:bg-gray-50" :data-testid="`group-row-${group.id}`">
+              <td class="px-3 py-3">
+                <button type="button" class="block max-w-full break-words text-left text-sm font-semibold text-gray-900 hover:text-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" @click="selectGroup(group)">
+                  {{ group.name }}
+                </button>
+                <span v-if="group.description" class="block break-words text-xs text-gray-500">{{ group.description }}</span>
+                <DsBadge v-if="group.is_system" tone="info" size="sm" class="mt-1">{{ $t('navigation.ownerGroups.system') }}</DsBadge>
+              </td>
+              <td class="px-3 py-3">
+                <DsBadge :tone="typeTone(group.group_type)">
+                  {{ $t(`navigation.ownerGroups.types.${group.group_type === 'rule_based' ? 'ruleBased' : group.group_type}`) }}
+                </DsBadge>
+              </td>
+              <td class="px-3 py-3 text-sm text-gray-700">{{ $t('navigation.ownerGroups.memberCount', { count: group.member_count || 0 }) }}</td>
+              <td class="py-2 pr-2 text-right">
+                <RowActionMenu
+                  :label="`${$t('ownerDirectory.table.actions')}: ${group.name}`"
+                  :title="group.name"
+                  :items="groupMenu(group)"
+                  :testid="`group-menu-${group.id}`"
+                  @action="(a) => onGroupAction(a, group)"
                 />
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-700">{{ $t('navigation.ownerGroups.description') }}</label>
-                <textarea
-                  v-model="formData.description"
-                  rows="3"
-                  class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
-                ></textarea>
-              </div>
-              <div v-if="!showEditModal">
-                <label class="block text-sm font-medium text-gray-700">{{ $t('navigation.ownerGroups.type') }}</label>
-                <select
-                  v-model="formData.group_type"
-                  class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
-                >
-                  <option value="manual">{{ $t('navigation.ownerGroups.types.manual') }}</option>
-                  <option value="rule_based">{{ $t('navigation.ownerGroups.types.ruleBased') }}</option>
-                  <option value="hybrid">{{ $t('navigation.ownerGroups.types.hybrid') }}</option>
-                </select>
-              </div>
-            </div>
-          </div>
-          <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-            <button
-              @click="handleSave"
-              :disabled="!formData.name || isSaving"
-              class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-primary-600 text-base font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50"
-            >
-              {{ isSaving ? $t('common.saving') : (showEditModal ? $t('common.save') : $t('navigation.ownerGroups.create')) }}
-            </button>
-            <button
-              @click="closeModal"
-              class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 sm:mt-0 sm:w-auto sm:text-sm"
-            >
-              {{ $t('common.cancel') }}
-            </button>
-          </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-3" data-testid="groups-pager">
+        <p class="text-sm text-gray-500">{{ $t('ownerDirectory.pager.range', { from: rangeFrom, to: rangeTo, total: filteredGroups.length }) }}</p>
+        <div class="flex items-center gap-2">
+          <SelectMenu v-model="pageSizeValue" :options="pageSizeOptions" :aria-label="$t('ownerDirectory.pager.pageSize')" class="w-40" data-testid="groups-page-size" />
+          <button type="button" class="pager-btn" :disabled="page <= 1" :aria-label="$t('ownerDirectory.pager.previous')" @click="page--"><ChevronLeftIcon class="h-5 w-5" aria-hidden="true" /></button>
+          <button type="button" class="pager-btn" :disabled="page >= pageCount" :aria-label="$t('ownerDirectory.pager.next')" @click="page++"><ChevronRightIcon class="h-5 w-5" aria-hidden="true" /></button>
         </div>
       </div>
     </div>
+
+    <!-- Create / edit group: the drawer of the owners list -->
+    <DsDrawer :model-value="showCreateModal || showEditModal" :title="showEditModal ? $t('navigation.ownerGroups.edit') : $t('navigation.ownerGroups.create')" :close-label="$t('common.close')" @close="closeModal">
+      <form id="group-form" class="space-y-4" novalidate data-testid="group-drawer" @submit.prevent="handleSave">
+        <div>
+          <label for="groupName" class="label">{{ $t('navigation.ownerGroups.name') }} *</label>
+          <input id="groupName" v-model="formData.name" type="text" class="input min-h-[44px]" data-testid="group-name" />
+        </div>
+        <div>
+          <label for="groupDescription" class="label">{{ $t('navigation.ownerGroups.description') }}</label>
+          <textarea id="groupDescription" v-model="formData.description" rows="3" class="input"></textarea>
+        </div>
+        <div v-if="!showEditModal">
+          <label id="groupTypeLabel" class="label">{{ $t('navigation.ownerGroups.type') }}</label>
+          <SelectMenu v-model="formData.group_type" :options="typeOptions" aria-labelledby="groupTypeLabel" data-testid="group-type" />
+        </div>
+      </form>
+      <template #footer>
+        <DsButton variant="secondary" class="flex-1" @click="closeModal">{{ $t('common.cancel') }}</DsButton>
+        <DsButton type="submit" form="group-form" class="flex-1" :disabled="!formData.name" :loading="isSaving" data-testid="group-save">
+          {{ showEditModal ? $t('common.save') : $t('navigation.ownerGroups.create') }}
+        </DsButton>
+      </template>
+    </DsDrawer>
   </div>
 </template>
 
@@ -373,6 +294,7 @@
 import { titledPartyName, titledName } from '@/utils/partyName'
 import { confirmDialog } from '@/composables/useConfirmDialog'
 import { matchesSearch } from '@/utils/searchKey'
+import { isOrganizationCategory, partyCategoryLabelKey } from '@/utils/partyCategory'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -385,6 +307,10 @@ import {
   ArrowLeftIcon
 } from '@heroicons/vue/24/outline'
 import { apiClient } from '@/services/apiClient'
+import SelectMenu from '@/shared/components/ui/SelectMenu.vue'
+import { DsBadge, DsButton, DsDrawer, DsEmptyState } from '@/shared/components/ds'
+import RowActionMenu from '@/features/owners/components/directory/RowActionMenu.vue'
+import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/vue/24/outline'
 
 const { t } = useI18n()
 
@@ -436,6 +362,24 @@ const pendingMembers = ref<Owner[]>([])
 const isAddingMembers = ref(false)
 let searchTimeout: ReturnType<typeof setTimeout> | null = null
 
+// ---- list paging (25 by default, like the owners list) ----
+const page = ref(1)
+const pageSize = ref(25)
+const pageSizeValue = computed({
+  get: () => String(pageSize.value),
+  set: (v: string) => {
+    pageSize.value = Number(v)
+    page.value = 1
+  },
+})
+const pageSizeOptions = [25, 50, 100].map((n) => ({ value: String(n), label: t('ownerDirectory.pager.perPage', { count: n }) }))
+const typeOptions = computed(() => [
+  { value: 'manual', label: t('navigation.ownerGroups.types.manual') },
+  { value: 'rule_based', label: t('navigation.ownerGroups.types.ruleBased') },
+  { value: 'hybrid', label: t('navigation.ownerGroups.types.hybrid') },
+])
+const typeTone = (type: string) => (({ manual: 'emerald', rule_based: 'violet', hybrid: 'amber' }) as const)[type as 'manual'] ?? 'slate'
+
 const filteredGroups = computed(() => {
   if (!searchQuery.value) return groups.value
   const q = searchQuery.value.toLowerCase()
@@ -443,6 +387,26 @@ const filteredGroups = computed(() => {
     matchesSearch(g.name, q) || matchesSearch(g.description, q)
   )
 })
+
+const pageCount = computed(() => Math.max(1, Math.ceil(filteredGroups.value.length / pageSize.value)))
+const pagedGroups = computed(() => filteredGroups.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+const rangeFrom = computed(() => (filteredGroups.value.length === 0 ? 0 : (page.value - 1) * pageSize.value + 1))
+const rangeTo = computed(() => Math.min(filteredGroups.value.length, page.value * pageSize.value))
+watch(searchQuery, () => (page.value = 1))
+
+function groupMenu(group: OwnerGroup) {
+  const items = [{ id: 'open', label: t('ownerDirectory.menu.view') }]
+  if (!group.is_system) {
+    items.push({ id: 'edit', label: t('navigation.ownerGroups.edit') })
+    items.push({ id: 'delete', label: t('navigation.ownerGroups.delete'), danger: true } as never)
+  }
+  return items
+}
+function onGroupAction(action: string, group: OwnerGroup) {
+  if (action === 'open') selectGroup(group)
+  else if (action === 'edit') editGroup(group)
+  else if (action === 'delete') confirmDelete(group)
+}
 
 const isOwnerInGroup = (ownerId: string) => {
   return groupMembers.value.some(m => m.id === ownerId)
@@ -643,3 +607,9 @@ onMounted(() => {
   fetchGroups()
 })
 </script>
+
+<style scoped>
+.pager-btn {
+  @apply flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 bg-white text-primary-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-40;
+}
+</style>

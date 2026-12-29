@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -70,4 +71,45 @@ func tstzToTimePtr(ts pgtype.Timestamptz) *time.Time {
 	}
 	t := ts.Time.UTC()
 	return &t
+}
+
+// pgInt4FromPtr maps a nullable *int to a pgtype.Int4 (nil ⇒ SQL NULL).
+func pgInt4FromPtr(v *int) pgtype.Int4 {
+	if v == nil {
+		return pgtype.Int4{}
+	}
+	return pgtype.Int4{Int32: int32(*v), Valid: true}
+}
+
+// pgInt4ToPtr returns nil for a NULL integer.
+func pgInt4ToPtr(v pgtype.Int4) *int {
+	if !v.Valid {
+		return nil
+	}
+	n := int(v.Int32)
+	return &n
+}
+
+// sourceParamsJSON encodes a sourced task's params (an empty object when there are none).
+func sourceParamsJSON(m map[string]interface{}) []byte {
+	if len(m) == 0 {
+		return []byte("{}")
+	}
+	b, err := json.Marshal(m)
+	if err != nil {
+		return []byte("{}")
+	}
+	return b
+}
+
+// sourceParamsMap decodes a sourced task's params; nil when there are none.
+func sourceParamsMap(b []byte) map[string]interface{} {
+	if len(b) == 0 {
+		return nil
+	}
+	var m map[string]interface{}
+	if err := json.Unmarshal(b, &m); err != nil || len(m) == 0 {
+		return nil
+	}
+	return m
 }

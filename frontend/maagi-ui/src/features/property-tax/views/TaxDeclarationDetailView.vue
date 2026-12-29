@@ -215,7 +215,7 @@
       <DocumentTextIcon class="mx-auto h-12 w-12 text-gray-400" />
       <h3 class="mt-2 text-sm font-medium text-gray-900">Declaration not found</h3>
       <p class="mt-1 text-sm text-gray-500">The tax declaration you're looking for doesn't exist or has been removed.</p>
-      <router-link to="/property-tax/declarations" class="mt-4 inline-flex items-center btn-primary">
+      <router-link :to="{ name: 'property-tax-declaration-records' }" class="mt-4 inline-flex items-center btn-primary">
         Back to Tax Records
       </router-link>
     </div>
@@ -420,7 +420,7 @@ function goBack() {
   // Preserve the year when going back to the list
   const year = route.query.year
   router.push({
-    name: 'property-tax-declarations',
+    name: 'property-tax-declaration-records',
     query: year ? { year } : {}
   })
 }

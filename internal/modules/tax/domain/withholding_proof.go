@@ -61,6 +61,9 @@ type WithheldRent struct {
 	RenterName   string
 	OwnerName    string
 	PropertyName string
+	// RenterTaxNumber is the renter's tax number (Côte d'Ivoire: the NCC, carried by the tax authority
+	// receipt); empty when the agency has not recorded it.
+	RenterTaxNumber string
 }
 
 // WithholdingProofDocument is a file given as proof, tagged with the proof code it answers.

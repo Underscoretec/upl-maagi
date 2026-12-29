@@ -34,7 +34,7 @@
       "renter_payments": { "title": "Paiements des locataires", "description": "Paiements de loyer avec reçus et factures en ligne optionnels (ZIP)" },
       "owner_disbursements": { "title": "Reversements aux propriétaires", "description": "Reversements avec pièces jointes optionnelles (ZIP)" },
       "expenses": { "title": "Dépenses", "description": "Dépenses avec reçus optionnels ; crée les fournisseurs automatiquement" },
-      "tax_records": { "title": "Dossiers fiscaux", "description": "Évaluations et paiements de la taxe foncière" },
+      "tax_records": { "title": "Situation fiscale d'ouverture", "description": "La situation d'ouverture des dossiers fiscaux : avis par total, estimations, arriérés, montants réglés" },
       "legacy_combo": { "title": "Migrer depuis un autre système", "description": "Migration guidée des propriétaires, biens, unités, locataires, baux et historique financier" },
       "documents": { "title": "Documents en masse", "description": "Téléversez une archive ZIP et liez les documents aux enregistrements existants" }
     },
@@ -182,7 +182,7 @@
       "title": "Télécharger le Modèle CSV",
       "description": "Utilisez notre modèle pour vous assurer que vos données sont correctement formatées",
       "infoTitle": "Informations sur le Modèle",
-      "infoMessage": "Téléchargez le modèle CSV pour votre type d'importation. Le modèle comprend toutes les colonnes obligatoires et des données exemples pour vous aider à formater correctement votre fichier.",
+      "infoMessage": "Téléchargez le modèle CSV pour votre type d'importation : il contient les colonnes du format attendu, dans l'ordre. Remplissez une ligne par enregistrement.",
       "button": "Télécharger le Modèle",
       "skipMessage": "Vous avez déjà un fichier formaté ? Continuez pour le téléverser"
     },
@@ -247,6 +247,7 @@
         "warning_owner_salutation_unknown": "La civilité « {value} » de la colonne {column} n'est pas reconnue, elle est laissée vide. Utilisez M., Mme, Mlle, Dr, Me ou Pr.",
         "warning_owner_manager_salutation_unknown": "La civilité « {value} » de la colonne {column} n'est pas reconnue, elle est laissée vide. Utilisez M., Mme, Mlle, Dr, Me ou Pr.",
         "warning_renter_salutation_unknown": "La civilité « {value} » de la colonne {column} n'est pas reconnue, elle est laissée vide. Utilisez M., Mme, Mlle, Dr, Me ou Pr.",
+        "warning_legal_form_unknown": "La forme juridique « {value} » de la colonne {column} n'est pas reconnue, elle est laissée vide. Utilisez par exemple SARL, SA, SAS, GIE, SCI ou Autre.",
         "warning_owner_salutation_ignored": "La civilité de ce propriétaire est ignorée : il est représenté par son gérant. Indiquez la civilité dans la colonne de civilité du gérant.",
         "warning_owner_manager_salutation_ignored": "La civilité du gérant est ignorée car la ligne n'a pas de nom de gérant."
       }
@@ -307,8 +308,9 @@
       "description": "Importer les baux avec les informations des locataires dans un seul fichier - crée les locataires et les baux ensemble"
     },
     "tax_records": {
-      "label": "Registres Fiscaux",
-      "description": "Importer les évaluations fiscales foncières et les enregistrements de paiement à partir des fichiers gouvernementaux"
+      "fileName": "situation_fiscale_ouverture_modele.csv",
+      "label": "Situation fiscale d'ouverture",
+      "description": "Une ligne par bien imposable et par exercice : crée les dossiers fiscaux et enregistre le total de l'avis, l'estimation, les arriérés, les pénalités, le montant réglé et les notes internes. Faites correspondre votre propre tableau au modèle."
     },
     "invoices": {
       "label": "Factures",
@@ -701,5 +703,33 @@
     "importCompleted": "Importation terminée avec succès",
     "importCancelled": "Importation annulée",
     "reportDownloaded": "Rapport téléchargé avec succès"
-  }
+  },
+  "taxOpening": {
+      "help": "Une ligne par bien imposable (un bien, ou l'un de ses lots) et par exercice. L'exercice doit être ouvert. Montants dans la devise de l'agence. Colonnes :",
+      "required": "obligatoire",
+      "columns": {
+        "owner_code": "Le code du propriétaire (owner_code ou legacy_owner_id est obligatoire)",
+        "legacy_owner_id": "L'identifiant du propriétaire dans l'ancien système",
+        "property_code": "Le code du bien ; facultatif quand le propriétaire n'a qu'un bien",
+        "legacy_property_id": "L'identifiant du bien dans l'ancien système",
+        "fiscal_year": "L'exercice (doit être ouvert)",
+        "taxpayer_account": "Le numéro de compte tel qu'imprimé sur l'avis, sans espaces (1234567A)",
+        "taxpayer_type": "individual, individual_enterprise ou legal_entity (par défaut : la catégorie du propriétaire)",
+        "accounting_post": "Le poste comptable où l'avis se paie",
+        "cadastral_reference": "La parcelle ou le lot ; distingue plusieurs lots d'un même bien",
+        "article_number": "La clé de la recette sur l'avis, les reçus et la fiche de compte",
+        "notice_number": "Le numéro de l'avis tel qu'imprimé",
+        "notice_date": "La date de l'avis (AAAA-MM-JJ)",
+        "notice_total": "L'impôt de l'avis (enregistre l'avis et ses échéances)",
+        "instalment_terms": "L'échéancier imprimé sur l'avis : individual (4) ou legal_entity (2)",
+        "estimated_total": "Le montant communiqué au propriétaire avant l'avis",
+        "previous_year_total": "L'impôt de l'année précédente",
+        "arrears": "Ce qui était dû pour les années antérieures au début de l'exercice",
+        "penalties": "Les pénalités de l'exercice",
+        "paid_to_date": "Ce qui a été réglé sur les arriérés et l'exercice (les arriérés d'abord)",
+        "paid_to_date_on": "La date à laquelle le montant réglé est connu (AAAA-MM-JJ)",
+        "balance": "Contrôle : arriérés + avis + pénalités − montant réglé",
+        "internal_notes": "La note interne de l'agence (jamais montrée au propriétaire)"
+      }
+    }
 }

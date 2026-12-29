@@ -39,7 +39,7 @@ var leaseSearchExprs = []string{
 	"rental.leases.lease_number",
 	"p.title",
 	"p.property_code",
-	"TRIM(BOTH ' ' FROM CASE WHEN r.renter_type IN ('company','association','government') THEN COALESCE(r.company_name, '') ELSE COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, '') END)",
+	"TRIM(BOTH ' ' FROM CASE WHEN r.renter_type NOT IN ('individual', 'individual_enterprise') THEN COALESCE(r.company_name, '') ELSE COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, '') END)",
 	"r.email",
 }
 
@@ -64,9 +64,9 @@ const leaseBaseColumns = `
 // join-enriched reads (List, GetByIDWithTenant).
 const leaseEnrichedColumns = `
 	p.title AS property_name, p.property_code, u.unit_number,
-	TRIM(BOTH ' ' FROM CASE WHEN r.renter_type IN ('company','association','government') THEN COALESCE(r.company_name, '') ELSE COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, '') END) AS renter_name,
+	TRIM(BOTH ' ' FROM CASE WHEN r.renter_type NOT IN ('individual', 'individual_enterprise') THEN COALESCE(r.company_name, '') ELSE COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, '') END) AS renter_name,
 	r.renter_code, r.email AS renter_email, r.phone AS renter_phone,
-	CASE WHEN COALESCE(r.renter_type::text,'individual') = 'individual' THEN NULLIF(r.salutation,'') END AS renter_salutation`
+	CASE WHEN COALESCE(r.renter_type::text,'individual') IN ('individual', 'individual_enterprise') THEN NULLIF(r.salutation,'') END AS renter_salutation`
 
 // leaseNullEnrichment fills the 8 enrichment slots with NULL for the base-only
 // reads (FindByProperty/Status/…) so scanLeaseRow reads them back as nil —

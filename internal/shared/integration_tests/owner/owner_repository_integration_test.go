@@ -3,6 +3,7 @@
 package owner
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -116,15 +117,28 @@ func TestOwnerRepo_ListSearchUpdateDelete(t *testing.T) {
 	}
 	assert.True(t, found, "search should surface Ada Lovelace")
 
-	// Update
+	// Update (the postal address round-trips through the writer and the readers)
 	a.FirstName = "Augusta"
+	a.PostalAddress = &shared.PostalAddress{Fields: map[string]string{"zone": "08", "box": "2422", "city": "Abidjan"}, Line: "08 BP 2422 Abidjan 08"}
 	require.NoError(t, repo.Update(ctx, a))
 	got, err := repo.GetByID(ctx, f.tenA, a.ID)
 	require.NoError(t, err)
+	require.NotNil(t, got.PostalAddress)
+	assert.Equal(t, "08 BP 2422 Abidjan 08", got.PostalAddress.Line)
+	assert.Equal(t, "2422", got.PostalAddress.Fields["box"])
+	listed, err := repo.List(ctx, f.tenA, ownerDomain.OwnerFilters{Search: "augusta", Page: 1, Limit: 10})
+	require.NoError(t, err)
+	require.NotEmpty(t, listed.Owners)
+	require.NotNil(t, listed.Owners[0].PostalAddress, "the list reader reads it too")
 	assert.Equal(t, "Augusta", got.FirstName)
 
-	// Soft delete (status='deleted') → excluded from reads
+	// Soft delete (status 'deleted' and the deletion time in deleted_at) → excluded from reads
 	require.NoError(t, repo.Delete(ctx, f.tenA, a.ID))
+	var deletedAtSet bool
+	require.NoError(t, f.pool.QueryRow(context.Background(),
+		`SELECT deleted_at IS NOT NULL FROM owner.owners WHERE id = $1`, a.ID.UUID()).Scan(&deletedAtSet))
+	assert.True(t, deletedAtSet, "a deleted owner has its deletion time")
+	assert.Error(t, repo.Delete(ctx, f.tenA, a.ID), "deleting it again finds nothing")
 	_, err = repo.GetByID(ctx, f.tenA, a.ID)
 	assert.Error(t, err, "GetByID on a deleted owner errors (not found)")
 	gone, err := repo.GetByEmail(ctx, f.tenA, "ada@test.local")

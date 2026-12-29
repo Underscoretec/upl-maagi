@@ -187,6 +187,7 @@ func TestOwnerFundsTotals_CountsTaxReserveAndOwingOutsideIt(t *testing.T) {
 func TestOwnerFundsLineKind_TaxReserve(t *testing.T) {
 	assert.Equal(t, OwnerFundsLineTaxReserve, OwnerFundsLineKind("owner_tax_reserve"))
 	assert.Equal(t, OwnerFundsLineTaxReserve, OwnerFundsLineKind("owner_tax_reserve_release"))
+	assert.Equal(t, OwnerFundsLineExpense, OwnerFundsLineKind("owner_tax_reserve_payment"), "tax paid from the reserve is paid on the owner's behalf")
 }
 
 // The disbursement locked-funds check reads Available, so a reserve reduces what can be paid out.

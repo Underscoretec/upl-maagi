@@ -34,6 +34,7 @@ export type TaskCategory =
   | 'dispute'
   | 'rental'
   | 'general'
+  | 'tax'
 
 /** Mirrors the tasks domain Task JSON (snake_case). omitempty fields are optional. */
 export interface Task {
@@ -56,6 +57,14 @@ export interface Task {
   completed_at?: string
   reminder_sent_at?: string
   overdue_notified_at?: string
+  /** The module that opens and closes the task (`tax`); absent for a task people manage. */
+  source?: string
+  /** What a sourced task is about: `<kind>:<record id>`. */
+  source_key?: string
+  /** Values a sourced task is worded with; `kind` names the task. */
+  source_params?: Record<string, unknown>
+  /** Minutes an agent spent on the task. */
+  time_spent_minutes?: number
 }
 
 /** Mirrors TaskListResponse (dto.go). */
@@ -74,6 +83,11 @@ export interface ListTasksParams {
   status?: string
   category?: string
   overdue?: boolean
+  related_entity_type?: string
+  related_entity_id?: string
+  /** Only tasks a module opened (`tax`). */
+  source?: string
+  source_key_prefix?: string
   limit?: number
   offset?: number
 }
@@ -91,7 +105,7 @@ export interface CreateTaskRequest {
 }
 
 /** PATCH action verbs accepted by the task handler. */
-export type TaskAction = 'assign' | 'reassign' | 'start' | 'complete' | 'snooze' | 'cancel'
+export type TaskAction = 'assign' | 'reassign' | 'start' | 'complete' | 'snooze' | 'cancel' | 'set_time_spent'
 
 /** Mirrors PatchTaskRequest (dto.go). */
 export interface PatchTaskRequest {
@@ -99,6 +113,7 @@ export interface PatchTaskRequest {
   assignee_user_id?: string
   snoozed_until?: string
   reason?: string
+  time_spent_minutes?: number | null
 }
 
 interface ApiEnvelope<T> {

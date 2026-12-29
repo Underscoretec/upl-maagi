@@ -355,17 +355,10 @@ describe('Owner Store', () => {
       expect(storeOwner?.firstName).toBe(updateRequest.firstName)
     })
 
-    it('should update owner with address and tax info', async () => {
+    it('should update owner with the tax management preference and default commission (flat fields)', async () => {
       const updateRequest: UpdateOwnerRequest = {
-        address: {
-          street: '123 New Street',
-          city: 'New City',
-          region: 'New Region',
-          postalCode: '12345',
-          country: 'Country'
-        },
         taxInfo: {
-          taxManagementPreference: 'agency_managed',
+          taxManagementPreference: 'agency',
           defaultCommissionType: 'percentage',
           defaultCommissionValue: 10
         }
@@ -376,12 +369,9 @@ describe('Owner Store', () => {
           success: true,
           data: {
             ...mockOwner,
-            address: { ...updateRequest.address, postal_code: updateRequest.address?.postalCode },
-            tax_info: {
-              tax_management_preference: updateRequest.taxInfo?.taxManagementPreference,
-              default_commission_type: updateRequest.taxInfo?.defaultCommissionType,
-              default_commission_value: updateRequest.taxInfo?.defaultCommissionValue
-            },
+            tax_management_preference: 'agency',
+            default_commission_type: 'percentage',
+            default_commission_value: 10,
             first_name: mockOwner.firstName,
             last_name: mockOwner.lastName,
             owner_type: mockOwner.ownerType,
@@ -395,22 +385,14 @@ describe('Owner Store', () => {
 
       const result = await ownerStore.updateOwner(mockOwner.id, updateRequest)
 
+      // Only the given fields are sent, flat; the legacy address block is not sent anymore.
       expect(mockApiClient.put).toHaveBeenCalledWith(`/owners/${mockOwner.id}`, {
-        address: {
-          street: '123 New Street',
-          city: 'New City',
-          region: 'New Region',
-          postal_code: '12345',
-          country: 'Country'
-        },
-        tax_info: {
-          tax_management_preference: 'agency_managed',
-          default_commission_type: 'percentage',
-          default_commission_value: 10
-        }
+        tax_management_preference: 'agency',
+        default_commission_type: 'percentage',
+        default_commission_value: 10
       })
-
-      expect(result?.address).toEqual(updateRequest.address)
+      expect(result?.taxInfo?.taxManagementPreference).toBe('agency')
+      expect(result?.taxInfo?.defaultCommissionType).toBe('percentage')
     })
 
     it('should handle update owner error', async () => {

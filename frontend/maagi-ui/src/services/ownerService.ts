@@ -93,6 +93,18 @@ export class OwnerService {
   }
 
   /**
+   * Save the succession details of an estate owner (PUT /owners/:id/succession). The backend opens the
+   * pending case when the owner is created; this records who died, when, and how many heirs.
+   */
+  async saveSuccession(
+    ownerId: string,
+    body: { deceased_salutation?: string; deceased_name?: string; death_date?: string; heir_count?: number },
+  ): Promise<unknown> {
+    const response: AxiosResponse<ApiResponse<unknown>> = await apiClient.put(`${this.baseUrl}/${ownerId}/succession`, body)
+    return handleApiResponse(response)
+  }
+
+  /**
    * Create a bank account for an owner.
    *
    * Body is snake_case at the wire to match the backend
@@ -114,6 +126,7 @@ export class OwnerService {
       currency?: string
       isPrimary?: boolean
       notes?: string
+      label?: string
     },
   ): Promise<unknown> {
     const body = {
@@ -127,6 +140,7 @@ export class OwnerService {
       currency: data.currency ?? '',
       is_primary: data.isPrimary ?? false,
       notes: data.notes ?? '',
+      ...(data.label ? { label: data.label } : {}),
     }
     const response: AxiosResponse<ApiResponse<unknown>> = await apiClient.post(
       `${this.baseUrl}/${ownerId}/bank-accounts`,
@@ -167,6 +181,7 @@ export class OwnerService {
       isActive: boolean
       currency: string
       notes: string
+      label: string
     }>,
   ): Promise<unknown> {
     const body: Record<string, unknown> = {}
@@ -181,6 +196,7 @@ export class OwnerService {
     if (patch.isActive !== undefined) body.is_active = patch.isActive
     if (patch.currency !== undefined) body.currency = patch.currency
     if (patch.notes !== undefined) body.notes = patch.notes
+    if (patch.label !== undefined) body.label = patch.label
     const response: AxiosResponse<ApiResponse<unknown>> = await apiClient.patch(
       `${this.baseUrl}/${ownerId}/bank-accounts/${accountId}`,
       body,

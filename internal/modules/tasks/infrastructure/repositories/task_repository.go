@@ -134,6 +134,31 @@ func (r *taskRepository) MarkOverdueNotified(ctx context.Context, id, tenantID s
 	return nil
 }
 
+// ListOpenBySource returns the tasks a source module holds open (not done or cancelled).
+func (r *taskRepository) ListOpenBySource(ctx context.Context, tenantID sharedDomain.ID, source string) ([]*domain.Task, error) {
+	role := database.UserRoleFromContext(ctx)
+	var out []*domain.Task
+	err := database.InTenantTx(ctx, r.pool, tenantID.String(), role,
+		func(ctx context.Context, tx pgx.Tx) error {
+			rows, err := taskssqlc.NewQuerier(tx).ListOpenSourcedTasks(ctx, tasksdb.ListOpenSourcedTasksParams{
+				TenantID: idToPgUUID(tenantID),
+				Source:   pgText(source),
+			})
+			if err != nil {
+				return err
+			}
+			out = make([]*domain.Task, 0, len(rows))
+			for _, row := range rows {
+				out = append(out, taskRowToDomain(row))
+			}
+			return nil
+		})
+	if err != nil {
+		return nil, fmt.Errorf("failed to list sourced tasks: %w", err)
+	}
+	return out, nil
+}
+
 // taskSortColumn is the single sort key List uses — due_at (NULLS LAST),
 // newest-created secondary — matching the "My Day" access pattern (soonest
 // due first). No user-controlled sort_by input exists yet, unlike documents'
@@ -245,6 +270,12 @@ func buildTaskFilter(filter domain.TaskFilter) (string, []any) {
 	if filter.RelatedEntityID != nil {
 		add("related_entity_id = $%d", idToPgUUID(*filter.RelatedEntityID))
 	}
+	if filter.Source != "" {
+		add("source = $%d", filter.Source)
+	}
+	if filter.SourceKeyPrefix != "" {
+		add("starts_with(source_key, $%d)", filter.SourceKeyPrefix)
+	}
 	return where, args
 }
 
@@ -271,6 +302,10 @@ func taskToCreateParams(t *domain.Task) tasksdb.CreateTaskParams {
 		UpdatedAt:         pgTimestamptz(t.UpdatedAt),
 		CreatedBy:         idToPgUUID(t.CreatedBy),
 		UpdatedBy:         idToPgUUID(t.UpdatedBy),
+		Source:            pgText(t.Source),
+		SourceKey:         pgText(t.SourceKey),
+		SourceParams:      sourceParamsJSON(t.SourceParams),
+		TimeSpentMinutes:  pgInt4FromPtr(t.TimeSpentMinutes),
 	}
 }
 
@@ -293,6 +328,8 @@ func taskToUpdateParams(t *domain.Task) tasksdb.UpdateTaskParams {
 		OverdueNotifiedAt: pgTimestamptzFromPtr(t.OverdueNotifiedAt),
 		UpdatedAt:         pgTimestamptz(t.UpdatedAt),
 		UpdatedBy:         idToPgUUID(t.UpdatedBy),
+		SourceParams:      sourceParamsJSON(t.SourceParams),
+		TimeSpentMinutes:  pgInt4FromPtr(t.TimeSpentMinutes),
 	}
 }
 
@@ -311,6 +348,10 @@ func taskRowToDomain(row tasksdb.TaskTask) *domain.Task {
 		CompletedAt:       tstzToTimePtr(row.CompletedAt),
 		ReminderSentAt:    tstzToTimePtr(row.ReminderSentAt),
 		OverdueNotifiedAt: tstzToTimePtr(row.OverdueNotifiedAt),
+		Source:            textVal(row.Source),
+		SourceKey:         textVal(row.SourceKey),
+		SourceParams:      sourceParamsMap(row.SourceParams),
+		TimeSpentMinutes:  pgInt4ToPtr(row.TimeSpentMinutes),
 	}
 	t.ID = pgUUIDToID(row.ID)
 	t.TenantID = pgUUIDToID(row.TenantID)

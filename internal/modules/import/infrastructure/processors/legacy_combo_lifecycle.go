@@ -49,7 +49,7 @@ func (p *LegacyComboImportProcessor) PreProcess(ctx context.Context, job *import
 	// before processing rows. This is idempotent — existing rows are left unchanged.
 	// Failure is non-fatal: a warning is logged and the import proceeds.
 	if p.agencyAccountService != nil && job != nil {
-		if err := p.agencyAccountService.EnsureAccountsProvisioned(ctx, job.TenantID, job.CreatedBy, "XOF"); err != nil {
+		if err := p.agencyAccountService.EnsureAccountsProvisioned(ctx, job.TenantID, job.CreatedBy, ""); err != nil {
 			fmt.Printf("[LegacyComboImport] Warning: failed to ensure agency accounts for tenant %s: %v\n", job.TenantID, err)
 		}
 	}

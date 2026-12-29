@@ -43,6 +43,9 @@ export interface OwnerAdvance {
   recoupment_rate?: number | null
   recoupment_fixed?: MoneyResponse | null
   reason: string
+  /** 'tax_payment' for an advance of a tax payment's shortfall, paid when that payment is sent. */
+  source?: string
+  tax_payment_id?: string
   notes?: string
   kind?: string
   funding_source?: AdvanceFundingSource | string

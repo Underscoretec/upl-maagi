@@ -55,7 +55,7 @@ func (r *SqlcRentWithholdingReader) ListWithheldRent(ctx context.Context, tenant
 				OwnerType: row.OwnerType, TaxpayerType: domain.TaxpayerType(row.TaxpayerType),
 				PeriodStart: row.PeriodStart.Time.UTC(), PeriodEnd: row.PeriodEnd.Time.UTC(), Amount: row.Amount,
 				Currency: row.Currency.String, LeaseNumber: row.LeaseNumber, RenterName: row.RenterName,
-				OwnerName: row.OwnerName, PropertyName: row.PropertyName,
+				OwnerName: row.OwnerName, PropertyName: row.PropertyName, RenterTaxNumber: row.RenterTaxNumber,
 			})
 		}
 		return nil
@@ -64,11 +64,12 @@ func (r *SqlcRentWithholdingReader) ListWithheldRent(ctx context.Context, tenant
 }
 
 // LeaseWithholdingOwner is a lease's withholding period and its property owner's type and tax profile
-// category.
+// category and subcategory.
 type LeaseWithholdingOwner struct {
-	From, To     *time.Time
-	OwnerType    string
-	TaxpayerType domain.TaxpayerType
+	From, To            *time.Time
+	OwnerType           string
+	TaxpayerType        domain.TaxpayerType
+	TaxpayerSubcategory string
 }
 
 // GetLeaseWithholdingOwner reads a lease's withholding period and owner (found=false for no lease).
@@ -85,7 +86,7 @@ func (r *SqlcRentWithholdingReader) GetLeaseWithholdingOwner(ctx context.Context
 		}
 		found = true
 		out = LeaseWithholdingOwner{From: dateToTimePtr(row.WithholdingFrom), To: dateToTimePtr(row.WithholdingTo),
-			OwnerType: row.OwnerType, TaxpayerType: domain.TaxpayerType(row.TaxpayerType)}
+			OwnerType: row.OwnerType, TaxpayerType: domain.TaxpayerType(row.TaxpayerType), TaxpayerSubcategory: row.TaxpayerSubcategory}
 		return nil
 	})
 	return out, found, err
@@ -104,4 +105,3 @@ func (r *SqlcRentWithholdingReader) CountryLanguage(ctx context.Context, tenantI
 	})
 	return lang, err
 }
-

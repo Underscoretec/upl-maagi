@@ -69,6 +69,9 @@ type AgencyAccountService struct {
 	tx        persistence.TxManager
 	pgxWriter agencyAccountTxWriter
 
+	// tenantCurrency resolves the agency's currency for an account opened on first use.
+	tenantCurrency TenantCurrencyResolver
+
 	// M2: per-bucket balance projection (cash / commission / deposit_liability).
 	// When wired, GetStats reads NetBalance (commission) and TrustCash (cash)
 	// from the ledger projection instead of the per-kind row scalars — the
@@ -96,6 +99,13 @@ func (s *AgencyAccountService) WithBucketBalanceReader(r agencyBucketBalanceRead
 // driver-free write paths.
 func (s *AgencyAccountService) WithAgencyAccountPgxWriter(w agencyAccountTxWriter) *AgencyAccountService {
 	s.pgxWriter = w
+	return s
+}
+
+// WithTenantCurrency wires the agency currency resolver: the agency account is
+// opened in the agency's currency. Returns the receiver for chaining.
+func (s *AgencyAccountService) WithTenantCurrency(r TenantCurrencyResolver) *AgencyAccountService {
+	s.tenantCurrency = r
 	return s
 }
 
@@ -225,7 +235,7 @@ func (s *AgencyAccountService) GetOrCreateAccount(ctx context.Context, tenantID,
 	// whose own savepoint-based race guard mirrors the GORM GetOrCreate. A single
 	// self-contained operation, so it opens its own tenant-scoped tx (no
 	// WithinTenantTx wrapper needed).
-	account, err := s.pgxWriter.GetOrCreateCtx(ctx, tenantID, userID, "XOF")
+	account, err := s.pgxWriter.GetOrCreateCtx(ctx, tenantID, userID, currencyFor(ctx, s.tenantCurrency, tenantID, ""))
 	if err != nil {
 		return nil, fmt.Errorf("failed to get or create agency account: %w", err)
 	}
@@ -243,9 +253,7 @@ func (s *AgencyAccountService) EnsureAccountsProvisioned(ctx context.Context, te
 		sharedDomain.Field{Key: "tenant_id", Value: tenantID},
 	)
 
-	if currency == "" {
-		currency = "XOF"
-	}
+	currency = currencyFor(ctx, s.tenantCurrency, tenantID, currency)
 
 	// Driver-free: provisioning runs on the TxManager unit-of-work. The
 	// commission_revenue row uses GetOrCreateCtx (idempotent by design). The cash
@@ -387,7 +395,10 @@ func (s *AgencyAccountService) GetStats(ctx context.Context, tenantID sharedDoma
 	if err != nil {
 		// If no account yet, return zero stats
 		if _, ok := err.(*sharedDomain.NotFoundError); ok {
-			zeroCurrency := "XOF"
+			zeroCurrency := currencyFor(ctx, s.tenantCurrency, tenantID, "")
+			if zeroCurrency == "" {
+				zeroCurrency = "XOF"
+			}
 			return &AgencyStatsResponse{
 				NetBalance:  sharedDomain.NewMoneyFromMinorUnits(0, zeroCurrency),
 				MTDIncome:   sharedDomain.NewMoneyFromMinorUnits(0, zeroCurrency),

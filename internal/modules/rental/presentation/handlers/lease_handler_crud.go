@@ -15,6 +15,7 @@ import (
 
 	"maagi/internal/modules/rental/application/services"
 	rentalDomain "maagi/internal/modules/rental/domain"
+	"maagi/internal/shared/customizations"
 	"maagi/internal/shared/domain"
 	sharedDB "maagi/internal/shared/infrastructure/database"
 	"maagi/internal/shared/presentation"
@@ -113,7 +114,7 @@ func (h *LeaseHandler) ExportLeasesCSV(c *gin.Context) {
 			COALESCE(o.id::text, '')   AS owner_id,
 			COALESCE(o.owner_code, '') AS owner_code,
 			CASE
-				WHEN o.owner_type = 'individual'
+				WHEN o.owner_type IN ('individual', 'individual_enterprise')
 				THEN TRIM(BOTH ' ' FROM COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, ''))
 				ELSE COALESCE(o.company_name, '')
 			END                        AS owner_name,
@@ -155,7 +156,7 @@ SELECT
     COALESCE(r.renter_code, '')      AS renter_code,
     TRIM(BOTH ' ' FROM
         CASE
-            WHEN r.renter_type IN ('company','association','government')
+            WHEN r.renter_type NOT IN ('individual', 'individual_enterprise')
             THEN COALESCE(r.company_name, '')
             ELSE COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, '')
         END
@@ -421,6 +422,10 @@ func (h *LeaseHandler) CreateLease(c *gin.Context) {
 		newRenterReq.BornUpcoming = req.Status != rentalDomain.LeaseStatusActive
 		rp, rErr := h.renterService.CreateRenterProfile(c.Request.Context(), newRenterReq, tenantIDParsed, userIDParsed)
 		if rErr != nil {
+			// A category, legal form or tax number the agency's country refuses answers with its code.
+			if sendRenterInputError(c, rErr) {
+				return
+			}
 			presentation.SendErrorResponse(c, http.StatusBadRequest, "Failed to create renter", rErr)
 			return
 		}
@@ -448,6 +453,9 @@ func (h *LeaseHandler) CreateLease(c *gin.Context) {
 		case services.ErrCannotAttachLiveLeaseToClosedEngagement:
 			statusCode = http.StatusBadRequest
 			message = "lease_engagement_state_mismatch"
+		case services.ErrLeaseEngagementNotForProperty:
+			statusCode = http.StatusBadRequest
+			message = "lease_engagement_property_mismatch"
 		// Kept for any other code path that may still surface the deprecated sentinel.
 		case services.ErrNoActiveRentalEngagement:
 			statusCode = http.StatusBadRequest
@@ -825,12 +833,16 @@ func (h *LeaseHandler) SearchLeases(c *gin.Context) {
 	presentation.SendSuccessResponse(c, http.StatusOK, "Operation completed successfully", response)
 }
 
-// sendFirstPaymentInputsError maps an INVALID_FIRST_PAYMENT_INPUTS domain error, or a renter withholding
-// one, to a coded 400 (the UI localizes the code). Reports whether it responded.
+// sendFirstPaymentInputsError maps an INVALID_FIRST_PAYMENT_INPUTS domain error, a renter withholding one
+// or an unknown new renter category to a coded 400 (the UI localizes the code). Reports whether it
+// responded.
 func sendFirstPaymentInputsError(c *gin.Context, err error) bool {
 	var de *domain.DomainError
 	if errors.As(err, &de) && (de.Type == "INVALID_FIRST_PAYMENT_INPUTS" ||
-		de.Type == rentalDomain.ErrCodeRentWithholdingNotAllowed || de.Type == rentalDomain.ErrCodeRentWithholdingInvalidDate) {
+		de.Type == rentalDomain.ErrCodeRentWithholdingNotAllowed || de.Type == rentalDomain.ErrCodeRentWithholdingInvalidDate ||
+		de.Type == rentalDomain.ErrCodeRentWithholdingNeedsTaxNumber ||
+		de.Type == domain.ErrCodeInvalidPartyCategory || de.Type == domain.ErrCodeInvalidLegalForm || de.Type == domain.ErrCodeInvalidPostalAddress ||
+		de.Type == customizations.ErrCodeInvalidTaxNumber) {
 		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, de.Type, de.Message, nil)
 		return true
 	}

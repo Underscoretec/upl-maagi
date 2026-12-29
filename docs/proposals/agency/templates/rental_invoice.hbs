@@ -176,7 +176,7 @@
     </div>
     <div class="header-right">
       <div class="date-city">
-        {{#if data.city}}{{data.city}}{{else}}Abidjan{{/if}}, le {{formatDate data.invoiceDate "DD/MM/YYYY"}}
+        {{#if data.city}}{{data.city}}, le{{else}}Le{{/if}} {{formatDate data.invoiceDate "DD/MM/YYYY"}}
       </div>
     </div>
   </div>

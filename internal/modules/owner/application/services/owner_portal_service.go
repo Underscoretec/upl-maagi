@@ -345,6 +345,37 @@ type StatementPreview struct {
 	Properties        []StatementPreviewPropertyDTO          `json:"properties"`
 	Expenses          []StatementPreviewExpenseDTO           `json:"expenses"`
 	ScheduledRecovery []StatementPreviewScheduledRecoveryDTO `json:"scheduled_recovery"`
+	// PropertyTax is the Property tax section (the tax reserve over the period and the tax payments in it); absent
+	// when the owner has no reserve activity and paid no tax in the period. It never changes the totals.
+	PropertyTax *StatementPreviewPropertyTaxDTO `json:"property_tax,omitempty"`
+}
+
+// StatementPreviewPropertyTaxDTO is the preview's Property tax section.
+type StatementPreviewPropertyTaxDTO struct {
+	Reserve  StatementPreviewTaxReserveDTO   `json:"reserve"`
+	Payments []StatementPreviewTaxPaymentDTO `json:"payments"`
+}
+
+// StatementPreviewTaxReserveDTO is the owner's tax reserve over the period: opening + set_aside - paid - released = closing.
+type StatementPreviewTaxReserveDTO struct {
+	Opening  StatementPreviewMoneyDTO `json:"opening"`
+	SetAside StatementPreviewMoneyDTO `json:"set_aside"`
+	Paid     StatementPreviewMoneyDTO `json:"paid"`
+	Released StatementPreviewMoneyDTO `json:"released"`
+	Closing  StatementPreviewMoneyDTO `json:"closing"`
+}
+
+// StatementPreviewTaxPaymentDTO is one tax payment of the period; paid_by is agency (from the reserve) or owner.
+type StatementPreviewTaxPaymentDTO struct {
+	Date             string                   `json:"date"`
+	PaidBy           string                   `json:"paid_by"`
+	FiscalYear       int                      `json:"fiscal_year"`
+	InstalmentNumber int                      `json:"instalment_number"`
+	InstalmentCount  int                      `json:"instalment_count"`
+	Property         string                   `json:"property"`
+	Amount           StatementPreviewMoneyDTO `json:"amount"`
+	ReceiptStatus    string                   `json:"receipt_status"`
+	ReceiptNumber    string                   `json:"receipt_number,omitempty"`
 }
 
 // buildEmptyPreview returns a well-shaped preview with all zeros when there is nothing to aggregate.
@@ -445,8 +476,9 @@ func projectSnapshotToPreview(snap *aggregator.OwnerStatementSnapshot, period ag
 			End:   period.End.Format(time.RFC3339),
 			Label: period.Label,
 		},
-		Currency:  currency,
-		IsPreview: true,
+		Currency:    currency,
+		IsPreview:   true,
+		PropertyTax: previewPropertyTax(snap.PropertyTax, money),
 		Totals: StatementPreviewTotalsDTO{
 			GrossRentalIncome: money(snap.Totals.TotalRecovered),
 			AgencyCommission:  money(snap.Totals.TotalCommission),
@@ -457,6 +489,27 @@ func projectSnapshotToPreview(snap *aggregator.OwnerStatementSnapshot, period ag
 		Expenses:          expenses,
 		ScheduledRecovery: scheduled,
 	}
+}
+
+// previewPropertyTax maps the snapshot's Property tax section onto the preview; nil when there is none.
+func previewPropertyTax(section *aggregator.PropertyTaxSection, money func(int64) StatementPreviewMoneyDTO) *StatementPreviewPropertyTaxDTO {
+	if section.Empty() {
+		return nil
+	}
+	r := section.Reserve
+	out := &StatementPreviewPropertyTaxDTO{
+		Reserve: StatementPreviewTaxReserveDTO{
+			Opening: money(r.Opening), SetAside: money(r.SetAside), Paid: money(r.Paid), Released: money(r.Released), Closing: money(r.Closing),
+		},
+		Payments: make([]StatementPreviewTaxPaymentDTO, 0, len(section.Payments)),
+	}
+	for _, p := range section.Payments {
+		out.Payments = append(out.Payments, StatementPreviewTaxPaymentDTO{
+			Date: p.Date, PaidBy: p.PaidBy, FiscalYear: p.FiscalYear, InstalmentNumber: p.InstalmentNumber, InstalmentCount: p.InstalmentCount,
+			Property: p.PropertyLabel, Amount: money(p.Amount), ReceiptStatus: p.ReceiptStatus, ReceiptNumber: p.ReceiptNumber,
+		})
+	}
+	return out
 }
 
 // ========== Annual Statement Operations ==========
@@ -518,7 +571,7 @@ func (s *OwnerPortalService) populateRecoveryFromAggregator(
 	var grandExpenseTotals ownerDomain.MonthlyTotals
 
 	// Read the attribution mode once — avoids N×12 DB round trips for the same setting.
-	annualOpts := aggregator.AggregateOptions{}
+	annualOpts := aggregator.AggregateOptions{SkipPropertyTax: true}
 	if s.attributionModeProvider != nil {
 		mode, modeErr := s.attributionModeProvider.GetOwnerStatementAttributionMode(ctx, tenantID)
 		if modeErr != nil {

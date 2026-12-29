@@ -75,10 +75,7 @@
             @change="currentPage = 1; fetchRenters()"
           >
             <option value="">{{ t('renters.filters.allTypes') }}</option>
-            <option value="individual">{{ t('renter.type.individual') }}</option>
-            <option value="company">{{ t('renter.type.company') }}</option>
-            <option value="association">{{ t('renter.type.association') }}</option>
-            <option value="government">{{ t('renter.type.government') }}</option>
+            <option v-for="opt in categoryOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
           </select>
 
           <!-- Status filter -->
@@ -233,7 +230,7 @@
                   class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
                   :class="getTypeBadgeClass(renter.renter_type)"
                 >
-                  {{ t(`renter.type.${renter.renter_type}`) }}
+                  {{ t(partyCategoryLabelKey(renter.renter_type)) }}
                 </span>
               </td>
               <td class="px-6 py-4">
@@ -472,6 +469,8 @@ import BulkImportWizard from '@/features/import/components/BulkImportWizard.vue'
 import { useBulkImportRefresh } from '@/composables/useBulkImportRefresh'
 import CopyableCode from '@/components/common/CopyableCode.vue'
 import { withSalutation } from '@/utils/salutation'
+import { usePartyCategories } from '@/composables/usePartyCategories'
+import { normalizePartyCategory, partyCategoryLabelKey } from '@/utils/partyCategory'
 
 const router = useRouter()
 const { t } = useI18n()
@@ -509,6 +508,7 @@ const summary = ref<RenterListSummary | null>(null)
 const isLoading = ref(true)
 const searchQuery = ref('')
 const typeFilter = ref('')
+const { options: categoryOptions } = usePartyCategories('renter')
 const statusFilter = ref('')
 const currentPage = ref(1)
 const itemsPerPage = ref(25)
@@ -605,21 +605,25 @@ function getInitials(renter: any): string {
 function getTypeColor(type: string): string {
   const colors: Record<string, string> = {
     individual: 'bg-green-500',
+    individual_enterprise: 'bg-teal-500',
     company: 'bg-blue-500',
-    association: 'bg-purple-500',
-    government: 'bg-amber-500'
+    nonprofit: 'bg-purple-500',
+    public_body: 'bg-amber-500',
+    other_organization: 'bg-gray-500'
   }
-  return colors[type] || 'bg-gray-500'
+  return colors[normalizePartyCategory(type)] || 'bg-gray-500'
 }
 
 function getTypeBadgeClass(type: string): string {
   const classes: Record<string, string> = {
     individual: 'bg-green-100 text-green-800',
+    individual_enterprise: 'bg-teal-100 text-teal-800',
     company: 'bg-blue-100 text-blue-800',
-    association: 'bg-purple-100 text-purple-800',
-    government: 'bg-amber-100 text-amber-800'
+    nonprofit: 'bg-purple-100 text-purple-800',
+    public_body: 'bg-amber-100 text-amber-800',
+    other_organization: 'bg-gray-100 text-gray-800'
   }
-  return classes[type] || 'bg-gray-100 text-gray-800'
+  return classes[normalizePartyCategory(type)] || 'bg-gray-100 text-gray-800'
 }
 
 function getStatusBadgeClass(status: string): string {

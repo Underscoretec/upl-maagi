@@ -33,8 +33,20 @@ func TestImportedRentWithholding(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), *w.From, "the combined import's lease_ columns")
 
+	// true/false is the file's format; spreadsheets write it in capitals, and French Excel as VRAI/FAUX.
+	for _, v := range []string{"true", "TRUE", "True", "VRAI"} {
+		w, err := importedRentWithholding(map[string]string{"lease_withholds_tax": v}, start)
+		require.NoError(t, err, v)
+		require.NotNil(t, w, v)
+	}
+	for _, v := range []string{"false", "FALSE", "FAUX"} {
+		w, err := importedRentWithholding(map[string]string{"lease_withholds_tax": v}, start)
+		require.NoError(t, err, v)
+		assert.Nil(t, w, v)
+	}
+
 	for name, rec := range map[string]map[string]string{
-		"not yes or no":         {"withholds_tax": "maybe"},
+		"not true or false":     {"withholds_tax": "maybe"},
 		"bad date":              {"withholds_tax": "yes", "withholding_from": "01/01/2026"},
 		"date without the flag": {"withholding_from": "2026-01-01"},
 	} {

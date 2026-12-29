@@ -511,6 +511,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
+import { isOrganizationCategory } from '@/utils/partyCategory'
 import { useRouter } from 'vue-router'
 import {
   ArrowLeftIcon,
@@ -654,7 +655,7 @@ const friendlyErrorMessage = computed(() => {
 // ---- Helpers ----
 
 function renterDisplayName(renter: RenterResult): string {
-  if (renter.renter_type === 'company' && renter.company_name) {
+  if (isOrganizationCategory(renter.renter_type) && renter.company_name) {
     return renter.company_name
   }
   const parts = [renter.first_name, renter.last_name].filter(Boolean)

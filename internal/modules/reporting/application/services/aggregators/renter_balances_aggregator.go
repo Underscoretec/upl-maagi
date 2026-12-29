@@ -238,7 +238,7 @@ const invoiceDetailSelectColumns = `SELECT
     l.renter_id                                   AS renter_id,
     COALESCE(r.renter_code, '')                   AS renter_code,
     COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, '') AS renter_name,
-    COALESCE(CASE WHEN COALESCE(r.renter_type, 'individual') = 'individual' THEN NULLIF(r.salutation, '') END, '') AS renter_salutation,
+    COALESCE(CASE WHEN COALESCE(r.renter_type, 'individual') IN ('individual', 'individual_enterprise') THEN NULLIF(r.salutation, '') END, '') AS renter_salutation,
     l.property_id,
     l.unit_id,
     i.period_start::text,
@@ -565,12 +565,12 @@ SELECT
     r.id::text,
     COALESCE(r.renter_code, ''),
     CASE
-        WHEN r.renter_type = 'company'
+        WHEN r.renter_type NOT IN ('individual', 'individual_enterprise')
              AND COALESCE(NULLIF(TRIM(r.company_name), ''), '') <> ''
             THEN r.company_name
         ELSE TRIM(BOTH ' ' FROM COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, ''))
     END AS display_name,
-    COALESCE(CASE WHEN COALESCE(r.renter_type, 'individual') = 'individual' THEN NULLIF(r.salutation, '') END, '') AS salutation
+    COALESCE(CASE WHEN COALESCE(r.renter_type, 'individual') IN ('individual', 'individual_enterprise') THEN NULLIF(r.salutation, '') END, '') AS salutation
 FROM rental.renters r
 WHERE r.id = ANY($1::uuid[])
   AND r.tenant_id = $2::uuid`

@@ -34,7 +34,7 @@
       "renter_payments": { "title": "Renter Payments", "description": "Rent payments with optional receipts and inline invoices (ZIP)" },
       "owner_disbursements": { "title": "Owner Disbursements", "description": "Owner payout records with optional document attachments (ZIP)" },
       "expenses": { "title": "Expenses", "description": "Expense records with optional receipts; auto-creates vendors" },
-      "tax_records": { "title": "Tax Records", "description": "Property tax assessments and payment records" },
+      "tax_records": { "title": "Tax opening position", "description": "The opening position of the tax files: notices by total, estimates, arrears, paid to date" },
       "legacy_combo": { "title": "Migrate from another system", "description": "Guided migration for owners, properties, units, renters, leases, and financial history" },
       "documents": { "title": "Bulk Documents", "description": "Upload a ZIP archive and link documents to existing records" }
     },
@@ -181,7 +181,7 @@
       "title": "Download CSV Template",
       "description": "Use our template to ensure your data is formatted correctly",
       "infoTitle": "Template Information",
-      "infoMessage": "Download the CSV template for your import type. The template includes all required columns and sample data to help you format your file correctly.",
+      "infoMessage": "Download the CSV template for your import type: it has the columns of the expected format, in order. Fill one row per record.",
       "button": "Download Template",
       "skipMessage": "Already have a formatted file? Continue to upload it"
     },
@@ -247,6 +247,7 @@
         "warning_owner_salutation_unknown": "The title \"{value}\" in the column {column} is not recognised, so it is left empty. Use M., Mme, Mlle, Dr, Me or Pr.",
         "warning_owner_manager_salutation_unknown": "The title \"{value}\" in the column {column} is not recognised, so it is left empty. Use M., Mme, Mlle, Dr, Me or Pr.",
         "warning_renter_salutation_unknown": "The title \"{value}\" in the column {column} is not recognised, so it is left empty. Use M., Mme, Mlle, Dr, Me or Pr.",
+        "warning_legal_form_unknown": "The legal form \"{value}\" in the column {column} is not recognised, so it is left empty. Use for example SARL, SA, SAS, GIE, SCI or Other.",
         "warning_owner_salutation_ignored": "The title of this owner is ignored: it is represented by its manager. Put the title in the manager title column instead.",
         "warning_owner_manager_salutation_ignored": "The manager title is ignored because the row has no manager name."
       }
@@ -342,8 +343,9 @@
       "description": "Import leases with renter information in a single file - creates renters and leases together"
     },
     "tax_records": {
-      "label": "Tax Records",
-      "description": "Import property tax assessments and payment records from government spreadsheets"
+      "fileName": "tax_opening_position_template.csv",
+      "label": "Tax opening position",
+      "description": "One row per taxable asset and fiscal year: creates the tax files and records the notice total, estimate, arrears, penalties, paid to date and internal notes. Map your own sheet onto the template."
     },
     "invoices": {
       "label": "Invoices",
@@ -707,5 +709,33 @@
     "importCompleted": "Import completed successfully",
     "importCancelled": "Import cancelled",
     "reportDownloaded": "Report downloaded successfully"
-  }
+  },
+  "taxOpening": {
+      "help": "One row per taxable asset (a property, or a lot of it) and fiscal year. The year must be open. Amounts in the agency currency. Columns:",
+      "required": "required",
+      "columns": {
+        "owner_code": "The owner's code (owner_code or legacy_owner_id is required)",
+        "legacy_owner_id": "The owner's id in the previous system",
+        "property_code": "The property code; optional when the owner has a single property",
+        "legacy_property_id": "The property's id in the previous system",
+        "fiscal_year": "The fiscal year (must be open)",
+        "taxpayer_account": "The account number as printed on the notice, without spaces (1234567A)",
+        "taxpayer_type": "individual, individual_enterprise or legal_entity (default: the owner's category)",
+        "accounting_post": "The accounting post the notice is paid at",
+        "cadastral_reference": "The parcel or lot; tells several lots of one property apart",
+        "article_number": "The tax office's key on the notice, receipts and account statement",
+        "notice_number": "The notice number as printed",
+        "notice_date": "The notice's date (YYYY-MM-DD)",
+        "notice_total": "The tax assessed on the notice (records the notice and its instalments)",
+        "instalment_terms": "The terms printed on the notice: individual (4) or legal_entity (2)",
+        "estimated_total": "The amount communicated to the owner before the notice",
+        "previous_year_total": "Last year's tax",
+        "arrears": "What was owed for earlier years at the start of the year",
+        "penalties": "Penalties of the year",
+        "paid_to_date": "What was paid towards the arrears and the year (the arrears first)",
+        "paid_to_date_on": "The date the paid amount is known at (YYYY-MM-DD)",
+        "balance": "Check: arrears + notice + penalties − paid to date",
+        "internal_notes": "The agency's internal note (never shown to the owner)"
+      }
+    }
 }

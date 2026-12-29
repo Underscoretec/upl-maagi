@@ -1,6 +1,7 @@
 package events
 
 import (
+	"context"
 	"encoding/json"
 	"testing"
 	"time"
@@ -114,7 +115,7 @@ func TestTargetStatusForBalance_Negative_ReturnsOverpaid(t *testing.T) {
 //   - active → closed      (balance == 0)  VALID
 //   - active → pending_payout (balance > 0) VALID
 //   - active → overpaid    (balance < 0)   VALID (since #72 follow-up — handler
-//                                          must transition the account, not skip)
+//     must transition the account, not skip)
 func TestOwnerAccount_ValidTransitions_FromActive_ToClosedAllowed(t *testing.T) {
 	acc := makeOwnerAccount(0, financialDomain.OwnerAccountStatusActive)
 	err := acc.UpdateStatus(financialDomain.OwnerAccountStatusClosed,
@@ -241,18 +242,6 @@ func TestEngagementClosedEvent_EmptyOwnerID_MustBeDetected(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// Unit tests: unique handler name (does not collide with existing handler)
-// ---------------------------------------------------------------------------
-
-func TestEngagementTerminatedHandler_UniqueHandlerName(t *testing.T) {
-	existing := &EngagementClosedFinancialHandler{}
-	p4handler := &EngagementTerminatedOwnerAccountHandler{}
-
-	assert.NotEqual(t, existing.GetHandlerName(), p4handler.GetHandlerName(),
-		"P4 handler must have a distinct name for inbox idempotency tracking")
-}
-
-// ---------------------------------------------------------------------------
 // Unit tests: OwnerAccount.UpdateStatus — invalid transition does not panic
 // ---------------------------------------------------------------------------
 
@@ -271,4 +260,37 @@ func TestOwnerAccount_UpdateStatus_InvalidTransition_ReturnsError(t *testing.T) 
 	assert.NotPanics(t, func() {
 		_ = acc.UpdateStatus(financialDomain.OwnerAccountStatusClosed, "test")
 	})
+}
+
+type listedEngagements []*engagementDomain.Engagement
+
+func (l listedEngagements) FindByOwnerID(context.Context, sharedDomain.ID, sharedDomain.ID) ([]*engagementDomain.Engagement, error) {
+	return l, nil
+}
+
+// The owner account spans all the owner's properties: it is finalised only when the
+// engagement that closed was the owner's last active one.
+func TestEngagementTerminatedHandler_OwnerWithAnotherActiveEngagement(t *testing.T) {
+	ctx := context.Background()
+	owner, tenant := sharedDomain.NewID(), sharedDomain.NewID()
+	closed := &engagementDomain.Engagement{Status: engagementDomain.EngagementStatusClosed}
+	closed.ID = sharedDomain.NewID()
+	other := &engagementDomain.Engagement{Status: engagementDomain.EngagementStatusActive}
+	other.ID = sharedDomain.NewID()
+	paused := &engagementDomain.Engagement{Status: engagementDomain.EngagementStatusPaused}
+	paused.ID = sharedDomain.NewID()
+
+	h := NewEngagementTerminatedOwnerAccountHandler(nil, listedEngagements{closed, other}, nil, nil, nil)
+	active, err := h.ownerHasActiveEngagement(ctx, owner, tenant, closed.ID)
+	assert.NoError(t, err)
+	assert.True(t, active, "another active engagement keeps the account open")
+
+	h = NewEngagementTerminatedOwnerAccountHandler(nil, listedEngagements{closed, paused}, nil, nil, nil)
+	active, err = h.ownerHasActiveEngagement(ctx, owner, tenant, closed.ID)
+	assert.NoError(t, err)
+	assert.False(t, active, "the last active engagement closed: the account is finalised")
+
+	h = NewEngagementTerminatedOwnerAccountHandler(nil, nil, nil, nil, nil)
+	active, _ = h.ownerHasActiveEngagement(ctx, owner, tenant, closed.ID)
+	assert.True(t, active, "without a lister the account is left as is")
 }

@@ -3,6 +3,7 @@ package repositories
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -223,13 +224,30 @@ func (r *SqlcPropertyTaxAccountRepository) ListByOwner(ctx context.Context, tena
 	return accounts, nil
 }
 
-// ListByTenant lists property tax accounts for a tenant with pagination + total.
-func (r *SqlcPropertyTaxAccountRepository) ListByTenant(ctx context.Context, tenantID sharedDomain.ID, offset, limit int) ([]*domain.PropertyTaxAccount, int64, error) {
+// ListByTenant lists property tax accounts for a tenant with pagination + total. A non-empty search keeps the
+// profiles whose owner's name or code matches it.
+func (r *SqlcPropertyTaxAccountRepository) ListByTenant(ctx context.Context, tenantID sharedDomain.ID, search string, offset, limit int) ([]*domain.PropertyTaxAccount, int64, error) {
 	var accounts []*domain.PropertyTaxAccount
 	var total int64
 	role := database.UserRoleFromContext(ctx)
+	search = strings.TrimSpace(search)
 	err := database.InTenantTx(ctx, r.pool, tenantID.String(), role, func(ctx context.Context, tx pgx.Tx) error {
 		q := taxsqlc.NewQuerier(tx)
+		if search != "" {
+			count, err := q.CountPropertyTaxAccountsBySearch(ctx, taxdb.CountPropertyTaxAccountsBySearchParams{TenantID: idToPgUUID(tenantID), Search: search})
+			if err != nil {
+				return err
+			}
+			total = count
+			rows, err := q.ListPropertyTaxAccountsBySearch(ctx, taxdb.ListPropertyTaxAccountsBySearchParams{
+				TenantID: idToPgUUID(tenantID), Search: search, PageOffset: int32(offset), PageLimit: int32(limit),
+			})
+			if err != nil {
+				return err
+			}
+			accounts = rowsToPropertyTaxAccounts(rows)
+			return nil
+		}
 		count, err := q.CountPropertyTaxAccountsByTenant(ctx, idToPgUUID(tenantID))
 		if err != nil {
 			return err

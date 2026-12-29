@@ -339,8 +339,11 @@ func (h *OwnersPropertiesImportHandlerV2) ImportOwnersOnly(c *gin.Context) {
 			companyName = english["company_name"]
 			managerName = english["manager_name"]
 			ownerType = english["owner_type"]
+			if code, ok := domain.ParsePartyCategory(ownerType); ok {
+				ownerType = code
+			}
 			if ownerType == "" {
-				ownerType = "individual"
+				ownerType = domain.PartyCategoryIndividual
 			}
 			phone = english["phone"]
 			if phone == "" {
@@ -375,11 +378,11 @@ func (h *OwnersPropertiesImportHandlerV2) ImportOwnersOnly(c *gin.Context) {
 				errs = append(errs, fmtError(i, "missing required field: email"))
 				continue
 			}
-			if ownerType == "individual" && firstName == "" && lastName == "" {
+			if !domain.IsOrganizationCategory(ownerType) && firstName == "" && lastName == "" {
 				errs = append(errs, fmtError(i, "missing required fields: first_name and last_name for individual owner"))
 				continue
 			}
-			if ownerType != "individual" && companyName == "" {
+			if domain.IsOrganizationCategory(ownerType) && companyName == "" {
 				errs = append(errs, fmtError(i, "missing required field: company_name for non-individual owner"))
 				continue
 			}

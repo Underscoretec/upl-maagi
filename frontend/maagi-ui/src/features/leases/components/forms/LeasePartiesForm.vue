@@ -122,26 +122,15 @@
           <!-- Mode B: new renter inline -->
           <div v-if="!createAsDraft && partyMode === 'new'" class="space-y-4" data-testid="new-renter-form">
             <div>
-              <label class="label">{{ t('leases.wizard.parties.renterType') }} <span class="text-red-500">*</span></label>
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <button
-                  v-for="rt in renterTypes"
-                  :key="rt"
-                  type="button"
-                  :data-testid="`renter-type-${rt}`"
-                  class="flex flex-col items-center gap-1.5 text-sm rounded-lg border px-3 py-3 transition-colors"
-                  :class="newRenter.renterType === rt
-                    ? 'border-blue-500 bg-blue-50 text-blue-700'
-                    : 'border-gray-300 text-gray-600 hover:bg-gray-50'"
-                  @click="newRenter.renterType = rt"
-                >
-                  <component :is="renterTypeIcon[rt]" class="h-6 w-6" aria-hidden="true" />
-                  {{ t(`leases.wizard.parties.renterTypes.${rt}`) }}
-                </button>
-              </div>
+              <label class="label">{{ t('party_categories.label') }} <span class="text-red-500">*</span></label>
+              <PartyCategorySelect
+                v-model="newRenter.renterType"
+                role="renter"
+                data-testid="new-renter-category"
+              />
             </div>
 
-            <div v-if="newRenter.renterType === 'individual'" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div v-if="isNaturalPersonCategory(newRenter.renterType)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div class="flex gap-4">
                 <div class="w-32 shrink-0">
                   <label for="new-renter-salutation" class="label">{{ t('salutation.label') }}</label>
@@ -167,6 +156,11 @@
                 <label class="label">{{ t('leases.wizard.parties.registrationNumber') }}</label>
                 <input v-model="newRenter.registrationNumber" type="text" class="input" />
               </div>
+              <LegalFormSelect
+                id="new-renter-legal-form"
+                v-model="newRenter.legalForm"
+                data-testid="renter-legal-form"
+              />
               <div class="sm:col-span-2 flex gap-4">
                 <div class="w-32 shrink-0">
                   <label for="new-renter-contact-salutation" class="label">{{ t('salutation.label') }}</label>
@@ -179,6 +173,10 @@
               </div>
             </div>
 
+            <div v-if="newRenterHasTaxNumber" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <TaxNumberInput id="new-renter-tax-number" v-model="newRenter.taxNumber" testid="renter-tax-number" />
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label class="label">{{ t('leases.wizard.parties.email') }} <span class="text-red-500">*</span></label>
@@ -188,6 +186,10 @@
                 <label for="new-renter-phone" class="label">{{ t('leases.wizard.parties.phone') }} <span class="text-red-500">*</span></label>
                 <PhoneInput id="new-renter-phone" v-model="newRenter.phone" required @update:valid="newRenterPhoneValid = $event" />
               </div>
+            </div>
+
+            <div v-if="newRenterAsksPostal" data-testid="new-renter-postal-address">
+              <PostalAddressInput v-model="newRenter.postalAddress" />
             </div>
 
             <!-- Identification (feedback #4) -->
@@ -317,19 +319,22 @@
 <script setup lang="ts">
 import { titledPartyName } from '@/utils/partyName'
 import PhoneInput from '@/shared/components/PhoneInput.vue'
+import PostalAddressInput from '@/shared/components/PostalAddressInput.vue'
+import { usePostalAddressSchema } from '@/composables/usePostalAddressSchema'
 import SalutationSelect from '@/components/common/SalutationSelect.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   XMarkIcon,
-  UsersIcon,
-  UserIcon,
-  BuildingOfficeIcon,
-  UserGroupIcon,
-  BuildingLibraryIcon
+  UsersIcon
 } from '@heroicons/vue/24/outline'
-import type { CreateLeaseRequest, AddLeasePartyRequest, PartyRole, RenterType, NewRenterInput } from '@/types/lease'
+import type { CreateLeaseRequest, AddLeasePartyRequest, PartyRole, NewRenterInput } from '@/types/lease'
 import { createApiClient, handleApiResponse } from '@/services/apiClient'
+import PartyCategorySelect from '@/shared/components/PartyCategorySelect.vue'
+import LegalFormSelect from '@/shared/components/LegalFormSelect.vue'
+import { isNaturalPersonCategory, isOrganizationCategory, normalizePartyCategory } from '@/utils/partyCategory'
+import TaxNumberInput from '@/shared/components/TaxNumberInput.vue'
+import { normalizeTaxNumber, useTaxNumberField } from '@/composables/useTaxNumberField'
 import { prospectApi } from '@/services/prospectApi'
 import type { Prospect } from '@/types/prospect'
 
@@ -355,7 +360,6 @@ const emit = defineEmits<{
 
 type PartyMode = 'existing' | 'new' | 'prospect'
 const partyModes: PartyMode[] = ['existing', 'new', 'prospect']
-const renterTypes: RenterType[] = ['individual', 'company', 'association', 'government']
 
 const localData = ref<Partial<CreateLeaseRequest>>({
   renterId: '',
@@ -373,28 +377,29 @@ const showRenterDropdown = ref(false)
 const renters = ref<any[]>([])
 const isLoadingRenters = ref(false)
 
+const taxNumberField = useTaxNumberField()
+// Never for a private individual; every other category (sole proprietors included) may carry one.
+const { asks: asksPostal } = usePostalAddressSchema()
+const newRenterAsksPostal = computed(() => asksPostal('renter', !isNaturalPersonCategory(newRenter.value.renterType)))
+const newRenterHasTaxNumber = computed(() => normalizePartyCategory(newRenter.value.renterType) !== 'individual')
+
 // Mode B — inline new renter
 const newRenter = ref<NewRenterInput>({
   renterType: 'individual',
+  legalForm: '',
   firstName: '',
   lastName: '',
   companyName: '',
   registrationNumber: '',
+  taxNumber: '',
   contactPersonName: '',
   salutation: '',
   email: '',
   phone: '',
+  postalAddress: null,
   idType: '',
   idNumber: ''
 })
-
-// Type icons for the new-party cards (feedback #4).
-const renterTypeIcon: Record<RenterType, unknown> = {
-  individual: UserIcon,
-  company: BuildingOfficeIcon,
-  association: UserGroupIcon,
-  government: BuildingLibraryIcon
-}
 
 // Mode C — approved prospect
 const approvedProspects = ref<Prospect[]>([])
@@ -517,7 +522,12 @@ function syncParty() {
     renterDisplayName = r ? renterLabel(r) : ''
     renterType = r?.renter_type || r?.renterType || ''
   } else if (partyMode.value === 'new') {
-    base.newRenter = { ...newRenter.value }
+    base.newRenter = {
+      ...newRenter.value,
+      legalForm: isOrganizationCategory(newRenter.value.renterType) ? newRenter.value.legalForm : '',
+      taxNumber: newRenterHasTaxNumber.value ? normalizeTaxNumber(newRenter.value.taxNumber || '') : '',
+      postalAddress: newRenterAsksPostal.value ? newRenter.value.postalAddress : null,
+    }
     renterDisplayName = titledPartyName(newRenter.value, t)
     renterType = newRenter.value.renterType
   } else if (partyMode.value === 'prospect') {
@@ -543,10 +553,11 @@ function validate(): boolean {
     isValid = !!localData.value.renterId
   } else if (partyMode.value === 'new') {
     const n = newRenter.value
-    const identity = n.renterType === 'individual'
+    const identity = isNaturalPersonCategory(n.renterType)
       ? !!(n.firstName && n.lastName)
       : !!n.companyName
-    isValid = !!(n.renterType && n.email && n.phone && newRenterPhoneValid.value && identity)
+    const taxOk = !newRenterHasTaxNumber.value || taxNumberField.isValid(n.taxNumber || '')
+    isValid = !!(n.renterType && n.email && n.phone && newRenterPhoneValid.value && identity && taxOk)
   } else {
     isValid = !!selectedProspectId.value
   }

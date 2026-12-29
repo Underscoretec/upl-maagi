@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"time"
 	"math/big"
 	"strings"
 
@@ -218,4 +219,53 @@ func (i *Invoice) DepositPortion(amount, applied sharedDomain.Money) (sharedDoma
 		return sharedDomain.Money{}, false
 	}
 	return sharedDomain.NewMoneyFromMinorUnits(portion, amount.Currency), true
+}
+
+// MonthlyRentBilled is the rent this invoice bills per month: its rent lines (commission-eligible lines other
+// than key money) divided by the months it covers. The months come from the billing period when the invoice
+// has one, else from the rent lines' quantity (a recurring line reads "3 × 150,000"), else one. Fixed and tiered
+// commission is prorated against it, so an invoice earns at most the fee times the months it bills, whatever
+// the lease's rent is today. ok=false when the invoice bills no rent.
+func (i *Invoice) MonthlyRentBilled() (int64, bool) {
+	if i == nil {
+		return 0, false
+	}
+	var rent int64
+	var quantity float64
+	for _, item := range i.Items {
+		if item.Kind == LineKindKeyMoney || !IsCommissionEligibleItem(item) || item.TotalPrice.Amount <= 0 {
+			continue
+		}
+		rent += item.TotalPrice.Amount
+		quantity += item.Quantity
+	}
+	if rent <= 0 {
+		return 0, false
+	}
+	months := 0
+	if i.PeriodStart != nil && i.PeriodEnd != nil && !i.PeriodEnd.Before(*i.PeriodStart) {
+		months = billedMonths(*i.PeriodStart, *i.PeriodEnd)
+	} else if quantity >= 1 {
+		months = int(quantity + 0.5)
+	}
+	if months < 1 {
+		months = 1
+	}
+	return rent / int64(months), true
+}
+
+// billedMonths counts the months a period from start to end (inclusive) covers, rounded to the nearest whole
+// month: 1 Jan–31 Mar is 3, 15 Jan–14 Feb is 1.
+func billedMonths(start, end time.Time) int {
+	end = end.AddDate(0, 0, 1) // inclusive end
+	months := (end.Year()-start.Year())*12 + int(end.Month()) - int(start.Month())
+	anchor := start.AddDate(0, months, 0)
+	if anchor.After(end) {
+		months--
+		anchor = start.AddDate(0, months, 0)
+	}
+	if rest := end.Sub(anchor); rest > 0 && rest >= anchor.AddDate(0, 1, 0).Sub(anchor)/2 {
+		months++
+	}
+	return months
 }

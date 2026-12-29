@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	rentalDomain "maagi/internal/modules/rental/domain"
@@ -22,6 +23,8 @@ type RentWithholdingRuleView struct {
 	// RenterTypes may withhold; LeaseTypes, when not empty, limits the lease types.
 	RenterTypes []string `json:"renter_types"`
 	LeaseTypes  []string `json:"lease_types"`
+	// RequiresRenterTaxNumber: the renter's tax number must be recorded before it withholds.
+	RequiresRenterTaxNumber bool `json:"requires_renter_tax_number"`
 	// Rates lists the rate for each rate category of the owner.
 	Rates  []RentWithholdingRateView  `json:"rates"`
 	Labels map[string]string          `json:"labels"`
@@ -89,6 +92,13 @@ func (s *LeaseService) checkRentWithholding(ctx context.Context, lease *rentalDo
 	if !ok {
 		return notAllowed("this renter cannot withhold on this lease")
 	}
+	rule, err := s.rentWithholdingPolicy.RentWithholdingRule(ctx, tenantID, lease.RentWithholding.From)
+	if err != nil {
+		return err
+	}
+	if rule != nil && rule.RequiresRenterTaxNumber && (renter.TaxNumber == nil || strings.TrimSpace(*renter.TaxNumber) == "") {
+		return domain.NewDomainError(rentalDomain.ErrCodeRentWithholdingNeedsTaxNumber, "record the renter's tax number before it withholds")
+	}
 	return nil
 }
 
@@ -113,6 +123,7 @@ func leaseTypeForSpace(unitType, propertyType string) string {
 type RentWithholdingInput = rentalDomain.RentWithholdingInput
 
 const (
-	ErrCodeRentWithholdingNotAllowed  = rentalDomain.ErrCodeRentWithholdingNotAllowed
-	ErrCodeRentWithholdingInvalidDate = rentalDomain.ErrCodeRentWithholdingInvalidDate
+	ErrCodeRentWithholdingNotAllowed     = rentalDomain.ErrCodeRentWithholdingNotAllowed
+	ErrCodeRentWithholdingInvalidDate    = rentalDomain.ErrCodeRentWithholdingInvalidDate
+	ErrCodeRentWithholdingNeedsTaxNumber = rentalDomain.ErrCodeRentWithholdingNeedsTaxNumber
 )

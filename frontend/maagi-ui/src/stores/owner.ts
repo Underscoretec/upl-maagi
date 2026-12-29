@@ -1,15 +1,21 @@
+import { postalAddressFromWire, postalAddressToWire, type PostalAddress } from '@/utils/postalAddress'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { apiClient, isSessionExpiredRedirect } from '@/services/apiClient'
 import { useAuthStore } from './auth'
 import type { Property } from '@/types/property'
+import { i18n } from '@/plugins/i18n'
+import { apiErrorMessage } from '@/utils/apiErrorMessage'
+import { isNaturalPersonCategory, isOrganizationCategory } from '@/utils/partyCategory'
 
 // Owner types as defined in the backend domain model
-export type OwnerType = 'individual' | 'company' | 'trust' | 'partnership' | 'joint_tenancy'
+export type OwnerType =
+  | 'individual' | 'individual_enterprise' | 'company' | 'nonprofit' | 'public_body' | 'other_organization'
+  | 'succession' | 'trust' | 'partnership' | 'joint_tenancy'
 
 // Helper to check if owner type is non-individual (uses companyName)
 export function isNonIndividualOwnerType(ownerType: OwnerType): boolean {
-  return ownerType === 'company' || ownerType === 'trust' || ownerType === 'partnership' || ownerType === 'joint_tenancy'
+  return isOrganizationCategory(ownerType)
 }
 
 export interface Owner {
@@ -18,14 +24,18 @@ export interface Owner {
   firstName: string
   lastName: string
   companyName?: string
+  /** A curated short name shown in lists; empty = derived from the legal name. */
+  displayName?: string
   managerName?: string
   salutation?: string // title code (mr, mrs, miss, dr, me, pr); '' = none
   managerSalutation?: string // the manager's title code
+  managerCapacity?: string // the manager's capacity code from the country pack (e.g. gerant)
   phone?: string
   secondaryPhone?: string
   userType: 'owner'
   status: string
   ownerType: OwnerType
+  legalForm?: string // legal form code of an organisation ('' / undefined = not specified)
   ownerCode?: string // Human-readable code (format: P-XXXXX)
   verificationStatus?: string
   invitationStatus?: 'none' | 'pending' | 'accepted' | 'expired'
@@ -41,6 +51,8 @@ export interface Owner {
     postalCode?: string
     country?: string
   }
+  /** null clears it; undefined leaves it unchanged */
+  postalAddress?: PostalAddress | null
   taxInfo?: {
     taxManagementPreference?: string
     defaultCommissionType?: string
@@ -65,27 +77,41 @@ export interface CreateOwnerRequest {
   firstName: string
   lastName: string
   companyName?: string
+  /** A curated short name shown in lists; empty = derived from the legal name. */
+  displayName?: string
   managerName?: string
   salutation?: string // title code (mr, mrs, miss, dr, me, pr); '' = none
   managerSalutation?: string // the manager's title code
+  managerCapacity?: string // the manager's capacity code from the country pack (e.g. gerant)
   phone?: string
   secondaryPhone?: string
   ownerType: OwnerType
+  legalForm?: string
+  /** Subcategory of the owner's tax profile the legal form calls for (e.g. the kind of SCI). */
+  taxpayerSubcategory?: string
   sendInvitation?: boolean
   // Identity documents (will be encrypted at rest)
   passportNumber?: string
   nationalId?: string
   taxId?: string
+  /** Postal address (boite postale) when the country asks for it. */
+  postalAddress?: PostalAddress | null
   metadata?: any
 }
 
 export interface UpdateOwnerRequest {
+  ownerType?: OwnerType
+  legalForm?: string // '' clears it; undefined leaves it unchanged
+  taxpayerSubcategory?: string // tax profile subcategory (kind of SCI); '' clears it; undefined leaves it
   firstName?: string
   lastName?: string
   companyName?: string
+  /** A curated short name shown in lists; empty = derived from the legal name. */
+  displayName?: string
   managerName?: string
   salutation?: string // title code (mr, mrs, miss, dr, me, pr); '' = none
   managerSalutation?: string // the manager's title code
+  managerCapacity?: string // the manager's capacity code from the country pack (e.g. gerant)
   email?: string
   phone?: string
   secondaryPhone?: string
@@ -106,12 +132,41 @@ export interface UpdateOwnerRequest {
     postalCode?: string
     country?: string
   }
+  /** null clears it; undefined leaves it unchanged */
+  postalAddress?: PostalAddress | null
   taxInfo?: {
     taxManagementPreference?: string
     defaultCommissionType?: string
     defaultCommissionValue?: number
   }
   metadata?: any
+}
+
+
+/** The owner's tax management preference and default commission, flat on the wire (tax_info.* tolerated). */
+function taxInfoFromWire(data: any): Owner['taxInfo'] {
+  const nested = data?.tax_info ?? {}
+  const preference = data?.tax_management_preference ?? nested.tax_management_preference
+  const type = data?.default_commission_type ?? nested.default_commission_type
+  const value = data?.default_commission_value ?? nested.default_commission_value
+  if (preference === undefined && type === undefined && value === undefined) return undefined
+  return {
+    taxManagementPreference: preference ?? '',
+    defaultCommissionType: type ?? '',
+    defaultCommissionValue: typeof value === 'number' ? value : value != null && value !== '' ? Number(value) : undefined,
+  }
+}
+
+/** The flat address a legacy owner may still carry (address{} or address_* columns). */
+function legacyAddressFromWire(data: any): Owner['address'] {
+  const a = data?.address
+  const street = a?.street ?? data?.address_street
+  const city = a?.city ?? data?.address_city
+  const postalCode = a?.postal_code ?? data?.address_postal_code
+  const country = a?.country ?? data?.address_country
+  const region = a?.region
+  if (!street && !city && !postalCode && !country && !region) return undefined
+  return { street, city, region, postalCode, country }
 }
 
 export const useOwnerStore = defineStore('owner', () => {
@@ -131,7 +186,7 @@ export const useOwnerStore = defineStore('owner', () => {
   )
 
   const individualOwners = computed(() =>
-    owners.value.filter(owner => owner.ownerType === 'individual')
+    owners.value.filter(owner => isNaturalPersonCategory(owner.ownerType))
   )
 
   const corporateOwners = computed(() =>
@@ -238,15 +293,18 @@ export const useOwnerStore = defineStore('owner', () => {
           firstName: owner.first_name || owner.firstName || '',
           lastName: owner.last_name || owner.lastName || '',
           companyName: owner.company_name || owner.companyName || '',
+          displayName: owner.display_name || owner.displayName || '',
           managerName: owner.manager_name || owner.managerName || '',
           salutation: owner.salutation || '',
           managerSalutation: owner.manager_salutation || '',
+          managerCapacity: owner.manager_capacity || '',
           phone: owner.phone || owner.phone_number || '',
           secondaryPhone: owner.secondary_phone || owner.secondaryPhone || '',
           userType: 'owner' as const,
           status: owner.status || 'active',
           // Use owner_type directly as it matches backend values
           ownerType: (owner.owner_type || 'individual') as OwnerType,
+          legalForm: owner.legal_form || '',
           // Owner code for human-readable identification
           ownerCode: owner.owner_code || owner.ownerCode,
           // Invitation status fields
@@ -361,9 +419,13 @@ export const useOwnerStore = defineStore('owner', () => {
       if (isNonIndividualOwnerType(ownerData.ownerType)) {
         // For non-individual types (company, trust, partnership, joint_tenancy), use company and manager names
         requestPayload.company_name = ownerData.companyName || ''
+        if (ownerData.displayName?.trim()) requestPayload.display_name = ownerData.displayName.trim()
         requestPayload.manager_name = ownerData.managerName || ''
+        if (ownerData.legalForm) requestPayload.legal_form = ownerData.legalForm
+        if (ownerData.legalForm && ownerData.taxpayerSubcategory) requestPayload.taxpayer_subcategory = ownerData.taxpayerSubcategory
         // The manager's title applies only when there is a manager
         if (ownerData.managerName?.trim() && ownerData.managerSalutation) requestPayload.manager_salutation = ownerData.managerSalutation
+        if (ownerData.managerName?.trim() && ownerData.managerCapacity) requestPayload.manager_capacity = ownerData.managerCapacity
       } else {
         // For individual, use first and last names
         requestPayload.first_name = ownerData.firstName || ''
@@ -375,6 +437,10 @@ export const useOwnerStore = defineStore('owner', () => {
       if (ownerData.passportNumber) requestPayload.passport_number = ownerData.passportNumber
       if (ownerData.nationalId) requestPayload.national_id = ownerData.nationalId
       if (ownerData.taxId) requestPayload.tax_id = ownerData.taxId
+      if (ownerData.postalAddress) {
+        const wire = postalAddressToWire(ownerData.postalAddress)
+        if ('fields' in wire) requestPayload.postal_address = wire
+      }
 
       const response = await apiClient.post('/owners', requestPayload)
 
@@ -386,14 +452,18 @@ export const useOwnerStore = defineStore('owner', () => {
           firstName: ownerResult.first_name || ownerResult.firstName || '',
           lastName: ownerResult.last_name || ownerResult.lastName || '',
           companyName: ownerResult.company_name || ownerResult.companyName || '',
+          displayName: ownerResult.display_name || ownerResult.displayName || '',
           managerName: ownerResult.manager_name || ownerResult.managerName || '',
           salutation: ownerResult.salutation || '',
           managerSalutation: ownerResult.manager_salutation || '',
+          managerCapacity: ownerResult.manager_capacity || '',
           phone: ownerResult.phone || ownerResult.phone_number,
           secondaryPhone: ownerResult.secondary_phone || ownerResult.secondaryPhone || '',
+          postalAddress: postalAddressFromWire(ownerResult.postal_address),
           userType: 'owner',
           status: ownerResult.status || 'active',
           ownerType: (ownerResult.owner_type || 'individual') as OwnerType,
+          legalForm: ownerResult.legal_form || '',
           metadata: ownerResult.metadata,
           createdAt: ownerResult.created_at || ownerResult.createdAt,
           updatedAt: ownerResult.updated_at || ownerResult.updatedAt
@@ -430,14 +500,18 @@ export const useOwnerStore = defineStore('owner', () => {
           firstName: ownerData.first_name || ownerData.firstName,
           lastName: ownerData.last_name || ownerData.lastName,
           companyName: ownerData.company_name || ownerData.companyName || '',
+          displayName: ownerData.display_name || ownerData.displayName || '',
           managerName: ownerData.manager_name || ownerData.managerName || '',
           salutation: ownerData.salutation || '',
           managerSalutation: ownerData.manager_salutation || '',
+          managerCapacity: ownerData.manager_capacity || '',
           phone: ownerData.phone || ownerData.phone_number,
           secondaryPhone: ownerData.secondary_phone || ownerData.secondaryPhone || '',
+          postalAddress: postalAddressFromWire(ownerData.postal_address),
           userType: 'owner',
           status: ownerData.status || 'active',
           ownerType: ownerData.owner_type || 'individual',
+          legalForm: ownerData.legal_form || '',
           ownerCode: ownerData.owner_code || ownerData.ownerCode,
           verificationStatus: ownerData.verification_status,
           invitationStatus: ownerData.invitation_status || ownerData.invitationStatus || 'none',
@@ -446,23 +520,14 @@ export const useOwnerStore = defineStore('owner', () => {
           nationality: ownerData.nationality,
           dateOfBirth: ownerData.date_of_birth,
           placeOfBirth: ownerData.place_of_birth,
-          address: ownerData.address ? {
-            street: ownerData.address.street,
-            city: ownerData.address.city,
-            region: ownerData.address.region,
-            postalCode: ownerData.address.postal_code,
-            country: ownerData.address.country
-          } : undefined,
-          taxInfo: ownerData.tax_info ? {
-            taxManagementPreference: ownerData.tax_info.tax_management_preference,
-            defaultCommissionType: ownerData.tax_info.default_commission_type,
-            defaultCommissionValue: ownerData.tax_info.default_commission_value
-          } : undefined,
+          address: legacyAddressFromWire(ownerData),
+          taxInfo: taxInfoFromWire(ownerData),
           // Identity documents (masked values from API)
           passportNumber: ownerData.passport_number || ownerData.passportNumber,
           nationalId: ownerData.national_id || ownerData.nationalId,
           taxId: ownerData.tax_id || ownerData.taxId,
           hasIdentityDocs: ownerData.has_identity_docs || ownerData.hasIdentityDocs || false,
+          properties_count: ownerData.properties_count ?? ownerData.propertiesCount ?? 0,
           metadata: ownerData.metadata,
           createdAt: ownerData.created_at || ownerData.createdAt,
           updatedAt: ownerData.updated_at || ownerData.updatedAt,
@@ -490,13 +555,20 @@ export const useOwnerStore = defineStore('owner', () => {
       // Build request payload
       const requestPayload: any = {}
 
+      if (ownerData.ownerType !== undefined) requestPayload.owner_type = ownerData.ownerType
+      if (ownerData.legalForm !== undefined) requestPayload.legal_form = ownerData.legalForm
+      if (ownerData.taxpayerSubcategory !== undefined) requestPayload.taxpayer_subcategory = ownerData.taxpayerSubcategory
       if (ownerData.firstName !== undefined) requestPayload.first_name = ownerData.firstName
       if (ownerData.lastName !== undefined) requestPayload.last_name = ownerData.lastName
       if (ownerData.companyName !== undefined) requestPayload.company_name = ownerData.companyName
+      // '' clears the display name; undefined leaves it unchanged
+      if (ownerData.displayName !== undefined) requestPayload.display_name = ownerData.displayName
       if (ownerData.managerName !== undefined) requestPayload.manager_name = ownerData.managerName
       // '' clears a title; undefined leaves it unchanged
       if (ownerData.salutation !== undefined) requestPayload.salutation = ownerData.salutation
       if (ownerData.managerSalutation !== undefined) requestPayload.manager_salutation = ownerData.managerSalutation
+      // '' clears the capacity; undefined leaves it unchanged
+      if (ownerData.managerCapacity !== undefined) requestPayload.manager_capacity = ownerData.managerCapacity
       if (ownerData.email !== undefined) requestPayload.email = ownerData.email
       if (ownerData.phone !== undefined) requestPayload.phone = ownerData.phone
       if (ownerData.secondaryPhone !== undefined) requestPayload.secondary_phone = ownerData.secondaryPhone
@@ -506,23 +578,17 @@ export const useOwnerStore = defineStore('owner', () => {
       if (ownerData.nationality !== undefined) requestPayload.nationality = ownerData.nationality
       if (ownerData.dateOfBirth !== undefined) requestPayload.date_of_birth = ownerData.dateOfBirth
       if (ownerData.placeOfBirth !== undefined) requestPayload.place_of_birth = ownerData.placeOfBirth
-      
-      if (ownerData.address) {
-        requestPayload.address = {
-          street: ownerData.address.street || '',
-          city: ownerData.address.city || '',
-          region: ownerData.address.region || '',
-          postal_code: ownerData.address.postalCode || '',
-          country: ownerData.address.country || ''
-        }
-      }
+      // '' clears the tax number; undefined leaves it unchanged
+      if (ownerData.taxId !== undefined) requestPayload.tax_id = ownerData.taxId
+
+      if (ownerData.postalAddress !== undefined) requestPayload.postal_address = postalAddressToWire(ownerData.postalAddress)
 
       if (ownerData.taxInfo) {
-        requestPayload.tax_info = {
-          tax_management_preference: ownerData.taxInfo.taxManagementPreference,
-          default_commission_type: ownerData.taxInfo.defaultCommissionType,
-          default_commission_value: ownerData.taxInfo.defaultCommissionValue
-        }
+        // Flat fields; only what was given is sent so a preference change never wipes the commission.
+        const tax = ownerData.taxInfo
+        if (tax.taxManagementPreference !== undefined) requestPayload.tax_management_preference = tax.taxManagementPreference
+        if (tax.defaultCommissionType !== undefined) requestPayload.default_commission_type = tax.defaultCommissionType
+        if (tax.defaultCommissionValue !== undefined) requestPayload.default_commission_value = tax.defaultCommissionValue
       }
 
       if (ownerData.metadata !== undefined) requestPayload.metadata = ownerData.metadata
@@ -537,31 +603,25 @@ export const useOwnerStore = defineStore('owner', () => {
           firstName: ownerResult.first_name || ownerResult.firstName || '',
           lastName: ownerResult.last_name || ownerResult.lastName || '',
           companyName: ownerResult.company_name || ownerResult.companyName || '',
+          displayName: ownerResult.display_name || ownerResult.displayName || '',
           managerName: ownerResult.manager_name || ownerResult.managerName || '',
           salutation: ownerResult.salutation || '',
           managerSalutation: ownerResult.manager_salutation || '',
+          managerCapacity: ownerResult.manager_capacity || '',
           phone: ownerResult.phone || ownerResult.phone_number,
           secondaryPhone: ownerResult.secondary_phone || ownerResult.secondaryPhone || '',
+          postalAddress: postalAddressFromWire(ownerResult.postal_address),
           userType: 'owner',
           status: ownerResult.status || 'active',
           ownerType: (ownerResult.owner_type || 'individual') as OwnerType,
+          legalForm: ownerResult.legal_form || '',
           verificationStatus: ownerResult.verification_status,
           profession: ownerResult.profession,
           nationality: ownerResult.nationality,
           dateOfBirth: ownerResult.date_of_birth,
           placeOfBirth: ownerResult.place_of_birth,
-          address: ownerResult.address ? {
-            street: ownerResult.address.street,
-            city: ownerResult.address.city,
-            region: ownerResult.address.region,
-            postalCode: ownerResult.address.postal_code,
-            country: ownerResult.address.country
-          } : undefined,
-          taxInfo: ownerResult.tax_info ? {
-            taxManagementPreference: ownerResult.tax_info.tax_management_preference,
-            defaultCommissionType: ownerResult.tax_info.default_commission_type,
-            defaultCommissionValue: ownerResult.tax_info.default_commission_value
-          } : undefined,
+          address: legacyAddressFromWire(ownerResult),
+          taxInfo: taxInfoFromWire(ownerResult),
           metadata: ownerResult.metadata,
           createdAt: ownerResult.created_at || ownerResult.createdAt,
           updatedAt: ownerResult.updated_at || ownerResult.updatedAt,
@@ -580,7 +640,9 @@ export const useOwnerStore = defineStore('owner', () => {
       }
     } catch (err: any) {
       console.error('Failed to update owner:', err)
-      error.value = err.response?.data?.message || err.message || 'Failed to update owner'
+      const code: string | undefined = err?.code ?? err?.response?.data?.code
+      const translated = code ? apiErrorMessage(err, i18n.global.t as any, '') : ''
+      error.value = translated || err.response?.data?.message || err.message || 'Failed to update owner'
       return null
     } finally {
       isLoading.value = false

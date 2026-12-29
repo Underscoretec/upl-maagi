@@ -5,12 +5,10 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"maagi/internal/modules/tax/application/interfaces"
 	"maagi/internal/modules/tax/domain"
-	taxsqlc "maagi/internal/modules/tax/infrastructure/sqlc"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
 	"maagi/internal/shared/infrastructure/messaging/outbox"
@@ -29,6 +27,8 @@ type ConsolidatedTaxStore struct {
 	Payment         interfaces.TaxPaymentRepository
 	Notice          *SqlcTaxNoticeRepository
 	LegalProceeding *SqlcTaxLegalProceedingRepository
+	// InstallmentPayment records the payments applied to an instalment and recomputes what it is paid.
+	InstallmentPayment *SqlcInstallmentPaymentRepository
 
 	pool        *pgxpool.Pool
 	outboxStore *outbox.OutboxStore
@@ -38,14 +38,15 @@ type ConsolidatedTaxStore struct {
 // sqlc/pgx), the consolidated tax repository, and the outbox store.
 func NewConsolidatedTaxStore(pool *pgxpool.Pool, taxRepo *ConsolidatedTaxRepository, outboxStore *outbox.OutboxStore) *ConsolidatedTaxStore {
 	return &ConsolidatedTaxStore{
-		Tax:             taxRepo,
-		Declaration:     NewSqlcTaxDeclarationRepository(pool),
-		Installment:     NewSqlcTaxInstallmentRepository(pool),
-		Payment:         NewSqlcTaxPaymentRepository(pool),
-		Notice:          NewSqlcTaxNoticeRepository(pool),
-		LegalProceeding: NewSqlcTaxLegalProceedingRepository(pool),
-		pool:            pool,
-		outboxStore:     outboxStore,
+		Tax:                taxRepo,
+		Declaration:        NewSqlcTaxDeclarationRepository(pool),
+		Installment:        NewSqlcTaxInstallmentRepository(pool),
+		Payment:            NewSqlcTaxPaymentRepository(pool),
+		Notice:             NewSqlcTaxNoticeRepository(pool),
+		LegalProceeding:    NewSqlcTaxLegalProceedingRepository(pool),
+		InstallmentPayment: NewSqlcInstallmentPaymentRepository(pool),
+		pool:               pool,
+		outboxStore:        outboxStore,
 	}
 }
 
@@ -98,45 +99,6 @@ func (s *ConsolidatedTaxStore) CreateAssessmentWithEvent(ctx context.Context, as
 		})
 }
 
-// MarkInstallmentsDue transitions the given installments to "due" and flushes their events to the
-// outbox. The Phase-6 sweeper feeds this a CROSS-TENANT batch, so the work is grouped by tenant
-// and each tenant's installments + events commit in one RunInTenantTx (app_user role; FORCE RLS
-// requires the tenant GUC). One tenant failing does not roll back the others — the sweeper is a
-// best-effort background job.
-func (s *ConsolidatedTaxStore) MarkInstallmentsDue(ctx context.Context, transitioned []*domain.TaxInstallment, events []sharedDomain.DomainEvent) error {
-	instByTenant := make(map[string][]*domain.TaxInstallment)
-	for _, inst := range transitioned {
-		t := inst.TenantID.String()
-		instByTenant[t] = append(instByTenant[t], inst)
-	}
-	evByTenant := make(map[string][]sharedDomain.DomainEvent)
-	for _, ev := range events {
-		t := ev.GetTenantID().String()
-		evByTenant[t] = append(evByTenant[t], ev)
-	}
-
-	for tenant, insts := range instByTenant {
-		insts, evs := insts, evByTenant[tenant]
-		if err := database.RunInTenantTx(ctx, s.pool, tenant, database.RoleAppUser,
-			func(ctx context.Context, _ pgx.Tx) error {
-				for _, inst := range insts {
-					if err := s.Installment.Update(ctx, inst); err != nil {
-						return fmt.Errorf("failed to update installment %s: %w", inst.ID, err)
-					}
-				}
-				for _, event := range evs {
-					if err := s.outboxStore.SaveEventCtx(ctx, event); err != nil {
-						return fmt.Errorf("failed to save TaxInstallmentDueEvent to outbox: %w", err)
-					}
-				}
-				return nil
-			}); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // LookupOwnerName resolves an owner's display name by owner code ("" when not
 // found), used to enrich statement/report output. Tenant-scoped read on owner.owners
 // (FORCE RLS) via InTenantTx.
@@ -152,7 +114,7 @@ func (s *ConsolidatedTaxStore) LookupOwnerName(ctx context.Context, tenantID sha
 	if err != nil {
 		return ""
 	}
-	if ownerType == "company" || ownerType == "joint_tenancy" {
+	if sharedDomain.IsOrganizationCategory(ownerType) {
 		if companyName != "" {
 			return companyName
 		}
@@ -174,7 +136,7 @@ func (s *ConsolidatedTaxStore) LookupOwnerSalutation(ctx context.Context, tenant
 	err := database.InTenantTx(ctx, s.pool, tenantID.String(), role(ctx),
 		func(ctx context.Context, tx pgx.Tx) error {
 			return tx.QueryRow(ctx, `
-				SELECT COALESCE(CASE WHEN COALESCE(NULLIF(owner_type,''),'individual') = 'individual' THEN NULLIF(salutation,'') END, '')
+				SELECT COALESCE(CASE WHEN COALESCE(NULLIF(owner_type,''),'individual') IN ('individual', 'individual_enterprise') THEN NULLIF(salutation,'') END, '')
 				FROM owner.owners WHERE tenant_id = $1 AND owner_code = $2`,
 				tenantID.String(), ownerCode).Scan(&salutation)
 		})
@@ -200,39 +162,3 @@ func (s *ConsolidatedTaxStore) LookupPropertyName(ctx context.Context, tenantID 
 	return title
 }
 
-// FindPendingInstallmentsDueWithin returns every pending installment (all tenants) due within the
-// next withinDays days. Cross-tenant SECURITY DEFINER read under RunInSystemTx (see the installment
-// repository).
-func (s *ConsolidatedTaxStore) FindPendingInstallmentsDueWithin(ctx context.Context, withinDays int) ([]*domain.TaxInstallment, error) {
-	return s.Installment.FindPendingDueWithin(ctx, withinDays)
-}
-
-// FindPropertyTaxAccountsByIDsCrossTenant loads the owner tax registrations
-// (tax.property_tax_accounts — the table tax.tax_installments.tax_account_id references) for the
-// given ids WITHOUT tenant scoping, for the background installment-due sweeper. Reads via the
-// SECURITY DEFINER function tax.list_property_tax_accounts_by_ids under RunInSystemTx (FORCE RLS,
-// no tenant in scope) — no Bypass-RLS pool. Ids that do not resolve are simply absent from the map.
-func (s *ConsolidatedTaxStore) FindPropertyTaxAccountsByIDsCrossTenant(ctx context.Context, ids []sharedDomain.ID) (map[sharedDomain.ID]*domain.PropertyTaxAccount, error) {
-	out := make(map[sharedDomain.ID]*domain.PropertyTaxAccount, len(ids))
-	if len(ids) == 0 {
-		return out, nil
-	}
-	pgIDs := make([]pgtype.UUID, 0, len(ids))
-	for _, id := range ids {
-		pgIDs = append(pgIDs, idToPgUUID(id))
-	}
-	err := database.RunInSystemTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) error {
-		rows, err := taxsqlc.NewQuerier(tx).ListPropertyTaxAccountsByIDs(ctx, pgIDs)
-		if err != nil {
-			return err
-		}
-		for _, acct := range rowsToPropertyTaxAccounts(rows) {
-			out[acct.ID] = acct
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}

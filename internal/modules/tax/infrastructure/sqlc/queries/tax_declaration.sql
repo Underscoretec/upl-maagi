@@ -161,10 +161,10 @@ base AS (
            p.title AS property_name,
            COALESCE(NULLIF(a.owner_code, ''), o.owner_code) AS owner_code,
            a.account_number_encrypted,
-           COALESCE(CASE WHEN o.owner_type IN ('company', 'joint_tenancy') AND COALESCE(o.company_name, '') <> ''
+           COALESCE(CASE WHEN o.owner_type NOT IN ('individual', 'individual_enterprise') AND COALESCE(o.company_name, '') <> ''
                          THEN o.company_name
                          ELSE btrim(COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, '')) END, '') AS owner_name,
-           COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') = 'individual'
+           COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') IN ('individual', 'individual_enterprise')
                          THEN NULLIF(o.salutation, '') END, '') AS owner_salutation,
            COALESCE(ac.payment_status, 'due') AS payment_status,
            l.case_type AS legal_case_type

@@ -292,7 +292,7 @@ func (r *TaxStatementReader) OwnerInfo(ctx context.Context, tenantID sharedDomai
 			SELECT
 				COALESCE(first_name, ''), COALESCE(last_name, ''), COALESCE(company_name, ''),
 				owner_type, email, COALESCE(phone, ''), COALESCE(address::text, ''),
-				COALESCE(CASE WHEN COALESCE(NULLIF(owner_type,''),'individual') = 'individual' THEN NULLIF(salutation,'') END, '')
+				COALESCE(CASE WHEN COALESCE(NULLIF(owner_type,''),'individual') IN ('individual', 'individual_enterprise') THEN NULLIF(salutation,'') END, '')
 			FROM owner.owners
 			WHERE tenant_id = $1 AND owner_code = $2`,
 			tenantID.String(), ownerCode).Scan(

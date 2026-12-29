@@ -185,6 +185,25 @@ func TestVendorService_Create_HappyPath(t *testing.T) {
 	}
 }
 
+// A vendor created without a currency, and its account, take the agency's.
+func TestVendorService_Create_TakesTheAgencyCurrency(t *testing.T) {
+	svc, _, vendorAccountRepo, _ := setupVendorService()
+	svc.WithTenantCurrency(func(context.Context, sharedDomain.ID) (string, error) { return "GHS", nil })
+
+	_, err := svc.Create(context.Background(), CreateVendorRequest{VendorKind: domain.VendorKindUtility, DisplayName: "ECG"}, sharedDomain.NewID(), sharedDomain.NewID())
+	if err != nil {
+		t.Fatalf("expected no error, got: %v", err)
+	}
+	for _, a := range vendorAccountRepo.accounts {
+		if a.Currency != "GHS" {
+			t.Errorf("expected the vendor account in GHS, got %s", a.Currency)
+		}
+	}
+	if len(vendorAccountRepo.accounts) != 1 {
+		t.Fatalf("expected one vendor account, got %d", len(vendorAccountRepo.accounts))
+	}
+}
+
 func TestVendorService_Create_ContractorRejected(t *testing.T) {
 	svc, vendorRepo, vendorAccountRepo, _ := setupVendorService()
 	ctx := context.Background()

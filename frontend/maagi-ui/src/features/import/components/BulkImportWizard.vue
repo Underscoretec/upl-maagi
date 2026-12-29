@@ -230,6 +230,7 @@
                           @click="handleDownloadTemplate"
                           :disabled="importStore.isLoadingTemplates"
                           class="mt-4 btn-primary"
+                          data-testid="import-download-template"
                         >
                           <ArrowDownTrayIcon class="h-5 w-5 mr-2" aria-hidden="true" />
                           {{ $t('import.wizard.downloadTemplate.button') }}
@@ -237,6 +238,8 @@
                       </div>
                     </div>
                   </div>
+
+                  <TaxOpeningColumns v-if="selectedType === 'tax_records'" />
 
                   <div class="text-center">
                     <p class="text-sm text-gray-500">
@@ -540,10 +543,11 @@ import LegacyComboOptionsPanel from './LegacyComboOptionsPanel.vue'
 import FieldMapper from '@/components/import/FieldMapper.vue'
 import { parseCSVHeaders, type CSVParseResult } from '@/utils/csvParser'
 import { headersMatchTemplate, formatMappingForBackend } from '@/utils/fieldMapping'
+import TaxOpeningColumns from './TaxOpeningColumns.vue'
 import type { ImportType } from '@/types/import'
 import { leaseNumberingApi } from '@/services/leaseNumberingApi'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const router = useRouter()
 const importStore = useImportStore()
 const toast = useToast()
@@ -845,7 +849,8 @@ async function handleDownloadTemplate() {
   if (!selectedType.value) return
 
   try {
-    await importStore.downloadTemplate(selectedType.value)
+    const nameKey = `import.types.${selectedType.value}.fileName`
+    await importStore.downloadTemplate(selectedType.value, te(nameKey) ? t(nameKey) : undefined)
   } catch (error) {
     console.error('Failed to download template:', error)
   }

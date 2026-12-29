@@ -859,6 +859,15 @@ type Querier interface {
 	// Mirrors OwnerAdvanceRepository.GetByID (id lookup; RLS scopes tenant, even
 	// though the GORM path adds a redundant tenant_id filter on top).
 	GetOwnerAdvanceByID(ctx context.Context, id pgtype.UUID) (FinancialOwnerAdvance, error)
+	// owner_tax_reserve_statement.sql — the "Property tax" section of the owner statement (property tax redesign
+	// P0.4d): the owner's tax reserve over a period, read from the legs of the tax_reserve owner bucket. financial.
+	// ledger_entries and financial.owner_accounts are FORCE RLS; every query also filters on tenant_id.
+	//
+	// Sign convention of the bucket legs: a set-aside is positive (owner_tax_reserve), a release and a payment to the
+	// tax authority are negative (owner_tax_reserve_release, owner_tax_reserve_payment). The reserve is their sum.
+	// The reserve at the start of the period (everything before it), what was set aside, released and paid to the
+	// authority in it, and the reserve at its end. opening + set_aside - released - paid = closing.
+	GetOwnerTaxReserveSummary(ctx context.Context, arg GetOwnerTaxReserveSummaryParams) (GetOwnerTaxReserveSummaryRow, error)
 	// party_accounts: the accounts of the agency, owners, vendors, renters and the
 	// tax authority. RLS on the RunInTenantTx connection scopes every row to the
 	// caller's tenant, so these queries carry no tenant_id predicate (writes add
@@ -1490,9 +1499,15 @@ type Querier interface {
 	// Plans, newest first (where each stands is worked out from its instalments in the service).
 	ListOwnerRecoveryPlans(ctx context.Context, arg ListOwnerRecoveryPlansParams) ([]ListOwnerRecoveryPlansRow, error)
 	ListOwnerSalutationsByIDs(ctx context.Context, arg ListOwnerSalutationsByIDsParams) ([]ListOwnerSalutationsByIDsRow, error)
+	// The payments out of the owner's reserve in the period, one per leg: the leg's source is the tax payment
+	// allocation it paid. amount is positive.
+	ListOwnerTaxReservePayments(ctx context.Context, arg ListOwnerTaxReservePaymentsParams) ([]ListOwnerTaxReservePaymentsRow, error)
 	// Renter payments for the owner's properties that were received but not yet cleared on the as-of
 	// date (a cheque waiting for settlement): still waiting today, or cleared after that date.
 	ListOwnerUnclearedPayments(ctx context.Context, arg ListOwnerUnclearedPaymentsParams) ([]ListOwnerUnclearedPaymentsRow, error)
+	// Owner directory (owner and renter onboarding redesign §3.8): owners with a payout account, for the owners
+	// list's payout account filter. RLS-forced; bound via the tenant tx.
+	ListOwnersWithPayoutAccount(ctx context.Context, tenantID pgtype.UUID) ([]pgtype.UUID, error)
 	// Mirrors CommissionRepository.GetPaidCommissions: paid commissions for an
 	// agent with paid_date within [from, to], newest first. Not paginated — the
 	// domain method returns ([]*Commission, error), no total.
