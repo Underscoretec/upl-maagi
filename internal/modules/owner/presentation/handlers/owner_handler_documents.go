@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -320,6 +321,17 @@ func (h *OwnerHandler) SendInvitation(c *gin.Context) {
 		// Check if it's a validation error (e.g., owner already has access)
 		if validationErr, ok := err.(*domain.ValidationError); ok {
 			presentation.SendErrorResponse(c, http.StatusBadRequest, validationErr.Error(), nil)
+			return
+		}
+		// A rule of the invitation service (for example an invitation is already
+		// pending) is the caller's to resolve, not a server fault.
+		var bizErr *domain.BusinessLogicError
+		if errors.As(err, &bizErr) {
+			status := http.StatusBadRequest
+			if bizErr.Code == "invitation_already_exists" {
+				status = http.StatusConflict
+			}
+			presentation.SendErrorResponseWithCode(c, status, bizErr.Code, bizErr.Message, nil)
 			return
 		}
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to send invitation", err)

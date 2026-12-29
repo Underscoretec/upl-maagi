@@ -1,7 +1,7 @@
 openapi: 3.2.1
 info:
   title: MAAGI Real Estate Management System API
-  version: 1.95.0
+  version: 1.95.1
   description: |
     Comprehensive REST API for the MAAGI Real Estate Management System.
 
@@ -41376,12 +41376,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/APIResponse'
+        '400':
+          description: The owner already has portal access, or the invitation was refused
         '401':
           description: Unauthorized
         '403':
           description: Forbidden
         '404':
           description: Not Found
+        '409':
+          description: A pending invitation already exists for the owner's email (code invitation_already_exists)
         '500':
           description: Internal Server Error
       parameters:
