@@ -73,7 +73,12 @@ func (s *LeaseService) GetLeasePaymentSummary(ctx context.Context, leaseID, tena
 	}
 
 	if from.After(to) {
-		return nil, fmt.Errorf("'from' date must not be after 'to' date")
+		if toStr != "" {
+			return nil, ErrInvalidSummaryRange
+		}
+		// A lease that has not started: "to" defaulted to today, before the lease's
+		// start. Report the start day itself (nothing billed yet) rather than fail.
+		to = time.Date(from.Year(), from.Month(), from.Day(), 23, 59, 59, 0, time.UTC)
 	}
 
 	// The summary comes from the lease's invoices.
