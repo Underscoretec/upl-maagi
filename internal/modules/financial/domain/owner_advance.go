@@ -174,6 +174,8 @@ func (a *OwnerAdvance) Reject(rejecterID sharedDomain.ID, reason string) error {
 			fmt.Sprintf("cannot reject advance in status %q — must be requested", a.Status))
 	}
 	a.Status = AdvanceRejected
+	// Nothing was disbursed, so nothing is left to recover.
+	a.OutstandingAmount = sharedDomain.NewMoneyFromMinorUnits(0, a.Currency)
 	a.IncrementVersion()
 	a.AddEvent(NewOwnerAdvanceRejectedEvent(a, rejecterID, reason))
 	return nil
