@@ -42,7 +42,7 @@ func (s *OwnerStatementService) GenerateStatement(
 		request.OwnerID,
 		request.TenantID,
 		request.GeneratedBy,
-		fmt.Sprintf("%s %s", owner.FirstName, owner.LastName),
+		owner.GetFullName(),
 		owner.Email,
 		request.StatementType,
 		request.Period,

@@ -320,7 +320,7 @@ func (s *OwnerPayoutService) GetOwnerPaymentSchedule(
 
 	info := &PaymentScheduleInfo{
 		OwnerID:         ownerID,
-		OwnerName:       fmt.Sprintf("%s %s", owner.FirstName, owner.LastName),
+		OwnerName:       owner.GetFullName(),
 		OwnerSalutation: owner.PersonSalutation(),
 		WaveNumber:      waveNumber,
 		NextPaymentDate: schedule.NextExecution,
