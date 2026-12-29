@@ -36,8 +36,16 @@ SELECT status,
        COUNT(*) AS count
 FROM financial.expenses
 WHERE tenant_id = $1
+  AND ($2::text IS NULL OR bearer_type = $2)
+  AND ($3::uuid IS NULL OR bearer_id = $3)
 GROUP BY status
 `
+
+type CountExpensesByStatusParams struct {
+	TenantID   pgtype.UUID `json:"tenant_id"`
+	BearerType pgtype.Text `json:"bearer_type"`
+	BearerID   pgtype.UUID `json:"bearer_id"`
+}
 
 type CountExpensesByStatusRow struct {
 	Status string `json:"status"`
@@ -47,8 +55,8 @@ type CountExpensesByStatusRow struct {
 // Mirrors ExpenseRepository.CountByStatus: expense count grouped by status
 // for the tenant (no incurred_date or voided filter — matches the GORM
 // body exactly).
-func (q *Queries) CountExpensesByStatus(ctx context.Context, tenantID pgtype.UUID) ([]CountExpensesByStatusRow, error) {
-	rows, err := q.db.Query(ctx, countExpensesByStatus, tenantID)
+func (q *Queries) CountExpensesByStatus(ctx context.Context, arg CountExpensesByStatusParams) ([]CountExpensesByStatusRow, error) {
+	rows, err := q.db.Query(ctx, countExpensesByStatus, arg.TenantID, arg.BearerType, arg.BearerID)
 	if err != nil {
 		return nil, err
 	}
@@ -417,13 +425,17 @@ FROM financial.expenses
 WHERE tenant_id = $1
   AND incurred_date >= DATE_TRUNC('month', NOW() - ($2::int - 1) * INTERVAL '1 month')
   AND status NOT IN ('voided')
+  AND ($3::text IS NULL OR bearer_type = $3)
+  AND ($4::uuid IS NULL OR bearer_id = $4)
 GROUP BY month
 ORDER BY month ASC
 `
 
 type GetExpenseMonthlyTrendParams struct {
-	TenantID pgtype.UUID `json:"tenant_id"`
-	Column2  int32       `json:"column_2"`
+	TenantID   pgtype.UUID `json:"tenant_id"`
+	Column2    int32       `json:"column_2"`
+	BearerType pgtype.Text `json:"bearer_type"`
+	BearerID   pgtype.UUID `json:"bearer_id"`
 }
 
 type GetExpenseMonthlyTrendRow struct {
@@ -438,7 +450,7 @@ type GetExpenseMonthlyTrendRow struct {
 // partial month), excluding voided. $2 is a plain scalar (caller already
 // clamps months<=0 to 12 before calling), not a dynamic filter.
 func (q *Queries) GetExpenseMonthlyTrend(ctx context.Context, arg GetExpenseMonthlyTrendParams) ([]GetExpenseMonthlyTrendRow, error) {
-	rows, err := q.db.Query(ctx, getExpenseMonthlyTrend, arg.TenantID, arg.Column2)
+	rows, err := q.db.Query(ctx, getExpenseMonthlyTrend, arg.TenantID, arg.Column2, arg.BearerType, arg.BearerID)
 	if err != nil {
 		return nil, err
 	}
@@ -603,7 +615,15 @@ SELECT COUNT(*) AS cnt,
 FROM financial.expenses
 WHERE tenant_id = $1
   AND status = 'pending_approval'
+  AND ($2::text IS NULL OR bearer_type = $2)
+  AND ($3::uuid IS NULL OR bearer_id = $3)
 `
+
+type GetPendingApprovalExpenseTotalParams struct {
+	TenantID   pgtype.UUID `json:"tenant_id"`
+	BearerType pgtype.Text `json:"bearer_type"`
+	BearerID   pgtype.UUID `json:"bearer_id"`
+}
 
 type GetPendingApprovalExpenseTotalRow struct {
 	Cnt   int64 `json:"cnt"`
@@ -614,8 +634,8 @@ type GetPendingApprovalExpenseTotalRow struct {
 // of pending_approval expenses for the tenant. No GROUP BY — the ungrouped
 // SUM is NULL (not 0) when no rows match, matching the GORM raw-struct
 // *int64 nil-when-absent behaviour exactly.
-func (q *Queries) GetPendingApprovalExpenseTotal(ctx context.Context, tenantID pgtype.UUID) (GetPendingApprovalExpenseTotalRow, error) {
-	row := q.db.QueryRow(ctx, getPendingApprovalExpenseTotal, tenantID)
+func (q *Queries) GetPendingApprovalExpenseTotal(ctx context.Context, arg GetPendingApprovalExpenseTotalParams) (GetPendingApprovalExpenseTotalRow, error) {
+	row := q.db.QueryRow(ctx, getPendingApprovalExpenseTotal, arg.TenantID, arg.BearerType, arg.BearerID)
 	var i GetPendingApprovalExpenseTotalRow
 	err := row.Scan(&i.Cnt, &i.Total)
 	return i, err
@@ -633,6 +653,8 @@ WHERE tenant_id = $1
   AND incurred_date >= $2
   AND incurred_date <= $3
   AND status NOT IN ('voided')
+  AND ($5::text IS NULL OR bearer_type = $5)
+  AND ($6::uuid IS NULL OR bearer_id = $6)
 GROUP BY vendor_id
 ORDER BY total DESC
 LIMIT $4
@@ -643,6 +665,8 @@ type GetTopExpenseVendorsParams struct {
 	IncurredDate   pgtype.Date `json:"incurred_date"`
 	IncurredDate_2 pgtype.Date `json:"incurred_date_2"`
 	Limit          int32       `json:"limit"`
+	BearerType     pgtype.Text `json:"bearer_type"`
+	BearerID       pgtype.UUID `json:"bearer_id"`
 }
 
 type GetTopExpenseVendorsRow struct {
@@ -662,6 +686,8 @@ func (q *Queries) GetTopExpenseVendors(ctx context.Context, arg GetTopExpenseVen
 		arg.IncurredDate,
 		arg.IncurredDate_2,
 		arg.Limit,
+		arg.BearerType,
+		arg.BearerID,
 	)
 	if err != nil {
 		return nil, err
@@ -1008,6 +1034,8 @@ WHERE tenant_id = $1
   AND incurred_date >= $2
   AND incurred_date <= $3
   AND status NOT IN ('voided')
+  AND ($4::text IS NULL OR bearer_type = $4)
+  AND ($5::uuid IS NULL OR bearer_id = $5)
 GROUP BY bearer_type
 `
 
@@ -1015,6 +1043,8 @@ type SumExpensesByBearerParams struct {
 	TenantID       pgtype.UUID `json:"tenant_id"`
 	IncurredDate   pgtype.Date `json:"incurred_date"`
 	IncurredDate_2 pgtype.Date `json:"incurred_date_2"`
+	BearerType     pgtype.Text `json:"bearer_type"`
+	BearerID       pgtype.UUID `json:"bearer_id"`
 }
 
 type SumExpensesByBearerRow struct {
@@ -1025,7 +1055,7 @@ type SumExpensesByBearerRow struct {
 // Mirrors ExpenseRepository.TotalByBearer: total_amount summed per
 // bearer_type for expenses incurred within [$2, $3], excluding voided.
 func (q *Queries) SumExpensesByBearer(ctx context.Context, arg SumExpensesByBearerParams) ([]SumExpensesByBearerRow, error) {
-	rows, err := q.db.Query(ctx, sumExpensesByBearer, arg.TenantID, arg.IncurredDate, arg.IncurredDate_2)
+	rows, err := q.db.Query(ctx, sumExpensesByBearer, arg.TenantID, arg.IncurredDate, arg.IncurredDate_2, arg.BearerType, arg.BearerID)
 	if err != nil {
 		return nil, err
 	}
@@ -1052,6 +1082,8 @@ WHERE tenant_id = $1
   AND incurred_date >= $2
   AND incurred_date <= $3
   AND status NOT IN ('voided')
+  AND ($4::text IS NULL OR bearer_type = $4)
+  AND ($5::uuid IS NULL OR bearer_id = $5)
 GROUP BY category
 `
 
@@ -1059,6 +1091,8 @@ type SumExpensesByCategoryParams struct {
 	TenantID       pgtype.UUID `json:"tenant_id"`
 	IncurredDate   pgtype.Date `json:"incurred_date"`
 	IncurredDate_2 pgtype.Date `json:"incurred_date_2"`
+	BearerType     pgtype.Text `json:"bearer_type"`
+	BearerID       pgtype.UUID `json:"bearer_id"`
 }
 
 type SumExpensesByCategoryRow struct {
@@ -1069,7 +1103,7 @@ type SumExpensesByCategoryRow struct {
 // Mirrors ExpenseRepository.TotalByCategory: total_amount summed per category
 // for expenses incurred within [$2, $3], excluding voided.
 func (q *Queries) SumExpensesByCategory(ctx context.Context, arg SumExpensesByCategoryParams) ([]SumExpensesByCategoryRow, error) {
-	rows, err := q.db.Query(ctx, sumExpensesByCategory, arg.TenantID, arg.IncurredDate, arg.IncurredDate_2)
+	rows, err := q.db.Query(ctx, sumExpensesByCategory, arg.TenantID, arg.IncurredDate, arg.IncurredDate_2, arg.BearerType, arg.BearerID)
 	if err != nil {
 		return nil, err
 	}
@@ -1095,6 +1129,8 @@ FROM financial.expenses
 WHERE tenant_id = $1
   AND incurred_date >= $2
   AND incurred_date <= $3
+  AND ($4::text IS NULL OR bearer_type = $4)
+  AND ($5::uuid IS NULL OR bearer_id = $5)
 GROUP BY status
 `
 
@@ -1102,6 +1138,8 @@ type SumExpensesByStatusParams struct {
 	TenantID       pgtype.UUID `json:"tenant_id"`
 	IncurredDate   pgtype.Date `json:"incurred_date"`
 	IncurredDate_2 pgtype.Date `json:"incurred_date_2"`
+	BearerType     pgtype.Text `json:"bearer_type"`
+	BearerID       pgtype.UUID `json:"bearer_id"`
 }
 
 type SumExpensesByStatusRow struct {
@@ -1113,7 +1151,7 @@ type SumExpensesByStatusRow struct {
 // expenses incurred within [$2, $3]. Unlike SumExpensesByCategory, voided
 // expenses are included here — matching the GORM body exactly.
 func (q *Queries) SumExpensesByStatus(ctx context.Context, arg SumExpensesByStatusParams) ([]SumExpensesByStatusRow, error) {
-	rows, err := q.db.Query(ctx, sumExpensesByStatus, arg.TenantID, arg.IncurredDate, arg.IncurredDate_2)
+	rows, err := q.db.Query(ctx, sumExpensesByStatus, arg.TenantID, arg.IncurredDate, arg.IncurredDate_2, arg.BearerType, arg.BearerID)
 	if err != nil {
 		return nil, err
 	}

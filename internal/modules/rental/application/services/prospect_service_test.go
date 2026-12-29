@@ -321,6 +321,26 @@ func (suite *ProspectServiceTransitionTestSuite) TestGetAvailableTransitions_All
 	assert.Contains(suite.T(), actions, "reject")
 }
 
+// Once the lease is paid for, the prospect can be closed but no longer rejected: the
+// domain refuses that move, so it is not offered.
+func (suite *ProspectServiceTransitionTestSuite) TestGetAvailableTransitions_RejectNotOfferedAfterPayment() {
+	def := prospectToRenterDefinition()
+	suite.defRepo.On("GetByWorkflowType", suite.ctx, "prospect_to_renter").Return(def, nil)
+
+	for _, st := range []rentalDomain.ProspectStatus{
+		rentalDomain.ProspectStatusPaymentReceived, rentalDomain.ProspectStatusPreDelivery,
+		rentalDomain.ProspectStatusDelivering, rentalDomain.ProspectStatusKeysHandedOver,
+	} {
+		actions, err := suite.service.GetAvailableTransitions(suite.ctx, st, suite.tenantID)
+		suite.Require().NoError(err)
+		assert.NotContains(suite.T(), actions, "reject", string(st))
+		assert.Contains(suite.T(), actions, "close", string(st))
+	}
+	actions, err := suite.service.GetAvailableTransitions(suite.ctx, rentalDomain.ProspectStatusApproved, suite.tenantID)
+	suite.Require().NoError(err)
+	assert.Contains(suite.T(), actions, "reject")
+}
+
 // ============================================================================
 // GetAvailableTransitions — some optional stages disabled
 // ============================================================================

@@ -15,7 +15,10 @@ const countFilesByTenantSearch = `-- name: CountFilesByTenantSearch :one
 SELECT count(*) FROM storage.files f
 WHERE f.tenant_id = $1 AND f.file_status = $2
   AND ($3::text = ''
-       OR (f.entity_type = $3::text AND f.entity_id = $4::uuid))
+       OR (f.entity_type = $3::text AND f.entity_id = $4::uuid)
+       OR ($3::text = 'prospect' AND f.entity_type = 'lease' AND f.entity_id IN (
+            SELECT l.id FROM rental.leases l JOIN rental.renters r ON r.id = l.renter_id
+            WHERE r.prospect_id = $4::uuid)))
   AND ($3::text <> '' OR f.in_documents_hub)
   AND ($5::text = ''
        OR ($5::text = 'in') = (
@@ -840,7 +843,10 @@ const searchFilesByTenant = `-- name: SearchFilesByTenant :many
 SELECT f.id, f.tenant_id, f.original_name, f.file_name, f.file_size, f.mime_type, f.content_type, f.storage_provider, f.storage_path, f.storage_url, f.storage_bucket, f.object_key, f.etag, f.version_id, f.region, f.file_type, f.file_category, f.file_status, f.width, f.height, f.thumbnail_url, f.is_public, f.access_key, f.entity_type, f.entity_id, f.uploaded_by, f.uploaded_at, f.last_accessed_at, f.expires_at, f.is_scanned, f.scan_result, f.checksum, f.created_at, f.updated_at, f.version, f.created_by, f.updated_by, f.is_encrypted, f.encryption_iv, f.encryption_key_version, f.encryption_algorithm, f.original_file_size, f.security_classification, f.classification_reason, f.classification_set_by, f.classification_set_at, f.metadata, f.in_documents_hub FROM storage.files f
 WHERE f.tenant_id = $1 AND f.file_status = $2
   AND ($3::text = ''
-       OR (f.entity_type = $3::text AND f.entity_id = $4::uuid))
+       OR (f.entity_type = $3::text AND f.entity_id = $4::uuid)
+       OR ($3::text = 'prospect' AND f.entity_type = 'lease' AND f.entity_id IN (
+            SELECT l.id FROM rental.leases l JOIN rental.renters r ON r.id = l.renter_id
+            WHERE r.prospect_id = $4::uuid)))
   AND ($3::text <> '' OR f.in_documents_hub)
   AND ($5::text = ''
        OR ($5::text = 'in') = (

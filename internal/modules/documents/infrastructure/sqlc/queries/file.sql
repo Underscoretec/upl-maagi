@@ -164,7 +164,11 @@ WHERE id = $1;
 SELECT f.* FROM storage.files f
 WHERE f.tenant_id = sqlc.arg('tenant_id') AND f.file_status = sqlc.arg('file_status')
   AND (sqlc.arg('entity_type')::text = ''
-       OR (f.entity_type = sqlc.arg('entity_type')::text AND f.entity_id = sqlc.narg('entity_id')::uuid))
+       OR (f.entity_type = sqlc.arg('entity_type')::text AND f.entity_id = sqlc.narg('entity_id')::uuid)
+       -- a prospect's files also include those of the lease it became (first invoice, receipt, ...)
+       OR (sqlc.arg('entity_type')::text = 'prospect' AND f.entity_type = 'lease' AND f.entity_id IN (
+            SELECT l.id FROM rental.leases l JOIN rental.renters r ON r.id = l.renter_id
+            WHERE r.prospect_id = sqlc.narg('entity_id')::uuid)))
   AND (sqlc.arg('entity_type')::text <> '' OR f.in_documents_hub)
   AND (sqlc.arg('type_mode')::text = ''
        OR (sqlc.arg('type_mode')::text = 'in') = (
@@ -190,7 +194,11 @@ LIMIT sqlc.arg('row_limit') OFFSET sqlc.arg('row_offset');
 SELECT count(*) FROM storage.files f
 WHERE f.tenant_id = sqlc.arg('tenant_id') AND f.file_status = sqlc.arg('file_status')
   AND (sqlc.arg('entity_type')::text = ''
-       OR (f.entity_type = sqlc.arg('entity_type')::text AND f.entity_id = sqlc.narg('entity_id')::uuid))
+       OR (f.entity_type = sqlc.arg('entity_type')::text AND f.entity_id = sqlc.narg('entity_id')::uuid)
+       -- a prospect's files also include those of the lease it became (first invoice, receipt, ...)
+       OR (sqlc.arg('entity_type')::text = 'prospect' AND f.entity_type = 'lease' AND f.entity_id IN (
+            SELECT l.id FROM rental.leases l JOIN rental.renters r ON r.id = l.renter_id
+            WHERE r.prospect_id = sqlc.narg('entity_id')::uuid)))
   AND (sqlc.arg('entity_type')::text <> '' OR f.in_documents_hub)
   AND (sqlc.arg('type_mode')::text = ''
        OR (sqlc.arg('type_mode')::text = 'in') = (

@@ -828,6 +828,8 @@ func (h *ExpenseHandler) RemoveExpenseReceipt(c *gin.Context) {
 // @Produce json
 // @Param from query string false "Start date YYYY-MM-DD (default: 12 months ago)"
 // @Param to   query string false "End date YYYY-MM-DD (default: today)"
+// @Param bearer_type query string false "Only expenses this party bears (owner, renter, agency, ...)"
+// @Param bearer_id   query string false "Only expenses borne by this party (e.g. an owner id)"
 // @Success 200 {object} presentation.SuccessResponse{data=dto.ExpenseStatisticsResponse}
 // @Failure 400 {object} presentation.APIErrorResponse
 // @Failure 401 {object} presentation.APIErrorResponse
@@ -865,7 +867,29 @@ func (h *ExpenseHandler) GetExpenseStatistics(c *gin.Context) {
 		}
 	}
 
-	stats, err := h.expenseService.GetStatistics(c.Request.Context(), tenantID, from, to)
+	// bearer_type / bearer_id narrow every figure to what one party bears (an owner's
+	// Expenses tab); without them the statistics cover the whole agency.
+	statsCtx := c.Request.Context()
+	var scopeType domain.ExpenseBearerType
+	var scopeID *sharedDomain.ID
+	if v := c.Query("bearer_type"); v != "" {
+		scopeType = domain.ExpenseBearerType(v)
+		if !scopeType.IsValid() {
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "invalid_bearer_type", "Invalid bearer_type", nil)
+			return
+		}
+	}
+	if v := c.Query("bearer_id"); v != "" {
+		id, err := sharedDomain.ParseID(v)
+		if err != nil {
+			presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid bearer_id", err)
+			return
+		}
+		scopeID = &id
+	}
+	statsCtx = domain.WithExpenseBearerScope(statsCtx, scopeType, scopeID)
+
+	stats, err := h.expenseService.GetStatistics(statsCtx, tenantID, from, to)
 	if err != nil {
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to retrieve expense statistics", err)
 		return

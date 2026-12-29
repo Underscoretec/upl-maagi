@@ -81,7 +81,7 @@ type Querier interface {
 	// Mirrors ExpenseRepository.CountByStatus: expense count grouped by status
 	// for the tenant (no incurred_date or voided filter — matches the GORM
 	// body exactly).
-	CountExpensesByStatus(ctx context.Context, tenantID pgtype.UUID) ([]CountExpensesByStatusRow, error)
+	CountExpensesByStatus(ctx context.Context, arg CountExpensesByStatusParams) ([]CountExpensesByStatusRow, error)
 	// Mirrors ExpenseRepository.GetByVendorID's Count.
 	CountExpensesByVendor(ctx context.Context, arg CountExpensesByVendorParams) (int64, error)
 	// Total for ListExpensesFiltered — identical predicates, no pagination.
@@ -944,7 +944,7 @@ type Querier interface {
 	// of pending_approval expenses for the tenant. No GROUP BY — the ungrouped
 	// SUM is NULL (not 0) when no rows match, matching the GORM raw-struct
 	// *int64 nil-when-absent behaviour exactly.
-	GetPendingApprovalExpenseTotal(ctx context.Context, tenantID pgtype.UUID) (GetPendingApprovalExpenseTotalRow, error)
+	GetPendingApprovalExpenseTotal(ctx context.Context, arg GetPendingApprovalExpenseTotalParams) (GetPendingApprovalExpenseTotalRow, error)
 	// The active default account of a holder for one kind (bank, Mobile Money…).
 	GetPrimaryPartyAccountForHolder(ctx context.Context, arg GetPrimaryPartyAccountForHolderParams) (FinancialPartyAccount, error)
 	// Track C — Phase 1 reads: recurring_expense_schedules. SELECT * so all reads

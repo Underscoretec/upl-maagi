@@ -1,5 +1,11 @@
 package domain
 
+import (
+	"context"
+
+	sharedDomain "maagi/internal/shared/domain"
+)
+
 // ExpenseBearerType identifies which party bears the cost of an expense.
 type ExpenseBearerType string
 
@@ -32,4 +38,28 @@ var validExpenseBearerTypes = map[ExpenseBearerType]struct{}{
 func (b ExpenseBearerType) IsValid() bool {
 	_, ok := validExpenseBearerTypes[b]
 	return ok
+}
+
+type expenseBearerScopeKey struct{}
+
+type expenseBearerScope struct {
+	bearerType ExpenseBearerType
+	bearerID   *sharedDomain.ID
+}
+
+// WithExpenseBearerScope returns a context that narrows the expense statistics reads to the expenses one
+// bearer carries (bearerType, and bearerID when given). Without it the statistics cover every expense of
+// the tenant. An empty bearerType and a nil bearerID leave the context unchanged.
+func WithExpenseBearerScope(ctx context.Context, bearerType ExpenseBearerType, bearerID *sharedDomain.ID) context.Context {
+	if bearerType == "" && bearerID == nil {
+		return ctx
+	}
+	return context.WithValue(ctx, expenseBearerScopeKey{}, expenseBearerScope{bearerType: bearerType, bearerID: bearerID})
+}
+
+// ExpenseBearerScopeFromContext returns the bearer scope set by WithExpenseBearerScope: an empty type and a
+// nil id when there is none.
+func ExpenseBearerScopeFromContext(ctx context.Context) (ExpenseBearerType, *sharedDomain.ID) {
+	s, _ := ctx.Value(expenseBearerScopeKey{}).(expenseBearerScope)
+	return s.bearerType, s.bearerID
 }
