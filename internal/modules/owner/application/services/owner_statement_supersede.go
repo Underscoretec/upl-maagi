@@ -133,7 +133,7 @@ func (s *OwnerStatementService) supersede(
 		original.OwnerID,
 		tenantID,
 		actorID,
-		fmt.Sprintf("%s %s", owner.FirstName, owner.LastName),
+		owner.GetFullName(),
 		owner.Email,
 		original.StatementType,
 		original.Period,
