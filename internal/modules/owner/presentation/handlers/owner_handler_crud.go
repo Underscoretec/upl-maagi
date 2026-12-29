@@ -373,6 +373,11 @@ func (h *OwnerHandler) CreateOwner(c *gin.Context) {
 				"entitlement.quota_exceeded", "Your plan's owner limit has been reached.", nil)
 			return
 		}
+		if errors.Is(err, ownerDomain.ErrDuplicateOwner) {
+			presentation.SendErrorResponseWithCode(c, http.StatusConflict, "owner_already_exists",
+				"An owner with this email and name already exists", nil)
+			return
+		}
 		if sendOwnerInputError(c, err) {
 			return
 		}
@@ -475,7 +480,12 @@ func (h *OwnerHandler) UpdateOwner(c *gin.Context) {
 			presentation.SendErrorResponse(c, http.StatusNotFound, "Owner not found", err)
 			return
 		}
-				if sendOwnerInputError(c, err) {
+		if errors.Is(err, ownerDomain.ErrDuplicateOwner) {
+			presentation.SendErrorResponseWithCode(c, http.StatusConflict, "owner_already_exists",
+				"An owner with this email and name already exists", nil)
+			return
+		}
+		if sendOwnerInputError(c, err) {
 			return
 		}
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to update owner", err)

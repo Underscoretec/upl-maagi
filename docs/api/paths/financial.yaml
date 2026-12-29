@@ -3835,9 +3835,22 @@
     - Expenses
     summary: Get expense statistics
     description: |
-      Aggregate counts of expenses by status for the current tenant.
+      Aggregate counts of expenses by status for the current tenant. `bearer_type` and `bearer_id` narrow
+      every figure to the expenses one party bears (an owner's Expenses tab).
     security:
     - BearerAuth: []
+    parameters:
+    - name: bearer_type
+      in: query
+      description: Only expenses this party type bears (owner, renter, agency, ...); 400 invalid_bearer_type otherwise
+      schema:
+        type: string
+    - name: bearer_id
+      in: query
+      description: Only expenses borne by this party (e.g. an owner's id)
+      schema:
+        type: string
+        format: uuid
     responses:
       '200':
         description: Statistics retrieved

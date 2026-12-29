@@ -194,11 +194,14 @@ func decodeExpenseReceipts(raw json.RawMessage) []sharedDomain.ID {
 // totalByCategorySQLC mirrors totalByCategoryGORM over the pilot pool.
 func (r *ExpenseRepository) totalByCategorySQLC(ctx context.Context, tenantID sharedDomain.ID, from, to time.Time) (map[domain.ExpenseCategory]int64, error) {
 	userRole := database.UserRoleFromContext(ctx)
+	scopeType, scopeID := expenseStatsScope(ctx)
 
 	result := make(map[domain.ExpenseCategory]int64)
 	err := database.InTenantTx(ctx, r.pilotPool, tenantID.String(), userRole,
 		func(ctx context.Context, tx pgx.Tx) error {
 			rows, err := financialsqlc.NewQuerier(tx).SumExpensesByCategory(ctx, financialdb.SumExpensesByCategoryParams{
+				BearerType:     scopeType,
+				BearerID:       scopeID,
 				TenantID:       idToPgUUID(tenantID),
 				IncurredDate:   pgDateFromTime(from),
 				IncurredDate_2: pgDateFromTime(to),
@@ -220,11 +223,14 @@ func (r *ExpenseRepository) totalByCategorySQLC(ctx context.Context, tenantID sh
 // totalByStatusSQLC mirrors totalByStatusGORM over the pilot pool.
 func (r *ExpenseRepository) totalByStatusSQLC(ctx context.Context, tenantID sharedDomain.ID, from, to time.Time) (map[domain.ExpenseStatus]int64, error) {
 	userRole := database.UserRoleFromContext(ctx)
+	scopeType, scopeID := expenseStatsScope(ctx)
 
 	result := make(map[domain.ExpenseStatus]int64)
 	err := database.InTenantTx(ctx, r.pilotPool, tenantID.String(), userRole,
 		func(ctx context.Context, tx pgx.Tx) error {
 			rows, err := financialsqlc.NewQuerier(tx).SumExpensesByStatus(ctx, financialdb.SumExpensesByStatusParams{
+				BearerType:     scopeType,
+				BearerID:       scopeID,
 				TenantID:       idToPgUUID(tenantID),
 				IncurredDate:   pgDateFromTime(from),
 				IncurredDate_2: pgDateFromTime(to),
@@ -246,11 +252,14 @@ func (r *ExpenseRepository) totalByStatusSQLC(ctx context.Context, tenantID shar
 // totalByBearerSQLC mirrors totalByBearerGORM over the pilot pool.
 func (r *ExpenseRepository) totalByBearerSQLC(ctx context.Context, tenantID sharedDomain.ID, from, to time.Time) (map[domain.ExpenseBearerType]int64, error) {
 	userRole := database.UserRoleFromContext(ctx)
+	scopeType, scopeID := expenseStatsScope(ctx)
 
 	result := make(map[domain.ExpenseBearerType]int64)
 	err := database.InTenantTx(ctx, r.pilotPool, tenantID.String(), userRole,
 		func(ctx context.Context, tx pgx.Tx) error {
 			rows, err := financialsqlc.NewQuerier(tx).SumExpensesByBearer(ctx, financialdb.SumExpensesByBearerParams{
+				BearerType:     scopeType,
+				BearerID:       scopeID,
 				TenantID:       idToPgUUID(tenantID),
 				IncurredDate:   pgDateFromTime(from),
 				IncurredDate_2: pgDateFromTime(to),
@@ -273,13 +282,16 @@ func (r *ExpenseRepository) totalByBearerSQLC(ctx context.Context, tenantID shar
 // already normalized to a positive value by the caller (MonthlyTrend).
 func (r *ExpenseRepository) monthlyTrendSQLC(ctx context.Context, tenantID sharedDomain.ID, months int) ([]domain.ExpenseMonthlyPoint, error) {
 	userRole := database.UserRoleFromContext(ctx)
+	scopeType, scopeID := expenseStatsScope(ctx)
 
 	var points []domain.ExpenseMonthlyPoint
 	err := database.InTenantTx(ctx, r.pilotPool, tenantID.String(), userRole,
 		func(ctx context.Context, tx pgx.Tx) error {
 			rows, err := financialsqlc.NewQuerier(tx).GetExpenseMonthlyTrend(ctx, financialdb.GetExpenseMonthlyTrendParams{
-				TenantID: idToPgUUID(tenantID),
-				Column2:  int32(months),
+				BearerType: scopeType,
+				BearerID:   scopeID,
+				TenantID:   idToPgUUID(tenantID),
+				Column2:    int32(months),
 			})
 			if err != nil {
 				return err
@@ -308,11 +320,14 @@ func (r *ExpenseRepository) monthlyTrendSQLC(ctx context.Context, tenantID share
 // normalized to a positive value by the caller (TopVendors).
 func (r *ExpenseRepository) topVendorsSQLC(ctx context.Context, tenantID sharedDomain.ID, limit int, from, to time.Time) ([]domain.VendorAmountEntry, error) {
 	userRole := database.UserRoleFromContext(ctx)
+	scopeType, scopeID := expenseStatsScope(ctx)
 
 	var entries []domain.VendorAmountEntry
 	err := database.InTenantTx(ctx, r.pilotPool, tenantID.String(), userRole,
 		func(ctx context.Context, tx pgx.Tx) error {
 			rows, err := financialsqlc.NewQuerier(tx).GetTopExpenseVendors(ctx, financialdb.GetTopExpenseVendorsParams{
+				BearerType:     scopeType,
+				BearerID:       scopeID,
 				TenantID:       idToPgUUID(tenantID),
 				IncurredDate:   pgDateFromTime(from),
 				IncurredDate_2: pgDateFromTime(to),
@@ -345,11 +360,14 @@ func (r *ExpenseRepository) topVendorsSQLC(ctx context.Context, tenantID sharedD
 // pendingApprovalTotalSQLC mirrors pendingApprovalTotalGORM over the pilot pool.
 func (r *ExpenseRepository) pendingApprovalTotalSQLC(ctx context.Context, tenantID sharedDomain.ID) (int64, int64, error) {
 	userRole := database.UserRoleFromContext(ctx)
+	scopeType, scopeID := expenseStatsScope(ctx)
 
 	var count, total int64
 	err := database.InTenantTx(ctx, r.pilotPool, tenantID.String(), userRole,
 		func(ctx context.Context, tx pgx.Tx) error {
-			row, err := financialsqlc.NewQuerier(tx).GetPendingApprovalExpenseTotal(ctx, idToPgUUID(tenantID))
+			row, err := financialsqlc.NewQuerier(tx).GetPendingApprovalExpenseTotal(ctx, financialdb.GetPendingApprovalExpenseTotalParams{
+				TenantID: idToPgUUID(tenantID), BearerType: scopeType, BearerID: scopeID,
+			})
 			if err != nil {
 				return err
 			}
@@ -395,11 +413,14 @@ func (r *ExpenseRepository) totalByPropertyAndPeriodSQLC(ctx context.Context, pr
 // countByStatusSQLC mirrors countByStatusGORM over the pilot pool.
 func (r *ExpenseRepository) countByStatusSQLC(ctx context.Context, tenantID sharedDomain.ID) (map[domain.ExpenseStatus]int64, error) {
 	userRole := database.UserRoleFromContext(ctx)
+	scopeType, scopeID := expenseStatsScope(ctx)
 
 	result := make(map[domain.ExpenseStatus]int64)
 	err := database.InTenantTx(ctx, r.pilotPool, tenantID.String(), userRole,
 		func(ctx context.Context, tx pgx.Tx) error {
-			rows, err := financialsqlc.NewQuerier(tx).CountExpensesByStatus(ctx, idToPgUUID(tenantID))
+			rows, err := financialsqlc.NewQuerier(tx).CountExpensesByStatus(ctx, financialdb.CountExpensesByStatusParams{
+				TenantID: idToPgUUID(tenantID), BearerType: scopeType, BearerID: scopeID,
+			})
 			if err != nil {
 				return err
 			}
@@ -541,4 +562,19 @@ func (r *ExpenseRepository) listSQLC(ctx context.Context, tenantID sharedDomain.
 		return nil, 0, fmt.Errorf("failed to list expenses: %w", err)
 	}
 	return expenses, total, nil
+}
+
+// expenseStatsScope reads the bearer scope the statistics were asked for (domain.WithExpenseBearerScope) as
+// query arguments; both are NULL when the statistics cover every expense.
+func expenseStatsScope(ctx context.Context) (pgtype.Text, pgtype.UUID) {
+	bearerType, bearerID := domain.ExpenseBearerScopeFromContext(ctx)
+	var t pgtype.Text
+	if bearerType != "" {
+		t = pgtype.Text{String: string(bearerType), Valid: true}
+	}
+	var id pgtype.UUID
+	if bearerID != nil {
+		id = idToPgUUID(*bearerID)
+	}
+	return t, id
 }

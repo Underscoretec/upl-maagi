@@ -1,7 +1,7 @@
 openapi: 3.2.1
 info:
   title: MAAGI Real Estate Management System API
-  version: 1.95.0
+  version: 1.96.0
   description: |
     Comprehensive REST API for the MAAGI Real Estate Management System.
 
@@ -5747,7 +5747,7 @@ paths:
           explode: true
         - name: entity_type
           in: query
-          description: One entity's files (with `entity_id`)
+          description: One entity's files (with `entity_id`). For `prospect` the files of the lease the prospect became (first invoice, receipt) are included.
           schema:
             type: string
             example: lease
@@ -9828,9 +9828,22 @@ paths:
         - Expenses
       summary: Get expense statistics
       description: |
-        Aggregate counts of expenses by status for the current tenant.
+        Aggregate counts of expenses by status for the current tenant. `bearer_type` and `bearer_id` narrow
+        every figure to the expenses one party bears (an owner's Expenses tab).
       security:
         - BearerAuth: []
+      parameters:
+        - name: bearer_type
+          in: query
+          description: Only expenses this party type bears (owner, renter, agency, ...); 400 invalid_bearer_type otherwise
+          schema:
+            type: string
+        - name: bearer_id
+          in: query
+          description: Only expenses borne by this party (e.g. an owner's id)
+          schema:
+            type: string
+            format: uuid
       responses:
         '200':
           description: Statistics retrieved
@@ -16091,6 +16104,11 @@ paths:
           description: Forbidden
         '404':
           description: Not Found
+        '409':
+          description: |
+            An owner with the same email and the same name already exists (`owner_already_exists`), or the
+            plan's owner limit is reached (`entitlement.quota_exceeded`). The same email with a different
+            name is allowed (relatives and an organisation's contacts share an address).
         '500':
           description: Internal Server Error
       requestBody:
@@ -42741,7 +42759,7 @@ paths:
   /prospects/{id}/transitions:
     get:
       summary: Get available prospect transitions
-      description: List the workflow transitions currently available for a prospect.
+      description: List the workflow transitions currently available for a prospect. An exit the status no longer allows is not listed (once a lease is paid for, `close` is offered but not `reject`).
       operationId: getProspectAvailableTransitions
       tags:
         - Prospects

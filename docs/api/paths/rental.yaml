@@ -4130,7 +4130,7 @@
 /prospects/{id}/transitions:
   get:
     summary: Get available prospect transitions
-    description: List the workflow transitions currently available for a prospect.
+    description: List the workflow transitions currently available for a prospect. An exit the status no longer allows is not listed (once a lease is paid for, `close` is offered but not `reject`).
     operationId: getProspectAvailableTransitions
     tags:
     - Prospects

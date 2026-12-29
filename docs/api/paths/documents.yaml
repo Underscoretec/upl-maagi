@@ -1277,7 +1277,7 @@
       explode: true
     - name: entity_type
       in: query
-      description: One entity's files (with `entity_id`)
+      description: One entity's files (with `entity_id`). For `prospect` the files of the lease the prospect became (first invoice, receipt) are included.
       schema:
         type: string
         example: lease

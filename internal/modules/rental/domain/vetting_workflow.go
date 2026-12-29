@@ -386,6 +386,10 @@ func NewVettingWorkflow(
 		return nil, fmt.Errorf("invalid workflow type: %s", workflowType)
 	}
 
+	// A request that switches no check on gets the checks of its workflow type, so a
+	// "standard" vetting is not an empty one. A custom workflow keeps what it was given.
+	vettingRules = vettingRules.withTypeDefaults(workflowType)
+
 	workflow := &VettingWorkflow{
 		AggregateRoot:     domain.NewAggregateRoot(domain.ID{}, tenantID, createdBy),
 		ProspectID:        prospectID,
@@ -813,6 +817,41 @@ func (vw *VettingWorkflow) estimateDuration() time.Duration {
 	}
 
 	return 4 * time.Hour // Default
+}
+
+// hasChecks reports whether any verification check is switched on.
+func (vr VettingRules) hasChecks() bool {
+	return vr.VerifyIdentity || vr.VerifyEmployment || vr.VerifyIncome || vr.CheckCreditHistory ||
+		vr.CheckBackground || vr.VerifyReferences || vr.CheckRentalHistory
+}
+
+// withTypeDefaults returns the rules with the workflow type's checks switched on when none was chosen:
+// basic = identity and employment; standard = basic + credit history and references; comprehensive =
+// standard + income, background and rental history; renewal = rental history only. Thresholds and
+// limits already set are kept. A custom workflow, and rules that already name a check, are unchanged.
+func (vr VettingRules) withTypeDefaults(t VettingWorkflowType) VettingRules {
+	if vr.hasChecks() {
+		return vr
+	}
+	switch t {
+	case WorkflowTypeBasic:
+		vr.VerifyIdentity, vr.VerifyEmployment = true, true
+	case WorkflowTypeStandard:
+		vr.VerifyIdentity, vr.VerifyEmployment = true, true
+		vr.CheckCreditHistory, vr.VerifyReferences = true, true
+	case WorkflowTypeComprehensive:
+		vr.VerifyIdentity, vr.VerifyEmployment, vr.VerifyIncome = true, true, true
+		vr.CheckCreditHistory, vr.VerifyReferences = true, true
+		vr.CheckBackground, vr.CheckRentalHistory = true, true
+	case WorkflowTypeRenewal:
+		vr.CheckRentalHistory = true
+	default:
+		return vr
+	}
+	if vr.VerifyReferences && vr.RequiredReferences == 0 {
+		vr.RequiredReferences = 2
+	}
+	return vr
 }
 
 // Helper methods for VettingRules

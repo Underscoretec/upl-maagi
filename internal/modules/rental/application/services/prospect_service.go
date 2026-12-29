@@ -750,6 +750,18 @@ func (s *ProspectService) FindProspectsNeedingFollowUp(ctx context.Context, tena
 	}, nil
 }
 
+// universalExitTarget is the status a universal exit action ("reject" or "rejected",
+// "close" or "closed") leads to.
+func universalExitTarget(action string) (rentalDomain.ProspectStatus, bool) {
+	switch action {
+	case "reject", "rejected":
+		return rentalDomain.ProspectStatusRejected, true
+	case "close", "closed":
+		return rentalDomain.ProspectStatusClosed, true
+	}
+	return "", false
+}
+
 // GetAvailableTransitions returns the list of action names that are valid for
 // a prospect in the given status, resolved against the effective workflow for
 // the tenant.
@@ -784,7 +796,14 @@ func (s *ProspectService) GetAvailableTransitions(
 
 	// Universal transitions are allowed from every non-terminal state.
 	if !workflow.IsTerminal(string(status)) {
-		actions = append(actions, workflow.UniversalTransitions...)
+		for _, a := range workflow.UniversalTransitions {
+			// An exit the prospect's status no longer allows is not offered: once a lease is paid
+			// for, a prospect can be closed but not rejected.
+			if target, ok := universalExitTarget(a); ok && !status.CanTransitionTo(target) {
+				continue
+			}
+			actions = append(actions, a)
+		}
 	}
 
 	// Reopenable states (e.g. rejected, closed) expose the "reopen" action.

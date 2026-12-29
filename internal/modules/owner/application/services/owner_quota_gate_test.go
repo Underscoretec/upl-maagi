@@ -58,3 +58,20 @@ func TestCreateOwner_WithinQuotaProceeds(t *testing.T) {
 	_, getErr := repo.GetByID(context.Background(), tid, newOwner.ID)
 	assert.NoError(t, getErr, "owner was persisted")
 }
+
+// The same email and the same name is a duplicate (ErrDuplicateOwner, a 409); the same email
+// with a different name is a different person and is allowed.
+func TestCreateOwner_DuplicateEmailAndName(t *testing.T) {
+	repo := NewMockOwnerRepository()
+	tid := domain.NewID()
+	svc := NewOwnerService(repo, nil)
+
+	first := ownerDomain.NewOwner(tid, domain.NewID(), "Jane", "Doe", "jane@x.com", "individual")
+	require.NoError(t, svc.CreateOwner(context.Background(), first))
+
+	same := ownerDomain.NewOwner(tid, domain.NewID(), " jane ", "DOE", "jane@x.com", "individual")
+	assert.ErrorIs(t, svc.CreateOwner(context.Background(), same), ownerDomain.ErrDuplicateOwner)
+
+	relative := ownerDomain.NewOwner(tid, domain.NewID(), "John", "Doe", "jane@x.com", "individual")
+	assert.NoError(t, svc.CreateOwner(context.Background(), relative), "same email, different person")
+}

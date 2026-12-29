@@ -20,6 +20,11 @@
         description: Forbidden
       '404':
         description: Not Found
+      '409':
+        description: |
+          An owner with the same email and the same name already exists (`owner_already_exists`), or the
+          plan's owner limit is reached (`entitlement.quota_exceeded`). The same email with a different
+          name is allowed (relatives and an organisation's contacts share an address).
       '500':
         description: Internal Server Error
     requestBody:

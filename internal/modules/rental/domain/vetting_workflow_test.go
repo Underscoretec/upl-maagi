@@ -123,3 +123,42 @@ func (suite *VettingWorkflowTestSuite) TestVettingStatus_IsValid() {
 	invalidStatus := VettingStatus("invalid_status")
 	assert.False(suite.T(), invalidStatus.IsValid(), "Invalid status should not be valid")
 }
+
+// A workflow started without naming any check gets the checks of its type: a "standard"
+// vetting is not an empty one. Rules that name a check, and custom workflows, are untouched.
+func TestNewVettingWorkflow_TypeDefaults(t *testing.T) {
+	steps := func(w *VettingWorkflow) []VerificationStepType {
+		var out []VerificationStepType
+		for _, s := range w.VerificationSteps {
+			out = append(out, s.StepType)
+		}
+		return out
+	}
+	mk := func(wt VettingWorkflowType, rules VettingRules) *VettingWorkflow {
+		w, err := NewVettingWorkflow(domain.NewID(), wt, rules, domain.NewID(), domain.NewID())
+		if err != nil {
+			t.Fatalf("new workflow: %v", err)
+		}
+		return w
+	}
+
+	std := mk(WorkflowTypeStandard, VettingRules{})
+	if got := steps(std); len(got) != 4 {
+		t.Fatalf("standard: want 4 checks, got %v", got)
+	}
+	if std.TotalSteps != 4 || std.VettingRules.RequiredReferences != 2 {
+		t.Errorf("standard: total %d, references %d", std.TotalSteps, std.VettingRules.RequiredReferences)
+	}
+	if got := steps(mk(WorkflowTypeBasic, VettingRules{})); len(got) != 2 {
+		t.Errorf("basic: want 2 checks, got %v", got)
+	}
+	if got := steps(mk(WorkflowTypeComprehensive, VettingRules{})); len(got) != 7 {
+		t.Errorf("comprehensive: want 7 checks, got %v", got)
+	}
+	if got := steps(mk(WorkflowTypeCustom, VettingRules{})); len(got) != 0 {
+		t.Errorf("custom with no rules: want none, got %v", got)
+	}
+	if got := steps(mk(WorkflowTypeStandard, VettingRules{VerifyIdentity: true})); len(got) != 1 {
+		t.Errorf("explicit rules must be kept as given, got %v", got)
+	}
+}

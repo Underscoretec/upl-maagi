@@ -81,6 +81,8 @@ WHERE tenant_id = $1
   AND incurred_date >= $2
   AND incurred_date <= $3
   AND status NOT IN ('voided')
+  AND (sqlc.narg('bearer_type')::text IS NULL OR bearer_type = sqlc.narg('bearer_type'))
+  AND (sqlc.narg('bearer_id')::uuid IS NULL OR bearer_id = sqlc.narg('bearer_id'))
 GROUP BY category;
 
 -- name: SumExpensesByStatus :many
@@ -93,6 +95,8 @@ FROM financial.expenses
 WHERE tenant_id = $1
   AND incurred_date >= $2
   AND incurred_date <= $3
+  AND (sqlc.narg('bearer_type')::text IS NULL OR bearer_type = sqlc.narg('bearer_type'))
+  AND (sqlc.narg('bearer_id')::uuid IS NULL OR bearer_id = sqlc.narg('bearer_id'))
 GROUP BY status;
 
 -- name: SumExpensesByBearer :many
@@ -105,6 +109,8 @@ WHERE tenant_id = $1
   AND incurred_date >= $2
   AND incurred_date <= $3
   AND status NOT IN ('voided')
+  AND (sqlc.narg('bearer_type')::text IS NULL OR bearer_type = sqlc.narg('bearer_type'))
+  AND (sqlc.narg('bearer_id')::uuid IS NULL OR bearer_id = sqlc.narg('bearer_id'))
 GROUP BY bearer_type;
 
 -- name: GetExpenseMonthlyTrend :many
@@ -120,6 +126,8 @@ FROM financial.expenses
 WHERE tenant_id = $1
   AND incurred_date >= DATE_TRUNC('month', NOW() - ($2::int - 1) * INTERVAL '1 month')
   AND status NOT IN ('voided')
+  AND (sqlc.narg('bearer_type')::text IS NULL OR bearer_type = sqlc.narg('bearer_type'))
+  AND (sqlc.narg('bearer_id')::uuid IS NULL OR bearer_id = sqlc.narg('bearer_id'))
 GROUP BY month
 ORDER BY month ASC;
 
@@ -138,6 +146,8 @@ WHERE tenant_id = $1
   AND incurred_date >= $2
   AND incurred_date <= $3
   AND status NOT IN ('voided')
+  AND (sqlc.narg('bearer_type')::text IS NULL OR bearer_type = sqlc.narg('bearer_type'))
+  AND (sqlc.narg('bearer_id')::uuid IS NULL OR bearer_id = sqlc.narg('bearer_id'))
 GROUP BY vendor_id
 ORDER BY total DESC
 LIMIT $4;
@@ -151,7 +161,9 @@ SELECT COUNT(*) AS cnt,
        COALESCE(SUM((total_amount->>'amount')::bigint), 0)::bigint AS total
 FROM financial.expenses
 WHERE tenant_id = $1
-  AND status = 'pending_approval';
+  AND status = 'pending_approval'
+  AND (sqlc.narg('bearer_type')::text IS NULL OR bearer_type = sqlc.narg('bearer_type'))
+  AND (sqlc.narg('bearer_id')::uuid IS NULL OR bearer_id = sqlc.narg('bearer_id'));
 
 -- name: GetExpenseTotalByPropertyAndPeriod :one
 -- Mirrors ExpenseRepository.TotalByPropertyAndPeriod: total_amount sum and
@@ -175,6 +187,8 @@ SELECT status,
        COUNT(*) AS count
 FROM financial.expenses
 WHERE tenant_id = $1
+  AND (sqlc.narg('bearer_type')::text IS NULL OR bearer_type = sqlc.narg('bearer_type'))
+  AND (sqlc.narg('bearer_id')::uuid IS NULL OR bearer_id = sqlc.narg('bearer_id'))
 GROUP BY status;
 
 -- Final deferred-reads phase: List's dynamic ExpenseFilter (13 optional

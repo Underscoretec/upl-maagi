@@ -100,7 +100,7 @@ func (s *OwnerService) CreateOwner(ctx context.Context, owner *ownerDomain.Owner
 	if err == nil && existing != nil {
 		// Check if this is a true duplicate (same email + same identifying name)
 		if s.isSameOwnerIdentity(existing, owner) {
-			return errors.New("owner with this email and name already exists")
+			return ownerDomain.ErrDuplicateOwner
 		}
 		// Same email but different name - allow creation (different person/entity)
 	}
@@ -267,7 +267,7 @@ func (s *OwnerService) UpdateOwner(ctx context.Context, owner *ownerDomain.Owner
 		if err == nil && emailOwner != nil && emailOwner.ID != owner.ID {
 			// Check if this would create a true duplicate (same email + same name)
 			if s.isSameOwnerIdentity(emailOwner, owner) {
-				return errors.New("another owner with this email and name already exists")
+				return ownerDomain.ErrDuplicateOwner
 			}
 			// Same email but different name - allow update (different person/entity)
 		}
