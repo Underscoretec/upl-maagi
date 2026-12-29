@@ -1,6 +1,7 @@
 package services
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -207,6 +208,10 @@ func (s *RenterAccountStatementService) GetStatement(
 	return view, nil
 }
 
+// ErrRenterHasNoActiveLease means the renter has no active lease to draw a statement from: every lease is
+// still a draft, pending or not started, or has ended. The caller passes lease_id to choose one.
+var ErrRenterHasNoActiveLease = errors.New("the renter has no active lease")
+
 // resolveLease picks the lease for the statement: the explicit leaseID when
 // given (tenant-scoped lookup), else the renter's single active lease, or the
 // most recently started one when there are several — multi-lease selection by
@@ -233,7 +238,7 @@ func (s *RenterAccountStatementService) resolveLease(
 		return nil, "", fmt.Errorf("renter account statement: active leases: %w", err)
 	}
 	if len(leases) == 0 {
-		return nil, "", fmt.Errorf("renter account statement: renter %s has no active lease", renterID)
+		return nil, "", fmt.Errorf("renter account statement: renter %s: %w", renterID, ErrRenterHasNoActiveLease)
 	}
 
 	best := leases[0]
