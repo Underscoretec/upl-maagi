@@ -43,6 +43,11 @@ type S3Config struct {
 	ForcePathStyle  bool   `json:"force_path_style"`        // Required by Garage and other S3-compatible services
 	DisableACL      bool   `json:"disable_acl"`             // Disable object-level ACLs (required for Hetzner Object Storage)
 	SessionToken    string `json:"session_token,omitempty"` // For temporary credentials
+	// PublicEndpoint is the address browsers reach the storage at (for example
+	// https://files.example.com). Pre-signed URLs are signed for it, because the
+	// signature covers the host. Empty: pre-signed URLs use Endpoint, which is
+	// only right when that address is also reachable from the browser.
+	PublicEndpoint string `json:"public_endpoint,omitempty"`
 }
 
 // NewS3Storage creates a new S3 storage service
@@ -69,10 +74,22 @@ func NewS3Storage(config S3Config, logger domain.Logger) (*S3Storage, error) {
 		}
 	})
 
+	// Pre-signed URLs go to browsers, which cannot resolve an internal host
+	// such as garage:3902. Sign them against the public address when one is
+	// set; signing is offline, so this client is never used for requests.
+	presignClient := client
+	if config.PublicEndpoint != "" {
+		publicEndpoint := endpointURL(config.PublicEndpoint, config.UseSSL)
+		presignClient = s3.NewFromConfig(awsConfig, func(o *s3.Options) {
+			o.BaseEndpoint = aws.String(publicEndpoint)
+			o.UsePathStyle = config.ForcePathStyle
+		})
+	}
+
 	return &S3Storage{
 		s3Client:   client,
 		uploader:   manager.NewUploader(client),
-		presigner:  s3.NewPresignClient(client),
+		presigner:  s3.NewPresignClient(presignClient),
 		region:     config.Region,
 		endpoint:   config.Endpoint,
 		disableACL: config.DisableACL,
