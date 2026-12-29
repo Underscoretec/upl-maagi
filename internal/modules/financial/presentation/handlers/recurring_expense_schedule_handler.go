@@ -194,7 +194,7 @@ func scheduleToResponse(s *domain.RecurringExpenseSchedule) recurringExpenseSche
 // @Tags RecurringExpenseSchedules
 // @Produce json
 // @Param page  query int    false "Page number (default 1)"
-// @Param limit query int    false "Page size (default 20)"
+// @Param page_size query int false "Page size (default 20, max 100; limit is accepted too)"
 // @Param status query string false "Filter by status"
 // @Success 200 {object} presentation.SuccessResponse
 // @Security BearerAuth
@@ -207,7 +207,7 @@ func (h *RecurringExpenseScheduleHandler) ListSchedules(c *gin.Context) {
 	_ = userID
 
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
+	limit := presentation.QueryPageSize(c, 20, 100) // page_size, or the older limit
 
 	var filter domain.RecurringExpenseScheduleFilter
 
