@@ -377,6 +377,8 @@ func (i *Invoice) UpdateStatus(newStatus InvoiceStatus, changedBy *sharedDomain.
 		if i.CancelledDate == nil {
 			i.CancelledDate = &now
 		}
+		// A cancelled invoice asks for nothing more; what was already paid stays on it.
+		i.OutstandingAmount = sharedDomain.Money{Amount: 0, Currency: i.Currency}
 		i.clearReminders()
 	case InvoiceStatusOverdue:
 		i.scheduleOverdueReminders()

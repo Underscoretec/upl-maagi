@@ -44,6 +44,11 @@ func (s *AuditedInvoiceService) SetNumberer(n *InvoiceNumberer) {
 	s.base.SetNumberer(n)
 }
 
+// SetInvoiceChargeReverser forwards the cancelled-invoice ledger release to the wrapped base.
+func (s *AuditedInvoiceService) SetInvoiceChargeReverser(r InvoiceChargeReverser) {
+	s.base.SetInvoiceChargeReverser(r)
+}
+
 // SetInvoiceSettler forwards the payment-recording service used by MarkInvoicePaid.
 func (s *AuditedInvoiceService) SetInvoiceSettler(settler InvoiceSettler) {
 	s.base.SetInvoiceSettler(settler)
