@@ -139,6 +139,9 @@ func (h *LeaseHandler) GetPaymentSummary(c *gin.Context) {
 		case services.ErrUnauthorizedLeaseAccess:
 			presentation.SendErrorResponse(c, http.StatusNotFound, "Lease not found", err)
 			return
+		case services.ErrInvalidSummaryRange:
+			presentation.SendErrorResponse(c, http.StatusBadRequest, "'from' date must not be after 'to' date", err)
+			return
 		}
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to retrieve payment summary", err)
 		return

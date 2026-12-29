@@ -24,6 +24,7 @@ import (
 
 var (
 	ErrLeaseNotFound                     = errors.New("lease not found")
+	ErrInvalidSummaryRange               = errors.New("'from' date must not be after 'to' date")
 	ErrLeaseAlreadyExists                = errors.New("lease already exists for this property")
 	ErrInvalidLeaseData                  = errors.New("invalid lease data")
 	ErrUnauthorizedLeaseAccess           = errors.New("unauthorized access to lease")

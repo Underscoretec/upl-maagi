@@ -185,3 +185,27 @@ func TestGetLeasePaymentSummary_ReaderError(t *testing.T) {
 	_, err := svc.GetLeasePaymentSummary(context.Background(), domain.NewID(), domain.NewID(), "2025-01-01", "2025-12-31")
 	require.ErrorIs(t, err, assert.AnError)
 }
+
+// A lease that starts in the future has no figures yet: the summary is returned, not
+// refused because "to" (today) is before the start date.
+func TestGetLeasePaymentSummary_LeaseNotStarted(t *testing.T) {
+	start := time.Now().UTC().AddDate(0, 3, 0)
+	l := &rentalDomain.Lease{StartDate: start}
+	l.MonthlyRent = domain.Money{Currency: "XOF"}
+	payRepo := &fixedInvoiceSummary{}
+	svc := buildSummaryService(&stubLeaseRepo{lease: l}, payRepo)
+
+	summary, err := svc.GetLeasePaymentSummary(context.Background(), domain.NewID(), domain.NewID(), "", "")
+	require.NoError(t, err)
+	require.NotNil(t, summary)
+	assert.Equal(t, start.Format("2006-01-02"), payRepo.calledFrom.Format("2006-01-02"))
+	assert.Equal(t, start.Format("2006-01-02"), payRepo.calledTo.Format("2006-01-02"))
+	assert.Zero(t, summary.TotalDue)
+}
+
+// An explicit range the wrong way round is the caller's mistake: a typed error (400).
+func TestGetLeasePaymentSummary_ExplicitRangeReversed(t *testing.T) {
+	svc := buildSummaryService(summaryLease(), &fixedInvoiceSummary{})
+	_, err := svc.GetLeasePaymentSummary(context.Background(), domain.NewID(), domain.NewID(), "2025-12-31", "2025-01-01")
+	assert.ErrorIs(t, err, ErrInvalidSummaryRange)
+}
