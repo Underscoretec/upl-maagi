@@ -1,8 +1,10 @@
 package presentation
 
 import (
-	"github.com/gin-gonic/gin"
 	"net/http"
+	"strconv"
+
+	"github.com/gin-gonic/gin"
 )
 
 // PaginationParams binds and validates pagination query parameters.
@@ -29,6 +31,23 @@ func (p *PaginationParams) Defaults() {
 	if p.PageSize > 100 {
 		p.PageSize = 100
 	}
+}
+
+// QueryPageSize reads the page size from the page_size query parameter, falling
+// back to the older limit parameter, and returns def when neither is a positive
+// number. A value above max is capped at max.
+func QueryPageSize(c *gin.Context, def, max int) int {
+	for _, key := range []string{"page_size", "limit"} {
+		if v := c.Query(key); v != "" {
+			if n, err := strconv.Atoi(v); err == nil && n > 0 {
+				if n > max {
+					return max
+				}
+				return n
+			}
+		}
+	}
+	return def
 }
 
 // Offset returns the SQL OFFSET for the current page.
