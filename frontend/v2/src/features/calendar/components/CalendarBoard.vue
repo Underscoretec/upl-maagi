@@ -9,7 +9,7 @@ import timeGridPlugin from '@fullcalendar/timegrid'
 import FullCalendar from '@fullcalendar/vue3'
 import { useI18n } from 'vue-i18n'
 
-import { addDays } from '../events'
+import { addDays, durationLabel } from '../events'
 import { localDay } from '@/features/schedules/dates'
 import type { CalendarItem, CalendarRange } from '../types'
 import type { CalendarViewName } from '../views'
@@ -27,6 +27,42 @@ const emit = defineEmits<{
 
 const { t, locale } = useI18n()
 const calendar = useTemplateRef('calendar')
+
+const find = (key: string) => props.items.find((item) => item.key === key)
+
+/** 24-hour, as in the design. */
+const clock = (iso: string) =>
+  new Intl.DateTimeFormat(locale.value, {
+    hour: 'numeric',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date(iso))
+
+/**
+ * A month chip: "13:00 (60 min)", or "13:00 (title)" with no known length; an
+ * all-day item, or a later week of a long one, shows its title. Built from text
+ * nodes, never HTML. The title is always there for screen readers.
+ */
+function monthChip(key: string, isStart: boolean) {
+  const item = find(key)
+  if (!item) return true
+  const span = (className: string, text: string) => {
+    const el = document.createElement('span')
+    el.className = className
+    el.textContent = text
+    return el
+  }
+  const title = item.title || t(`calendar.legend.${item.source}`)
+  if (item.allDay || !isStart) return { domNodes: [span('maagi-chip-text', title)] }
+  const duration = durationLabel(item, locale.value)
+  return {
+    domNodes: [
+      span('maagi-chip-time', clock(item.start)),
+      span('maagi-chip-text', ` (${duration || title})`),
+      ...(duration ? [span('sr-only', ` ${title}`)] : []),
+    ],
+  }
+}
 
 const events = computed<EventInput[]>(() =>
   props.items.map((item) => ({
@@ -47,12 +83,16 @@ const options = computed<CalendarOptions>(() => ({
   headerToolbar: false,
   locales: [frLocale],
   locale: locale.value,
-  firstDay: locale.value === 'fr' ? 1 : 0,
+  firstDay: 1,
   // Week and day fit the window and scroll inside, without a bar. Month and
   // list grow with their content, so no title is cut.
-  height: props.view.startsWith('timeGrid') ? 'max(24rem, calc(100dvh - 15.5rem))' : 'auto',
+  height: props.view.startsWith('timeGrid') ? 'max(24rem, calc(100dvh - 16rem))' : 'auto',
   expandRows: true,
   views: {
+    dayGridMonth: {
+      dayHeaderFormat: { weekday: 'short' },
+      eventContent: (arg) => monthChip(arg.event.id, arg.isStart),
+    },
     // The hours down the side already say am or pm, and columns are narrow.
     timeGrid: {
       dayHeaderFormat: { weekday: 'short', day: 'numeric' },
@@ -76,11 +116,13 @@ const options = computed<CalendarOptions>(() => ({
   dateClick: (info) => emit('pickDay', info.dateStr.slice(0, 10)),
   // The source in words, on hover and for screen readers. Set as text, never HTML.
   eventDidMount: ({ el, event }) => {
-    const source = props.items.find((i) => i.key === event.id)?.source
-    if (source) el.title = `${t(`calendar.legend.${source}`)}: ${event.title}`
+    const item = find(event.id)
+    if (!item) return
+    const when = item.allDay ? t('calendar.allDay') : clock(item.start)
+    el.title = `${t(`calendar.legend.${item.source}`)}: ${when} · ${item.title}`
   },
   eventClick: (info) => {
-    const item = props.items.find((i) => i.key === info.event.id)
+    const item = find(info.event.id)
     if (item) emit('pickItem', item)
   },
 }))
@@ -106,34 +148,29 @@ watch(
   --fc-list-event-hover-bg-color: var(--muted);
   --fc-today-bg-color: transparent;
   --fc-now-indicator-color: var(--primary);
-  --fc-event-text-color: var(--foreground);
+  --fc-event-text-color: var(--primary-foreground);
+  container-type: inline-size;
   font-size: 0.8125rem;
 }
-/* The card draws the outer edge. */
-.maagi-calendar .fc-scrollgrid,
+/* The month, week and day grids are boxed inside the card; the list is not. */
 .maagi-calendar .fc-list {
   border: 0;
 }
-.maagi-calendar .fc-scrollgrid td:last-child,
-.maagi-calendar .fc-scrollgrid th:last-child {
-  border-right: 0;
-}
-.maagi-calendar .fc-scrollgrid-section > * {
-  border-right: 0;
-  border-bottom-width: 0;
-}
 
-/* Headings */
+/* Headings: small capitals at the left, on a tinted row. */
 .maagi-calendar .fc-col-header-cell {
-  background: color-mix(in oklab, var(--muted) 50%, transparent);
+  background: color-mix(in oklab, var(--muted) 60%, transparent);
+  text-align: start;
 }
 .maagi-calendar .fc-col-header-cell-cushion {
-  padding: 0.625rem 0.5rem;
+  display: block;
+  padding: 0.625rem 0.75rem;
   color: var(--muted-foreground);
+  font-size: 0.8125rem;
   font-weight: 500;
+  text-transform: uppercase;
 }
 
-/* Days: today is a filled circle on its number, not a wash over the cell. */
 /* The hours and long months scroll by wheel, touch and keys, with no bar shown. */
 .maagi-calendar .fc-scroller {
   scrollbar-width: none;
@@ -142,26 +179,20 @@ watch(
   display: none;
 }
 .maagi-calendar .fc-daygrid-day-events {
-  padding-inline: 0.25rem;
+  padding: 0.25rem 0.625rem 0.375rem;
 }
 /* A month day is at least this tall, and taller when its titles need it. */
 .maagi-calendar .fc-dayGridMonth-view .fc-daygrid-day-frame {
-  min-height: 5.75rem;
+  min-height: 8.25rem;
 }
-/* Titles wrap instead of being cut. */
-.maagi-calendar .fc-daygrid-event {
-  white-space: normal;
+/* One line per chip; the full text is in its tooltip and details. */
+.maagi-calendar .fc-daygrid-event .fc-event-main {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.maagi-calendar .fc-daygrid-event .fc-event-main-frame {
-  flex-wrap: wrap;
-  column-gap: 0.25rem;
-}
-.maagi-calendar .fc-daygrid-event .fc-event-title-container {
-  flex-basis: 100%;
-}
-.maagi-calendar .fc-daygrid-event .fc-event-title {
-  overflow: visible;
-  overflow-wrap: anywhere;
+.maagi-calendar .maagi-chip-time {
+  font-variant-numeric: tabular-nums;
 }
 /* The all-day strip of week and day: one line high until it has events. */
 .maagi-calendar .fc-timegrid .fc-daygrid-day-frame {
@@ -173,26 +204,24 @@ watch(
 }
 .maagi-calendar .fc-daygrid-day-top {
   flex-direction: row;
-  padding: 0.25rem 0.25rem 0;
 }
 .maagi-calendar .fc-daygrid-day-number {
-  display: grid;
-  place-items: center;
-  min-width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 999px;
+  padding: 0.625rem 0.75rem 0;
+  font-size: 1.375rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.maagi-calendar .fc-day-today .fc-daygrid-day-number {
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-weight: 600;
+/* Today: an outlined, lightly tinted day. */
+.maagi-calendar .fc-daygrid-day.fc-day-today {
+  background: color-mix(in oklab, var(--primary) 8%, transparent);
+  box-shadow: inset 0 0 0 2px var(--primary);
 }
 .maagi-calendar .fc-timegrid-col.fc-day-today {
   background: color-mix(in oklab, var(--primary) 4%, transparent);
 }
-.maagi-calendar .fc-day-other {
-  background: color-mix(in oklab, var(--muted) 40%, transparent);
+.maagi-calendar .fc-day-other .fc-daygrid-day-number {
+  color: var(--muted-foreground);
+  opacity: 1;
 }
 
 /* A day can be clicked to add an event: show it. */
@@ -229,17 +258,16 @@ watch(
   font-size: 0.75rem;
 }
 
-/* Events: a tinted chip with the source's line. Past ones step back. */
+/* Events: a solid chip in a shade of the brand, one shade a source. Past ones
+   are pale. */
 .maagi-calendar .maagi-cal-event {
-  --source: var(--info);
+  --source: var(--primary);
 }
 .maagi-calendar .maagi-cal-maintenance {
-  --source: var(--warning);
-  --source-line: dashed;
+  --source: color-mix(in oklab, var(--primary) 65%, var(--foreground));
 }
 .maagi-calendar .maagi-cal-lease {
-  --source: var(--violet);
-  --source-line: double;
+  --source: color-mix(in oklab, var(--primary) 88%, white);
 }
 .maagi-calendar .fc-event {
   cursor: pointer;
@@ -248,33 +276,35 @@ watch(
 .maagi-calendar .fc-v-event {
   overflow: hidden;
   border: 0;
-  border-inline-start: 4px var(--source-line, solid) var(--source);
-  border-radius: var(--radius-sm);
-  background-color: color-mix(in oklab, var(--source) 16%, var(--card));
-  padding: 0.1875rem 0.375rem;
+  border-radius: var(--radius-md);
+  background-color: var(--source);
+  padding: 0.3125rem 0.5rem;
   line-height: 1.35;
 }
 .maagi-calendar .fc-v-event .fc-event-main {
   padding: 0;
 }
 .maagi-calendar .fc-daygrid-event {
-  margin-bottom: 0.125rem;
+  margin: 0 0 0.25rem;
 }
 .maagi-calendar .fc-h-event:hover,
 .maagi-calendar .fc-v-event:hover {
-  background-color: color-mix(in oklab, var(--source) 26%, var(--card));
+  filter: brightness(1.08);
 }
 .maagi-calendar .fc-h-event .fc-event-main,
 .maagi-calendar .fc-v-event .fc-event-main {
-  color: var(--foreground);
+  color: var(--primary-foreground);
 }
 .maagi-calendar .fc-event-time {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-/* Past events are paler, with the text still at full strength. */
+/* Past events are pale, with the text still at full strength. */
 .maagi-calendar .fc-daygrid-event.fc-event-past {
-  background-color: color-mix(in oklab, var(--source) 9%, var(--card));
+  background-color: color-mix(in oklab, var(--source) 20%, var(--card));
+}
+.maagi-calendar .fc-daygrid-event.fc-event-past .fc-event-main {
+  color: var(--foreground);
 }
 .maagi-calendar .fc-list-event-dot {
   border-color: var(--source);
@@ -300,5 +330,65 @@ watch(
   background: var(--popover);
   color: var(--popover-foreground);
   box-shadow: 0 8px 24px color-mix(in oklab, var(--foreground) 14%, transparent);
+}
+.maagi-calendar .fc-daygrid-more-link {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* Narrower boards (tablets, a phone on its side): tighter days and chips. */
+@container (max-width: 56rem) {
+  .maagi-calendar .fc-dayGridMonth-view .fc-daygrid-day-frame {
+    min-height: 6rem;
+  }
+  .maagi-calendar .fc-col-header-cell-cushion,
+  .maagi-calendar .fc-daygrid-day-number {
+    padding-inline: 0.375rem;
+  }
+  .maagi-calendar .fc-daygrid-day-number {
+    font-size: 1rem;
+  }
+  .maagi-calendar .fc-daygrid-day-events {
+    padding-inline: 0.1875rem;
+  }
+  .maagi-calendar .fc-daygrid-event {
+    padding: 0.1875rem 0.25rem;
+    font-size: 0.75rem;
+  }
+}
+/* Phones: a chip has room for its time only. */
+@container (max-width: 36rem) {
+  .maagi-calendar .fc-col-header-cell-cushion {
+    padding-inline: 0.125rem;
+    font-size: 0.625rem;
+    text-align: center;
+  }
+  .maagi-calendar .fc-dayGridMonth-view .fc-daygrid-day-frame {
+    min-height: 4.5rem;
+  }
+  .maagi-calendar .fc-daygrid-day-number {
+    padding-inline: 0.25rem;
+    font-size: 0.875rem;
+  }
+  .maagi-calendar .fc-daygrid-event {
+    padding-inline: 0.125rem;
+    font-size: 0.625rem;
+  }
+  .maagi-calendar .fc-daygrid-event .fc-event-main {
+    text-overflow: clip;
+  }
+  .maagi-calendar .fc-daygrid-event .maagi-chip-time ~ .maagi-chip-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .maagi-calendar .fc-daygrid-more-link {
+    font-size: 0.625rem;
+  }
+  .maagi-calendar .fc-daygrid-day-frame::after {
+    content: none;
+  }
 }
 </style>
