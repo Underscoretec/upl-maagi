@@ -93,6 +93,7 @@ func (m *FilesModule) initializeStorage(logger sharedDomain.Logger) error {
 			SecretAccessKey: s3SecretKey,
 			UseSSL:          os.Getenv("S3_USE_SSL") == "true",
 			ForcePathStyle:  os.Getenv("S3_FORCE_PATH_STYLE") != "false",
+			PublicEndpoint:  os.Getenv("S3_PUBLIC_ENDPOINT"),
 			DisableACL:      os.Getenv("S3_DISABLE_ACL") == "true",
 		}
 

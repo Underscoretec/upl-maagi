@@ -879,6 +879,7 @@ func (m *DocumentsModule) initializeStorage(logger sharedDomain.Logger) error {
 			UseSSL:          os.Getenv("S3_USE_SSL") == "true",
 			ForcePathStyle:  os.Getenv("S3_FORCE_PATH_STYLE") != "false", // default true for Garage
 			DisableACL:      os.Getenv("S3_DISABLE_ACL") == "true",       // required for Hetzner Object Storage
+			PublicEndpoint:  os.Getenv("S3_PUBLIC_ENDPOINT"),
 		}
 
 		var err error
