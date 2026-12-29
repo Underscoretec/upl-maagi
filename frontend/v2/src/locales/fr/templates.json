@@ -1,0 +1,445 @@
+{
+  "groups": {
+    "money": "Argent",
+    "leases": "Baux",
+    "letters": "Courriers",
+    "operations": "Sortie et rapports",
+    "messages": "Messages"
+  },
+  "kinds": {
+    "rent_notice": {
+      "name": "Avis d'échéance",
+      "description": "La facture que chaque locataire reçoit pour une période : loyer, charges, pénalités et net à payer. Toutes les factures locataires en PDF l'utilisent."
+    },
+    "receipt": {
+      "name": "Quittance de loyer",
+      "description": "La quittance remise au locataire quand un paiement est enregistré."
+    },
+    "statement": {
+      "name": "Relevé de gestion",
+      "description": "Le relevé mensuel d'un propriétaire : loyers encaissés par immeuble, commission, dépenses et montant reversé."
+    },
+    "renter_account_statement": {
+      "name": "Relevé de compte locataire",
+      "description": "Chaque facturation et chaque paiement du compte d'un locataire sur une période, avec le solde."
+    },
+    "invoice": {
+      "name": "Facture",
+      "description": "Une facture générale qui n'est pas un avis d'échéance."
+    },
+    "proposal_invoice": {
+      "name": "Facture pro forma",
+      "description": "Envoyée au prospect avant le bail : caution, avance de loyer et frais à payer."
+    },
+    "lease": {
+      "name": "Contrat de bail",
+      "description": "Le bail produit quand un prospect devient locataire : les parties, le bien, le loyer et les clauses."
+    },
+    "contract": {
+      "name": "Contrat de prestation",
+      "description": "Un contrat de services."
+    },
+    "letter_renewal_offer": {
+      "name": "Offre de renouvellement de bail",
+      "description": "Le courrier proposant au locataire une nouvelle période de bail."
+    },
+    "notice": {
+      "name": "Avis de résiliation",
+      "description": "L’avis informant le locataire que le bail prend fin, avec la date et le motif."
+    },
+    "letter": {
+      "name": "Courrier",
+      "description": "Un courrier général."
+    },
+    "work_order": {
+      "name": "Bon d’intervention",
+      "description": "Une intervention de maintenance pour un prestataire."
+    },
+    "inspection": {
+      "name": "Rapport d'inspection",
+      "description": "L'inspection de routine d'un bien."
+    },
+    "move_condition_report": {
+      "name": "État des lieux de sortie",
+      "description": "L'état de chaque pièce et élément à l'entrée et à la sortie, compteurs et clés."
+    },
+    "move_out_settlement": {
+      "name": "Solde de tout compte",
+      "description": "Le décompte final à la sortie : la caution, les retenues et le solde."
+    },
+    "report": {
+      "name": "Rapport fiscal annuel",
+      "description": "La synthèse de la collecte de l'impôt foncier sur l'année."
+    },
+    "payout_notice_email": {
+      "name": "E-mail de versement au propriétaire",
+      "description": "L'e-mail informant un propriétaire qu'un versement a été envoyé."
+    },
+    "payout_notice_sms": {
+      "name": "SMS de versement au propriétaire",
+      "description": "Le SMS informant un propriétaire qu'un versement a été envoyé."
+    },
+    "payout_notice_whatsapp": {
+      "name": "WhatsApp de versement au propriétaire",
+      "description": "Le message WhatsApp informant un propriétaire qu'un versement a été envoyé."
+    },
+    "withholding_proof_request_email": {
+      "name": "E-mail de demande de justificatif de retenue",
+      "description": "L'e-mail demandant au locataire la preuve de la retenue à la source."
+    },
+    "withholding_proof_request_sms": {
+      "name": "SMS de demande de justificatif de retenue",
+      "description": "Le SMS demandant au locataire la preuve de la retenue à la source."
+    },
+    "withholding_proof_request_whatsapp": {
+      "name": "WhatsApp de demande de justificatif de retenue",
+      "description": "Le message WhatsApp demandant au locataire la preuve de la retenue à la source."
+    }
+  },
+  "tab": {
+    "intro": "Choisissez l'apparence de chaque document produit par l'application. Partez d'un des quatre styles ou copiez un modèle de la plateforme, modifiez-le dans le concepteur, puis publiez-le.",
+    "kinds": "Types de document",
+    "kindStatus": {
+      "own": "Votre modèle",
+      "platform": "Modèle de la plateforme",
+      "notGenerated": "Pas encore produit par l'application"
+    },
+    "loadFailed": "Les modèles n'ont pas pu être chargés",
+    "retry": "Réessayer",
+    "newDesign": "Nouveau modèle",
+    "inUse": "Utilisé pour les nouveaux documents",
+    "inUseOwn": "Le modèle de votre agence.",
+    "inUsePlatform": "Le modèle de la plateforme. Faites votre propre copie ou un nouveau modèle pour le changer.",
+    "yours": "Vos modèles",
+    "noneYetDesign": "Aucun modèle à vous pour l'instant. Créez un nouveau modèle ou copiez celui de la plateforme.",
+    "noneYetCode": "Aucun modèle à vous pour l'instant. Copiez celui de la plateforme pour le modifier.",
+    "platform": "Modèles de la plateforme",
+    "view": "Voir",
+    "edit": "Modifier",
+    "delete": "Supprimer {name}",
+    "deleteTitle": "Supprimer ce modèle ?",
+    "deleteDescription": "« {name} » sera supprimé. Les documents déjà produits ne changent pas.",
+    "deleteInUse": "« {name} » est utilisé pour les nouveaux documents. Une fois supprimé, les nouveaux documents reprennent le modèle de la plateforme. Les documents déjà produits ne changent pas.",
+    "deleteConfirm": "Supprimer",
+    "deleted": "« {name} » a été supprimé."
+  },
+  "status": {
+    "platform": "Modèle de la plateforme",
+    "platformDefault": "Utilisé par défaut",
+    "inUse": "Utilisé pour les documents",
+    "published": "Publié",
+    "neverPublished": "Pas encore publié",
+    "draftWaiting": "Modifications enregistrées non publiées",
+    "unsaved": "Modifications non enregistrées"
+  },
+  "notes": {
+    "platform": "C'est un modèle de la plateforme, partagé par toutes les agences : il ne peut pas être modifié. Faites votre propre copie pour le changer.",
+    "variant": "L'application utilise toujours le modèle de la plateforme pour celui-ci : une copie n'est pas encore utilisée. Vous pouvez le consulter ici.",
+    "notGenerated": "L'application ne produit pas encore ce document : un modèle pour lui ne serait pas utilisé. Vous pouvez consulter le modèle de la plateforme ici.",
+    "unknownKind": "Ce modèle concerne un type de document que l'application ne connaît pas.",
+    "statementSharedWithTax": "Les relevés fiscaux annuels utilisent le même type de modèle que les relevés propriétaires. Un modèle utilisé pour les relevés propriétaires l'est aussi pour les relevés fiscaux.",
+    "leaseFrenchValues": "L'application écrit certaines valeurs du bail en français (dates, durées, montants en lettres), même dans un document en anglais."
+  },
+  "copy": {
+    "action": "Faire ma propre copie",
+    "title": "Copier le modèle de la plateforme",
+    "description": "Votre copie appartient à votre agence : vous pouvez la modifier, la publier et l’utiliser pour les documents.",
+    "submit": "Faire la copie",
+    "defaultName": "{kind}, mon agence",
+    "done": "Copie faite. Vous pouvez la modifier."
+  },
+  "new": {
+    "title": "Nouveau modèle : {kind}",
+    "description": "Choisissez un style de départ. Tout reste modifiable ensuite : sections, textes, couleurs et police.",
+    "look": "Style",
+    "submit": "Créer et ouvrir"
+  },
+  "presets": {
+    "classic": {
+      "name": "Classique",
+      "hint": "Police à empattements, cadres, titre centré"
+    },
+    "modern": {
+      "name": "Moderne",
+      "hint": "Police nette, cadres teintés"
+    },
+    "bold": {
+      "name": "Affirmé",
+      "hint": "Bandeau et barre de titre en couleur"
+    },
+    "minimal": {
+      "name": "Épuré",
+      "hint": "Compact, peu de traits, logo à droite"
+    }
+  },
+  "fieldsForm": {
+    "name": "Nom du modèle"
+  },
+  "editor": {
+    "pageTitle": "Modèle de document",
+    "back": "Retour aux documents",
+    "loadFailed": "Le modèle n'a pas pu être chargé",
+    "rename": "Renommer",
+    "renameTitle": "Renommer le modèle",
+    "renameDescription": "Le nom n'apparaît que dans l'application, pas sur les documents.",
+    "renamed": "Modèle renommé.",
+    "versions": "Versions",
+    "saveDraft": "Enregistrer",
+    "saved": "Enregistré. Publiez-le quand il est prêt à être utilisé.",
+    "publish": "Publier",
+    "publishTitle": "Publier ce modèle ?",
+    "publishInUse": "Les nouveaux documents « {kind} » seront produits avec lui tout de suite. Les documents déjà produits ne changent pas.",
+    "publishNotInUse": "Il devient la version utilisable. Pour produire les nouveaux documents « {kind} » avec lui, choisissez ensuite « Utiliser pour les documents ».",
+    "published": "Publié.",
+    "publishedServerFailed": "Publié, mais le serveur n'a pas pu produire un document de test avec. Vérifiez le modèle ou ouvrez une version précédente.",
+    "useForDocuments": "Utiliser pour les documents",
+    "inUse": "Les nouveaux documents « {kind} » utilisent maintenant ce modèle.",
+    "invalidDesign": "Certaines options ne sont pas valides. Vérifiez les sections marquées en rouge.",
+    "panels": "Panneaux de l'éditeur",
+    "sections": "Sections",
+    "style": "Style",
+    "code": "Code",
+    "codeFromDesign": "Le code que le concepteur produit à partir de vos sections. Pour le modifier à la main, passez en mode code : le modèle n'est alors plus modifiable dans le concepteur.",
+    "editAsCode": "Modifier en code",
+    "htmlLabel": "HTML du modèle",
+    "cssLabel": "CSS du modèle",
+    "codeParts": "Partie du modèle",
+    "copyField": "Copier un champ",
+    "copied": "{token} copié",
+    "codeHint": "Handlebars : {'{{'}champ{'}}'} affiche une valeur, {'{{'}#each liste{'}}'} répète des lignes, {'{{'}formatCurrency montant data.currency{'}}'} et {'{{'}formatDate date \"DD/MM/YYYY\"{'}}'} les mettent en forme. Les scripts, cadres et formulaires sont refusés.",
+    "addSection": "Ajouter une section",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "hide": "Masquer",
+    "show": "Afficher",
+    "remove": "Retirer",
+    "removeField": "Retirer {name}",
+    "noFields": "Rien de choisi pour le moment."
+  },
+  "versions": {
+    "title": "Versions",
+    "description": "Chaque version enregistrée est conservée. Ouvrez-en une dans l'éditeur, puis enregistrez-la pour en faire la version la plus récente.",
+    "number": "Version {n}",
+    "inUse": "En service",
+    "status": {
+      "draft": "Brouillon",
+      "published": "Publiée",
+      "archived": "Ancienne"
+    },
+    "open": "Ouvrir",
+    "none": "Aucune version pour le moment.",
+    "close": "Fermer"
+  },
+  "problems": {
+    "title": "L'application refuserait ce modèle",
+    "blocked": "Corrigez les problèmes listés avant de publier : aucun document ne pourrait être produit avec ce modèle.",
+    "braces": "Les accolades ouvrantes et fermantes ne correspondent pas ({open} {'{{'} et {close} {'}}'}).",
+    "unclosedTag": "{tag} n'est pas ouvert et fermé le même nombre de fois.",
+    "blockedText": "« {text} » n'est pas autorisé dans un modèle.",
+    "blockedHelper": "L'assistant « {helper} » n'est pas autorisé dans un modèle."
+  },
+  "preview": {
+    "label": "Aperçu",
+    "sampleNote": "Données d’exemple avec votre marque. Le PDF est produit par le serveur.",
+    "language": "Langue du document",
+    "errorTitle": "Le modèle ne peut pas être lu",
+    "pageStarts": "Page {n}"
+  },
+  "languages": {
+    "en": "Anglais",
+    "fr": "Français"
+  },
+  "fields": {
+    "insert": "Insérer un champ",
+    "search": "Rechercher un champ",
+    "none": "Aucun champ trouvé.",
+    "unknown": "Pas un champ de ce document, imprimé tel quel : {names}",
+    "groups": {
+      "document": "Document",
+      "renter": "Locataire",
+      "owner": "Propriétaire",
+      "property": "Bien",
+      "lease": "Bail",
+      "amounts": "Montants",
+      "payment": "Paiement",
+      "agency": "Agence",
+      "other": "Autre"
+    }
+  },
+  "sections": {
+    "header": "En-tête",
+    "title": "Titre",
+    "details": "Bloc d’informations",
+    "table": "Tableau",
+    "totals": "Totaux",
+    "payment": "Modalités de paiement",
+    "text": "Texte",
+    "list": "Texte répété",
+    "signature": "Signature",
+    "footer": "Pied de page",
+    "divider": "Séparateur",
+    "pageBreak": "Saut de page"
+  },
+  "sectionHints": {
+    "header": "Votre logo et vos coordonnées, depuis Paramètres → Marque.",
+    "title": "Le nom du document, avec son numéro et ses dates.",
+    "details": "Un bloc de valeurs : qui, quoi, où.",
+    "table": "Une ligne pour chaque ligne du document.",
+    "totals": "Les montants, le dernier mis en avant.",
+    "payment": "Vos comptes d’encaissement et vos instructions de paiement.",
+    "text": "Votre propre texte ; insérez des champs pour afficher des valeurs.",
+    "list": "Un bloc répété pour chaque élément.",
+    "signature": "Lieu, date, cachet et lignes de signature.",
+    "footer": "Pied de page de la marque et mentions légales, sur chaque page.",
+    "divider": "Un trait entre deux sections.",
+    "pageBreak": "Commencer une nouvelle page ici."
+  },
+  "panel": {
+    "layout": "Disposition",
+    "logoSize": "Hauteur du logo",
+    "pixels": "{n} px",
+    "showName": "Nom de l'entreprise",
+    "showTagline": "Slogan",
+    "showAddress": "Adresse",
+    "showContacts": "Téléphone, e-mail et site web",
+    "showTaxId": "N° contribuable",
+    "brandHint": "Ces éléments viennent de Paramètres → Marque.",
+    "titleText": "Titre",
+    "style": "Style",
+    "align": "Alignement",
+    "titleMeta": "Affiché avec le titre",
+    "heading": "Intitulé",
+    "headingOptional": "Intitulé (facultatif)",
+    "boxStyle": "Style du bloc",
+    "columns": "Colonnes",
+    "fields": "Valeurs",
+    "emptyHidden": "Une valeur absente du document n'est pas affichée.",
+    "tableColumns": "Colonnes",
+    "totalRows": "Lignes",
+    "emphasiseLast": "Mettre en avant la dernière ligne",
+    "showInWords": "Montant en lettres",
+    "showAccounts": "Comptes d'encaissement",
+    "showAccountsHint": "Les comptes bancaires et mobile money de votre agence.",
+    "paymentText": "Instructions",
+    "text": "Texte",
+    "numbered": "Numéroté",
+    "signatureLeft": "Libellé de la signature de gauche",
+    "signatureRight": "Libellé de la signature de l'agence",
+    "showPlaceDate": "Lieu et date",
+    "showStamp": "Cachet",
+    "showStampHint": "Votre cachet, depuis Paramètres → Marque.",
+    "footerText": "Votre texte de pied de page",
+    "showBrandFooter": "Texte de pied de page de la marque",
+    "showLegalLine": "Mentions légales (immatriculation, agrément)",
+    "repeat": "Sur chaque page",
+    "repeatHint": "Fixé en bas de chaque page imprimée.",
+    "space": "Espace autour"
+  },
+  "options": {
+    "headerLayout": {
+      "logoLeft": "Logo à gauche",
+      "logoRight": "Logo à droite",
+      "centered": "Centré",
+      "banner": "Bandeau"
+    },
+    "titleStyle": {
+      "plain": "Simple",
+      "underline": "Souligné",
+      "bar": "Barre",
+      "boxed": "Encadré"
+    },
+    "align": {
+      "left": "Gauche",
+      "center": "Centre",
+      "right": "Droite"
+    },
+    "boxStyle": {
+      "plain": "Simple",
+      "outlined": "Encadré",
+      "shaded": "Teinté",
+      "accent": "Accent"
+    },
+    "columns": {
+      "1": "Une",
+      "2": "Deux"
+    },
+    "tableStyle": {
+      "lined": "Traits",
+      "striped": "Rayures",
+      "grid": "Grille",
+      "minimal": "Épuré"
+    },
+    "textStyle": {
+      "normal": "Normal",
+      "note": "Note",
+      "callout": "Encadré",
+      "small": "Petits caractères"
+    },
+    "signatureLayout": {
+      "right": "Droite",
+      "left": "Gauche",
+      "two": "Deux parties"
+    },
+    "font": {
+      "sans": "Sans empattement",
+      "serif": "Avec empattements",
+      "humanist": "Humaniste",
+      "mono": "Chasse fixe"
+    },
+    "colour": {
+      "primary": "Principale",
+      "secondary": "Secondaire",
+      "accent": "Accent",
+      "custom": "Personnalisée"
+    },
+    "density": {
+      "compact": "Compact",
+      "normal": "Normal",
+      "airy": "Aéré"
+    },
+    "corners": {
+      "square": "Carrés",
+      "rounded": "Arrondis"
+    },
+    "dateFormat": {
+      "DD/MM/YYYY": "31/12/2026",
+      "MM/DD/YYYY": "12/31/2026",
+      "YYYY-MM-DD": "2026-12-31"
+    }
+  },
+  "theme": {
+    "font": "Police",
+    "fontSize": "Taille du texte",
+    "points": "{n} pt",
+    "colour": "Couleur principale",
+    "colourHint": "Les couleurs de la marque suivent Paramètres → Marque : une nouvelle couleur change tous les documents.",
+    "customColour": "Couleur (hexadécimal)",
+    "textColour": "Couleur du texte (hexadécimal)",
+    "density": "Espacement",
+    "corners": "Angles",
+    "margin": "Marge de page",
+    "millimetres": "{n} mm",
+    "dateFormat": "Dates",
+    "watermark": "Filigrane",
+    "watermarkHint": "Un grand texte pâle sur chaque page, par exemple « Copie ».",
+    "watermarkText": "Texte du filigrane",
+    "watermarkStrength": "Intensité"
+  },
+  "validation": {
+    "tooLong": "Ce texte est trop long.",
+    "colour": "Saisissez une couleur comme #1F4E79.",
+    "noSections": "Gardez au moins une section.",
+    "tooManySections": "Un document peut avoir jusqu'à 40 sections.",
+    "nameRequired": "Saisissez un nom.",
+    "nameTooLong": "120 caractères au maximum."
+  },
+  "errors": {
+    "network": "Le serveur n'a pas pu être joint. Vérifiez la connexion et réessayez.",
+    "refused": "Le serveur a refusé cette modification.",
+    "forbidden": "Vous n'êtes pas autorisé à modifier les modèles de documents.",
+    "notFound": "Ce modèle n'existe plus.",
+    "rateLimited": "Trop de demandes. Patientez un instant et réessayez.",
+    "server": "Le serveur a rencontré un problème. Réessayez dans un instant.",
+    "generic": "Une erreur s'est produite. Réessayez."
+  }
+}

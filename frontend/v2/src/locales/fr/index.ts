@@ -27,6 +27,7 @@ import schedules from './schedules.json'
 import settings from './settings.json'
 import statements from './statements.json'
 import team from './team.json'
+import templates from './templates.json'
 import theme from './theme.json'
 import workspace from './workspace.json'
 
@@ -60,6 +61,7 @@ const fr: MessageSchema = {
   settings,
   statements,
   team,
+  templates,
   theme,
   workspace,
 }

@@ -322,4 +322,22 @@ export const agencyRoutes: RouteRecordRaw[] = [
       },
     ],
   },
+  // Full-screen pages: the agency context without the sidebar and top bar.
+  {
+    path: 'agency/settings/documents/:id',
+    component: () => import('./AgencyFullScreenLayout.vue'),
+    meta: { requiresAuth: true, profiles: AGENCY_PROFILES, agencyBrand: true },
+    children: [
+      {
+        path: '',
+        name: 'agency.settings.template',
+        component: () => import('@/features/templates/views/TemplateEditorView.vue'),
+        meta: {
+          titleKey: 'templates.editor.pageTitle',
+          agencyAdmin: true,
+          navRoute: 'agency.settings',
+        },
+      },
+    ],
+  },
 ]

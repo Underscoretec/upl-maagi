@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, provide, useTemplateRef } from 'vue'
-import { LayoutGrid, Lock, Palette, Workflow } from '@lucide/vue'
+import { FileText, LayoutGrid, Lock, Palette, Workflow } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/empty'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuthStore } from '@/features/auth/store'
+import { DocumentsTab } from '@/features/templates'
 import { SETTINGS_ACTIONS } from '../actions'
 import BrandTab from '../brand/BrandTab.vue'
 import OverviewTab from '../overview/OverviewTab.vue'
@@ -29,6 +30,7 @@ const auth = useAuthStore()
 const TABS = [
   { name: 'overview', icon: LayoutGrid },
   { name: 'brand', icon: Palette },
+  { name: 'documents', icon: FileText },
   { name: 'workflows', icon: Workflow },
 ] as const
 type Tab = (typeof TABS)[number]['name']
@@ -100,6 +102,7 @@ const refused = computed(() => !!auth.user && !auth.isAgencyAdmin)
       >
         <OverviewTab v-if="name === 'overview'" />
         <BrandTab v-else-if="name === 'brand'" />
+        <DocumentsTab v-else-if="name === 'documents'" />
         <WorkflowsTab v-else />
       </TabsContent>
     </Tabs>

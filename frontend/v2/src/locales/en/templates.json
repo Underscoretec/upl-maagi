@@ -1,0 +1,433 @@
+{
+  "groups": {
+    "money": "Money",
+    "leases": "Leases",
+    "letters": "Letters",
+    "operations": "Move-out and reports",
+    "messages": "Messages"
+  },
+  "kinds": {
+    "rent_notice": {
+      "name": "Rent notice",
+      "description": "The invoice each renter gets for a period: rent, charges, late fees and the amount due. Every renter invoice PDF uses it."
+    },
+    "receipt": {
+      "name": "Rent receipt",
+      "description": "The receipt a renter gets when a payment is recorded."
+    },
+    "statement": {
+      "name": "Owner statement",
+      "description": "The monthly statement for an owner: rents collected by property, commission, expenses and the amount paid to the owner."
+    },
+    "renter_account_statement": {
+      "name": "Renter account statement",
+      "description": "Every charge and payment on a renter's account over a period, with the running balance."
+    },
+    "invoice": {
+      "name": "Invoice",
+      "description": "A general invoice that is not a rent notice."
+    },
+    "proposal_invoice": {
+      "name": "Pro-forma invoice",
+      "description": "Sent to a prospect before the lease: deposit, advance rent and fees to pay."
+    },
+    "lease": {
+      "name": "Lease agreement",
+      "description": "The lease made when a prospect becomes a renter: the parties, the property, the rent and the clauses."
+    },
+    "contract": {
+      "name": "Service contract",
+      "description": "A contract for services."
+    },
+    "letter_renewal_offer": {
+      "name": "Lease renewal offer",
+      "description": "The letter offering a renter a new lease term."
+    },
+    "notice": {
+      "name": "Termination notice",
+      "description": "The notice telling a renter that the lease ends, with the date and the reason."
+    },
+    "letter": {
+      "name": "Letter",
+      "description": "A general letter."
+    },
+    "work_order": {
+      "name": "Work order",
+      "description": "A maintenance job for a contractor."
+    },
+    "inspection": {
+      "name": "Inspection report",
+      "description": "A routine inspection of a property."
+    },
+    "move_condition_report": {
+      "name": "Move-out condition report",
+      "description": "The condition of each room and item at move-in and move-out, meters and keys."
+    },
+    "move_out_settlement": {
+      "name": "Move-out settlement",
+      "description": "The final account at move-out: the deposit, what is deducted, and the balance."
+    },
+    "report": {
+      "name": "Yearly tax report",
+      "description": "The property tax collection summary for a year."
+    },
+    "payout_notice_email": {
+      "name": "Owner payout email",
+      "description": "The email telling an owner that a payout was sent."
+    },
+    "payout_notice_sms": {
+      "name": "Owner payout SMS",
+      "description": "The SMS telling an owner that a payout was sent."
+    },
+    "payout_notice_whatsapp": {
+      "name": "Owner payout WhatsApp",
+      "description": "The WhatsApp message telling an owner that a payout was sent."
+    },
+    "withholding_proof_request_email": {
+      "name": "Withholding proof request email",
+      "description": "The email asking a renter for proof of the tax withheld from rent."
+    },
+    "withholding_proof_request_sms": {
+      "name": "Withholding proof request SMS",
+      "description": "The SMS asking a renter for proof of the tax withheld from rent."
+    },
+    "withholding_proof_request_whatsapp": {
+      "name": "Withholding proof request WhatsApp",
+      "description": "The WhatsApp message asking a renter for proof of the tax withheld from rent."
+    }
+  },
+  "tab": {
+    "intro": "Choose how each document the app makes looks. Start a new design from one of four looks, or copy a platform template, then change it in the designer and publish it.",
+    "kinds": "Kinds of document",
+    "kindStatus": {
+      "own": "Your design",
+      "platform": "Platform template",
+      "notGenerated": "Not made by the app yet"
+    },
+    "loadFailed": "The templates could not be loaded",
+    "retry": "Try again",
+    "newDesign": "New design",
+    "inUse": "Used for new documents",
+    "inUseOwn": "Your agency's design.",
+    "inUsePlatform": "The platform's template. Make your own copy or a new design to change it.",
+    "yours": "Your templates",
+    "noneYetDesign": "No template of your own yet. Start a new design, or copy the platform template.",
+    "noneYetCode": "No template of your own yet. Copy the platform template to change it.",
+    "platform": "Platform templates",
+    "view": "View",
+    "edit": "Edit",
+    "delete": "Delete {name}",
+    "deleteTitle": "Delete this template?",
+    "deleteDescription": "\"{name}\" will be removed. Documents already made are not changed.",
+    "deleteInUse": "\"{name}\" is used for new documents. Once it is deleted, new documents use the platform template again. Documents already made are not changed.",
+    "deleteConfirm": "Delete",
+    "deleted": "\"{name}\" was deleted."
+  },
+  "status": {
+    "platform": "Platform template",
+    "platformDefault": "Used by default",
+    "inUse": "Used for documents",
+    "published": "Published",
+    "neverPublished": "Not published yet",
+    "draftWaiting": "Saved changes not published",
+    "unsaved": "Unsaved changes"
+  },
+  "notes": {
+    "platform": "This is a platform template, shared by every agency, so it cannot be changed. Make your own copy to change it.",
+    "variant": "The app always uses the platform template for this one: a copy is not used yet. You can look at it here.",
+    "notGenerated": "The app does not make this document yet, so a template for it would not be used. You can look at the platform template here.",
+    "unknownKind": "This template is for a kind of document the app does not know.",
+    "statementSharedWithTax": "Yearly tax statements use the same kind of template as owner statements. A design you use for owner statements is also used for tax statements.",
+    "leaseFrenchValues": "The app writes some lease values in French (dates, durations, amounts in words), even in an English document."
+  },
+  "copy": {
+    "action": "Make my own copy",
+    "title": "Copy the platform template",
+    "description": "Your copy belongs to your agency: you can change it, publish it and use it for documents.",
+    "submit": "Make the copy",
+    "defaultName": "{kind}, my agency",
+    "done": "Copy made. You can change it now."
+  },
+  "new": {
+    "title": "New design: {kind}",
+    "description": "Choose a look to start from. You can change everything afterwards: sections, wording, colours and type.",
+    "look": "Look",
+    "submit": "Create and open"
+  },
+  "presets": {
+    "classic": { "name": "Classic", "hint": "Serif type, framed boxes, centred title" },
+    "modern": { "name": "Modern", "hint": "Clean type, soft tinted boxes" },
+    "bold": { "name": "Bold", "hint": "Coloured header band and title bar" },
+    "minimal": { "name": "Minimal", "hint": "Compact, few lines, logo on the right" }
+  },
+  "fieldsForm": {
+    "name": "Template name"
+  },
+  "editor": {
+    "pageTitle": "Document template",
+    "back": "Back to documents",
+    "loadFailed": "The template could not be loaded",
+    "rename": "Rename",
+    "renameTitle": "Rename the template",
+    "renameDescription": "The name is only shown in the app, not on documents.",
+    "renamed": "Template renamed.",
+    "versions": "Versions",
+    "saveDraft": "Save",
+    "saved": "Saved. Publish it when it is ready to be used.",
+    "publish": "Publish",
+    "publishTitle": "Publish this template?",
+    "publishInUse": "New {kind} documents will be made from it straight away. Documents already made are not changed.",
+    "publishNotInUse": "It becomes the version that can be used. To make new {kind} documents from it, choose \"Use for documents\" afterwards.",
+    "published": "Published.",
+    "publishedServerFailed": "Published, but the server could not make a test document from it. Check the template, or open an earlier version.",
+    "useForDocuments": "Use for documents",
+    "inUse": "New {kind} documents now use this template.",
+    "invalidDesign": "Some options are not valid. Check the sections marked in red.",
+    "panels": "Editor panels",
+    "sections": "Sections",
+    "style": "Style",
+    "code": "Code",
+    "codeFromDesign": "The code the designer makes from your sections. To change it by hand, edit it as code: the template then stops being a design.",
+    "editAsCode": "Edit as code",
+    "htmlLabel": "Template HTML",
+    "cssLabel": "Template CSS",
+    "codeParts": "Part of the template",
+    "copyField": "Copy a field",
+    "copied": "Copied {token}",
+    "codeHint": "Handlebars: {'{{'}field{'}}'} prints a value, {'{{'}#each list{'}}'} repeats rows, {'{{'}formatCurrency amount data.currency{'}}'} and {'{{'}formatDate date \"DD/MM/YYYY\"{'}}'} format them. Scripts, frames and forms are refused.",
+    "addSection": "Add a section",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "hide": "Hide",
+    "show": "Show",
+    "remove": "Remove",
+    "removeField": "Remove {name}",
+    "noFields": "Nothing chosen yet."
+  },
+  "versions": {
+    "title": "Versions",
+    "description": "Every saved version is kept. Open one in the editor, then save it to make it the newest version.",
+    "number": "Version {n}",
+    "inUse": "In use",
+    "status": {
+      "draft": "Draft",
+      "published": "Published",
+      "archived": "Earlier"
+    },
+    "open": "Open",
+    "none": "No versions yet.",
+    "close": "Close"
+  },
+  "problems": {
+    "title": "The app would refuse this template",
+    "blocked": "Fix the problems listed before publishing: documents could not be made from this template.",
+    "braces": "Opening and closing braces do not match ({open} {'{{'} and {close} {'}}'}).",
+    "unclosedTag": "{tag} is opened and closed a different number of times.",
+    "blockedText": "\"{text}\" is not allowed in a template.",
+    "blockedHelper": "The helper \"{helper}\" is not allowed in a template."
+  },
+  "preview": {
+    "label": "Preview",
+    "sampleNote": "Sample data with your brand. The PDF is made by the server.",
+    "language": "Document language",
+    "errorTitle": "The template cannot be read",
+    "pageStarts": "Page {n}"
+  },
+  "languages": {
+    "en": "English",
+    "fr": "French"
+  },
+  "fields": {
+    "insert": "Insert a field",
+    "search": "Search fields",
+    "none": "No field found.",
+    "unknown": "Not a field of this document, printed as typed: {names}",
+    "groups": {
+      "document": "Document",
+      "renter": "Renter",
+      "owner": "Owner",
+      "property": "Property",
+      "lease": "Lease",
+      "amounts": "Amounts",
+      "payment": "Payment",
+      "agency": "Agency",
+      "other": "Other"
+    }
+  },
+  "sections": {
+    "header": "Header",
+    "title": "Title",
+    "details": "Details box",
+    "table": "Table",
+    "totals": "Totals",
+    "payment": "Payment details",
+    "text": "Text",
+    "list": "Repeated text",
+    "signature": "Signature",
+    "footer": "Footer",
+    "divider": "Divider",
+    "pageBreak": "Page break"
+  },
+  "sectionHints": {
+    "header": "Your logo and company details from Settings → Brand.",
+    "title": "The document's name, with its number and dates.",
+    "details": "A box of values: who, what, where.",
+    "table": "One row for each line of the document.",
+    "totals": "The amounts, with the last one stressed.",
+    "payment": "Your collection accounts and payment instructions.",
+    "text": "Your own wording; insert fields to show values.",
+    "list": "A block repeated for each item.",
+    "signature": "Place, date, stamp and signature lines.",
+    "footer": "Brand footer and legal line, on every page.",
+    "divider": "A line between sections.",
+    "pageBreak": "Start a new page here."
+  },
+  "panel": {
+    "layout": "Layout",
+    "logoSize": "Logo height",
+    "pixels": "{n} px",
+    "showName": "Company name",
+    "showTagline": "Tagline",
+    "showAddress": "Address",
+    "showContacts": "Phone, email and website",
+    "showTaxId": "Tax ID",
+    "brandHint": "These come from Settings → Brand.",
+    "titleText": "Title",
+    "style": "Style",
+    "align": "Alignment",
+    "titleMeta": "Shown with the title",
+    "heading": "Heading",
+    "headingOptional": "Heading (optional)",
+    "boxStyle": "Box style",
+    "columns": "Columns",
+    "fields": "Values",
+    "emptyHidden": "A value the document does not have is left out.",
+    "tableColumns": "Columns",
+    "totalRows": "Rows",
+    "emphasiseLast": "Stress the last row",
+    "showInWords": "Amount in words",
+    "showAccounts": "Collection accounts",
+    "showAccountsHint": "The bank and mobile money accounts set for your agency.",
+    "paymentText": "Instructions",
+    "text": "Text",
+    "numbered": "Numbered",
+    "signatureLeft": "Left signature label",
+    "signatureRight": "Agency signature label",
+    "showPlaceDate": "Place and date",
+    "showStamp": "Stamp",
+    "showStampHint": "Your stamp image from Settings → Brand.",
+    "footerText": "Your own footer text",
+    "showBrandFooter": "Brand footer text",
+    "showLegalLine": "Legal line (registration, licence)",
+    "repeat": "On every page",
+    "repeatHint": "Fixed at the bottom of each printed page.",
+    "space": "Space around"
+  },
+  "options": {
+    "headerLayout": {
+      "logoLeft": "Logo left",
+      "logoRight": "Logo right",
+      "centered": "Centred",
+      "banner": "Band"
+    },
+    "titleStyle": {
+      "plain": "Plain",
+      "underline": "Underlined",
+      "bar": "Bar",
+      "boxed": "Boxed"
+    },
+    "align": {
+      "left": "Left",
+      "center": "Centre",
+      "right": "Right"
+    },
+    "boxStyle": {
+      "plain": "Plain",
+      "outlined": "Framed",
+      "shaded": "Tinted",
+      "accent": "Accent"
+    },
+    "columns": {
+      "1": "One",
+      "2": "Two"
+    },
+    "tableStyle": {
+      "lined": "Lines",
+      "striped": "Stripes",
+      "grid": "Grid",
+      "minimal": "Minimal"
+    },
+    "textStyle": {
+      "normal": "Normal",
+      "note": "Note",
+      "callout": "Callout",
+      "small": "Small print"
+    },
+    "signatureLayout": {
+      "right": "Right",
+      "left": "Left",
+      "two": "Two parties"
+    },
+    "font": {
+      "sans": "Sans serif",
+      "serif": "Serif",
+      "humanist": "Humanist",
+      "mono": "Monospace"
+    },
+    "colour": {
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "accent": "Accent",
+      "custom": "Custom"
+    },
+    "density": {
+      "compact": "Compact",
+      "normal": "Normal",
+      "airy": "Airy"
+    },
+    "corners": {
+      "square": "Square",
+      "rounded": "Rounded"
+    },
+    "dateFormat": {
+      "DD/MM/YYYY": "31/12/2026",
+      "MM/DD/YYYY": "12/31/2026",
+      "YYYY-MM-DD": "2026-12-31"
+    }
+  },
+  "theme": {
+    "font": "Typeface",
+    "fontSize": "Text size",
+    "points": "{n} pt",
+    "colour": "Main colour",
+    "colourHint": "Brand colours follow Settings → Brand, so a new brand colour changes every document.",
+    "customColour": "Colour (hex)",
+    "textColour": "Text colour (hex)",
+    "density": "Spacing",
+    "corners": "Corners",
+    "margin": "Page margin",
+    "millimetres": "{n} mm",
+    "dateFormat": "Dates",
+    "watermark": "Watermark",
+    "watermarkHint": "Large faint text across each page, such as \"Copy\".",
+    "watermarkText": "Watermark text",
+    "watermarkStrength": "Strength"
+  },
+  "validation": {
+    "tooLong": "This text is too long.",
+    "colour": "Enter a colour such as #1F4E79.",
+    "noSections": "Keep at least one section.",
+    "tooManySections": "A document can have up to 40 sections.",
+    "nameRequired": "Enter a name.",
+    "nameTooLong": "Use 120 characters at most."
+  },
+  "errors": {
+    "network": "The server could not be reached. Check the connection and try again.",
+    "refused": "The server refused this change.",
+    "forbidden": "You are not allowed to change document templates.",
+    "notFound": "This template no longer exists.",
+    "rateLimited": "Too many requests. Wait a moment and try again.",
+    "server": "The server had a problem. Try again in a moment.",
+    "generic": "Something went wrong. Try again."
+  }
+}
