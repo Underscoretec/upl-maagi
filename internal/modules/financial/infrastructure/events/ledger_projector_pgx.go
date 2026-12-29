@@ -209,6 +209,16 @@ func (p *LedgerProjector) insertEntriesOnTx(ctx context.Context, tx pgx.Tx, t fi
 		}
 	}
 
+	// Renter charge/payment legs: the posting service is the sole authority for
+	// the renter balance and moves it AFTER projecting, so the projector does not
+	// apply balances here. Stamp the running balance the entry will leave the
+	// account at, so it is not stored as 0.
+	if p.renterAcctTx != nil && (t.Category == financialDomain.CategoryRenterCharge || t.Category == financialDomain.CategoryRenterPayment) {
+		if err := p.stampRenterRunningBalanceOnTx(ctx, tx, t.TenantID, entries); err != nil {
+			return err
+		}
+	}
+
 	// Insert all entries on the caller's tx. PostEntriesOnTx wraps each insert
 	// in a SAVEPOINT and treats the (transaction_id, leg_index) unique-violation
 	// as an idempotent no-op — the pgx equivalent of insertEntries'
@@ -263,6 +273,34 @@ func (p *LedgerProjector) computeAndApplyBalancesOnTx(ctx context.Context, tx pg
 		entry.Balance = domain.NewMoneyFromMinorUnits(balances[key], currencies[key])
 	}
 	return true, nil
+}
+
+// stampRenterRunningBalanceOnTx sets each renter entry's Balance to the
+// account's current balance plus the entry's effect, in entry order. It only
+// stamps the entry: the account balance itself is moved by the posting service.
+func (p *LedgerProjector) stampRenterRunningBalanceOnTx(ctx context.Context, tx pgx.Tx, tenantID domain.ID, entries []*financialDomain.LedgerEntry) error {
+	balances := make(map[accountKey]int64)
+	currencies := make(map[accountKey]string)
+	for _, entry := range entries {
+		if entry.AccountType != financialDomain.AccountTypeRenter {
+			continue
+		}
+		key := accountKey{accountType: entry.AccountType, accountID: entry.AccountID.String()}
+		if _, ok := balances[key]; !ok {
+			current, currency, err := p.fetchAccountBalanceOnTx(ctx, tx, key, tenantID)
+			if err != nil {
+				return err
+			}
+			balances[key] = current
+			currencies[key] = currency
+			if entry.Amount.Currency != "" {
+				currencies[key] = entry.Amount.Currency
+			}
+		}
+		balances[key] += balanceDelta(entry)
+		entry.Balance = domain.NewMoneyFromMinorUnits(balances[key], currencies[key])
+	}
+	return nil
 }
 
 // fetchAccountBalanceOnTx is the pgx-tx-native twin of fetchAccountBalance: it
