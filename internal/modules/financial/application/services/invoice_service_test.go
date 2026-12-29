@@ -1032,3 +1032,30 @@ func TestInvoiceService_Repository_Failures(t *testing.T) {
 		t.Error("UpdateInvoiceStatus() expected error for repository failure but got none")
 	}
 }
+// A repository with the combined reader gets every filter at once.
+type filterListingRepo struct {
+	*MockInvoiceRepository
+	got domain.InvoiceListFilter
+}
+
+func (r *filterListingRepo) ListByFilter(_ context.Context, _ sharedDomain.ID, f domain.InvoiceListFilter, _, _ int) ([]*domain.Invoice, int64, error) {
+	r.got = f
+	return nil, 0, nil
+}
+
+func TestListInvoices_PassesAllFiltersTogether(t *testing.T) {
+	service, mockRepo, _, _, _, _ := setupInvoiceService()
+	repo := &filterListingRepo{MockInvoiceRepository: mockRepo}
+	service.invoiceRepo = repo
+
+	client := sharedDomain.NewID()
+	from := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	_, _, err := service.ListInvoices(context.Background(), sharedDomain.NewID(),
+		InvoiceFilter{Status: "paid", ClientID: &client, Search: " bamba ", FromDate: &from}, 20, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if repo.got.Status != domain.InvoiceStatusPaid || repo.got.ClientID == nil || repo.got.Search != "bamba" || repo.got.From == nil || repo.got.To != nil {
+		t.Errorf("filter = %+v", repo.got)
+	}
+}
