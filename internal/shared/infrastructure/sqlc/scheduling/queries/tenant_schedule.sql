@@ -28,10 +28,11 @@ INSERT INTO messaging.tenant_schedules (
 );
 
 -- name: GetTenantScheduleByID :one
-SELECT * FROM messaging.tenant_schedules WHERE id = $1;
+-- A soft-deleted schedule (deleted_at set) is gone: it is not found.
+SELECT * FROM messaging.tenant_schedules WHERE id = $1 AND deleted_at IS NULL;
 
 -- name: GetTenantScheduleByIDAndTenant :one
-SELECT * FROM messaging.tenant_schedules WHERE id = $1 AND tenant_id = $2;
+SELECT * FROM messaging.tenant_schedules WHERE id = $1 AND tenant_id = $2 AND deleted_at IS NULL;
 
 -- name: GetTenantScheduleByIDSystem :one
 -- Cross-tenant single-schedule load for the trusted cron executor (SECURITY
