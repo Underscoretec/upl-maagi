@@ -29,6 +29,12 @@ func (s *InvoiceService) GetInvoiceByDocumentID(ctx context.Context, documentID,
 	return s.invoiceRepo.GetByDocumentID(ctx, documentID, tenantID)
 }
 
+// invoiceFilterLister is the optional combined-filter reader of an invoice
+// repository (see repositories.InvoiceRepository.ListByFilter).
+type invoiceFilterLister interface {
+	ListByFilter(ctx context.Context, tenantID sharedDomain.ID, f domain.InvoiceListFilter, limit, offset int) ([]*domain.Invoice, int64, error)
+}
+
 // ListInvoices retrieves invoices for a tenant with filtering and pagination
 func (s *InvoiceService) ListInvoices(
 	ctx context.Context,
@@ -36,7 +42,27 @@ func (s *InvoiceService) ListInvoices(
 	filter InvoiceFilter,
 	limit, offset int,
 ) ([]*domain.Invoice, int64, error) {
-	// Apply filters
+	// Every filter that is set applies together.
+	if lister, ok := s.invoiceRepo.(invoiceFilterLister); ok {
+		f := domain.InvoiceListFilter{
+			ClientID: filter.ClientID,
+			Type:     filter.Type,
+			Search:   strings.TrimSpace(filter.Search),
+			From:     filter.FromDate,
+			To:       filter.ToDate,
+		}
+		if filter.Status != "" {
+			if status, err := domain.ParseInvoiceStatus(filter.Status); err == nil {
+				f.Status = status
+			}
+		}
+		if !f.IsEmpty() {
+			return lister.ListByFilter(ctx, tenantID, f, limit, offset)
+		}
+		return s.invoiceRepo.GetByTenant(ctx, tenantID, limit, offset)
+	}
+
+	// Repositories without the combined reader keep the one-filter behaviour.
 	if filter.Status != "" {
 		if status, err := domain.ParseInvoiceStatus(filter.Status); err == nil {
 			return s.invoiceRepo.GetByStatus(ctx, status, tenantID, limit, offset)

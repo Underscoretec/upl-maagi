@@ -15,6 +15,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	ownerDomain "maagi/internal/modules/owner/domain"
 	"net/http"
 	"net/http/httptest"
@@ -345,4 +347,46 @@ func TestDeleteOwner_ActiveProperties_Returns409(t *testing.T) {
 
 func (s *stubOwnerService) ListOwnersByType(_ context.Context, _ domain.ID, _, _ int, _, _, _, _, _ string) (*services.OwnersResponse, error) {
 	return nil, nil
+}
+
+type invitationErrStub struct {
+	*stubOwnerService
+	err error
+}
+
+func (s *invitationErrStub) SendOwnerInvitation(_ context.Context, _, _, _ domain.ID) error {
+	return s.err
+}
+
+// Resending an invitation while one is pending is a 409 with a code the screen can
+// explain, other invitation rules are 400, and anything else stays a 500.
+func TestSendInvitation_StatusByError(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	cases := []struct {
+		name string
+		err  error
+		code int
+	}{
+		{"pending invitation", fmt.Errorf("create: %w", domain.NewBusinessLogicError("invitation_already_exists", "pending invitation already exists for this email")), http.StatusConflict},
+		{"other rule", domain.NewBusinessLogicError("invitation_limit", "too many"), http.StatusBadRequest},
+		{"unexpected", errors.New("boom"), http.StatusInternalServerError},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			r := gin.New()
+			r.Use(func(ctx *gin.Context) {
+				ctx.Set("tenant_id", domain.NewID().String())
+				ctx.Set("user_id", domain.NewID().String())
+				ctx.Next()
+			})
+			h := handlers.NewOwnerHandler(&invitationErrStub{&stubOwnerService{}, c.err})
+			r.POST("/owners/:id/send-invitation", h.SendInvitation)
+
+			w := doReq(r, http.MethodPost, "/owners/"+domain.NewID().String()+"/send-invitation", nil)
+			require.Equal(t, c.code, w.Code)
+			if c.code == http.StatusConflict {
+				require.Contains(t, w.Body.String(), "invitation_already_exists")
+			}
+		})
+	}
 }

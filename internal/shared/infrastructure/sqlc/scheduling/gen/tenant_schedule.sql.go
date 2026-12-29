@@ -195,7 +195,7 @@ func (q *Queries) ExistsTenantScheduleByTenantAndDefinition(ctx context.Context,
 }
 
 const getTenantScheduleByID = `-- name: GetTenantScheduleByID :one
-SELECT id, tenant_id, schedule_definition_id, name, description, timezone, cron_expression, config, is_active, status, next_run_at, last_run_at, total_runs, successful_runs, failed_runs, last_error, consecutive_failures, max_runs, start_date, end_date, tags, metadata, created_at, updated_at, deleted_at, created_by, updated_by, version, calendar_event_type, event_title, event_description, event_location, event_start_time, event_end_time, event_attendees, event_reminder_minutes, is_all_day, is_calendar_event, calendar_event_metadata, occurrence_type FROM messaging.tenant_schedules WHERE id = $1
+SELECT id, tenant_id, schedule_definition_id, name, description, timezone, cron_expression, config, is_active, status, next_run_at, last_run_at, total_runs, successful_runs, failed_runs, last_error, consecutive_failures, max_runs, start_date, end_date, tags, metadata, created_at, updated_at, deleted_at, created_by, updated_by, version, calendar_event_type, event_title, event_description, event_location, event_start_time, event_end_time, event_attendees, event_reminder_minutes, is_all_day, is_calendar_event, calendar_event_metadata, occurrence_type FROM messaging.tenant_schedules WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetTenantScheduleByID(ctx context.Context, id pgtype.UUID) (MessagingTenantSchedule, error) {
@@ -247,7 +247,7 @@ func (q *Queries) GetTenantScheduleByID(ctx context.Context, id pgtype.UUID) (Me
 }
 
 const getTenantScheduleByIDAndTenant = `-- name: GetTenantScheduleByIDAndTenant :one
-SELECT id, tenant_id, schedule_definition_id, name, description, timezone, cron_expression, config, is_active, status, next_run_at, last_run_at, total_runs, successful_runs, failed_runs, last_error, consecutive_failures, max_runs, start_date, end_date, tags, metadata, created_at, updated_at, deleted_at, created_by, updated_by, version, calendar_event_type, event_title, event_description, event_location, event_start_time, event_end_time, event_attendees, event_reminder_minutes, is_all_day, is_calendar_event, calendar_event_metadata, occurrence_type FROM messaging.tenant_schedules WHERE id = $1 AND tenant_id = $2
+SELECT id, tenant_id, schedule_definition_id, name, description, timezone, cron_expression, config, is_active, status, next_run_at, last_run_at, total_runs, successful_runs, failed_runs, last_error, consecutive_failures, max_runs, start_date, end_date, tags, metadata, created_at, updated_at, deleted_at, created_by, updated_by, version, calendar_event_type, event_title, event_description, event_location, event_start_time, event_end_time, event_attendees, event_reminder_minutes, is_all_day, is_calendar_event, calendar_event_metadata, occurrence_type FROM messaging.tenant_schedules WHERE id = $1 AND tenant_id = $2 AND deleted_at IS NULL
 `
 
 type GetTenantScheduleByIDAndTenantParams struct {

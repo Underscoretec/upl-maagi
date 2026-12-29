@@ -39,9 +39,7 @@ func (a *EngagementStatusAdapter) HasActiveEngagement(ctx context.Context, prope
 //
 // Returns ("", false, nil) when no engagement exists.
 func (a *EngagementStatusAdapter) GetEngagementStatus(ctx context.Context, propertyID, tenantID domain.ID, engagementType string) (string, bool, error) {
-	eng, err := a.engagementRepo.FindByPropertyAndType(
-		ctx, propertyID, engagementDomain.EngagementType(engagementType), tenantID,
-	)
+	eng, err := a.current(ctx, propertyID, tenantID, engagementType)
 	if err != nil {
 		return "", false, err
 	}
@@ -51,20 +49,24 @@ func (a *EngagementStatusAdapter) GetEngagementStatus(ctx context.Context, prope
 	return string(eng.Status), true, nil
 }
 
+// current is the property's engagement of the type that the rental rules look at: the
+// active one when there is one, else whichever FindByPropertyAndType returns. A
+// property keeps its closed engagements, so taking any one of them would reject a
+// lease on a property whose current engagement is active.
+func (a *EngagementStatusAdapter) current(ctx context.Context, propertyID, tenantID domain.ID, engagementType string) (*engagementDomain.Engagement, error) {
+	eng, err := a.engagementRepo.FindActiveByPropertyAndType(ctx, propertyID, engagementDomain.EngagementType(engagementType), tenantID)
+	if err != nil || eng != nil {
+		return eng, err
+	}
+	return a.engagementRepo.FindByPropertyAndType(ctx, propertyID, engagementDomain.EngagementType(engagementType), tenantID)
+}
+
 // EngagementID returns the property's engagement of the type: the active one when there is one, else the
 // one GetEngagementStatus reports; nil when there is none.
 func (a *EngagementStatusAdapter) EngagementID(ctx context.Context, propertyID, tenantID domain.ID, engagementType string) (*domain.ID, error) {
-	eng, err := a.engagementRepo.FindActiveByPropertyAndType(ctx, propertyID, engagementDomain.EngagementType(engagementType), tenantID)
-	if err != nil {
+	eng, err := a.current(ctx, propertyID, tenantID, engagementType)
+	if err != nil || eng == nil {
 		return nil, err
-	}
-	if eng == nil {
-		if eng, err = a.engagementRepo.FindByPropertyAndType(ctx, propertyID, engagementDomain.EngagementType(engagementType), tenantID); err != nil {
-			return nil, err
-		}
-	}
-	if eng == nil {
-		return nil, nil
 	}
 	id := eng.GetID()
 	return &id, nil
@@ -74,9 +76,7 @@ func (a *EngagementStatusAdapter) EngagementID(ctx context.Context, propertyID, 
 // closed state. Used by MaintenanceRequestService to block requests when the
 // rental engagement has been terminated.
 func (a *EngagementStatusAdapter) IsEngagementClosed(ctx context.Context, propertyID, tenantID domain.ID, engagementType string) (bool, error) {
-	eng, err := a.engagementRepo.FindByPropertyAndType(
-		ctx, propertyID, engagementDomain.EngagementType(engagementType), tenantID,
-	)
+	eng, err := a.current(ctx, propertyID, tenantID, engagementType)
 	if err != nil {
 		return false, err
 	}

@@ -56,6 +56,12 @@ func (m *FinancialModule) RegisterRoutes(
 		m.baseInvoiceService.SetInvoiceSettler(m.invoicePaymentService)
 	}
 
+	// Cancelling an invoice releases its unpaid charge on the renter account.
+	if m.invoiceLedgerPoster != nil {
+		m.invoiceService.SetInvoiceChargeReverser(m.invoiceLedgerPoster)
+		m.baseInvoiceService.SetInvoiceChargeReverser(m.invoiceLedgerPoster)
+	}
+
 	// Create handlers from module's services (Pattern B: handlers created by module)
 	invoiceHandler := financialHandlers.NewInvoiceHandler(m.invoiceService, repositories.NewPaymentAllocationRepository(app.PilotPgxPool))
 	// #499 — country-pack tax-line policy (invoice.tax_line: auto|hidden|always)

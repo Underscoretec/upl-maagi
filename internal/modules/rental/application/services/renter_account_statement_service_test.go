@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -162,5 +163,23 @@ func TestStatementLanguage(t *testing.T) {
 	}
 	if got := statementLanguage(WithLocale(context.Background(), "en-US,en;q=0.9")); got != "en" {
 		t.Errorf("en: got %q", got)
+	}
+}
+
+// A renter whose leases are all drafts or not started has no lease to draw a
+// statement from: a typed error the handlers answer with 400, not an opaque failure.
+func TestGetStatement_NoActiveLease_TypedError(t *testing.T) {
+	tenantID := sharedDomain.NewID()
+	renterID := sharedDomain.NewID()
+
+	renterRepo := &MockRenterProfileRepository{}
+	renterRepo.On("GetByIDWithTenant", context.Background(), renterID, tenantID).Return(newStatementTestRenter(renterID, tenantID), nil)
+	leaseRepo := &MockLeaseRepository{}
+	leaseRepo.On("FindActiveByRenterID", context.Background(), renterID, tenantID).Return([]*rentalDomain.Lease{}, nil)
+
+	svc := NewRenterAccountStatementService(renterRepo, leaseRepo, nil, &fakeRenterAccountLedgerReader{})
+	_, err := svc.GetStatement(context.Background(), tenantID, renterID, nil, nil, nil)
+	if !errors.Is(err, ErrRenterHasNoActiveLease) {
+		t.Fatalf("expected ErrRenterHasNoActiveLease, got %v", err)
 	}
 }

@@ -150,14 +150,30 @@ func (h *InvoiceHandler) CreateInvoice(c *gin.Context) {
 		serviceReq.TransactionID = &transactionID
 	}
 
+	if req.LeaseID != nil {
+		leaseID, err := sharedDomain.ParseID(*req.LeaseID)
+		if err != nil {
+			presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid lease ID", err)
+			return
+		}
+		serviceReq.LeaseID = &leaseID
+	}
+	serviceReq.PeriodStart, serviceReq.PeriodEnd = req.PeriodStart, req.PeriodEnd
+
 	// Convert items
 	serviceReq.Items = make([]services.CreateInvoiceItemRequest, len(req.Items))
 	for i, item := range req.Items {
+		kind := domain.LineKind(item.Kind)
+		if kind != "" && !kind.IsValid() {
+			presentation.SendErrorResponse(c, http.StatusBadRequest, "Invalid item kind: "+item.Kind, nil)
+			return
+		}
 		serviceReq.Items[i] = services.CreateInvoiceItemRequest{
 			Description: item.Description,
 			Quantity:    item.Quantity,
 			UnitPrice:   sharedDomain.Money{Amount: item.UnitPrice, Currency: req.Currency},
 			TaxRate:     item.TaxRate,
+			Kind:        kind,
 		}
 	}
 

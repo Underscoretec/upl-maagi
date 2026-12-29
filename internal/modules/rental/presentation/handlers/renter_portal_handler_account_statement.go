@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -34,6 +35,10 @@ func (h *RenterPortalHandler) GetMyAccountStatement(c *gin.Context) {
 
 	view, err := h.statementService.GetStatement(services.WithLocale(c.Request.Context(), c.GetHeader("Accept-Language")), tenantID, renterID, leaseID, from, to)
 	if err != nil {
+		if errors.Is(err, services.ErrRenterHasNoActiveLease) {
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "renter_has_no_active_lease", "The renter has no active lease", nil)
+			return
+		}
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to compute account statement", err)
 		return
 	}

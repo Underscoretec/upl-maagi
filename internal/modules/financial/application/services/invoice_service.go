@@ -26,6 +26,9 @@ type InvoiceService struct {
 	// settler records a real payment when an invoice is marked paid (optional).
 	settler InvoiceSettler
 
+	// chargeReverser releases the unpaid charge of a cancelled invoice (optional).
+	chargeReverser InvoiceChargeReverser
+
 	// Ledger integration (optional, wired after construction to avoid circular deps)
 	ledgerService     *LedgerService
 	renterAccountRepo domain.RenterAccountRepository
@@ -201,6 +204,9 @@ type CreateInvoiceRequest struct {
 	// Related entities
 	PropertyID    *sharedDomain.ID `json:"property_id,omitempty"`
 	ContractID    *sharedDomain.ID `json:"contract_id,omitempty"`
+	LeaseID       *sharedDomain.ID `json:"lease_id,omitempty"`
+	PeriodStart   *time.Time       `json:"period_start,omitempty"`
+	PeriodEnd     *time.Time       `json:"period_end,omitempty"`
 	ProjectID     *sharedDomain.ID `json:"project_id,omitempty"`
 	TransactionID *sharedDomain.ID `json:"transaction_id,omitempty"`
 
@@ -241,6 +247,7 @@ type CreateInvoiceItemRequest struct {
 	ProductCode string             `json:"product_code,omitempty"`
 	PropertyID  *sharedDomain.ID   `json:"property_id,omitempty"`
 	ServiceID   *sharedDomain.ID   `json:"service_id,omitempty"`
+	Kind        domain.LineKind    `json:"kind,omitempty"`
 }
 
 // buildInvoiceCreatedEvent maps a persisted invoice to the invoice.created

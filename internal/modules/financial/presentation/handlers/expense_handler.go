@@ -255,7 +255,7 @@ func (h *ExpenseHandler) GetExpense(c *gin.Context) {
 // @Param max_amount query number false "Maximum amount filter"
 // @Param search query string false "Free-text search"
 // @Param page query int false "Page number (default: 1)"
-// @Param limit query int false "Page size (default: 20)"
+// @Param page_size query int false "Page size (default: 20, max: 100; limit is accepted too)"
 // @Success 200 {object} presentation.SuccessResponse{data=presentation.PaginatedData}
 // @Failure 400 {object} presentation.APIErrorResponse
 // @Failure 401 {object} presentation.APIErrorResponse
@@ -274,12 +274,9 @@ func (h *ExpenseHandler) ListExpenses(c *gin.Context) {
 		return
 	}
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
+	limit := presentation.QueryPageSize(c, 20, 100) // page_size, or the older limit
 	if page < 1 {
 		page = 1
-	}
-	if limit < 1 || limit > 100 {
-		limit = 20
 	}
 	filter := domain.ExpenseFilter{Search: c.Query("search")}
 	if v := c.Query("category"); v != "" {
