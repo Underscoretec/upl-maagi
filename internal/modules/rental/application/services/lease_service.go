@@ -52,6 +52,10 @@ var (
 	// engagement is no longer active (closed/paused/draft). Only terminal lease
 	// statuses (terminated, expired, cancelled, renewed) are permitted in that case.
 	ErrCannotAttachLiveLeaseToClosedEngagement = errors.New("cannot attach a live (active/draft/pending) lease to a closed rental engagement")
+
+	// ErrLeaseEngagementNotForProperty is returned when a live lease is given a rental engagement other than
+	// the active one of its property.
+	ErrLeaseEngagementNotForProperty = errors.New("the rental engagement given is not the active one of the lease's property")
 )
 
 // leaseStageToActionMap translates a workflow stage ID to the action name
@@ -84,6 +88,7 @@ type LeaseService struct {
 	kpiTracker             *reportingServices.KPITrackerService
 	maintenanceRequestRepo MaintenanceRequestPreviewRepository
 	partyEventRepo         rentalDomain.LeasePartyHistoryEventRepository // Party change audit trail
+	partyWriter            LeasePartyWriter                              // Saves lease parties (their own table)
 	workflowService        *sharedServices.WorkflowConfigService
 	engagementChecker      EngagementStatusChecker
 	numberingRepo          rentalDomain.LeaseNumberingRepository // Optional: active numbering scheme lookup
@@ -396,7 +401,7 @@ type MaintenanceRequestPreviewRepository interface {
 
 // EngagementStatusChecker validates that an active engagement exists for a property.
 // This decouples the rental module from the engagement domain while enforcing
-// the business rule that leases require an active rental mandate.
+// the business rule that leases require an active rental engagement.
 type EngagementStatusChecker interface {
 	// HasActiveEngagement returns true when the engagement for the given property+type
 	// is in active status. Retained for MaintenanceRequestService compatibility.
@@ -407,6 +412,10 @@ type EngagementStatusChecker interface {
 	// "active", "closed", "paused", "draft") so the rental module does not need to
 	// import engagement domain types directly.
 	GetEngagementStatus(ctx context.Context, propertyID, tenantID domain.ID, engagementType string) (status string, found bool, err error)
+
+	// EngagementID returns the property's engagement of the type: the active one when there is one, else the
+	// one GetEngagementStatus reports; nil when there is none.
+	EngagementID(ctx context.Context, propertyID, tenantID domain.ID, engagementType string) (*domain.ID, error)
 }
 
 // Request/Response DTOs
@@ -627,10 +636,16 @@ type LeaseStatisticsResponse struct {
 
 // LeaseParty DTOs
 type AddLeasePartyRequest struct {
-	RenterID         domain.ID              `json:"renter_id" binding:"required"`
+	// RenterID is the party when it is a renter; empty for a named person (Salutation, FullName, Phone,
+	// Email) who is not a renter: an occupant, a signatory, a payer. Roles that owe the rent need a renter.
+	RenterID         domain.ID              `json:"renter_id,omitempty"`
 	Role             rentalDomain.PartyRole `json:"role" binding:"required"`
 	ResponsibleShare *int                   `json:"responsible_share,omitempty"` // Percentage (0-100)
 	Notes            string                 `json:"notes,omitempty"`
+	Salutation       string                 `json:"salutation,omitempty"`
+	FullName         string                 `json:"full_name,omitempty"`
+	Phone            string                 `json:"phone,omitempty"`
+	Email            string                 `json:"email,omitempty"`
 }
 
 type UpdateLeasePartyRequest struct {
@@ -639,6 +654,11 @@ type UpdateLeasePartyRequest struct {
 	Notes            *string                 `json:"notes,omitempty"`
 	HasSigned        *bool                   `json:"has_signed,omitempty"`
 	SignatureURL     *string                 `json:"signature_url,omitempty"`
+	// The person fields of a party who is not a renter.
+	Salutation *string `json:"salutation,omitempty"`
+	FullName   *string `json:"full_name,omitempty"`
+	Phone      *string `json:"phone,omitempty"`
+	Email      *string `json:"email,omitempty"`
 }
 
 type LeasePartyResponse struct {
@@ -720,6 +740,21 @@ func (s *LeaseService) WithPropertyRepository(repo propertyDomain.PropertyReposi
 }
 
 // WithPartyEventRepository optionally wires a party event repository for party change audit trail.
+// LeasePartyWriter saves the parties of a lease, kept in their own table (the lease row does not carry
+// them): a renter or a named person in one role.
+type LeasePartyWriter interface {
+	CreateLeaseParty(ctx context.Context, p *rentalDomain.LeaseParty) error
+	// UpdateLeasePartyDetails saves a party's role, share, notes, signature and person fields; found is
+	// false when the party is not on the lease.
+	UpdateLeasePartyDetails(ctx context.Context, p *rentalDomain.LeaseParty) (found bool, err error)
+}
+
+// WithLeasePartyWriter wires where lease parties are saved.
+func (s *LeaseService) WithLeasePartyWriter(w LeasePartyWriter) *LeaseService {
+	s.partyWriter = w
+	return s
+}
+
 func (s *LeaseService) WithPartyEventRepository(repo rentalDomain.LeasePartyHistoryEventRepository) *LeaseService {
 	s.partyEventRepo = repo
 	return s
@@ -796,6 +831,58 @@ func (s *LeaseService) markUnitOccupied(ctx context.Context, lease *rentalDomain
 // buildLeaseActivatedEvent constructs the domain event from a freshly
 // activated lease. Pulled out so it can be reused in tests and is the
 // single source of truth for the event payload shape.
+// buildLeaseCreatedEvent is the rental.lease.created event of a lease just saved.
+func buildLeaseCreatedEvent(lease *rentalDomain.Lease, createdBy domain.ID) *rentalDomain.LeaseCreatedEvent {
+	var renterIDs []domain.ID
+	for _, p := range lease.Parties {
+		renterIDs = append(renterIDs, p.RenterID)
+	}
+	var renterID domain.ID
+	if lease.RenterID != nil {
+		renterID = *lease.RenterID
+	}
+	return &rentalDomain.LeaseCreatedEvent{
+		LeaseID:      lease.ID,
+		PropertyID:   lease.PropertyID,
+		TenantID:     lease.TenantID,
+		RenterID:     renterID,
+		StartDate:    lease.StartDate,
+		EndDate:      lease.EndDate,
+		MonthlyRent:  lease.MonthlyRent,
+		CreatedBy:    createdBy,
+		CreatedAt:    time.Now().UTC(),
+		UnitID:       lease.UnitID,
+		RenterIDs:    renterIDs,
+		EngagementID: lease.EngagementID,
+		Status:       string(lease.Status),
+	}
+}
+
+// linkRentalEngagement links a new lease to its property's rental engagement. With no engagement given, it takes
+// the active one (or, for a lease created already ended, the one the creation check found). An engagement given
+// for a live lease must be the property's active one; for an ended lease the given one is kept (history).
+func (s *LeaseService) linkRentalEngagement(ctx context.Context, lease *rentalDomain.Lease, requested *domain.ID, live bool, tenantID domain.ID) error {
+	if s.engagementChecker == nil {
+		if requested != nil && !requested.IsZero() {
+			lease.EngagementID = requested
+		}
+		return nil
+	}
+	found, err := s.engagementChecker.EngagementID(ctx, lease.PropertyID, tenantID, "rental")
+	if err != nil {
+		return fmt.Errorf("failed to find the rental engagement: %w", err)
+	}
+	switch {
+	case requested == nil || requested.IsZero():
+		lease.EngagementID = found
+	case live && (found == nil || *requested != *found):
+		return ErrLeaseEngagementNotForProperty
+	default:
+		lease.EngagementID = requested
+	}
+	return nil
+}
+
 func buildLeaseActivatedEvent(lease *rentalDomain.Lease, activatedBy domain.ID) *rentalDomain.LeaseActivatedEvent {
 	// Multi-party lease: collect all RenterIDs from Parties. Single-renter
 	// leases fall back to the legacy single RenterID field on Lease.

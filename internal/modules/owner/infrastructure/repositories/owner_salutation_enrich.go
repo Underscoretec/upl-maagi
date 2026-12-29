@@ -11,7 +11,7 @@ import (
 // ownerSalutationSQL reads (id, title code) of owners: a person's title, none for a company.
 const ownerSalutationSQL = `
 		SELECT o.id::text,
-		       COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type,''),'individual') = 'individual' THEN NULLIF(o.salutation,'') END, '')
+		       COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type,''),'individual') IN ('individual', 'individual_enterprise') THEN NULLIF(o.salutation,'') END, '')
 		FROM owner.owners o
 		WHERE o.id = ANY($1::uuid[])`
 
@@ -46,7 +46,7 @@ func enrichIncomeRenterSalutations(ctx context.Context, tx pgx.Tx, items []domai
 	}
 	byID := readSalutations(ctx, tx, `
 		SELECT r.id::text,
-		       COALESCE(CASE WHEN COALESCE(r.renter_type,'individual') = 'individual' THEN NULLIF(r.salutation,'') END, '')
+		       COALESCE(CASE WHEN COALESCE(r.renter_type,'individual') IN ('individual', 'individual_enterprise') THEN NULLIF(r.salutation,'') END, '')
 		FROM rental.renters r
 		WHERE r.id = ANY($1::uuid[])`, ids)
 	for i := range items {

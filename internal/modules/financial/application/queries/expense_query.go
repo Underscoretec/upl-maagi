@@ -99,13 +99,13 @@ func BuildExpenseSelectSQL(f ExpenseFilters) (string, []any, error) {
     CASE e.bearer_type
         WHEN 'owner'  THEN
             CASE
-                WHEN o.owner_type = 'individual'
+                WHEN o.owner_type IN ('individual', 'individual_enterprise')
                     THEN TRIM(BOTH ' ' FROM COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, ''))
                 ELSE COALESCE(o.company_name, '')
             END
         WHEN 'renter' THEN
             CASE
-                WHEN r.renter_type = 'company'
+                WHEN r.renter_type NOT IN ('individual', 'individual_enterprise')
                      AND COALESCE(NULLIF(TRIM(r.company_name), ''), '') <> ''
                     THEN r.company_name
                 ELSE TRIM(BOTH ' ' FROM COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, ''))

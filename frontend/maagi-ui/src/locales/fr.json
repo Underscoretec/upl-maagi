@@ -1,4 +1,20 @@
 {
+  "tax_number": {
+    "label": "Numéro fiscal",
+    "profile": "Profil fiscal",
+    "profileHint": "Utilisé pour les déclarations fiscales et les attestations de retenue.",
+    "current": "Actuel : {value}",
+    "leaveBlank": "Laisser vide pour conserver le numéro actuel",
+    "remove": "Supprimer",
+    "removed": "Le numéro sera supprimé à l'enregistrement.",
+    "undoRemove": "Annuler",
+    "notRecorded": "Non renseigné",
+    "save": "Enregistrer",
+    "saved": "Numéro fiscal enregistré.",
+    "missing": "{label} non renseigné",
+    "noneYet": "{label} : —",
+    "saveFailed": "Le numéro fiscal n'a pas pu être enregistré."
+  },
   "auth": {
     "signInToAccount": "Connectez-vous à votre compte",
     "email": "E-mail",
@@ -673,6 +689,12 @@
   },
   "errors": {
     "api": {
+      "owner": { "validation_failed": "Il manque des informations : nom et prénom pour un particulier ou une entreprise individuelle, raison sociale pour une organisation.", "representative": { "invalid": "Vérifiez le représentant : nom requis, dates dans l'ordre.", "role_not_for_person": "Un particulier n'a pas de représentant légal.", "not_found": "Ce représentant n'existe plus." }, "succession": { "invalid": "Vérifiez les informations de la succession : la date du décès ne peut pas être postérieure à la date de déclaration.", "not_found": "Ce dossier de succession n'existe plus." } },
+      "invalid_postal_address": "Vérifiez l'adresse postale : code zone, boîte postale et ville dans le format attendu.",
+      "financial": { "disbursement": { "payout_held": "Les versements à ce propriétaire sont bloqués tant que la succession et son représentant légal ne sont pas vérifiés." } },
+      "invalid_legal_form": "Forme juridique inconnue. Choisissez une forme juridique de la liste.",
+      "invalid_tax_number": "Le numéro fiscal ne correspond pas au format du pays.",
+      "invalid_party_category": "Catégorie inconnue. Choisissez Particulier, Entreprise individuelle, Société, Association / ONG, Organisme public ou Autre organisation.",
       "config_change_reason_required": "Un motif est obligatoire pour toute modification de configuration. Saisissez une justification puis réessayez.",
       "process_failed": "Échec du traitement du paiement. Vérifiez le montant, la méthode et les détails du chèque, puis réessayez.",
       "invalid_payment_amount": "Montant de paiement invalide. Le montant doit être supérieur à zéro.",
@@ -711,9 +733,12 @@
       "document_render_failed": "Le PDF n'a pas pu être préparé. Réessayez ; en cas de nouvel échec, vérifiez le modèle du document.",
       "document_regenerate_unavailable": "Ce document a été émis avant l'enregistrement de ses données : il ne peut pas être régénéré ici. Régénérez-le depuis la page où il a été créé.",
       "rental": {
+        "renter": { "representative": { "invalid": "Vérifiez le représentant : nom requis, dates dans l'ordre.", "role_not_for_person": "Un particulier n'a pas de représentant légal.", "not_found": "Ce représentant n'existe plus." } },
         "lease": {
           "withholding_not_allowed": "Ce locataire ne peut pas retenir l'impôt sur ce bail : seuls les locataires autorisés par le pays (pas les particuliers) le peuvent.",
-          "withholding_dates_invalid": "Vérifiez les dates de la retenue : la fin ne peut pas précéder le début, et le début ne peut pas suivre la fin du bail."
+          "party_invalid": "Vérifiez la partie : un locataire ou un nom est requis, et les colocataires doivent être des locataires existants.",
+          "withholding_dates_invalid": "Vérifiez les dates de la retenue : la fin ne peut pas précéder le début, et le début ne peut pas suivre la fin du bail.",
+          "withholding_needs_tax_number": "Enregistrez d'abord le numéro fiscal du locataire : ce pays l'exige avant qu'il retienne l'impôt."
         }
       },
       "tax": {
@@ -1683,5 +1708,25 @@
       "chip": "Révision {n}",
       "original": "Version originale"
     }
+  },
+  "legal_form": {
+    "subcategory_label": "Type de {form}",
+    "subcategory_unknown": "Non précisé",
+    "subcategory_hint": "Selon le pays, il change le taux de la retenue à la source et des impôts.",
+    "label": "Forme juridique",
+    "not_specified": "Non précisée"
+  },
+  "party_categories": {
+    "label": "Catégorie",
+    "individual": "Particulier",
+    "individual_enterprise": "Entreprise individuelle",
+    "company": "Société",
+    "nonprofit": "Association / ONG",
+    "public_body": "Organisme public",
+    "other_organization": "Autre organisation",
+    "succession": "Succession / Ayants droit",
+    "trust": "Fiducie",
+    "partnership": "Partenariat",
+    "joint_tenancy": "Indivision"
   }
 }

@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"maagi/internal/modules/documents/application/services"
+	propertyDomain "maagi/internal/modules/property/domain"
 	rentalDomain "maagi/internal/modules/rental/domain"
 	sharedDomain "maagi/internal/shared/domain"
 )
@@ -43,4 +44,16 @@ func TestBuildLeaseContractData_AgencyFromItsDetails(t *testing.T) {
 	for _, v := range agency {
 		assert.NotContains(t, v, "AGIRE")
 	}
+}
+
+// The place of signing is the property's city, else the agency's, and empty when neither is known: never a default city.
+func TestBuildLeaseContractData_ExecutionPlace(t *testing.T) {
+	lease := &rentalDomain.Lease{MonthlyRent: sharedDomain.Money{Currency: "XOF"}, SecurityDeposit: sharedDomain.Money{Currency: "XOF"}}
+	place := func(property *propertyDomain.Property, details *services.AgencyDocumentDetails) interface{} {
+		return buildLeaseContractData(lease, property, nil, nil, details, true)["execution"].(map[string]interface{})["place"]
+	}
+	assert.Equal(t, "Korhogo", place(&propertyDomain.Property{City: "Korhogo"}, &services.AgencyDocumentDetails{City: "Bouaké"}))
+	assert.Equal(t, "Bouaké", place(nil, &services.AgencyDocumentDetails{City: "Bouaké"}))
+	assert.Equal(t, "", place(nil, &services.AgencyDocumentDetails{}))
+	assert.Equal(t, "", place(nil, nil))
 }

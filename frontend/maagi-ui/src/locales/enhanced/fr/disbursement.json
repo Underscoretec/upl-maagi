@@ -169,7 +169,7 @@
       "owner": "Verse ce que le propriétaire a de disponible. Pour payer plusieurs propriétaires à la fois, utilisez Préparer un lot.",
       "vendor": "Paie des factures approuvées. Un fournisseur sans facture approuvée doit d'abord en avoir une, enregistrée et approuvée.",
       "renter": "Rembourse un locataire, sur le dépôt de garantie détenu pour lui.",
-      "tax_authority": "Reverse à l'administration fiscale l'impôt retenu aux propriétaires.",
+      "tax_authority": "Paie un poste comptable de l'administration fiscale, sur l'impôt foncier mis de côté par les propriétaires.",
       "other": "Pour tout autre paiement, sur les fonds propres de l'agence. Un motif est obligatoire."
     },
     "searchPlaceholder": "Rechercher par nom ou référence",
@@ -201,7 +201,7 @@
     "allAvailable": "Tout le disponible : {amount}",
     "funding": {
       "renter": "Payé sur le dépôt de garantie détenu pour le locataire.",
-      "tax_authority": "Payé sur l'impôt retenu aux propriétaires.",
+      "tax_authority": "Payé sur la réserve d'impôt des propriétaires.",
       "other": "Payé sur les fonds propres de l'agence."
     },
     "reason": "Motif",
@@ -220,13 +220,13 @@
       "owner": "Versement au propriétaire",
       "ownerWithAdvance": "Versement au propriétaire avec une avance de l'agence",
       "renter": "Remboursement au locataire",
-      "tax_authority": "Impôt retenu"
+      "tax_authority": "Impôt foncier"
     },
     "charged": {
       "owner": "Le compte du propriétaire",
       "vendor": "Selon chaque facture",
       "renter": "Le dépôt de garantie du locataire",
-      "tax_authority": "L'impôt retenu, détenu par l'agence",
+      "tax_authority": "La réserve d'impôt des propriétaires",
       "other": "Les fonds de l'agence"
     },
     "next": "Étapes suivantes",
@@ -247,6 +247,12 @@
     "submitForApproval": "Envoyer pour approbation",
     "noApprovedBill": "Aucune facture approuvée",
     "recordBill": "Enregistrer une facture",
-    "addVendor": "Ajouter un fournisseur"
+    "addVendor": "Ajouter un fournisseur",
+    "taxAuthority": {
+      "post": "Poste comptable",
+      "postsHint": "L'administration fiscale délivre ses quittances par poste comptable : les paiements à un même poste sont regroupés.",
+      "noPosts": "Aucun poste comptable n'est encore listé pour votre pays. Le paiement est adressé à l'administration fiscale elle-même.",
+      "postsFailed": "Les postes comptables n'ont pas pu être chargés. Le paiement est adressé à l'administration fiscale elle-même."
+    }
   }
 }

@@ -284,6 +284,8 @@ func (h *SSEHandler) StreamFinancialUpdates(c *gin.Context) {
 		fmt.Sprintf("financial.%s.revenue.>", tenantID),
 		// Payment Center writes (disbursements, batches, advances, approvals, bank details).
 		fmt.Sprintf("financial.%s.payment_center.>", tenantID),
+		// DGI receipts: a receipt read from the DGI is settled (property tax redesign P0.4d).
+		fmt.Sprintf("financial.%s.tax_receipt.>", tenantID),
 	}
 	subs := h.subscribeAll(subjects, messageChan)
 	defer unsubscribeAll(subs)

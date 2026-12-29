@@ -11,6 +11,28 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countPropertyTaxAccountsBySearch = `-- name: CountPropertyTaxAccountsBySearch :one
+SELECT COUNT(*) FROM tax.property_tax_accounts pta
+LEFT JOIN owner.owners o ON o.id = pta.owner_id AND o.tenant_id = pta.tenant_id
+WHERE pta.tenant_id = $1
+  AND app.search_key(COALESCE(o.company_name, '') || ' ' || COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, '')
+                     || ' ' || COALESCE(o.owner_code, '') || ' ' || COALESCE(pta.owner_code, ''))
+      LIKE '%' || app.search_pattern($2::text) || '%'
+`
+
+type CountPropertyTaxAccountsBySearchParams struct {
+	TenantID pgtype.UUID `json:"tenant_id"`
+	Search   string      `json:"search"`
+}
+
+// Taxpayer profiles whose owner's name or code matches the search (accent- and case-insensitive).
+func (q *Queries) CountPropertyTaxAccountsBySearch(ctx context.Context, arg CountPropertyTaxAccountsBySearchParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countPropertyTaxAccountsBySearch, arg.TenantID, arg.Search)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countPropertyTaxAccountsByTenant = `-- name: CountPropertyTaxAccountsByTenant :one
 SELECT COUNT(*) FROM tax.property_tax_accounts
 WHERE tenant_id = $1
@@ -304,6 +326,72 @@ type ListPropertyTaxAccountsByOwnerParams struct {
 
 func (q *Queries) ListPropertyTaxAccountsByOwner(ctx context.Context, arg ListPropertyTaxAccountsByOwnerParams) ([]TaxPropertyTaxAccount, error) {
 	rows, err := q.db.Query(ctx, listPropertyTaxAccountsByOwner, arg.TenantID, arg.OwnerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TaxPropertyTaxAccount{}
+	for rows.Next() {
+		var i TaxPropertyTaxAccount
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.OwnerID,
+			&i.OwnerCode,
+			&i.AccountNumberEncrypted,
+			&i.TaxCenter,
+			&i.AccountingPost,
+			&i.JurisdictionCode,
+			&i.Status,
+			&i.RegistrationDate,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.CreatedBy,
+			&i.UpdatedBy,
+			&i.Version,
+			&i.CurrentManagementType,
+			&i.TaxpayerType,
+			&i.TaxRegime,
+			&i.TaxpayerSubcategory,
+			&i.Origin,
+			&i.DeclarationFeePolicy,
+			&i.DeclarationFeeDiscountPercent,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPropertyTaxAccountsBySearch = `-- name: ListPropertyTaxAccountsBySearch :many
+SELECT pta.id, pta.tenant_id, pta.owner_id, pta.owner_code, pta.account_number_encrypted, pta.tax_center, pta.accounting_post, pta.jurisdiction_code, pta.status, pta.registration_date, pta.created_at, pta.updated_at, pta.created_by, pta.updated_by, pta.version, pta.current_management_type, pta.taxpayer_type, pta.tax_regime, pta.taxpayer_subcategory, pta.origin, pta.declaration_fee_policy, pta.declaration_fee_discount_percent FROM tax.property_tax_accounts pta
+LEFT JOIN owner.owners o ON o.id = pta.owner_id AND o.tenant_id = pta.tenant_id
+WHERE pta.tenant_id = $1
+  AND app.search_key(COALESCE(o.company_name, '') || ' ' || COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, '')
+                     || ' ' || COALESCE(o.owner_code, '') || ' ' || COALESCE(pta.owner_code, ''))
+      LIKE '%' || app.search_pattern($2::text) || '%'
+ORDER BY COALESCE(NULLIF(o.company_name, ''), o.last_name || ' ' || o.first_name, ''), pta.created_at DESC
+LIMIT $4 OFFSET $3
+`
+
+type ListPropertyTaxAccountsBySearchParams struct {
+	TenantID   pgtype.UUID `json:"tenant_id"`
+	Search     string      `json:"search"`
+	PageOffset int32       `json:"page_offset"`
+	PageLimit  int32       `json:"page_limit"`
+}
+
+func (q *Queries) ListPropertyTaxAccountsBySearch(ctx context.Context, arg ListPropertyTaxAccountsBySearchParams) ([]TaxPropertyTaxAccount, error) {
+	rows, err := q.db.Query(ctx, listPropertyTaxAccountsBySearch,
+		arg.TenantID,
+		arg.Search,
+		arg.PageOffset,
+		arg.PageLimit,
+	)
 	if err != nil {
 		return nil, err
 	}

@@ -22,6 +22,9 @@ type LeaseCreatedEvent struct {
 	UnitID *domain.ID `json:"unit_id,omitempty"` // Unit ID for multi-unit properties
 	// Multi-party support
 	RenterIDs []domain.ID `json:"renter_ids,omitempty"` // All renter IDs for multi-party leases
+	// EngagementID is the rental engagement the lease is under.
+	EngagementID *domain.ID `json:"engagement_id,omitempty"`
+	Status       string     `json:"status"`
 }
 
 func (e LeaseCreatedEvent) EventName() string {

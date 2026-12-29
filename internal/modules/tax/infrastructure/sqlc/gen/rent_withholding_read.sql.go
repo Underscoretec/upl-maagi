@@ -26,12 +26,15 @@ const getLeaseWithholdingOwner = `-- name: GetLeaseWithholdingOwner :one
 
 SELECT l.withholding_from, l.withholding_to,
        COALESCE(o.owner_type::text, '')::text AS owner_type,
-       COALESCE((SELECT t.taxpayer_type::text FROM tax.property_tax_accounts t
-                  WHERE t.owner_id = p.owner_id AND t.taxpayer_type IS NOT NULL
-                  ORDER BY t.updated_at DESC LIMIT 1), '')::text AS taxpayer_type
+       COALESCE(tp.taxpayer_type, '')::text AS taxpayer_type,
+       COALESCE(tp.taxpayer_subcategory, '')::text AS taxpayer_subcategory
 FROM rental.leases l
 JOIN property.properties p ON p.id = l.property_id
 LEFT JOIN owner.owners o ON o.id = p.owner_id
+LEFT JOIN LATERAL (SELECT t.taxpayer_type::text AS taxpayer_type, t.taxpayer_subcategory::text AS taxpayer_subcategory
+                   FROM tax.property_tax_accounts t
+                   WHERE t.owner_id = p.owner_id AND t.taxpayer_type IS NOT NULL
+                   ORDER BY t.updated_at DESC LIMIT 1) tp ON true
 WHERE l.id = $1 AND l.tenant_id = $2
 `
 
@@ -41,16 +44,18 @@ type GetLeaseWithholdingOwnerParams struct {
 }
 
 type GetLeaseWithholdingOwnerRow struct {
-	WithholdingFrom pgtype.Date `json:"withholding_from"`
-	WithholdingTo   pgtype.Date `json:"withholding_to"`
-	OwnerType       string      `json:"owner_type"`
-	TaxpayerType    string      `json:"taxpayer_type"`
+	WithholdingFrom     pgtype.Date `json:"withholding_from"`
+	WithholdingTo       pgtype.Date `json:"withholding_to"`
+	OwnerType           string      `json:"owner_type"`
+	TaxpayerType        string      `json:"taxpayer_type"`
+	TaxpayerSubcategory string      `json:"taxpayer_subcategory"`
 }
 
 // rent_withholding_read.sql — sqlc reads behind renter withholding (property tax redesign §6.2): the
 // lease's withholding period with its property owner, and the rent invoices carrying rent_withholding
 // lines. They read the rental, property, owner and financial tables the tax module does not own, under
 // the same tenant transaction (RLS) as every tax query.
+// The owner's category and subcategory come from the same tax profile (the latest with a category).
 func (q *Queries) GetLeaseWithholdingOwner(ctx context.Context, arg GetLeaseWithholdingOwnerParams) (GetLeaseWithholdingOwnerRow, error) {
 	row := q.db.QueryRow(ctx, getLeaseWithholdingOwner, arg.ID, arg.TenantID)
 	var i GetLeaseWithholdingOwnerRow
@@ -59,6 +64,7 @@ func (q *Queries) GetLeaseWithholdingOwner(ctx context.Context, arg GetLeaseWith
 		&i.WithholdingTo,
 		&i.OwnerType,
 		&i.TaxpayerType,
+		&i.TaxpayerSubcategory,
 	)
 	return i, err
 }
@@ -74,8 +80,9 @@ SELECT i.id AS invoice_id, i.invoice_number, l.id AS lease_id, l.lease_number, l
        COALESCE(i.period_end, i.period_start, i.due_date)::timestamptz AS period_end,
        (-SUM((it.total_price->>'amount')::bigint))::bigint AS amount,
        i.currency,
-       TRIM(CASE WHEN rr.renter_type IN ('company', 'association', 'government') THEN COALESCE(rr.company_name, '')
+       TRIM(CASE WHEN rr.renter_type NOT IN ('individual', 'individual_enterprise') THEN COALESCE(rr.company_name, '')
                  ELSE COALESCE(rr.first_name, '') || ' ' || COALESCE(rr.last_name, '') END)::text AS renter_name,
+       COALESCE(rr.tax_number, '')::text AS renter_tax_number,
        COALESCE(NULLIF(TRIM(COALESCE(o.company_name, '')), ''),
                 TRIM(COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, '')))::text AS owner_name,
        COALESCE(p.title, '')::text AS property_name
@@ -99,22 +106,23 @@ type ListWithheldRentParams struct {
 }
 
 type ListWithheldRentRow struct {
-	InvoiceID     pgtype.UUID        `json:"invoice_id"`
-	InvoiceNumber string             `json:"invoice_number"`
-	LeaseID       pgtype.UUID        `json:"lease_id"`
-	LeaseNumber   string             `json:"lease_number"`
-	RenterID      pgtype.UUID        `json:"renter_id"`
-	PropertyID    pgtype.UUID        `json:"property_id"`
-	OwnerID       pgtype.UUID        `json:"owner_id"`
-	OwnerType     string             `json:"owner_type"`
-	TaxpayerType  string             `json:"taxpayer_type"`
-	PeriodStart   pgtype.Timestamptz `json:"period_start"`
-	PeriodEnd     pgtype.Timestamptz `json:"period_end"`
-	Amount        int64              `json:"amount"`
-	Currency      pgtype.Text        `json:"currency"`
-	RenterName    string             `json:"renter_name"`
-	OwnerName     string             `json:"owner_name"`
-	PropertyName  string             `json:"property_name"`
+	InvoiceID       pgtype.UUID        `json:"invoice_id"`
+	InvoiceNumber   string             `json:"invoice_number"`
+	LeaseID         pgtype.UUID        `json:"lease_id"`
+	LeaseNumber     string             `json:"lease_number"`
+	RenterID        pgtype.UUID        `json:"renter_id"`
+	PropertyID      pgtype.UUID        `json:"property_id"`
+	OwnerID         pgtype.UUID        `json:"owner_id"`
+	OwnerType       string             `json:"owner_type"`
+	TaxpayerType    string             `json:"taxpayer_type"`
+	PeriodStart     pgtype.Timestamptz `json:"period_start"`
+	PeriodEnd       pgtype.Timestamptz `json:"period_end"`
+	Amount          int64              `json:"amount"`
+	Currency        pgtype.Text        `json:"currency"`
+	RenterName      string             `json:"renter_name"`
+	RenterTaxNumber string             `json:"renter_tax_number"`
+	OwnerName       string             `json:"owner_name"`
+	PropertyName    string             `json:"property_name"`
 }
 
 // Issued rent invoices with rent_withholding lines (amount positive), with the lease's property owner.
@@ -142,6 +150,7 @@ func (q *Queries) ListWithheldRent(ctx context.Context, arg ListWithheldRentPara
 			&i.Amount,
 			&i.Currency,
 			&i.RenterName,
+			&i.RenterTaxNumber,
 			&i.OwnerName,
 			&i.PropertyName,
 		); err != nil {

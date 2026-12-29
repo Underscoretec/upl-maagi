@@ -394,6 +394,22 @@ Payment receipt (Quittance de Loyer) confirming rent payment. Issued to tenants 
 
 ---
 
+## Built-in generic owner statement
+
+The platform ships its own owner account statement: the **Default Owner Statement Template** (document type `statement`, version 3 and later). An agency that has not uploaded a statement template of its own gets it.
+
+**What it shows**: the agency header (logo or name, tagline, address, contact, brand colour as the accent), the owner and the period, the rent collected per property (with a summary by property when there are several), expenses and deductions (including advance recoveries and tax reserve set-aside and release lines), the general summary and the balance to remit, the **Property tax** section (reserve summary and the period's payments, kept apart from the expenses and from the balance), the remittance details when known, the note on lines still under review, signature blocks, and a footer with the agency's legal line. Sections with no data are left out.
+
+**Generic and bilingual**: it names no agency, city or country, formats amounts with the statement's currency and language, and prints every static label in English or French according to the document language. The Property tax wording comes from the statement language's message bundle (the `labels` object under `data.propertyTax`). It reads the same data as the agency templates below, plus `data.periodStart` and `data.periodEnd` for the period. Optional columns (`hasCharges`, `hasSecurityDeposits`, `hasRentWithholding`) print only when the data sets the flag. Without brand colours it uses a neutral slate accent; it works without a logo.
+
+The owner's yearly property tax statement is a separate document type, `tax_statement`, with its own platform default, so an agency's own `statement` template never stands in for it and the reverse.
+
+**Your own template**: an agency may upload its own statement template and make it the default; it then replaces the built-in one for that agency. The `owner_account_statement_modern.hbs` file in this folder is one agency's template (French wording, its own layout choices), not the platform default: other agencies are free to upload it as a starting point.
+
+**Changes to the built-in template** ship as a new version appended to its `versions` list in `configs/reference/document_templates.json` (the next number, with a changelog); a shipped version is never edited. The seeder adds versions above the database's highest and makes the newest published one current, so existing environments pick it up on the next start. Copies that agencies made of the template are separate templates and keep their own text.
+
+---
+
 ## Owner Statement
 
 **Template files**: `owner_statement.hbs`, `owner_statement_modern.hbs`

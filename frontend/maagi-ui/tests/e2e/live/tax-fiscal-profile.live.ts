@@ -72,7 +72,10 @@ test('the profile form offers the pack categories and a category subcategories',
   await profile.getByTestId('fiscal-edit').click()
   const options = profile.locator('[data-testid^="fiscal-type-option-"]')
   await expect(options).toHaveText(categories.map((c) => label(c.labels, c.code)))
-  await expect(profile.getByTestId('fiscal-sector-select')).toHaveCount(0)
+  // A company offers its own subcategories (the SCI kinds) when the pack has them.
+  const companySubs = company!.subcategories ?? []
+  if (companySubs.length) await expect(profile.getByTestId('fiscal-sector-select').locator('option')).toHaveCount(companySubs.length + 1)
+  else await expect(profile.getByTestId('fiscal-sector-select')).toHaveCount(0)
 
   await profile.getByTestId('fiscal-type-select').selectOption('large_enterprise')
   const subs = large!.subcategories!
@@ -83,11 +86,14 @@ test('the profile form offers the pack categories and a category subcategories',
   await expect(profile.getByTestId('fiscal-taxpayer-type')).toHaveText(label(large!.labels, 'large_enterprise'))
   await expect(profile.getByTestId('fiscal-sector')).toHaveText(label(sector.labels, sector.code))
 
-  // Back to a company: the sector does not belong to it and is cleared.
+  // Back to a company: the large enterprise sector does not belong to it and is cleared.
   await profile.getByTestId('fiscal-edit').click()
   await profile.getByTestId('fiscal-type-select').selectOption('legal_entity')
-  await expect(profile.getByTestId('fiscal-sector-select')).toHaveCount(0)
+  if (companySubs.length) await expect(profile.getByTestId('fiscal-sector-select')).toHaveValue('')
+  else await expect(profile.getByTestId('fiscal-sector-select')).toHaveCount(0)
   await profile.getByTestId('fiscal-save').click()
   await expect(profile.getByTestId('fiscal-taxpayer-type')).toHaveText(label(company!.labels, 'legal_entity'))
-  await expect(profile.getByTestId('fiscal-sector')).toHaveCount(0)
+  // No subcategory saved: shown as not set where the company has subcategories, hidden otherwise.
+  if (companySubs.length) await expect(profile.getByTestId('fiscal-sector')).not.toContainText(label(sector.labels, sector.code))
+  else await expect(profile.getByTestId('fiscal-sector')).toHaveCount(0)
 })

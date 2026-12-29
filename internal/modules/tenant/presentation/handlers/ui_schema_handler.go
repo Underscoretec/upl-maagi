@@ -66,6 +66,14 @@ type uiSchemaResponse struct {
 	// intentionally" from "pack doesn't cover this concept, fall back
 	// to consumer defaults".
 	Empty bool `json:"empty"`
+	// Format, Parse and Parties describe a composite value (postal_address): how it prints, how a
+	// one-line value reads, and who is asked for it.
+	Format      string            `json:"format,omitempty"`
+	FormatBy    string            `json:"format_by,omitempty"`
+	Formats     map[string]string `json:"formats,omitempty"`
+	Parse       string            `json:"parse,omitempty"`
+	ParseValues map[string]string `json:"parse_values,omitempty"`
+	Parties     []string          `json:"parties,omitempty"`
 }
 
 type uiSchemaSetResponse struct {
@@ -78,16 +86,18 @@ type uiSchemaSetResponse struct {
 // shared type — a future breaking change to the domain type doesn't
 // silently ripple to consumers.
 type schemaFieldWire struct {
-	Key         string                  `json:"key"`
-	Input       string                  `json:"input"`
-	Required    bool                    `json:"required"`
-	LabelKey    string                  `json:"label_key,omitempty"`
-	HintKey     string                  `json:"hint_key,omitempty"`
-	Validation  *schemaValidationWire   `json:"validation,omitempty"`
-	Value       any                     `json:"value,omitempty"`
-	Options     []schemaFieldOptionWire `json:"options,omitempty"`
-	GroupKey    string                  `json:"group_key,omitempty"`
-	AppliesWhen any                     `json:"applies_when,omitempty"`
+	Key        string                  `json:"key"`
+	Input      string                  `json:"input"`
+	Required   bool                    `json:"required"`
+	LabelKey   string                  `json:"label_key,omitempty"`
+	HintKey    string                  `json:"hint_key,omitempty"`
+	Validation *schemaValidationWire   `json:"validation,omitempty"`
+	Value      any                     `json:"value,omitempty"`
+	Options    []schemaFieldOptionWire `json:"options,omitempty"`
+	// OptionGroups offers grouped options as one choice each, then a second choice among them.
+	OptionGroups []customizations.UISchemaOptionGroup `json:"option_groups,omitempty"`
+	GroupKey     string                               `json:"group_key,omitempty"`
+	AppliesWhen  any                                  `json:"applies_when,omitempty"`
 }
 
 type schemaValidationWire struct {
@@ -102,6 +112,19 @@ type schemaValidationWire struct {
 type schemaFieldOptionWire struct {
 	Value    string `json:"value"`
 	LabelKey string `json:"label_key,omitempty"`
+	// Translations is the country pack's label per language; the UI shows it ahead of LabelKey.
+	Translations map[string]string `json:"translations,omitempty"`
+	// Hidden options are accepted but not offered on forms.
+	Hidden bool `json:"hidden,omitempty"`
+	// Aliases are other spellings of the option, for search.
+	Aliases []string `json:"aliases,omitempty"`
+	// Descriptions is a secondary label per language shown under the option.
+	Descriptions map[string]string `json:"descriptions,omitempty"`
+	// ShortTranslations is a short label per language for tables and chips.
+	ShortTranslations map[string]string `json:"short_translations,omitempty"`
+	// Group and VariantTranslations put the option in one of the field's option_groups.
+	Group               string            `json:"group,omitempty"`
+	VariantTranslations map[string]string `json:"variant_translations,omitempty"`
 }
 
 // ─── Handlers ────────────────────────────────────────────────────────────────
@@ -131,9 +154,15 @@ func (h *UISchemaHandler) GetUISchema(c *gin.Context) {
 	}
 
 	resp := uiSchemaResponse{
-		Name:   name,
-		Fields: fieldsToWire(schema.Fields),
-		Empty:  len(schema.Fields) == 0,
+		Name:        name,
+		Fields:      fieldsToWire(schema.Fields),
+		Empty:       len(schema.Fields) == 0,
+		Format:      schema.Format,
+		FormatBy:    schema.FormatBy,
+		Formats:     schema.Formats,
+		Parse:       schema.Parse,
+		ParseValues: schema.ParseValues,
+		Parties:     schema.Parties,
 	}
 	presentation.SendSuccessResponse(c, http.StatusOK, "UI schema resolved", resp)
 }
@@ -159,9 +188,15 @@ func (h *UISchemaHandler) GetUISchemas(c *gin.Context) {
 	out := make(map[string]uiSchemaResponse, len(set))
 	for name, schema := range set {
 		out[name] = uiSchemaResponse{
-			Name:   name,
-			Fields: fieldsToWire(schema.Fields),
-			Empty:  len(schema.Fields) == 0,
+			Name:        name,
+			Fields:      fieldsToWire(schema.Fields),
+			Empty:       len(schema.Fields) == 0,
+			Format:      schema.Format,
+			FormatBy:    schema.FormatBy,
+			Formats:     schema.Formats,
+			Parse:       schema.Parse,
+			ParseValues: schema.ParseValues,
+			Parties:     schema.Parties,
 		}
 	}
 	presentation.SendSuccessResponse(c, http.StatusOK, "UI schemas resolved", uiSchemaSetResponse{Schemas: out})
@@ -211,9 +246,11 @@ func fieldsToWire(in []customizations.UISchemaField) []schemaFieldWire {
 		if len(f.Options) > 0 {
 			opts := make([]schemaFieldOptionWire, len(f.Options))
 			for j, o := range f.Options {
-				opts[j] = schemaFieldOptionWire{Value: o.Value, LabelKey: o.LabelKey}
+				opts[j] = schemaFieldOptionWire{Value: o.Value, LabelKey: o.LabelKey, Translations: o.Translations, Hidden: o.Hidden,
+					Aliases: o.Aliases, Descriptions: o.Descriptions, ShortTranslations: o.ShortTranslations, Group: o.Group, VariantTranslations: o.VariantTranslations}
 			}
 			w.Options = opts
+			w.OptionGroups = f.OptionGroups
 		}
 		out[i] = w
 	}

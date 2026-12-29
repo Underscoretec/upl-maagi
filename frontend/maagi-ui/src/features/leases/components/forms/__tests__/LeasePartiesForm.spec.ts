@@ -63,15 +63,16 @@ describe('LeasePartiesForm — unified party modes', () => {
     await flushPromises()
 
     await wrapper.find('[data-testid="party-mode-new"]').trigger('click')
-    await wrapper.find('[data-testid="renter-type-company"]').trigger('click')
+    await wrapper.find('[data-testid="new-renter-category"]').setValue('company')
     await flushPromises()
 
     // fill company + contact fields
     const inputs = wrapper.find('[data-testid="new-renter-form"]').findAll('input')
-    // company name, registration, contact, email, phone (order in template)
+    // company name, registration, contact, tax number, email, phone (order in template)
     await inputs[0].setValue('Acme SARL')
-    await inputs[3].setValue('ada@acme.example')
-    await inputs[4].setValue('+2250700000000')
+    expect(wrapper.find('[data-testid="renter-tax-number"]').exists()).toBe(true)
+    await inputs[4].setValue('ada@acme.example')
+    await inputs[5].setValue('+2250700000000')
     await flushPromises()
 
     const payload = lastEmit(wrapper)
@@ -91,7 +92,7 @@ describe('LeasePartiesForm — unified party modes', () => {
     const wrapper = mount(LeasePartiesForm, { ...mountOptions, props: { modelValue: {} } })
     await flushPromises()
     await wrapper.find('[data-testid="party-mode-new"]').trigger('click')
-    await wrapper.find('[data-testid="renter-type-company"]').trigger('click')
+    await wrapper.find('[data-testid="new-renter-category"]').setValue('company')
     await flushPromises()
 
     const inputs = wrapper.find('[data-testid="new-renter-form"]').findAll('input')
@@ -104,22 +105,19 @@ describe('LeasePartiesForm — unified party modes', () => {
     expect(validEmits[validEmits.length - 1][0]).toBe(false)
   })
 
-  it('new-renter mode renders a type icon on each type card and carries identity fields into the payload', async () => {
+  it('new-renter mode offers the shared categories and carries identity fields into the payload', async () => {
     const wrapper = mount(LeasePartiesForm, { ...mountOptions, props: { modelValue: {} } })
     await flushPromises()
 
     await wrapper.find('[data-testid="party-mode-new"]').trigger('click')
     await flushPromises()
 
-    // Each of the four type cards renders an icon (feedback #4).
-    for (const rt of ['individual', 'company', 'association', 'government']) {
-      const card = wrapper.find(`[data-testid="renter-type-${rt}"]`)
-      expect(card.exists()).toBe(true)
-      expect(card.find('svg').exists()).toBe(true)
-    }
+    // The category picker offers the six shared categories.
+    const optionValues = wrapper.find('[data-testid="new-renter-category"]').findAll('option').map(o => o.element.value)
+    expect(optionValues).toEqual(['individual', 'individual_enterprise', 'company', 'nonprofit', 'public_body', 'other_organization'])
 
     // Identity fields are present and flow into the emitted payload.
-    await wrapper.find('[data-testid="renter-type-individual"]').trigger('click')
+    await wrapper.find('[data-testid="new-renter-category"]').setValue('individual')
     const idInputs = wrapper.find('[data-testid="new-renter-form"]').findAll('input')
     // individual: firstName, lastName, email, phone, idNumber
     await idInputs[0].setValue('Ada')

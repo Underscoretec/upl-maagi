@@ -20,11 +20,9 @@ import (
 	legacyResolvers "maagi/internal/modules/import/infrastructure/resolvers"
 	importHandlers "maagi/internal/modules/import/interfaces/http/handlers"
 	ownerServices "maagi/internal/modules/owner/application/services"
-	propertyServices "maagi/internal/modules/property/application/services"
 	realtimeHub "maagi/internal/modules/realtime/hub"
 	rentalServices "maagi/internal/modules/rental/application/services"
 	rentalDomain "maagi/internal/modules/rental/domain"
-	taxServices "maagi/internal/modules/tax/application/services"
 	"maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/encryption"
 	sharedMiddleware "maagi/internal/shared/presentation/middleware"
@@ -173,21 +171,19 @@ func (m *ImportModule) Startup(ctx context.Context, app *bootstrap.Application) 
 	}
 	app.Logger.Info("✅ Registered LeaseOnboarding import processor (lease + renter combined)")
 
-	// Register TaxRecord Processor (for property tax imports with owner lookup AND full tax entity creation)
-	// Get Tax module for PropertyTaxAccountService and ConsolidatedTaxService
+	// The tax opening position import (property tax redesign P0.4e): it replaces the old tax_records import and keeps
+	// its entity type; rows land on the tax files.
 	taxModule := app.ModuleRegistry.GetModule("Tax").(*TaxModule)
 	propertyTaxAccountService := taxModule.GetPropertyTaxAccountService()
 	consolidatedTaxService := taxModule.GetConsolidatedTaxService()
-
-	taxRecordProcessor := importProcessors.NewTaxRecordImportProcessorWithFullTaxSupport(
-		func() *ownerServices.OwnerService { return ownerService },
-		func() *taxServices.PropertyTaxAccountService { return propertyTaxAccountService },
-		func() *taxServices.ConsolidatedTaxService { return consolidatedTaxService },
-	).WithPropertyService(func() *propertyServices.PropertyService { return propertyService })
-	if err := m.registry.Register(taxRecordProcessor); err != nil {
-		return fmt.Errorf("failed to register tax_records processor: %w", err)
+	taxOpeningProcessor := importProcessors.NewTaxOpeningImportProcessor(
+		buildTaxOpeningService(app, propertyTaxAccountService),
+		taxOpeningLookups(ownerService, propertyService, tenantCountryResolver(app)),
+	).WithLegacyResolver(legacyResolvers.NewPgxLegacyEntityResolver(app.PilotPgxPool))
+	if err := m.registry.Register(taxOpeningProcessor); err != nil {
+		return fmt.Errorf("failed to register tax opening position processor: %w", err)
 	}
-	app.Logger.Info("✅ Registered TaxRecord import processor (with owner lookup, property_code lookup, + full tax entity creation: PropertyTaxAccount, TaxDeclaration, TaxInstallment, TaxPayment)")
+	app.Logger.Info("✅ Registered tax opening position import processor (rows land on the tax files)")
 
 	// Register LegacyCombo Processor (for full legacy system imports)
 	// This handles importing owners, properties with units, renters, and leases
@@ -206,6 +202,15 @@ func (m *ImportModule) Startup(ctx context.Context, app *bootstrap.Application) 
 		renterAccountService,      // For creating renter financial accounts
 		ownerAccountService,       // For creating owner financial accounts
 	)
+	// The agency's country vocabulary (owner and renter categories, legal forms, labels, aliases) for the
+	// processors that read owner and renter types.
+	vocabulary := mustPartyVocabularyResolver(app)
+	ownerProcessor.SetPartyVocabulary(vocabulary)
+	renterProcessor.SetPartyVocabulary(vocabulary)
+	leaseProcessor.SetPartyVocabulary(vocabulary)
+	leaseOnboardingProcessor.SetPartyVocabulary(vocabulary)
+	legacyComboProcessor.SetPartyVocabulary(vocabulary)
+
 	// Wire engagement service and repo into legacy combo processor (nil-safe).
 	if engagementModule != nil {
 		legacyComboProcessor.WithEngagementService(engagementModule.GetEngagementService())

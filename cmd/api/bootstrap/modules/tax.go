@@ -14,8 +14,10 @@ import (
 	realtimeHub "maagi/internal/modules/realtime/hub"
 	taxServices "maagi/internal/modules/tax/application/services"
 	taxDomain "maagi/internal/modules/tax/domain"
+	taxCountryPack "maagi/internal/modules/tax/infrastructure/countrypack"
 	taxEvents "maagi/internal/modules/tax/infrastructure/events"
 	taxJobs "maagi/internal/modules/tax/infrastructure/jobs"
+	taxReading "maagi/internal/modules/tax/infrastructure/receiptreading"
 	taxRepositories "maagi/internal/modules/tax/infrastructure/repositories"
 	taxIntegration "maagi/internal/modules/tax/integration"
 	"maagi/internal/modules/tax/presentation/routes"
@@ -37,6 +39,11 @@ import (
 // - Register tax reminder handlers with the Universal Scheduler
 // - Provide PDF generation for tax statements (requires Documents module)
 type TaxModule struct {
+	// docNotifier sends the owner's messages of requests for documents (P0.5b2).
+	docNotifier *lazyDocumentRequestNotifier
+	// ownerReports prints and sends the owner's tax reports (P0.5c); built by the tax routes.
+	ownerReports *taxServices.OwnerTaxReportService
+
 	// Infrastructure Services
 	fieldEncryptor *encryption.FieldEncryptor
 
@@ -54,6 +61,13 @@ type TaxModule struct {
 
 	// Renter withholding proofs, credits and official requests (API and daily River check)
 	withholdingProofs *taxServices.WithholdingProofService
+
+	// Deduction run: what an owner's approved funding plan sets aside from allocated rent (P0.3 part B)
+	taxSetAside *taxServices.TaxSetAsideService
+	// Payments to the tax authority allocated to instalments (P0.4b)
+	taxPaymentAllocationSvc *taxServices.TaxPaymentAllocationService
+	// Requests of a tax task sync after a tax action (P0.5a)
+	taxTaskQueue *taxJobs.RiverTaxTaskSyncQueue
 
 	// Reference to app for late initialization
 	app *bootstrap.Application
@@ -186,19 +200,11 @@ func (m *TaxModule) Startup(ctx context.Context, app *bootstrap.Application) err
 
 	app.Logger.Info("ConsolidatedTaxService created successfully")
 
-	// === Phase 2.6: Start Phase 6 — installment-due transition (River) ===
-	// Daily pending→due installment transition, moved from robfig/cron to a River
-	// periodic job (keeps the daily-07:00-UTC cadence via a cron schedule). The
-	// cross-tenant read + per-tenant transitions live in the (pgx) service.
-
+	// The tax queue on the shared River client. The daily instalment-due sweep that drafted owner expenses for
+	// instalments without a tax file is retired (property tax redesign P0.4e): instalments belong to tax files.
 	host := riverJobHost(app)
-	if cfg, cfgErr := taxJobs.TaxInstallmentJobConfig(host.Workers(), m.consolidatedTaxService, os.Getenv("TAX_INSTALLMENT_DUE_CRON"), 30, riverJobsLogger()); cfgErr != nil {
-		app.Logger.Warn("Failed to build tax installment-due job config, Phase 6 scheduler disabled",
-			sharedDomain.Field{Key: "error", Value: cfgErr.Error()})
-	} else if addErr := host.Add("tax", cfg); addErr != nil {
+	if addErr := host.Add("tax", taxJobs.TaxQueueJobConfig(host.Workers(), riverJobsLogger())); addErr != nil {
 		return addErr
-	} else {
-		app.Logger.Info("Tax installment-due job registered (River, daily 07:00 UTC, 30-day window)")
 	}
 
 	// Renter withholding: the daily check sends the official request for proof missing after the owner's
@@ -211,6 +217,39 @@ func (m *TaxModule) Startup(ctx context.Context, app *bootstrap.Application) err
 		return addErr
 	} else {
 		app.Logger.Info("Renter withholding request job registered (River, daily 08:00 UTC)")
+	}
+
+	// Owner funding plans: a version approved before its effective date becomes active when it is reached
+	// (property tax redesign §4.2 step 4). Daily River job on the shared client.
+	planRepo := taxRepositories.NewSqlcFundingPlanRepository(app.PilotPgxPool)
+	activator := taxServices.NewFundingPlanService(planRepo, planRepo, database.NewPgxTxManager(app.PilotPgxPool), nil)
+	if cfg, cfgErr := taxJobs.FundingPlanActivationJobConfig(host.Workers(), activator, &tasksTenantListerAdapter{pool: app.PilotPgxPool}, os.Getenv("TAX_FUNDING_PLAN_ACTIVATION_CRON"), riverJobsLogger()); cfgErr != nil {
+		app.Logger.Warn("Failed to build the funding plan activation job, daily activation disabled",
+			sharedDomain.Field{Key: "error", Value: cfgErr.Error()})
+	} else if addErr := host.Add("tax-funding-plans", cfg); addErr != nil {
+		return addErr
+	} else {
+		app.Logger.Info("Funding plan activation job registered (River, daily 00:10 UTC)")
+	}
+
+	// Tax tasks (property tax redesign P0.5a): statement files, differences, receipts and taxpayer account numbers
+	// become tasks in the tasks module, kept in step after each tax write and nightly (01:30 UTC). Fails loud: the
+	// tax routes request syncs.
+	if err := m.registerTaxTaskSync(app, os.Getenv("TAX_TASK_SYNC_CRON")); err != nil {
+		return fmt.Errorf("tax module: tax task sync: %w", err)
+	}
+	app.Logger.Info("Tax task sync registered (River, after tax writes and daily 01:30 UTC)")
+
+	// The owner's tax report on its schedule (P0.5c, RG7): daily at 06:00 UTC, each report once per owner and period.
+	if err := m.registerOwnerTaxReports(app); err != nil {
+		return fmt.Errorf("tax module: owner tax reports: %w", err)
+	}
+
+	// DGI receipts read from their QR code (property tax redesign P0.4d, section 8): the lookup service and its
+	// background job (River). Fails loud: the receipt routes depend on it.
+	receiptLookup, lookupErr := m.buildReceiptLookupService(app, m.fieldEncryptor)
+	if lookupErr != nil {
+		return fmt.Errorf("tax module: receipt lookup: %w", lookupErr)
 	}
 
 	// === Phase 3: Create TaxReminderService ===
@@ -274,6 +313,19 @@ func (m *TaxModule) Startup(ctx context.Context, app *bootstrap.Application) err
 			return owner.ID, nil
 		}),
 		routes.WithWithholdingProofs(m.withholdingProofsService(app)),
+		routes.WithReceiptLookup(receiptLookup),
+		routes.WithOwnerTaxFileLinks(taxFileAccess{app: app}),
+		routes.WithReserveReleaser(taxReserveReleaser{app: app}),
+		routes.WithOwnerReserveReader(ownerReserveReaderAdapter{app: app}),
+		routes.WithTaxTaskSync(m.taxTaskSyncQueue(app)),
+		routes.WithDocumentRequestNotifier(m.documentRequestNotifier(app)),
+		routes.WithTaxFileReader(taxFileAccess{app: app}),
+		routes.WithOwnerTaxReports(m.ownerTaxReportOption(app)),
+		routes.WithTaxServiceCharges(newTaxServiceChargeAdapter(app)),
+		routes.WithDeclarationFees(newTaxServiceChargeAdapter(app)),
+		routes.WithStatementReading(taxServices.StatementReading{
+			Files: receiptFiles{app: app}, Text: taxReading.ExtractPDFText, ReaderFor: taxCountryPack.StatementReaderFor,
+		}),
 		routes.WithTenantCountry(func(c *gin.Context, tenantID sharedDomain.ID) string {
 			// Looked up per request: the tenant repository is registered by the Tenant module.
 			repo, ok := app.RepositoryRegistry.Get("tenant.tenant").(tenantDomain.TenantRepository)
@@ -349,6 +401,8 @@ func (m *TaxModule) InitializeDocumentServices(
 		m.app.Logger,
 	)
 	m.statementService.SetTenantCountry(tenantCountryResolver(m.app))
+	// The yearly statement prints the owner's tax report (P0.5c).
+	m.statementService.SetOwnerReport(lazyOwnerReportBuilder{m: m})
 
 	// Register statement routes with the now-available statement service
 	stmtAuthModule, ok := m.app.ModuleRegistry.GetModule("Auth").(*AuthModule)
@@ -438,6 +492,11 @@ func (m *TaxModule) InitializeCrossModuleServices(
 
 // RegisterEventHandlers registers event handlers for tax domain events
 func (m *TaxModule) RegisterEventHandlers(app *bootstrap.Application) error {
+	// The owner's messages about their property tax (P0.4d): the agency paid from the reserve (tax.payment.recorded)
+	// and a receipt was verified (tax.receipt.verified). Registered whatever the reminder handler's state.
+	if err := m.registerOwnerTaxNoticeHandlers(app); err != nil {
+		return err
+	}
 	if m.notificationHandler == nil {
 		app.Logger.Warn("Tax notification handler not initialized, skipping event handler registration")
 		return nil
@@ -456,34 +515,6 @@ func (m *TaxModule) RegisterEventHandlers(app *bootstrap.Application) error {
 	// Subscribe to tax payment escalation events
 	if err := eventBus.Subscribe("tax.payment.escalation.*", m.notificationHandler); err != nil {
 		return fmt.Errorf("failed to subscribe to tax payment escalation events: %w", err)
-	}
-
-	// Register engagement closed handler (handles engagement.closed → close tax accounts + handover report)
-	engagementClosedHandler := taxEvents.NewTaxEngagementClosedHandler(
-		m.propertyTaxAccountService,
-		m.statementService,
-		app.Logger,
-		app.InboxStore,
-	)
-	if err := eventBus.Subscribe(engagementClosedHandler.GetEventType(), engagementClosedHandler); err != nil {
-		return fmt.Errorf("failed to register tax engagement closed handler: %w", err)
-	}
-	app.Logger.Info("Tax engagement closed handler registered",
-		sharedDomain.Field{Key: "event_type", Value: engagementClosedHandler.GetEventType()},
-	)
-
-	// Phase 6 — Expense paid → mark tax installment paid (reverse link §6.3).
-	// When an expense with source_type=tax is marked paid, the corresponding
-	// tax installment is updated to reflect the payment.
-	if m.consolidatedTaxService != nil {
-		if err := taxEvents.RegisterExpensePaidTaxHandler(
-			eventBus,
-			m.consolidatedTaxService,
-			app.Logger,
-		); err != nil {
-			return fmt.Errorf("failed to register expense_paid tax handler: %w", err)
-		}
-		app.Logger.Info("ExpensePaidTaxHandler registered for reverse tax link (Phase 6)")
 	}
 
 	app.Logger.Info("Tax event handlers registered successfully")
@@ -526,4 +557,14 @@ func (m *TaxModule) withholdingProofsService(app *bootstrap.Application) *taxSer
 		m.withholdingProofs = buildWithholdingProofService(app)
 	}
 	return m.withholdingProofs
+}
+
+// setAsideService returns the module's deduction-run service, building it on first use so the financial
+// module can ask for it whatever the start order.
+func (m *TaxModule) setAsideService(app *bootstrap.Application) *taxServices.TaxSetAsideService {
+	if m.taxSetAside == nil {
+		m.taxSetAside = taxServices.NewTaxSetAsideService(taxRepositories.NewSqlcSetAsideRepository(app.PilotPgxPool)).
+			WithArrears(taxServices.NewCatchUpService(taxRepositories.NewSqlcCatchUpRepository(app.PilotPgxPool), tenantCountryResolver(app)))
+	}
+	return m.taxSetAside
 }

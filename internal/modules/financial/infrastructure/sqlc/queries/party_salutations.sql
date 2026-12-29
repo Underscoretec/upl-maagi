@@ -5,7 +5,7 @@
 
 -- name: ListRenterSalutationsByIDs :many
 SELECT r.id,
-       COALESCE(CASE WHEN COALESCE(r.renter_type, 'individual') = 'individual'
+       COALESCE(CASE WHEN COALESCE(r.renter_type, 'individual') IN ('individual', 'individual_enterprise')
                      THEN NULLIF(r.salutation, '') END, '')::text AS salutation
 FROM rental.renters r
 WHERE r.tenant_id = sqlc.arg('tenant_id')
@@ -13,7 +13,7 @@ WHERE r.tenant_id = sqlc.arg('tenant_id')
 
 -- name: ListOwnerSalutationsByIDs :many
 SELECT o.id,
-       COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') = 'individual'
+       COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') IN ('individual', 'individual_enterprise')
                      THEN NULLIF(o.salutation, '') END, '')::text AS salutation
 FROM owner.owners o
 WHERE o.tenant_id = sqlc.arg('tenant_id')

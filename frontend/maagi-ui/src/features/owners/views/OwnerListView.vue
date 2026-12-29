@@ -1,1186 +1,508 @@
 <template>
   <div class="min-h-screen bg-gray-50">
-    <div class="container mx-auto px-4 py-8">
-      <!-- Header -->
-      <div class="mb-8">
-        <h1 class="text-2xl font-bold text-gray-900">{{ $t('navigation.propertyOwners') }}</h1>
-        <p class="mt-2 text-gray-600">{{ $t('owner.listSubtitle') }}</p>
+    <div class="mx-auto w-full min-w-0 max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
+      <!-- Header: the primary action stays visible -->
+      <DsPageHeader class="mb-4" :title="t('navigation.propertyOwners')" :subtitle="t('owner.listSubtitle')">
+        <template #actions>
+          <DsButton v-if="can.createOwner" data-testid="add-owner-button" @click="router.push({ name: 'owners-create' })">
+            <template #icon><PlusIcon class="h-4 w-4" /></template>
+            {{ t('ownerDirectory.addOwner') }}
+          </DsButton>
+        </template>
+      </DsPageHeader>
+
+      <!-- Tabs + list options -->
+      <div class="mb-4 flex items-end justify-between gap-3">
+        <DsTabs v-model="activeTab" class="min-w-0 flex-1" id-prefix="owners-dir" :tabs="tabs" :aria-label="t('navigation.propertyOwners')" />
+        <div ref="optionsRoot" class="relative mb-1 flex-none">
+          <DsIconButton :label="t('ownerDirectory.options.label')" aria-haspopup="menu" :aria-expanded="showOptions" data-testid="list-options" @click="showOptions = !showOptions">
+            <EllipsisHorizontalIcon class="h-6 w-6" />
+          </DsIconButton>
+          <div
+            v-if="showOptions"
+            role="menu"
+            class="absolute right-0 z-30 mt-1 w-64 rounded-xl border border-gray-200 bg-white p-2 shadow-xl"
+            data-testid="list-options-menu"
+            @keydown.esc.stop="showOptions = false"
+          >
+            <template v-if="isMobile && activeTab === 'owners'">
+              <button type="button" role="menuitem" class="option-item" data-testid="option-columns" @click="runOption(openColumns)">{{ t('ownerDirectory.toolbar.columns') }}</button>
+              <button type="button" role="menuitem" class="option-item" data-testid="option-select" @click="runOption(toggleSelectionMode)">
+                {{ selectionMode ? t('ownerDirectory.options.exitSelect') : t('ownerDirectory.options.select') }}
+              </button>
+              <div class="my-1 border-t border-gray-100" role="separator" />
+            </template>
+            <button v-if="can.createOwner" type="button" role="menuitem" class="option-item" data-testid="option-import" @click="runOption(() => (showImportWizard = true))">
+              {{ t('ownerDirectory.options.import') }}
+            </button>
+            <button type="button" role="menuitem" class="option-item" data-testid="option-export-all" @click="runOption(exportAll)">
+              {{ t('ownerDirectory.options.export') }}
+            </button>
+          </div>
+        </div>
       </div>
 
-      <!-- Tab Navigation -->
-      <div class="mb-6 border-b border-gray-200">
-        <nav class="-mb-px flex space-x-8">
-          <button
-            @click="activeTab = 'owners'"
-            :class="[
-              activeTab === 'owners'
-                ? 'border-primary-500 text-primary-600'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300',
-              'whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm'
-            ]"
-          >
-            {{ $t('navigation.propertyOwners') }}
-          </button>
-          <button
-            @click="activeTab = 'groups'"
-            :class="[
-              activeTab === 'groups'
-                ? 'border-primary-500 text-primary-600'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300',
-              'whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm'
-            ]"
-          >
-            {{ $t('navigation.ownerGroups.title') }}
-          </button>
-        </nav>
-      </div>
-
-      <!-- Owner Groups Tab -->
       <OwnerGroupsTab v-if="activeTab === 'groups'" />
 
-      <!-- Owners Tab Content -->
-      <div v-show="activeTab === 'owners'">
-      <!-- Actions Bar -->
-      <div class="mb-6 flex items-center justify-between">
-        <div class="flex items-center space-x-4">
-          <div class="relative">
-            <MagnifyingGlassIcon class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-            <input
-              v-model="searchQuery"
-              type="text"
-              :placeholder="$t('owner.searchPlaceholder')"
-              class="w-64 rounded-md border-gray-300 pl-10 pr-4 py-2 text-sm focus:border-primary-500 focus:ring-primary-500"
-              @input="debouncedSearch"
+      <template v-else>
+        <OwnerKpiStrip
+          :summary="dir.summary.value"
+          :status="dir.state.status"
+          :loaded="dir.summaryLoaded.value"
+          :categories="categoryOptions"
+          :category-label="categoryLabel"
+          class="mb-4"
+          @set-status="dir.setStatus"
+          @select-category="dir.filterByCategory"
+          @show-all="dir.showAll"
+        />
+
+        <DsCard ref="cardRef" padding="none" class="min-w-0" :aria-label="t('ownerDirectory.table.caption')">
+          <div class="p-3 sm:p-4">
+          <OwnerBulkBar
+            v-if="dir.selected.value.size > 0"
+            :count="dir.selected.value.size"
+            :can-edit="can.editOwner"
+            :can-activate="bulk.hasInactive.value"
+            :can-deactivate="bulk.hasActive.value"
+            @action="onBulkAction"
+            @clear="dir.clearSelection"
+          />
+          <OwnerToolbar
+            v-else
+            :search-text="dir.searchText.value"
+            :filter-count="dir.filterCount.value"
+            :compact="isMobile"
+            @update:search-text="dir.setSearch"
+            @commit-search="dir.commitSearch"
+            @open-filters="showFilters = true"
+            @open-columns="openColumns"
+          />
+
+          <!-- Applied filters + result count -->
+          <div class="mt-3 flex flex-wrap items-center gap-2" data-testid="owner-chips-row">
+            <template v-if="chips.length">
+              <span
+                v-for="chip in chips"
+                :key="chip.id"
+                class="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-blue-50 pl-3 pr-1 text-sm font-semibold text-primary-700"
+                data-testid="filter-chip"
+              >
+                {{ chip.label }}
+                <button
+                  type="button"
+                  class="flex h-8 w-8 items-center justify-center rounded-md hover:bg-blue-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                  :aria-label="t('ownerDirectory.chips.remove', { label: chip.label })"
+                  @click="chip.remove()"
+                >
+                  <XMarkIcon class="h-4 w-4" aria-hidden="true" />
+                </button>
+              </span>
+              <button type="button" class="min-h-[44px] rounded-lg px-2 text-sm font-semibold text-primary-700 hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" data-testid="clear-filters" @click="dir.clearFilters">
+                {{ t('ownerDirectory.chips.clear') }}
+              </button>
+            </template>
+            <p class="ml-auto text-sm font-medium text-gray-600" data-testid="owner-count">
+              {{ dir.loading.value && dir.items.value.length === 0 ? '' : t('ownerDirectory.count', { count: dir.total.value }, dir.total.value) }}
+            </p>
+          </div>
+
+          <!-- Failure -->
+          <div v-if="dir.error.value" class="mt-4 rounded-xl border border-red-200 bg-red-50 p-6 text-center" role="alert" data-testid="owner-error">
+            <p class="text-sm font-semibold text-red-800">{{ dir.error.value === 'filter' ? t('ownerDirectory.errors.filterInvalid') : t('ownerDirectory.errors.loadFailed') }}</p>
+            <div class="mt-3 flex flex-wrap justify-center gap-2">
+              <DsButton data-testid="owner-retry" @click="dir.reload">{{ t('ownerDirectory.errors.retry') }}</DsButton>
+              <DsButton v-if="dir.error.value === 'filter'" variant="secondary" @click="dir.clearFilters">{{ t('ownerDirectory.chips.clear') }}</DsButton>
+            </div>
+          </div>
+
+          <!-- Empty -->
+          <DsEmptyState
+            v-else-if="!dir.loading.value && dir.items.value.length === 0"
+            class="mt-4"
+            :title="dir.hasRefinement.value ? t('ownerDirectory.empty.noMatchTitle') : t('ownerDirectory.empty.title')"
+            :description="dir.hasRefinement.value ? t('ownerDirectory.empty.noMatchHint') : t('ownerDirectory.empty.hint')"
+            data-testid="owner-empty"
+          >
+            <template #icon><UsersIcon class="h-10 w-10" /></template>
+            <template #actions>
+              <template v-if="dir.hasRefinement.value">
+                <DsButton v-if="dir.filterCount.value > 0" data-testid="empty-clear-filters" @click="dir.clearFilters">{{ t('ownerDirectory.chips.clear') }}</DsButton>
+                <DsButton variant="secondary" @click="dir.showAll">{{ t('ownerDirectory.breakdown.showAll') }}</DsButton>
+              </template>
+              <template v-else>
+                <DsButton v-if="can.createOwner && dir.state.status === 'active' && dir.summary.value.total === 0" @click="router.push({ name: 'owners-create' })">{{ t('ownerDirectory.addOwner') }}</DsButton>
+                <DsButton v-else-if="dir.state.status !== 'all'" variant="secondary" @click="dir.showAll">{{ t('ownerDirectory.breakdown.showAll') }}</DsButton>
+              </template>
+            </template>
+          </DsEmptyState>
+
+          <!-- List -->
+          <div v-else class="mt-3">
+            <OwnerCards
+              v-if="isMobile"
+              :items="dir.items.value"
+              :selected="dir.selected.value"
+              :selection-mode="selectionMode"
+              :loading="dir.loading.value"
+              :type-label="typeLabel"
+              :category-label="categoryLabel"
+              :can="rowPermissions"
+              @toggle="dir.toggle"
+              @open-quick="openQuick"
+              @open-properties="openProperties"
+              @row-action="onRowAction"
+            />
+            <OwnerListTable
+              v-else
+              :items="dir.items.value"
+              :columns="columns"
+              :selected="dir.selected.value"
+              :page-selected="dir.isPageSelected.value"
+              :page-partial="dir.isPagePartial.value"
+              :loading="dir.loading.value"
+              :stacked="stacked"
+              :sort-by="dir.state.sortBy"
+              :sort-order="dir.state.sortOrder"
+              @sort="(c) => dir.setSort(SORTABLE[c])"
+              :type-label="typeLabel"
+              :category-label="categoryLabel"
+              :can="rowPermissions"
+              @toggle="dir.toggle"
+              @toggle-page="dir.togglePage"
+              @open-quick="openQuick"
+              @open-properties="openProperties"
+              @row-action="onRowAction"
             />
           </div>
 
-          <!-- Status Filter -->
-          <select
-            v-model="statusFilter"
-            class="rounded-md border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500"
-            @change="currentPage = 1"
-          >
-            <option value="all">{{ $t('owner.statusFilter.label') }}: {{ $t('owner.statusFilter.all') }}</option>
-            <option value="active">{{ $t('owner.statusFilter.active') }}</option>
-            <option value="inactive">{{ $t('owner.statusFilter.inactive') }}</option>
-          </select>
-
-          <!-- Contact Person Filter -->
-          <select
-            v-model="contactPersonFilter"
-            class="rounded-md border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500"
-            @change="currentPage = 1"
-          >
-            <option value="all">{{ $t('owner.contactFilter') }}: {{ $t('owner.filterAll') }}</option>
-            <option value="has">{{ $t('owner.hasContactPerson') }}</option>
-            <option value="none">{{ $t('owner.noContactPerson') }}</option>
-          </select>
-
-          <!-- Items per page selector -->
-          <select
-            v-model="itemsPerPage"
-            class="rounded-md border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500"
-            @change="currentPage = 1"
-          >
-            <option :value="25">25 {{ $t('owner.perPage') }}</option>
-            <option :value="50">50 {{ $t('owner.perPage') }}</option>
-            <option :value="100">100 {{ $t('owner.perPage') }}</option>
-            <option :value="500">{{ $t('owner.showAll') }}</option>
-          </select>
-        </div>
-
-        <div class="flex items-center space-x-2">
-          <!-- Bulk Actions for Selected Items -->
-          <div v-if="selectedOwners.size > 0" class="flex items-center space-x-2 mr-4 bg-blue-50 border border-blue-200 rounded-lg px-4 py-2">
-            <span class="text-sm font-medium text-blue-800">{{ selectedOwners.size }} {{ $t('owner.bulk.selected', { count: selectedOwners.size }) }}</span>
-
-            <button
-              v-if="selectedActiveOwners.length > 0"
-              @click="showBulkDeactivateModal = true"
-              class="inline-flex items-center px-3 py-1.5 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
-            >
-              {{ $t('owner.actions.bulkDeactivate') }}
-            </button>
-
-            <button
-              v-if="selectedInactiveOwners.length > 0"
-              @click="showBulkReactivateModal = true"
-              class="inline-flex items-center px-3 py-1.5 border border-green-300 rounded-md shadow-sm text-sm font-medium text-green-700 bg-white hover:bg-green-50"
-            >
-              {{ $t('owner.actions.bulkReactivate') }}
-            </button>
-
-            <button
-              @click="exportSelected('csv')"
-              class="btn-secondary text-sm py-1.5 px-3"
-            >
-              {{ $t('owner.exportSelected') }}
-            </button>
-
-            <button
-              @click="clearSelection"
-              class="text-sm text-gray-500 hover:text-gray-700"
-            >
-              {{ $t('owner.bulk.clearSelection') }}
-            </button>
-          </div>
-
-          <!-- Bulk Operations Dropdown -->
-          <div class="relative" ref="bulkMenuRef">
-            <button
-              @click="showBulkMenu = !showBulkMenu"
-              class="btn-secondary flex items-center space-x-2"
-            >
-              <ArrowsRightLeftIcon class="h-4 w-4" />
-              <span>{{ $t('owner.bulkOperations') }}</span>
-              <ChevronDownIcon class="h-4 w-4" />
-            </button>
-
-            <div
-              v-if="showBulkMenu"
-              class="absolute right-0 mt-2 w-48 rounded-md bg-white shadow-lg ring-1 ring-black ring-opacity-5 z-10"
-            >
-              <div class="py-1">
-                <button
-                  @click="showImportWizard = true; showBulkMenu = false"
-                  class="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                >
-                  <ArrowUpTrayIcon class="mr-3 h-4 w-4 text-gray-400" />
-                  {{ $t('owner.importOwners') }}
-                </button>
-                <div class="border-t border-gray-100 my-1"></div>
-                <button
-                  @click="exportOwners('csv'); showBulkMenu = false"
-                  class="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                >
-                  <ArrowDownTrayIcon class="mr-3 h-4 w-4 text-gray-400" />
-                  {{ $t('owner.exportCsv') }}
-                </button>
-                <button
-                  @click="exportOwners('json'); showBulkMenu = false"
-                  class="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                >
-                  <ArrowDownTrayIcon class="mr-3 h-4 w-4 text-gray-400" />
-                  {{ $t('owner.exportJson') }}
-                </button>
-                <button
-                  @click="exportOwners('excel'); showBulkMenu = false"
-                  class="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                >
-                  <ArrowDownTrayIcon class="mr-3 h-4 w-4 text-gray-400" />
-                  {{ $t('owner.exportExcel') }}
-                </button>
-              </div>
+          <!-- Footer: range, page size, paging -->
+          <div v-if="dir.total.value > 0" class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-3" data-testid="owner-pager">
+            <p class="text-sm text-gray-500" data-testid="owner-range">{{ t('ownerDirectory.pager.range', { from: rangeFrom, to: rangeTo, total: dir.total.value }) }}</p>
+            <div class="flex items-center gap-2">
+              <SelectMenu
+                :model-value="String(dir.state.pageSize)"
+                :options="pageSizeOptions"
+                :aria-label="t('ownerDirectory.pager.pageSize')"
+                class="w-40"
+                data-testid="page-size"
+                @update:model-value="(v: string) => dir.setPageSize(Number(v))"
+              />
+              <DsIconButton variant="secondary" :label="t('ownerDirectory.pager.previous')" :disabled="dir.state.page <= 1" data-testid="page-prev" @click="dir.setPage(dir.state.page - 1)">
+                <ChevronLeftIcon class="h-5 w-5" />
+              </DsIconButton>
+              <DsIconButton variant="secondary" :label="t('ownerDirectory.pager.next')" :disabled="dir.state.page >= dir.totalPages.value" data-testid="page-next" @click="dir.setPage(dir.state.page + 1)">
+                <ChevronRightIcon class="h-5 w-5" />
+              </DsIconButton>
             </div>
           </div>
-
-          <router-link
-            :to="{ name: 'owners-create' }"
-            class="btn-primary flex items-center space-x-2"
-            data-testid="add-owner-button"
-          >
-            <PlusIcon class="h-4 w-4" />
-            <span>{{ $t('navigation.addOwner') }}</span>
-          </router-link>
-        </div>
-      </div>
-
-      <!-- Stats Cards -->
-      <div class="mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="card p-6">
-          <div class="flex items-center">
-            <div class="flex-shrink-0">
-              <UsersIcon class="h-8 w-8 text-primary-600" />
-            </div>
-            <div class="ml-4">
-              <p class="text-sm font-medium text-gray-500 truncate">{{ $t('owner.stats.total') }}</p>
-              <p class="text-2xl font-semibold text-gray-900">{{ totalOwners }}</p>
-              <p class="text-xs text-gray-400 mt-0.5">
-                {{ activeOwners }} {{ $t('owner.stats.active') }} / {{ inactiveOwners }} {{ $t('owner.stats.inactive') }}
-              </p>
-            </div>
           </div>
-        </div>
-
-        <div
-          class="card p-6 cursor-pointer transition-all hover:ring-2 hover:ring-green-200"
-          :class="{ 'ring-2 ring-green-500': statusFilter === 'active' }"
-          @click="statusFilter = statusFilter === 'active' ? 'all' : 'active'"
-        >
-          <div class="flex items-center">
-            <div class="flex-shrink-0">
-              <CheckCircleIcon class="h-8 w-8 text-green-600" />
-            </div>
-            <div class="ml-4">
-              <p class="text-sm font-medium text-gray-500 truncate">{{ $t('owner.stats.activeOwners') }}</p>
-              <p class="text-2xl font-semibold text-green-600">{{ activeOwners }}</p>
-            </div>
-          </div>
-        </div>
-
-        <div
-          class="card p-6 cursor-pointer transition-all hover:ring-2 hover:ring-gray-200"
-          :class="{ 'ring-2 ring-gray-500': statusFilter === 'inactive' }"
-          @click="statusFilter = statusFilter === 'inactive' ? 'all' : 'inactive'"
-        >
-          <div class="flex items-center">
-            <div class="flex-shrink-0">
-              <XCircleIcon class="h-8 w-8 text-gray-400" />
-            </div>
-            <div class="ml-4">
-              <p class="text-sm font-medium text-gray-500 truncate">{{ $t('owner.stats.inactiveOwners') }}</p>
-              <p class="text-2xl font-semibold text-gray-500">{{ inactiveOwners }}</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="card p-6">
-          <div class="flex items-center">
-            <div class="flex-shrink-0">
-              <UserIcon class="h-8 w-8 text-blue-600" />
-            </div>
-            <div class="ml-4">
-              <p class="text-sm font-medium text-gray-500 truncate">{{ $t('owner.stats.individual') }}</p>
-              <p class="text-2xl font-semibold text-gray-900">{{ individualOwners }}</p>
-              <p class="text-xs text-gray-400 mt-0.5">
-                {{ corporateOwners }} {{ $t('owner.stats.corporate') }}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Error State -->
-      <div v-if="error" class="card p-6 mb-6 bg-red-50 border border-red-200">
-        <div class="flex items-center space-x-3">
-          <div class="flex-shrink-0">
-            <svg class="h-5 w-5 text-red-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.28 7.22a.75.75 0 00-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 101.06 1.06L10 11.06l1.72 1.72a.75.75 0 101.06-1.06L11.06 10l1.72-1.72a.75.75 0 00-1.06-1.06L10 8.94 8.28 7.22z" clip-rule="evenodd" />
-            </svg>
-          </div>
-          <div>
-            <h3 class="text-sm font-medium text-red-800">API Error</h3>
-            <p class="mt-1 text-sm text-red-700">{{ error }}</p>
-            <p v-if="error.includes('not yet implemented')" class="mt-2 text-xs text-red-600">
-              <strong>Technical Note:</strong> The backend needs to implement the <code>/owners</code> endpoint according to the Bruno API specification.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Owners List -->
-      <div class="card">
-        <!-- Table Header with Selection Info -->
-        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-          <div class="flex items-center space-x-4">
-            <span class="text-sm text-gray-600">
-              {{ $t('owner.showingOfOwners', { shown: paginatedOwners.length, total: filteredOwners.length }) }}
-            </span>
-          </div>
-        </div>
-
-        <!-- Loading State -->
-        <div v-if="isLoading" class="flex items-center justify-center py-12">
-          <div class="flex items-center space-x-2">
-            <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-600"></div>
-            <span class="text-gray-600">{{ $t('owner.loadingOwners') }}</span>
-          </div>
-        </div>
-
-        <!-- Empty State -->
-        <div v-else-if="filteredOwners.length === 0" class="text-center py-12">
-          <UsersIcon class="mx-auto h-12 w-12 text-gray-400" />
-          <h3 class="mt-4 text-lg font-medium text-gray-900">{{ $t('owner.noOwnersFound') }}</h3>
-          <p class="mt-2 text-gray-500">
-            {{ searchQuery ? $t('owner.adjustFilters') : $t('owner.getStarted') }}
-          </p>
-          <div class="mt-6">
-            <router-link :to="{ name: 'owners-create' }" class="btn-primary">
-              {{ $t('owner.addFirstOwner') }}
-            </router-link>
-          </div>
-        </div>
-
-        <!-- Owners Table -->
-        <div v-else class="overflow-hidden">
-          <table class="min-w-full divide-y divide-gray-200">
-            <thead class="bg-gray-50">
-              <tr>
-                <th class="w-px py-3 pl-6 pr-0 text-left">
-                  <input
-                    type="checkbox"
-                    :checked="isAllSelected"
-                    :indeterminate="isPartiallySelected"
-                    @change="toggleSelectAll"
-                    class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-                  />
-                </th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  {{ $t('owner.table.owner') }}
-                </th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  {{ $t('owner.table.type') }}
-                </th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  {{ $t('owner.table.contact') }}
-                </th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  {{ $t('owner.table.properties') }}
-                </th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  {{ $t('owner.table.status') }}
-                </th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  {{ $t('owner.table.actions') }}
-                </th>
-              </tr>
-            </thead>
-            <tbody class="bg-white divide-y divide-gray-200">
-              <tr
-                v-for="owner in paginatedOwners"
-                :key="owner.id"
-                class="hover:bg-gray-50 cursor-pointer transition-colors"
-                :class="{ 'bg-primary-50': selectedOwners.has(owner.id) }"
-                @click="navigateToOwner(owner.id)"
-              >
-                <td class="w-px py-4 pl-6 pr-0 whitespace-nowrap" @click.stop>
-                  <input
-                    type="checkbox"
-                    :checked="selectedOwners.has(owner.id)"
-                    @change="toggleOwnerSelection(owner.id)"
-                    class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-                  />
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap max-w-xs">
-                  <div class="flex items-center">
-                    <div class="flex-shrink-0 h-10 w-10">
-                      <div class="h-10 w-10 rounded-full bg-primary-600 flex items-center justify-center">
-                        <span class="text-sm font-medium text-white">
-                          {{ getOwnerInitials(owner) }}
-                        </span>
-                      </div>
-                    </div>
-                    <div class="ml-4 min-w-0">
-                      <div class="flex items-center gap-2">
-                        <span class="text-sm font-medium text-gray-900 truncate max-w-[180px]" :title="getOwnerTitledName(owner)">
-                          {{ getOwnerTitledName(owner) }}
-                        </span>
-                        <button
-                          v-if="owner.ownerCode"
-                          @click.stop="copyOwnerCode(owner.ownerCode)"
-                          class="flex-shrink-0 inline-flex items-center px-2 py-0.5 rounded text-xs font-mono bg-primary-50 text-primary-700 hover:bg-primary-100 transition-colors cursor-pointer"
-                          :title="$t('common.clickToCopy')"
-                        >
-                          {{ owner.ownerCode }}
-                        </button>
-                      </div>
-                      <div class="text-sm text-gray-500 truncate max-w-[220px]" :title="owner.email">
-                        {{ owner.email }}
-                      </div>
-                    </div>
-                  </div>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <span
-                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
-                    :class="getOwnerTypeBadgeClass(owner.ownerType)"
-                  >
-                    {{ getOwnerTypeLabel(owner.ownerType) }}
-                  </span>
-                </td>
-                <td class="px-6 py-4 text-sm text-gray-900">
-                  <div>{{ owner.phone || 'N/A' }}</div>
-                  <div v-if="owner.managerName" class="flex items-center mt-1 text-xs text-gray-500">
-                    <UserIcon class="h-3 w-3 mr-1 flex-shrink-0" />
-                    <span>{{ withSalutation(owner.managerSalutation, owner.managerName, t) }}</span>
-                  </div>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                  <span class="font-medium">{{ owner.properties_count || owner.propertiesCount || 0 }}</span>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <span
-                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
-                    :class="owner.status === 'active'
-                      ? 'bg-green-100 text-green-800'
-                      : 'bg-red-100 text-red-800'"
-                  >
-                    {{ $t(`owner.status.${owner.status}`, owner.status || '') }}
-                  </span>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium" @click.stop>
-                  <div class="flex items-center space-x-2">
-                    <router-link
-                      :to="{ name: 'owners-detail', params: { id: owner.id } }"
-                      class="text-primary-600 hover:text-primary-900"
-                      :title="$t('common.view')"
-                    >
-                      <EyeIcon class="h-4 w-4" />
-                    </router-link>
-                    <router-link
-                      :to="{ name: 'owners-edit', params: { id: owner.id } }"
-                      class="text-gray-600 hover:text-gray-900"
-                      :title="$t('common.edit')"
-                    >
-                      <PencilIcon class="h-4 w-4" />
-                    </router-link>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Pagination -->
-        <div v-if="totalPages > 1" class="px-6 py-4 border-t border-gray-200 flex items-center justify-between bg-gray-50">
-          <div class="flex items-center space-x-2">
-            <span class="text-sm font-medium text-gray-700">
-              {{ $t('common.pageOf', { current: currentPage, total: totalPages }) }}
-            </span>
-          </div>
-
-          <div class="flex items-center space-x-2">
-            <button
-              @click="goToPage(1)"
-              :disabled="currentPage === 1"
-              class="px-3 py-1.5 text-sm font-medium rounded-md border border-gray-300 bg-white text-gray-700 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100 transition-colors"
-            >
-              {{ $t('common.first') }}
-            </button>
-            <button
-              @click="goToPage(currentPage - 1)"
-              :disabled="currentPage === 1"
-              class="px-2 py-1.5 text-sm rounded-md border border-gray-300 bg-white text-gray-700 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100 transition-colors"
-            >
-              <ChevronLeftIcon class="h-4 w-4" />
-            </button>
-
-            <!-- Page Numbers -->
-            <div class="flex items-center space-x-1">
-              <button
-                v-for="page in visiblePages"
-                :key="page"
-                @click="goToPage(page)"
-                :class="[
-                  'px-3 py-1.5 text-sm font-medium rounded-md transition-colors',
-                  page === currentPage
-                    ? 'bg-primary-600 text-white shadow-sm'
-                    : 'border border-gray-300 bg-white text-gray-700 shadow-sm hover:bg-gray-100'
-                ]"
-              >
-                {{ page }}
-              </button>
-            </div>
-
-            <button
-              @click="goToPage(currentPage + 1)"
-              :disabled="currentPage === totalPages"
-              class="px-2 py-1.5 text-sm rounded-md border border-gray-300 bg-white text-gray-700 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100 transition-colors"
-            >
-              <ChevronRightIcon class="h-4 w-4" />
-            </button>
-            <button
-              @click="goToPage(totalPages)"
-              :disabled="currentPage === totalPages"
-              class="px-3 py-1.5 text-sm font-medium rounded-md border border-gray-300 bg-white text-gray-700 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100 transition-colors"
-            >
-              {{ $t('common.last') }}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Import Wizard Modal -->
-      <BulkImportWizard
-        :is-open="showImportWizard"
-        initial-type="owners"
-        @update:is-open="showImportWizard = $event"
-        @import-completed="handleImportSuccess"
-      />
-
-      <!-- Bulk Deactivate Modal -->
-      <div v-if="showBulkDeactivateModal" class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-        <div class="flex items-end justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-          <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true" @click="showBulkDeactivateModal = false"></div>
-          <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-
-          <div class="relative inline-block px-4 pt-5 pb-4 overflow-hidden text-left align-bottom bg-white rounded-lg shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full sm:p-6">
-            <div class="sm:flex sm:items-start">
-              <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-yellow-100 sm:mx-0 sm:h-10 sm:w-10">
-                <ExclamationTriangleIcon class="w-6 h-6 text-yellow-600" aria-hidden="true" />
-              </div>
-              <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
-                <h3 class="text-lg font-medium leading-6 text-gray-900">
-                  {{ $t('owner.deactivation.bulkTitle') }}
-                </h3>
-                <div class="mt-2">
-                  <p class="text-sm text-gray-500">
-                    {{ $t('owner.deactivation.bulkConfirmMessage', { count: selectedActiveOwners.length }) }}
-                  </p>
-                  <ul class="mt-3 max-h-40 overflow-y-auto space-y-1 text-sm text-gray-700">
-                    <li v-for="owner in selectedActiveOwners" :key="owner.id" class="flex items-center">
-                      <span class="w-2 h-2 bg-blue-500 rounded-full mr-2"></span>
-                      {{ getOwnerDisplayName(owner) }}
-                    </li>
-                  </ul>
-                  <div class="mt-4 bg-yellow-50 border border-yellow-200 rounded-md p-3">
-                    <p class="text-sm text-yellow-800">{{ $t('owner.deactivation.consequences') }}</p>
-                  </div>
-                  <div class="mt-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
-                      {{ $t('owner.deactivation.reasonLabel') }}
-                    </label>
-                    <textarea
-                      v-model="bulkDeactivationReason"
-                      rows="2"
-                      class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      :placeholder="$t('owner.deactivation.reasonPlaceholder')"
-                    ></textarea>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="mt-5 sm:mt-4 sm:flex sm:flex-row-reverse">
-              <button
-                type="button"
-                @click="handleBulkDeactivate"
-                :disabled="isBulkProcessing"
-                class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-yellow-600 text-base font-medium text-white hover:bg-yellow-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500 sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <span v-if="isBulkProcessing">{{ $t('common.processing') }}...</span>
-                <span v-else>{{ $t('owner.deactivation.bulkConfirmButton', { count: selectedActiveOwners.length }) }}</span>
-              </button>
-              <button
-                type="button"
-                @click="showBulkDeactivateModal = false"
-                :disabled="isBulkProcessing"
-                class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:w-auto sm:text-sm sm:mr-3"
-              >
-                {{ $t('common.cancel') }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Bulk Reactivate Modal -->
-      <div v-if="showBulkReactivateModal" class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-        <div class="flex items-end justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-          <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true" @click="showBulkReactivateModal = false"></div>
-          <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-
-          <div class="relative inline-block px-4 pt-5 pb-4 overflow-hidden text-left align-bottom bg-white rounded-lg shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full sm:p-6">
-            <div class="sm:flex sm:items-start">
-              <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-green-100 sm:mx-0 sm:h-10 sm:w-10">
-                <CheckCircleIcon class="w-6 h-6 text-green-600" aria-hidden="true" />
-              </div>
-              <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
-                <h3 class="text-lg font-medium leading-6 text-gray-900">
-                  {{ $t('owner.reactivation.title') }}
-                </h3>
-                <div class="mt-2">
-                  <p class="text-sm text-gray-500">
-                    {{ $t('owner.reactivation.confirmMessage', { name: selectedInactiveOwners.length + ' owner(s)' }) }}
-                  </p>
-                  <ul class="mt-3 max-h-40 overflow-y-auto space-y-1 text-sm text-gray-700">
-                    <li v-for="owner in selectedInactiveOwners" :key="owner.id" class="flex items-center">
-                      <span class="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
-                      {{ getOwnerDisplayName(owner) }}
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-
-            <div class="mt-5 sm:mt-4 sm:flex sm:flex-row-reverse">
-              <button
-                type="button"
-                @click="handleBulkReactivate"
-                :disabled="isBulkProcessing"
-                class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-green-600 text-base font-medium text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <span v-if="isBulkProcessing">{{ $t('common.processing') }}...</span>
-                <span v-else>{{ $t('owner.reactivation.confirmButton') }}</span>
-              </button>
-              <button
-                type="button"
-                @click="showBulkReactivateModal = false"
-                :disabled="isBulkProcessing"
-                class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:w-auto sm:text-sm sm:mr-3"
-              >
-                {{ $t('common.cancel') }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-      </div><!-- end v-show owners tab -->
+        </DsCard>
+      </template>
     </div>
+
+    <OwnerFiltersDrawer :open="showFilters" :filters="dir.state.filters" :categories="categoryOptions" @close="showFilters = false" @apply="applyFilters" />
+    <OwnerColumnsDrawer :open="showColumns" :prefs="cols.prefs.value" :hidden-by-width="hiddenByWidth" @close="showColumns = false" @save="saveColumns" />
+    <OwnerQuickView :open="!!quickOwner" :owner="quickOwner" :category-label="fullCategoryLabel" :type-label="typeLabel" :can-edit="can.editOwner" @close="quickOwner = null" />
+    <OwnerAssignContactDialog :open="bulk.showAssign.value" :owners="dir.selectedOwners.value" @close="bulk.showAssign.value = false" @submit="bulk.assignContact" />
+    <OwnerGroupDialog :open="bulk.showGroup.value" :owners="dir.selectedOwners.value" @close="bulk.showGroup.value = false" @submit="bulk.addToGroup" />
+    <OwnerBulkResultDialog :outcome="bulk.outcome.value" @close="bulk.outcome.value = null" />
+
+    <BulkImportWizard :is-open="showImportWizard" initial-type="owners" @update:is-open="showImportWizard = $event" @import-completed="onImported" />
+
+    <div class="sr-only" role="status" aria-live="polite" data-testid="owner-live-region">{{ dir.announcement.value }}</div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { matchesSearch } from '@/utils/searchKey'
-import { ref, computed, onMounted, watch, onUnmounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+/**
+ * The owners directory: portfolio strip, search / filters / columns, selection with a contextual bulk
+ * bar, table (cards below 768 px), quick view and row actions. State, URL sync and fetching live in
+ * useOwnerDirectory; this view wires the pieces together.
+ */
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { withSalutation } from '@/utils/salutation'
-import { isCompanyParty, titledPartyName } from '@/utils/partyName'
+import { EllipsisHorizontalIcon, PlusIcon, UsersIcon, XMarkIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/vue/24/outline'
+import { DsButton, DsCard, DsEmptyState, DsIconButton, DsPageHeader, DsTabs } from '@/shared/components/ds'
+import SelectMenu from '@/shared/components/ui/SelectMenu.vue'
+import { usePartyCategories } from '@/composables/usePartyCategories'
+import { partyCategoryLabelKey } from '@/utils/partyCategory'
+import { useRolePermissions } from '@/composables/useRolePermissions'
+import { confirmDialog } from '@/composables/useConfirmDialog'
 import { useToast } from '@/composables/useToast'
-import {
-  UsersIcon,
-  PlusIcon,
-  MagnifyingGlassIcon,
-  UserIcon,
-  BuildingOfficeIcon,
-  UserGroupIcon,
-  EyeIcon,
-  PencilIcon,
-  ArrowUpTrayIcon,
-  ArrowDownTrayIcon,
-  ArrowsRightLeftIcon,
-  ChevronDownIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ExclamationTriangleIcon,
-  CheckCircleIcon,
-  XCircleIcon
-} from '@heroicons/vue/24/outline'
-import { useOwnerStore, type OwnerType, type Owner } from '@/stores/owner'
-import { useAuthStore } from '@/stores/auth'
 import { ownerService } from '@/services/ownerService'
+import { ownerDirectoryApi } from '@/services/ownerDirectoryApi'
+import { ownerDisplayName } from '@/shared/utils/ownerIdentity'
 import BulkImportWizard from '@/features/import/components/BulkImportWizard.vue'
 import OwnerGroupsTab from '@/features/owners/components/tabs/OwnerGroupsTab.vue'
+import { useOwnerDirectory } from '../composables/useOwnerDirectory'
+import { useOwnerColumns } from '../composables/useOwnerColumns'
+import { useOwnerBulkActions } from '../composables/useOwnerBulkActions'
+import {
+  SORTABLE,
+  displayedColumns,
+  PAGE_SIZES,
+  type ColumnPrefs,
+  type DirectoryOwner,
+  type FilterGroupKey,
+  type OptionalColumn,
+  type OwnerFilters,
+} from '../utils/ownerDirectory'
+import OwnerKpiStrip from '../components/directory/OwnerKpiStrip.vue'
+import OwnerToolbar from '../components/directory/OwnerToolbar.vue'
+import OwnerBulkBar from '../components/directory/OwnerBulkBar.vue'
+import OwnerFiltersDrawer from '../components/directory/OwnerFiltersDrawer.vue'
+import OwnerColumnsDrawer from '../components/directory/OwnerColumnsDrawer.vue'
+import OwnerQuickView from '../components/directory/OwnerQuickView.vue'
+import OwnerAssignContactDialog from '../components/directory/OwnerAssignContactDialog.vue'
+import OwnerGroupDialog from '../components/directory/OwnerGroupDialog.vue'
+import OwnerBulkResultDialog from '../components/directory/OwnerBulkResultDialog.vue'
+import OwnerListTable from '../components/OwnerListTable.vue'
+import OwnerCards from '../components/OwnerCards.vue'
+import type { RowAction } from '../components/directory/OwnerRowMenu.vue'
 
-const route = useRoute()
-const activeTab = ref<'owners' | 'groups'>('owners')
+const { t } = useI18n()
 const router = useRouter()
 const toast = useToast()
-const { t, te } = useI18n()
+const perms = useRolePermissions()
 
-// Stores
-const ownerStore = useOwnerStore()
-const authStore = useAuthStore()
+const dir = useOwnerDirectory()
+const cols = useOwnerColumns()
+const { options: packCategories } = usePartyCategories('owner')
+// The directory speaks in the short wording ("Sole proprietor", "Joint ownership"); the quick view gives the full one.
+const categoryOptions = computed(() => packCategories.value.map((o) => ({ ...o, label: o.shortLabel ?? o.label })))
 
-// Reactive data
-const searchQuery = ref('')
-const statusFilter = ref((route.query.status as string) || 'active')
-const contactPersonFilter = ref('all')
+// ---- labels ------------------------------------------------------------------
+function categoryLabel(code?: string | null): string {
+  const c = (code ?? '').trim() || 'individual'
+  return categoryOptions.value.find((o) => o.value === c)?.label ?? t(partyCategoryLabelKey(c))
+}
+const typeLabel = categoryLabel
+function fullCategoryLabel(code?: string | null): string {
+  const c = (code ?? '').trim() || 'individual'
+  return packCategories.value.find((o) => o.value === c)?.label ?? t(partyCategoryLabelKey(c))
+}
+const nameOf = (o: DirectoryOwner) => ownerDisplayName(o)
+
+const bulk = useOwnerBulkActions(dir, { category: categoryLabel })
+
+// ---- tabs + options ------------------------------------------------------------
+const activeTab = ref('owners')
+const tabs = computed(() => [
+  { value: 'owners', label: t('ownerDirectory.tabs.owners') },
+  { value: 'groups', label: t('ownerDirectory.tabs.groups') },
+])
+const showOptions = ref(false)
+const optionsRoot = ref<HTMLElement | null>(null)
 const showImportWizard = ref(false)
-const showBulkMenu = ref(false)
-const bulkMenuRef = ref<HTMLElement | null>(null)
+function runOption(fn: () => void) {
+  showOptions.value = false
+  fn()
+}
+function onDocClick(e: MouseEvent) {
+  if (showOptions.value && optionsRoot.value && !optionsRoot.value.contains(e.target as Node)) showOptions.value = false
+}
 
-// Bulk deactivation/reactivation
-const showBulkDeactivateModal = ref(false)
-const showBulkReactivateModal = ref(false)
-const bulkDeactivationReason = ref('')
-const isBulkProcessing = ref(false)
+// ---- permissions ---------------------------------------------------------------
+function allowed(resource: string, actions: string[]): boolean {
+  if (perms.isAgencyAdmin.value || perms.isSystemAdmin.value) return true
+  return actions.some((a) => perms.hasPermission(resource, a))
+}
+const can = computed(() => ({
+  createOwner: allowed('owners', ['create', 'write', 'manage']),
+  editOwner: allowed('owners', ['update', 'write', 'manage']),
+  addProperty: allowed('properties', ['create', 'write', 'manage']),
+  createEngagement: allowed('engagements', ['create', 'write', 'manage']),
+}))
+const rowPermissions = computed(() => ({
+  edit: can.value.editOwner,
+  addProperty: can.value.addProperty,
+  createEngagement: can.value.createEngagement,
+}))
 
-// Pagination state
-const currentPage = ref(1)
-const itemsPerPage = ref(50)
+// ---- responsive ----------------------------------------------------------------
+const viewport = ref(typeof window === 'undefined' ? 1440 : window.innerWidth)
+const cardWidth = ref(1200)
+const cardRef = ref<{ el: HTMLElement | null } | null>(null)
+const card = computed(() => cardRef.value?.el ?? null)
+let observer: ResizeObserver | null = null
+const isMobile = computed(() => viewport.value < 768)
+const stacked = computed(() => viewport.value < 1280)
+// Extra saved columns need room: they appear once the content area is wide enough (about 1440 px screens).
+const EXTRA_COLUMNS_MIN_WIDTH = 1000
+const EXTRA_COLUMNS: OptionalColumn[] = ['email', 'engagements', 'taxProfile', 'payoutStatus', 'created']
+const columns = computed(() => {
+  const shown = displayedColumns(cols.prefs.value)
+  const wide = cardWidth.value >= EXTRA_COLUMNS_MIN_WIDTH
+  return shown.filter((c) => !(stacked.value && c === 'type')).filter((c) => wide || !EXTRA_COLUMNS.includes(c))
+})
+const hiddenByWidth = computed(() => (cardWidth.value >= EXTRA_COLUMNS_MIN_WIDTH ? [] : EXTRA_COLUMNS))
+function onResize() {
+  viewport.value = window.innerWidth
+}
 
-// Selection state
-const selectedOwners = ref<Set<string>>(new Set())
+// ---- selection mode (phones) ---------------------------------------------------
+const selectionMode = ref(false)
+function toggleSelectionMode() {
+  selectionMode.value = !selectionMode.value
+  if (!selectionMode.value) dir.clearSelection()
+}
 
-// Debounce timer
-let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null
+// ---- drawers -------------------------------------------------------------------
+const showFilters = ref(false)
+const showColumns = ref(false)
+const quickOwner = ref<DirectoryOwner | null>(null)
+function openColumns() {
+  showColumns.value = true
+}
+function applyFilters(f: OwnerFilters) {
+  dir.applyFilters(f)
+  showFilters.value = false
+}
+function saveColumns(p: ColumnPrefs) {
+  cols.save(p)
+  showColumns.value = false
+  toast.success(t('ownerDirectory.columns.saved'))
+}
+function openQuick(o: DirectoryOwner) {
+  quickOwner.value = o
+}
 
-// Computed properties
-const isLoading = computed(() => ownerStore.isLoading)
-const owners = computed(() => ownerStore.owners)
-const error = computed(() => ownerStore.error)
-
-const filteredOwners = computed(() => {
-  let result = owners.value
-
-  // Apply status filter
-  if (statusFilter.value !== 'all') {
-    result = result.filter(owner => owner.status === statusFilter.value)
+// ---- chips ---------------------------------------------------------------------
+const chips = computed(() => {
+  const f = dir.state.filters
+  const out: Array<{ id: string; label: string; remove: () => void }> = []
+  for (const code of f.categories) {
+    out.push({
+      id: `cat-${code}`,
+      label: categoryLabel(code),
+      remove: () => dir.applyFilters({ ...f, categories: f.categories.filter((c) => c !== code) }),
+    })
   }
+  const group = (key: FilterGroupKey, label: string) => out.push({ id: key, label, remove: () => dir.removeGroup(key) })
+  const opt = (key: string) => t(`ownerDirectory.chips.value.${key}`)
+  if (f.contact === 'person' && f.contactName.trim()) group('contact', t('ownerDirectory.chips.contactPerson', { name: f.contactName.trim() }))
+  else if (f.contact === 'assigned' || f.contact === 'missing') group('contact', `${t('ownerDirectory.filters.contact')}: ${opt(`contact_${f.contact}`)}`)
+  if (f.properties) group('properties', opt(`properties_${f.properties}`))
+  if (f.engagement) group('engagement', `${t('ownerDirectory.filters.engagement')}: ${opt(`engagement_${f.engagement}`)}`)
+  if (f.taxProfile) group('taxProfile', `${t('ownerDirectory.filters.taxProfile')}: ${opt(`tax_${f.taxProfile}`)}`)
+  if (f.payoutAccount) group('payoutAccount', `${t('ownerDirectory.filters.payoutAccount')}: ${opt(`payout_${f.payoutAccount}`)}`)
+  if (f.documents) group('documents', `${t('ownerDirectory.filters.documents')}: ${opt(`documents_${f.documents}`)}`)
+  return out
+})
 
-  // Apply contact person filter
-  if (contactPersonFilter.value === 'has') {
-    result = result.filter(owner => owner.managerName && owner.managerName.trim() !== '')
-  } else if (contactPersonFilter.value === 'none') {
-    result = result.filter(owner => !owner.managerName || owner.managerName.trim() === '')
-  }
+// ---- pager ---------------------------------------------------------------------
+const pageSizeOptions = PAGE_SIZES.map((n) => ({ value: String(n), label: t('ownerDirectory.pager.perPage', { count: n }) }))
+const rangeFrom = computed(() => (dir.total.value === 0 ? 0 : (dir.state.page - 1) * dir.state.pageSize + 1))
+const rangeTo = computed(() => Math.min(dir.total.value, (dir.state.page - 1) * dir.state.pageSize + dir.items.value.length))
 
-  // Apply search query
-  if (searchQuery.value) {
-    const query = searchQuery.value.toLowerCase()
-    result = result.filter(owner =>
-      matchesSearch(owner.firstName, query) ||
-      matchesSearch(owner.lastName, query) ||
-      matchesSearch(`${owner.firstName ?? ''} ${owner.lastName ?? ''}`, query) ||
-      matchesSearch(owner.companyName, query) ||
-      matchesSearch(owner.email, query) ||
-      matchesSearch(owner.phone, query) ||
-      matchesSearch(owner.managerName, query) ||
-      matchesSearch(owner.ownerCode, query)
-    )
-  }
+// ---- actions ---------------------------------------------------------------------
+function openProperties(o: DirectoryOwner) {
+  router.push({ name: 'properties-list', query: { owner: o.id } })
+}
 
-  // Sort alphabetically by last name
-  result = result.slice().sort((a, b) => {
-    const lastA = (a.lastName || '').toLowerCase()
-    const lastB = (b.lastName || '').toLowerCase()
-    if (lastA !== lastB) return lastA.localeCompare(lastB)
-    const firstA = (a.firstName || '').toLowerCase()
-    const firstB = (b.firstName || '').toLowerCase()
-    return firstA.localeCompare(firstB)
+async function changeOwnerStatus(o: DirectoryOwner, status: 'active' | 'inactive') {
+  const action = status === 'inactive' ? 'deactivate' : 'activate'
+  const label = `${nameOf(o)}${o.owner_code ? ` (${o.owner_code})` : ''}`
+  const ok = await confirmDialog({
+    title: t(`ownerDirectory.confirm.${action}Title`),
+    message: t(`ownerDirectory.confirm.${action}One`, { owner: label }),
+    confirmLabel: t(`ownerDirectory.menu.${action}`),
+    tone: status === 'inactive' ? 'danger' : 'default',
   })
-
-  return result
-})
-
-// Pagination computed
-const totalPages = computed(() => Math.ceil(filteredOwners.value.length / itemsPerPage.value))
-
-const paginatedOwners = computed(() => {
-  const start = (currentPage.value - 1) * itemsPerPage.value
-  const end = start + itemsPerPage.value
-  return filteredOwners.value.slice(start, end)
-})
-
-const visiblePages = computed(() => {
-  const pages: number[] = []
-  const maxVisible = 5
-  let start = Math.max(1, currentPage.value - Math.floor(maxVisible / 2))
-  const end = Math.min(totalPages.value, start + maxVisible - 1)
-
-  if (end - start + 1 < maxVisible) {
-    start = Math.max(1, end - maxVisible + 1)
-  }
-
-  for (let i = start; i <= end; i++) {
-    pages.push(i)
-  }
-  return pages
-})
-
-// Selection computed
-const isAllSelected = computed(() =>
-  paginatedOwners.value.length > 0 &&
-  paginatedOwners.value.every(owner => selectedOwners.value.has(owner.id))
-)
-
-const isPartiallySelected = computed(() =>
-  paginatedOwners.value.some(owner => selectedOwners.value.has(owner.id)) &&
-  !isAllSelected.value
-)
-
-const totalOwners = computed(() => owners.value.length)
-const activeOwners = computed(() => owners.value.filter(owner => owner.status === 'active').length)
-const inactiveOwners = computed(() => owners.value.filter(owner => owner.status === 'inactive').length)
-const individualOwners = computed(() => ownerStore.individualOwners.length)
-const corporateOwners = computed(() => ownerStore.corporateOwners.length)
-const jointTenancyOwners = computed(() =>
-  owners.value.filter(owner => owner.ownerType === 'joint_tenancy').length
-)
-
-// Selected owners filtering
-const selectedActiveOwners = computed(() =>
-  owners.value.filter(owner => selectedOwners.value.has(owner.id) && owner.status === 'active')
-)
-
-const selectedInactiveOwners = computed(() =>
-  owners.value.filter(owner => selectedOwners.value.has(owner.id) && owner.status === 'inactive')
-)
-
-// Row name: a person with their title, a company by its name alone (its
-// manager's title goes on the contact line instead).
-function getOwnerTitledName(owner: any) {
-  return titledPartyName(owner, t) || 'Name Not Available'
-}
-
-function getOwnerDisplayName(owner: any) {
-  return getOwnerTitledName(owner)
-}
-
-function getOwnerInitials(owner: any) {
-  if (isCompanyParty(owner)) {
-    const companyName = owner.companyName || ''
-    const words = companyName.split(' ')
-    if (words.length >= 2) {
-      return `${words[0][0] || ''}${words[1][0] || ''}`.toUpperCase()
-    }
-    return (companyName[0] || owner.email?.[0] || '?').toUpperCase()
-  } else {
-    const firstInitial = owner.firstName?.[0] || ''
-    const lastInitial = owner.lastName?.[0] || ''
-    if (firstInitial || lastInitial) {
-      return `${firstInitial}${lastInitial}`.toUpperCase()
-    }
-    return (owner.email?.[0] || '?').toUpperCase()
-  }
-}
-
-// Owner type badge styling — labels use i18n, classes are static
-const ownerTypeBadgeClasses: Record<OwnerType, string> = {
-  individual: 'bg-green-100 text-green-800',
-  company: 'bg-blue-100 text-blue-800',
-  trust: 'bg-purple-100 text-purple-800',
-  partnership: 'bg-indigo-100 text-indigo-800',
-  joint_tenancy: 'bg-orange-100 text-orange-800',
-}
-
-function getOwnerTypeLabel(ownerType: OwnerType): string {
-  const key = `owner.ownerType.${ownerType}`
-  return te(key) ? t(key) : ownerType
-}
-
-function getOwnerTypeBadgeClass(ownerType: OwnerType): string {
-  return ownerTypeBadgeClasses[ownerType] || 'bg-gray-100 text-gray-800'
-}
-
-// Copy owner code to clipboard
-async function copyOwnerCode(code: string) {
+  if (!ok) return
   try {
-    await navigator.clipboard.writeText(code)
-    toast.success(t('common.copiedToClipboard'))
-  } catch (err) {
-    console.error('Failed to copy:', err)
-    toast.error(t('common.copyFailed'))
+    const results = await ownerDirectoryApi.bulkStatus([o.id], status)
+    if (results[0]?.status !== 'success') throw new Error('not changed')
+    const message = t(`ownerDirectory.confirm.${action}Done`, { owner: nameOf(o) })
+    toast.success(message)
+    dir.announce(message)
+    dir.patchOwners([o.id], { status })
+    await dir.refreshKeeping([...dir.selected.value].filter((id) => id !== o.id))
+  } catch {
+    toast.error(t(`ownerDirectory.confirm.${action}Failed`, { owner: nameOf(o) }))
   }
 }
 
-// Navigation
-function navigateToOwner(ownerId: string) {
-  router.push({ name: 'owners-detail', params: { id: ownerId } })
-}
-
-// Pagination methods
-function goToPage(page: number) {
-  if (page >= 1 && page <= totalPages.value) {
-    currentPage.value = page
+function onRowAction(action: RowAction, o: DirectoryOwner) {
+  const id = o.id
+  switch (action) {
+    case 'view': return void router.push({ name: 'owners-detail', params: { id } })
+    case 'edit': return void router.push({ name: 'owners-edit', params: { id } })
+    case 'add-property': return void router.push({ name: 'properties-create', params: { ownerId: id } })
+    case 'create-engagement': return void router.push({ name: 'engagements-create', query: { owner_id: id } })
+    case 'statements': return void router.push({ name: 'owners-detail', params: { id }, query: { tab: 'statements' } })
+    case 'payout': return void router.push({ name: 'owners-detail', params: { id }, query: { tab: 'payment-destinations' } })
+    case 'representatives': return void router.push({ name: 'owners-detail', params: { id }, query: { tab: 'overview' }, hash: '#owner-representatives' })
+    case 'deactivate': return void changeOwnerStatus(o, 'inactive')
+    case 'activate': return void changeOwnerStatus(o, 'active')
   }
 }
 
-// Selection methods
-function toggleOwnerSelection(ownerId: string) {
-  if (selectedOwners.value.has(ownerId)) {
-    selectedOwners.value.delete(ownerId)
-  } else {
-    selectedOwners.value.add(ownerId)
-  }
-  // Trigger reactivity
-  selectedOwners.value = new Set(selectedOwners.value)
+function onBulkAction(id: 'export' | 'assign-contact' | 'add-to-group' | 'deactivate' | 'activate') {
+  if (id === 'export') bulk.exportSelected()
+  else if (id === 'assign-contact') bulk.showAssign.value = true
+  else if (id === 'add-to-group') bulk.showGroup.value = true
+  else bulk.changeStatus(id === 'deactivate' ? 'inactive' : 'active')
 }
 
-function toggleSelectAll() {
-  if (isAllSelected.value) {
-    // Deselect all on current page
-    paginatedOwners.value.forEach(owner => {
-      selectedOwners.value.delete(owner.id)
-    })
-  } else {
-    // Select all on current page
-    paginatedOwners.value.forEach(owner => {
-      selectedOwners.value.add(owner.id)
-    })
-  }
-  // Trigger reactivity
-  selectedOwners.value = new Set(selectedOwners.value)
-}
-
-function clearSelection() {
-  selectedOwners.value = new Set()
-}
-
-// Search debounce
-function debouncedSearch() {
-  if (searchDebounceTimer) {
-    clearTimeout(searchDebounceTimer)
-  }
-  searchDebounceTimer = setTimeout(() => {
-    currentPage.value = 1 // Reset to first page on search
-  }, 300)
-}
-
-// Export functionality.
-//
-// CSV / Excel formats now hit the unified server-side endpoint
-// (`GET /owners?format=csv`). Server-side is authoritative because the
-// previous client-side composition only included whatever owners were on
-// the current page — broken for any tenant with more than `page_size`
-// owners. The server walks the full filtered set and carries the
-// `legacy_owner_id` column needed by the legacy-migration bundle.
-//
-// JSON kept client-side for now (no JSON endpoint variant; same shape as
-// the list response, and operators rarely use JSON exports).
-async function exportOwners(format: 'csv' | 'json' | 'excel') {
-  const timestamp = new Date().toISOString().split('T')[0]
-  const filename = `owners_export_${timestamp}`
-
-  if (format === 'csv' || format === 'excel') {
-    try {
-      const blob = await ownerService.exportOwnersCSV({
-        // The server applies the same filter set as the JSON list.
-        // searchQuery isn't currently wired through the JSON list either
-        // (it's a client-side filter), so we don't pass it here — keeping
-        // parity with what the JSON tab returns.
-      })
-      downloadBlob(blob, `${filename}.csv`)
-    } catch (err) {
-      toast.error(t('owner.exportFailed', 'Failed to export owners'))
-      console.error('[owners] CSV export failed:', err)
-    }
-    return
-  }
-
-  // JSON branch — kept client-side for now (no server JSON variant).
-  const dataToExport = filteredOwners.value.map(owner => ({
-    owner_id: owner.id,
-    owner_code: owner.ownerCode || '',
-    email: owner.email,
-    first_name: owner.firstName || '',
-    last_name: owner.lastName || '',
-    owner_type: owner.ownerType,
-    company_name: owner.companyName || '',
-    manager_name: owner.managerName || '',
-    phone: owner.phone || '',
-    secondary_phone: owner.secondaryPhone || '',
-    status: owner.status,
-    properties_count: owner.properties_count || owner.propertiesCount || 0,
-    created_at: owner.createdAt,
-    updated_at: owner.updatedAt
-  }))
-  exportAsJSON(dataToExport, filename)
-}
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
-}
-
-function exportSelected(format: 'csv' | 'json' | 'excel') {
-  const selectedData = owners.value
-    .filter(owner => selectedOwners.value.has(owner.id))
-    .map(owner => ({
-      owner_id: owner.id,
-      owner_code: owner.ownerCode || '',
-      email: owner.email,
-      first_name: owner.firstName || '',
-      last_name: owner.lastName || '',
-      owner_type: owner.ownerType,
-      company_name: owner.companyName || '',
-      manager_name: owner.managerName || '',
-      phone: owner.phone || '',
-      secondary_phone: owner.secondaryPhone || '',
-      status: owner.status,
-      properties_count: owner.properties_count || owner.propertiesCount || 0,
-      created_at: owner.createdAt,
-      updated_at: owner.updatedAt
-    }))
-
-  const timestamp = new Date().toISOString().split('T')[0]
-  const filename = `owners_selected_${timestamp}`
-
-  if (format === 'csv') {
-    exportAsCSV(selectedData, filename)
-  } else if (format === 'json') {
-    exportAsJSON(selectedData, filename)
-  } else if (format === 'excel') {
-    exportAsCSV(selectedData, filename)
-  }
-}
-
-function exportAsCSV(data: any[], filename: string) {
-  if (data.length === 0) {
-    toast.info(t('common.notice.noDataToExport'))
-    return
-  }
-
-  const headers = Object.keys(data[0])
-  const csvContent = [
-    headers.join(','),
-    ...data.map(row =>
-      headers.map(header => {
-        const value = row[header]
-        if (typeof value === 'string' && (value.includes(',') || value.includes('"'))) {
-          return `"${value.replace(/"/g, '""')}"`
-        }
-        return value ?? ''
-      }).join(',')
-    )
-  ].join('\n')
-
-  downloadFile(csvContent, `${filename}.csv`, 'text/csv')
-}
-
-function exportAsJSON(data: any[], filename: string) {
-  const jsonContent = JSON.stringify(data, null, 2)
-  downloadFile(jsonContent, `${filename}.json`, 'application/json')
-}
-
-function downloadFile(content: string, filename: string, mimeType: string) {
-  const blob = new Blob([content], { type: mimeType })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-  URL.revokeObjectURL(url)
-}
-
-// Close dropdown when clicking outside
-function handleClickOutside(event: MouseEvent) {
-  if (bulkMenuRef.value && !bulkMenuRef.value.contains(event.target as Node)) {
-    showBulkMenu.value = false
-  }
-}
-
-// Bulk action handlers
-async function handleBulkDeactivate() {
-  if (selectedActiveOwners.value.length === 0) return
-
-  isBulkProcessing.value = true
-
+async function exportAll() {
   try {
-    const ownerIds = selectedActiveOwners.value.map(o => o.id)
-    const result = await ownerStore.bulkDeactivateOwners(
-      ownerIds,
-      bulkDeactivationReason.value || undefined
-    )
-
-    if (result.success) {
-      toast.success(t('owner.messages.bulkDeactivateSuccess', { count: result.count }))
-      showBulkDeactivateModal.value = false
-      bulkDeactivationReason.value = ''
-      clearSelection()
-    }
-  } catch (error) {
-    console.error('Failed to bulk deactivate owners:', error)
-    toast.error(t('common.error') || 'Failed to deactivate owners')
-  } finally {
-    isBulkProcessing.value = false
+    // The server walks the whole filtered set, so the paging is left out.
+    const filters = { ...dir.params.value }
+    delete filters.page
+    delete filters.page_size
+    const blob = await ownerService.exportOwnersCSV(filters as never)
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `owners_${new Date().toISOString().slice(0, 10)}.csv`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  } catch {
+    toast.error(t('ownerDirectory.errors.exportFailed'))
   }
 }
 
-async function handleBulkReactivate() {
-  if (selectedInactiveOwners.value.length === 0) return
-
-  isBulkProcessing.value = true
-
-  try {
-    const ownerIds = selectedInactiveOwners.value.map(o => o.id)
-    const result = await ownerStore.bulkReactivateOwners(ownerIds)
-
-    if (result.success) {
-      toast.success(t('owner.messages.bulkReactivateSuccess', { count: result.count }))
-      showBulkReactivateModal.value = false
-      clearSelection()
-    }
-  } catch (error) {
-    console.error('Failed to bulk reactivate owners:', error)
-    toast.error(t('common.error') || 'Failed to reactivate owners')
-  } finally {
-    isBulkProcessing.value = false
-  }
-}
-
-// Methods
-function handleImportSuccess() {
+function onImported() {
   showImportWizard.value = false
-  loadOwners(true)
-  console.log('Owner import completed successfully')
+  dir.reload()
 }
 
-// Wait for auth to be initialized
-async function waitForAuth(): Promise<boolean> {
-  const maxWait = 3000
-  const startTime = Date.now()
-
-  while (!authStore.isInitialized && Date.now() - startTime < maxWait) {
-    await new Promise(resolve => setTimeout(resolve, 50))
+onMounted(() => {
+  window.addEventListener('resize', onResize)
+  document.addEventListener('mousedown', onDocClick)
+  if (typeof ResizeObserver !== 'undefined') {
+    observer = new ResizeObserver((entries) => {
+      cardWidth.value = entries[0]?.contentRect.width ?? cardWidth.value
+    })
   }
-
-  if (!authStore.isInitialized) {
-    console.warn('OwnerListView: Auth initialization timeout')
-    try {
-      await authStore.initialize()
-    } catch (error) {
-      console.error('OwnerListView: Failed to initialize auth:', error)
-      return false
-    }
-  }
-
-  return authStore.isAuthenticated
-}
-
-// Fetch owners function
-async function loadOwners(force = false) {
-  console.log('OwnerListView: loadOwners called, force:', force, 'current count:', owners.value.length)
-
-  const authReady = await waitForAuth()
-  if (!authReady) {
-    console.warn('OwnerListView: Auth not ready, skipping fetch')
-    return
-  }
-
-  if (!force && owners.value.length > 0) {
-    console.log('OwnerListView: Already have owners, skipping fetch')
-    return
-  }
-
-  console.log('OwnerListView: Loading owners...')
-
-  try {
-    await ownerStore.fetchOwners()
-    console.log('OwnerListView: Owners fetched, current count:', owners.value.length)
-  } catch (error) {
-    console.error('OwnerListView: Error fetching owners:', error)
-  }
-}
-
-// Lifecycle
-onMounted(async () => {
-  console.log('OwnerListView: Component mounted, current owner count:', owners.value.length)
-  document.addEventListener('click', handleClickOutside)
-  await loadOwners()
+  dir.init()
 })
-
-onUnmounted(() => {
-  document.removeEventListener('click', handleClickOutside)
-  if (searchDebounceTimer) {
-    clearTimeout(searchDebounceTimer)
-  }
-})
-
-// Watch route to refresh when navigating back
+// The card is re-created when the tabs switch; keep measuring the current one.
 watch(
-  () => route.path,
-  (newPath, oldPath) => {
-    if (newPath === '/owners' && oldPath !== '/owners') {
-      console.log('OwnerListView: Navigated back to /owners from', oldPath)
-      loadOwners()
+  card,
+  (el, previous) => {
+    if (previous) observer?.unobserve(previous)
+    if (el) {
+      cardWidth.value = el.clientWidth || cardWidth.value
+      observer?.observe(el)
     }
-  }
+  },
+  { flush: 'post' },
 )
-
-// Sync status filter to URL query so it persists across navigations
-watch(statusFilter, (val) => {
-  const query = { ...route.query }
-  if (val && val !== 'active') {
-    query.status = val
-  } else {
-    delete query.status
-  }
-  router.replace({ query })
-})
-
-// Reset page when filters change
-watch(filteredOwners, () => {
-  if (currentPage.value > totalPages.value && totalPages.value > 0) {
-    currentPage.value = totalPages.value
-  }
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', onResize)
+  document.removeEventListener('mousedown', onDocClick)
+  observer?.disconnect()
 })
 </script>
+
+<style scoped>
+.option-item {
+  @apply flex min-h-[44px] w-full items-center rounded-lg px-3 text-left text-sm text-gray-900 hover:bg-gray-50 focus:bg-gray-100 focus:outline-none;
+}
+</style>

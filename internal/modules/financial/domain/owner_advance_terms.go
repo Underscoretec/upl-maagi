@@ -194,3 +194,30 @@ func (a *OwnerAdvance) RecoveryDueOn(t time.Time) bool {
 	month := time.Date(u.Year(), u.Month(), 1, 0, 0, 0, 0, time.UTC)
 	return !month.Before(*a.RecoveryStart)
 }
+
+// AdvanceSourceTaxPayment marks an advance for a shortfall of a payment to the tax authority (property tax redesign
+// P0.4c): requested with the draft payment, approved like any advance, paid when the payment is sent (approving it
+// pays nothing by itself), withdrawn if the payment is cancelled. Metadata "source" holds it, "disbursement_id"
+// the payment.
+const AdvanceSourceTaxPayment = "tax_payment"
+
+// PaidWithTaxPayment reports whether the advance is paid by a payment to the tax authority when it is sent.
+func (a *OwnerAdvance) PaidWithTaxPayment() bool {
+	if a == nil || a.Metadata == nil {
+		return false
+	}
+	src, _ := a.Metadata["source"].(string)
+	return src == AdvanceSourceTaxPayment
+}
+
+// Withdraw ends an advance that was requested or approved but never paid, because what it was for will not happen
+// (the payment it funds was cancelled). It ends as rejected, with the reason.
+func (a *OwnerAdvance) Withdraw(by sharedDomain.ID, reason string) error {
+	if a.Status != AdvanceRequested && a.Status != AdvanceApproved {
+		return sharedDomain.NewDomainError("invalid_transition", "only an advance not paid yet can be withdrawn")
+	}
+	a.Status = AdvanceRejected
+	a.IncrementVersion()
+	a.AddEvent(NewOwnerAdvanceRejectedEvent(a, by, reason))
+	return nil
+}

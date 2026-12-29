@@ -4,14 +4,18 @@
 -- the same tenant transaction (RLS) as every tax query.
 
 -- name: GetLeaseWithholdingOwner :one
+-- The owner's category and subcategory come from the same tax profile (the latest with a category).
 SELECT l.withholding_from, l.withholding_to,
        COALESCE(o.owner_type::text, '')::text AS owner_type,
-       COALESCE((SELECT t.taxpayer_type::text FROM tax.property_tax_accounts t
-                  WHERE t.owner_id = p.owner_id AND t.taxpayer_type IS NOT NULL
-                  ORDER BY t.updated_at DESC LIMIT 1), '')::text AS taxpayer_type
+       COALESCE(tp.taxpayer_type, '')::text AS taxpayer_type,
+       COALESCE(tp.taxpayer_subcategory, '')::text AS taxpayer_subcategory
 FROM rental.leases l
 JOIN property.properties p ON p.id = l.property_id
 LEFT JOIN owner.owners o ON o.id = p.owner_id
+LEFT JOIN LATERAL (SELECT t.taxpayer_type::text AS taxpayer_type, t.taxpayer_subcategory::text AS taxpayer_subcategory
+                   FROM tax.property_tax_accounts t
+                   WHERE t.owner_id = p.owner_id AND t.taxpayer_type IS NOT NULL
+                   ORDER BY t.updated_at DESC LIMIT 1) tp ON true
 WHERE l.id = $1 AND l.tenant_id = $2;
 
 -- name: GetCountryLanguage :one
@@ -29,8 +33,9 @@ SELECT i.id AS invoice_id, i.invoice_number, l.id AS lease_id, l.lease_number, l
        COALESCE(i.period_end, i.period_start, i.due_date)::timestamptz AS period_end,
        (-SUM((it.total_price->>'amount')::bigint))::bigint AS amount,
        i.currency,
-       TRIM(CASE WHEN rr.renter_type IN ('company', 'association', 'government') THEN COALESCE(rr.company_name, '')
+       TRIM(CASE WHEN rr.renter_type NOT IN ('individual', 'individual_enterprise') THEN COALESCE(rr.company_name, '')
                  ELSE COALESCE(rr.first_name, '') || ' ' || COALESCE(rr.last_name, '') END)::text AS renter_name,
+       COALESCE(rr.tax_number, '')::text AS renter_tax_number,
        COALESCE(NULLIF(TRIM(COALESCE(o.company_name, '')), ''),
                 TRIM(COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, '')))::text AS owner_name,
        COALESCE(p.title, '')::text AS property_name

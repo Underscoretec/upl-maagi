@@ -722,6 +722,9 @@ components:
     
     # Lease Events
     LeaseCreatedEventPayload:
+      description: |
+        rental.lease.created, saved to the outbox in the same transaction as the lease (creation and renewal).
+        A live lease is always linked to its property's active rental engagement (engagement_id).
       allOf:
         - $ref: '#/components/schemas/BaseEvent'
         - type: object
@@ -735,10 +738,9 @@ components:
                 - property_id
                 - tenant_id
                 - monthly_rent
-                - security_deposit
                 - start_date
                 - end_date
-                - currency
+                - status
               properties:
                 lease_id:
                   type: string
@@ -746,26 +748,48 @@ components:
                 property_id:
                   type: string
                   format: uuid
+                unit_id:
+                  type: string
+                  format: uuid
+                engagement_id:
+                  type: string
+                  format: uuid
+                  description: The rental engagement the lease is under.
                 tenant_id:
                   type: string
                   format: uuid
+                  description: The agency.
+                renter_id:
+                  type: string
+                  format: uuid
+                renter_ids:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
                 monthly_rent:
-                  type: number
-                  description: Monthly rent amount
-                security_deposit:
-                  type: number
-                  description: Security deposit amount
+                  type: object
+                  properties:
+                    amount:
+                      type: integer
+                      description: Minor units.
+                    currency:
+                      type: string
                 start_date:
                   type: string
-                  format: date
+                  format: date-time
                 end_date:
                   type: string
-                  format: date
-                currency:
+                  format: date-time
+                status:
                   type: string
-                  description: Currency code (XOF, USD, EUR)
-                  example: "XOF"
-    
+                  description: The lease status at creation (draft, pending, active, or an ended status for history).
+                created_by:
+                  type: string
+                  format: uuid
+                created_at:
+                  type: string
+                  format: date-time
     LeaseSignedEventPayload:
       allOf:
         - $ref: '#/components/schemas/BaseEvent'

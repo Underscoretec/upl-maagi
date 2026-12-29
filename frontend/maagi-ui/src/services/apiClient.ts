@@ -113,6 +113,12 @@ const requestInterceptor = (config: ExtendedInternalAxiosRequestConfig): Extende
   // Initialize headers if needed
   config.headers = config.headers || {}
 
+  // A form (file upload) goes out as multipart. The client's default JSON content type would make axios
+  // serialize the form to JSON, which the server rejects.
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+    (config.headers as any)['Content-Type'] = 'multipart/form-data'
+  }
+
   // Phase 3 — propagate the current i18n locale so the backend can render
   // locale-aware values (period labels, error messages, etc.). Read from the
   // live i18n instance instead of localStorage because the locale may be set

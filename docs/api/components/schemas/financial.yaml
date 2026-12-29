@@ -2414,7 +2414,7 @@ PaymentException:
   type: object
   properties:
     key: {type: string, description: "<kind>:<entity_id>"}
-    kind: {type: string, enum: [advance_approval, recovery_plan, signature, missing_bank, failed_payment, waiting_clearance, owes_agency, statement_line]}
+    kind: {type: string, enum: [advance_approval, recovery_plan, signature, missing_bank, failed_payment, waiting_clearance, owes_agency, statement_line, payout_held]}
     group: {type: string, enum: [approval, exception, monitoring], description: "approval and exception items need someone; monitoring items (owes_agency, waiting_clearance) are watched and left out of the counts and of My Work unless assigned."}
     entity_id: {type: string, format: uuid, description: "The advance, disbursement or owner the item is about."}
     payee_type: {type: string}
@@ -2467,7 +2467,7 @@ DisbursementFunding:
   type: object
   description: How a disbursement is funded (list reads). Amounts in minor units.
   properties:
-    source: {type: string, enum: [owner_funds, agency_funds, deposit, tax_withheld]}
+    source: {type: string, enum: [owner_funds, agency_funds, deposit, tax_reserve], description: "tax_reserve: a payment to the tax authority, from the owners' tax reserves (was tax_withheld)."}
     advance: {type: integer, format: int64, description: "The agency advance paid with it (a batch row's advance); 0 when none."}
     advance_status: {type: string}
     batch_id: {type: [string, "null"], format: uuid}
@@ -2555,3 +2555,40 @@ PatchRecoveryPlanRequest:
   properties:
     action: {type: string, enum: [approve, reject, cancel]}
     reason: {type: string}
+
+TaxAllocationInput:
+  type: object
+  description: One instalment a payment to the tax authority pays, in minor units (property tax P0.4b).
+  required: [obligation_id, from_reserve]
+  properties:
+    obligation_id: {type: string, format: uuid, description: "The instalment (GET /tax/obligations)."}
+    from_reserve: {type: integer, format: int64, minimum: 0, description: "Paid from the owner's tax reserve."}
+    advance: {type: integer, format: int64, minimum: 0, description: "The part the agency advances beyond the owner's tax reserve (minor units); requests an owner advance with the draft."}
+
+TaxPaymentAllocation:
+  type: object
+  description: An instalment paid by a payment to the tax authority, on the owner's behalf. Amounts in minor units.
+  properties:
+    id: {type: string, format: uuid}
+    disbursement_id: {type: string, format: uuid}
+    dossier_id: {type: string, format: uuid, description: "The tax file."}
+    installment_id: {type: string, format: uuid}
+    owner_id: {type: string, format: uuid}
+    owner_name: {type: string}
+    owner_salutation: {type: string, description: "Title code of an individual owner; empty for a company."}
+    asset_label: {type: string}
+    fiscal_year: {type: integer}
+    instalment_number: {type: integer}
+    due_date: {type: string, format: date-time}
+    accounting_post: {type: string}
+    amount: {type: integer, format: int64}
+    from_reserve: {type: integer, format: int64}
+    advance: {type: integer, format: int64}
+    currency: {type: string}
+    status: {type: string, enum: [planned, sent, released], description: "planned: the payment is not sent yet (the instalment is held); sent: paid; released: the payment was cancelled or failed."}
+    receipt_status: {type: string, enum: [missing, received, verified]}
+    receipt_id: {type: string, format: uuid, description: "The DGI receipt that proves the payment (POST /tax/receipts); absent while the receipt is missing."}
+    receipt_number: {type: string, description: "The number of that receipt, as printed."}
+    sent_at: {type: string, format: date-time}
+    released_at: {type: string, format: date-time}
+    created_at: {type: string, format: date-time}

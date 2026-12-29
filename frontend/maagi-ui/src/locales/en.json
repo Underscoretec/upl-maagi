@@ -1,4 +1,20 @@
 {
+  "tax_number": {
+    "label": "Tax number",
+    "profile": "Tax profile",
+    "profileHint": "Used for tax declarations and withholding certificates.",
+    "current": "Current: {value}",
+    "leaveBlank": "Leave blank to keep the current number",
+    "remove": "Remove",
+    "removed": "The number will be removed on save.",
+    "undoRemove": "Cancel",
+    "notRecorded": "Not recorded",
+    "save": "Save",
+    "saved": "Tax number saved.",
+    "missing": "{label} not recorded",
+    "noneYet": "{label}: —",
+    "saveFailed": "The tax number could not be saved."
+  },
   "auth": {
     "signInToAccount": "Sign in to your account",
     "email": "Email",
@@ -673,6 +689,12 @@
   },
   "errors": {
     "api": {
+      "owner": { "validation_failed": "Some details are missing: first and last name for an individual or a sole proprietor, the company name for an organisation.", "representative": { "invalid": "Check the representative: a name is required and dates must be in order.", "role_not_for_person": "An individual has no legal representative.", "not_found": "This representative no longer exists." }, "succession": { "invalid": "Check the succession details: the date of death cannot be after the report date.", "not_found": "This succession case no longer exists." } },
+      "invalid_postal_address": "Check the postal address: use the zone code, P.O. box and city in the expected format.",
+      "financial": { "disbursement": { "payout_held": "Payouts to this owner are held until the succession and its legal representative are verified." } },
+      "invalid_legal_form": "Unknown legal form. Choose one from the list.",
+      "invalid_tax_number": "The tax number does not match the country's format.",
+      "invalid_party_category": "Unknown category. Choose Private individual, Sole proprietorship, Company, Association / NGO, Public institution or Other organization.",
       "config_change_reason_required": "A reason is required for every configuration change. Please enter a justification and try again.",
       "process_failed": "Failed to process payment. Verify the amount, method, and cheque details, then try again.",
       "invalid_payment_amount": "Invalid payment amount. The amount must be greater than zero.",
@@ -711,9 +733,12 @@
       "document_render_failed": "The PDF couldn't be prepared. Try again; if it fails again, check the document's template.",
       "document_regenerate_unavailable": "This document was issued before its data was recorded, so it can't be regenerated here. Regenerate it from the page where it was created.",
       "rental": {
+        "renter": { "representative": { "invalid": "Check the representative: a name is required and dates must be in order.", "role_not_for_person": "A natural person has no legal representative.", "not_found": "This representative no longer exists." } },
         "lease": {
           "withholding_not_allowed": "This renter cannot withhold tax on this lease: only the renters the country allows (not individuals) can.",
-          "withholding_dates_invalid": "Check the withholding dates: the end cannot be before the start, and the start cannot be after the lease ends."
+          "party_invalid": "Check the party: a renter or a name is required, and co-renters must be existing renters.",
+          "withholding_dates_invalid": "Check the withholding dates: the end cannot be before the start, and the start cannot be after the lease ends.",
+          "withholding_needs_tax_number": "Record the renter's tax number first: this country requires it before the renter withholds tax."
         }
       },
       "tax": {
@@ -1897,5 +1922,25 @@
       "chip": "Revision {n}",
       "original": "Original version"
     }
+  },
+  "legal_form": {
+    "subcategory_label": "Kind of {form}",
+    "subcategory_unknown": "Not specified",
+    "subcategory_hint": "Depending on the country, it changes the withholding and tax rates.",
+    "label": "Legal form",
+    "not_specified": "Not specified"
+  },
+  "party_categories": {
+    "label": "Category",
+    "individual": "Private individual",
+    "individual_enterprise": "Sole proprietorship",
+    "company": "Company",
+    "nonprofit": "Association / NGO",
+    "public_body": "Public institution",
+    "other_organization": "Other organization",
+    "succession": "Succession / Estate",
+    "trust": "Trust",
+    "partnership": "Partnership",
+    "joint_tenancy": "Joint ownership (indivision)"
   }
 }

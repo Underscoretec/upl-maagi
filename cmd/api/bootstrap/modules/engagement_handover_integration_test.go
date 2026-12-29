@@ -14,6 +14,7 @@ package modules
 import (
 	"context"
 	"database/sql"
+	"maagi/internal/shared/infrastructure/messaging/outbox"
 	"testing"
 	"time"
 
@@ -211,4 +212,40 @@ func TestEngagementClose_SetsEndDate_Integration(t *testing.T) {
 	future := time.Now().UTC().AddDate(0, 0, 2)
 	_, err = svc.CloseEngagementOn(ctx, tenantID, id3, actor, &future)
 	require.Error(t, err)
+}
+
+// Each engagement change leaves its event in the outbox, committed with the change:
+// the sales and financial handlers on engagement.* receive them.
+func TestEngagementEvents_ReachTheOutbox_Integration(t *testing.T) {
+	ctx := context.Background()
+	db, pool := setupModulesDB(t)
+	tenantID, ownerID, propertyID, actor := domain.NewID(), domain.NewID(), domain.NewID(), domain.NewID()
+	seedOrgStatus(t, db, tenantID, "active")
+	seedHandoverProperty(t, db, tenantID, ownerID, propertyID, actor)
+
+	repo := engagementRepos.NewEngagementRepository(pool)
+	svc := engagementServices.NewEngagementService(repo).
+		WithHandover(repo, sharedb.NewPgxTxManager(pool), engagementLeaseTransferAdapter{pool: pool}).
+		WithOutbox(outbox.NewOutboxStorePgx(pool))
+
+	eng, err := svc.CreateEngagement(ctx, tenantID, actor, engagementServices.CreateEngagementRequest{
+		PropertyID: propertyID, OwnerID: ownerID, EngagementType: "rental",
+	})
+	require.NoError(t, err)
+	_, err = svc.ActivateEngagement(ctx, tenantID, eng.ID, actor)
+	require.NoError(t, err)
+	_, err = svc.CloseEngagement(ctx, tenantID, eng.ID, actor)
+	require.NoError(t, err)
+
+	rows, err := db.Query(`SELECT event_type FROM messaging.event_outbox
+		WHERE aggregate_type = 'engagement' AND aggregate_id = $1 ORDER BY created_at, event_type`, eng.ID.String())
+	require.NoError(t, err)
+	defer rows.Close()
+	var types []string
+	for rows.Next() {
+		var ty string
+		require.NoError(t, rows.Scan(&ty))
+		types = append(types, ty)
+	}
+	assert.ElementsMatch(t, []string{"engagement.created", "engagement.activated", "engagement.closed"}, types)
 }

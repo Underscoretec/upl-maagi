@@ -109,7 +109,7 @@ var fileGroupDocumentTypes = map[string][]string{
 	FileGroupRentNotices: {"rent_notice"},
 	FileGroupInvoices:    {"invoice", "proposal_invoice"},
 	FileGroupReceipts:    {"receipt"},
-	FileGroupStatements:  {"statement", "renter_account_statement"},
+	FileGroupStatements:  {"statement", "tax_statement", "renter_account_statement"},
 }
 
 // allFileGroups are the kinds FileGroupOther is "none of".

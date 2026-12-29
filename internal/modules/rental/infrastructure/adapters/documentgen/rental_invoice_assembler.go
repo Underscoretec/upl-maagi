@@ -569,7 +569,7 @@ func optionInt64(options map[string]interface{}, key string) (int64, bool) {
 
 // formatRenterName creates a display name from renter data
 func (a *RentalInvoiceAssembler) formatRenterName(renter *rentalDomain.Renter) string {
-	if renter.RenterType == rentalDomain.RenterTypeCompany && renter.CompanyName != nil {
+	if renter.RenterType.IsCompanyType() && renter.CompanyName != nil {
 		return *renter.CompanyName
 	}
 

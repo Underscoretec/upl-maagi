@@ -17,6 +17,9 @@
         <span :class="hintCls" class="block">{{ rateHint }}</span>
       </span>
     </label>
+    <div v-if="form.withholds && withholdingRenterId" class="w-full">
+      <RenterTaxNumberPrompt :renter-id="withholdingRenterId" input-id="cl-withholding-tax-number" />
+    </div>
     <div v-if="form.withholds" class="w-44">
       <label :class="labelCls" for="cl-withholding-from">{{ t('leases.withholding.from') }}</label>
       <DateField
@@ -35,11 +38,12 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DateField from './DateField.vue'
+import RenterTaxNumberPrompt from '../RenterTaxNumberPrompt.vue'
 import { useCreateLeaseForm } from './createLeaseFormContext'
 import { hintCls, labelCls } from './formStyles'
 import { withholdingRateHint } from '../../composables/rentWithholding'
 
-const { form, withholdingRule, withholdingAllowed } = useCreateLeaseForm()
+const { form, withholdingRule, withholdingAllowed, withholdingRenterId } = useCreateLeaseForm()
 const { t, locale } = useI18n()
 
 const rateHint = computed(() => withholdingRateHint(withholdingRule.value, locale.value, t))

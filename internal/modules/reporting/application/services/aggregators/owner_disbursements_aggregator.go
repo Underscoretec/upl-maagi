@@ -563,11 +563,11 @@ SELECT
     o.id::text,
     COALESCE(o.owner_code, ''),
     CASE
-        WHEN o.owner_type = 'individual'
+        WHEN o.owner_type IN ('individual', 'individual_enterprise')
             THEN TRIM(BOTH ' ' FROM COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, ''))
         ELSE COALESCE(o.company_name, '')
     END AS display_name,
-    COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') = 'individual' THEN NULLIF(o.salutation, '') END, '') AS salutation,
+    COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') IN ('individual', 'individual_enterprise') THEN NULLIF(o.salutation, '') END, '') AS salutation,
     COUNT(DISTINCT p.id) FILTER (
         WHERE p.id IS NOT NULL
           AND p.property_status NOT IN ('terminated', 'sold', 'inactive')

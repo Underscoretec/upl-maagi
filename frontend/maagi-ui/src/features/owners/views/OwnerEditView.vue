@@ -1,528 +1,167 @@
 <template>
-  <div class="min-h-screen bg-gray-50">
-    <div class="container mx-auto px-4 py-8">
+  <div class="owner-wizard min-h-screen bg-gray-50">
+    <div class="mx-auto w-full max-w-[1400px] px-4 pb-8 pt-6 sm:px-6">
       <!-- Header -->
-      <div class="mb-8">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center space-x-4">
-            <router-link
-              :to="{ name: 'owners-detail', params: { id: ownerId } }"
-              class="text-gray-400 hover:text-gray-600"
-            >
-              <ArrowLeftIcon class="h-6 w-6" />
-            </router-link>
-            <div>
-              <h1 class="text-3xl font-bold text-gray-900">{{ $t('owner.edit') }}</h1>
-              <p class="mt-2 text-gray-600">{{ $t('owner.editSubtitle') }}</p>
-            </div>
-          </div>
+      <div class="mb-5 flex items-center gap-3">
+        <router-link :to="{ name: 'owners-detail', params: { id: ownerId } }" class="text-gray-400 hover:text-gray-600" :aria-label="t('owner.backToList')">
+          <ArrowLeftIcon class="h-6 w-6" />
+        </router-link>
+        <div class="min-w-0">
+          <h1 class="truncate text-2xl font-bold text-gray-900">{{ t('owner.edit') }}</h1>
+          <p class="text-sm text-gray-500">{{ t('owner.editSubtitle') }}</p>
         </div>
       </div>
 
-      <!-- Loading State -->
-      <div v-if="ownerStore.isLoading" class="flex justify-center items-center py-12">
-        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div v-if="loading" class="flex items-center justify-center py-12" role="status">
+        <div class="h-12 w-12 animate-spin rounded-full border-b-2 border-primary-600" />
       </div>
 
-      <!-- Error State -->
-      <div v-else-if="ownerStore.error" class="card p-6">
-        <div class="text-center py-12">
-          <ExclamationTriangleIcon class="mx-auto h-12 w-12 text-red-400" />
-          <h3 class="mt-4 text-lg font-medium text-gray-900">{{ $t('common.error') }}</h3>
-          <p class="mt-2 text-gray-500">{{ ownerStore.error }}</p>
-          <div class="mt-6">
-            <button @click="loadOwner" class="btn-primary">
-              {{ $t('common.retry') }}
+      <div v-else-if="loadFailed" class="card p-6 text-center" data-testid="owner-edit-load-failed">
+        <ExclamationTriangleIcon class="mx-auto h-12 w-12 text-red-400" />
+        <h3 class="mt-4 text-lg font-medium text-gray-900">{{ t('owner.editPage.loadFailed') }}</h3>
+        <button type="button" class="btn-primary mt-6" @click="loadOwner">{{ t('common.retry') }}</button>
+      </div>
+
+      <div v-else-if="!originalOwner" class="card p-6 text-center">
+        <UserIcon class="mx-auto h-12 w-12 text-gray-400" />
+        <h3 class="mt-4 text-lg font-medium text-gray-900">{{ t('owner.notFound') }}</h3>
+        <p class="mt-2 text-gray-500">{{ t('owner.notFoundMessage') }}</p>
+        <router-link :to="{ name: 'owners-list' }" class="btn-primary mt-6 inline-flex">{{ t('owner.backToList') }}</router-link>
+      </div>
+
+      <form v-else novalidate data-testid="owner-edit-form" @submit.prevent="handleSubmit">
+        <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
+          <div class="space-y-6">
+            <!-- Type, details, contact, postal address, representative, succession (the wizard's first step) -->
+            <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7" data-testid="owner-edit-details">
+              <OwnerIdentityStep
+                v-model:form="form"
+                :errors="errors"
+                :category-options="categoryOptions"
+                :email-matches="[]"
+                :phone-matches="[]"
+                :allow-deferral="false"
+                @change-type="changeType"
+                @phone-validity="(field, valid) => (phoneValid[field] = valid)"
+              />
+
+              <p v-if="legacyAddressShown" class="mt-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" data-testid="owner-edit-legacy-address-note">
+                <InformationCircleIcon class="mt-0.5 h-5 w-5 flex-none text-amber-600" aria-hidden="true" />
+                {{ t('owner.editPage.legacyAddress') }}
+              </p>
+
+              <!-- A person's further details -->
+              <section v-if="kind === 'person'" class="mt-8" aria-labelledby="person-extra-heading" data-testid="owner-edit-person-extra">
+                <h2 id="person-extra-heading" class="text-base font-semibold text-gray-900">{{ t('owner.editPage.personalExtra') }}</h2>
+                <div class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label for="profession" class="label">{{ t('owner.profession') }}</label>
+                    <input id="profession" v-model="form.profession" type="text" class="input" data-testid="profession-input" />
+                  </div>
+                  <div>
+                    <label for="nationality" class="label">{{ t('owner.nationality') }}</label>
+                    <input id="nationality" v-model="form.nationality" type="text" class="input" data-testid="nationality-input" />
+                  </div>
+                  <div>
+                    <label for="dateOfBirth" class="label">{{ t('owner.dateOfBirth') }}</label>
+                    <input id="dateOfBirth" v-model="form.dateOfBirth" type="date" class="input" data-testid="date-of-birth-input" />
+                  </div>
+                  <div>
+                    <label for="placeOfBirth" class="label">{{ t('owner.placeOfBirth') }}</label>
+                    <input id="placeOfBirth" v-model="form.placeOfBirth" type="text" class="input" data-testid="place-of-birth-input" />
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <!-- Identity documents and the tax profile (the wizard's second step) -->
+            <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7" data-testid="owner-edit-documents">
+              <OwnerTaxStep
+                v-model:form="form"
+                v-model:remove-tax="removeTaxNumber"
+                :owner-name="ownerName"
+                :representative-name="representativeName"
+                :category-label="categoryLabel"
+                :current="current"
+              />
+            </div>
+
+            <!-- Payout accounts: masked rows, the drawer, and the edit, history and delete actions -->
+            <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7" data-testid="owner-edit-payout">
+              <OwnerBankAccounts :owner-id="ownerId" :owner-name="ownerName" :owner-kind="kind" />
+            </div>
+
+            <!-- Status and settings -->
+            <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7" data-testid="owner-edit-settings">
+              <h2 class="text-base font-semibold text-gray-900">{{ t('owner.editPage.settingsTitle') }}</h2>
+              <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label for="status" class="label">{{ t('owner.status.title') }} *</label>
+                  <select id="status" v-model="form.status" class="input" data-testid="status-select">
+                    <option value="active">{{ t('owner.status.active') }}</option>
+                    <option value="inactive">{{ t('owner.status.inactive') }}</option>
+                    <option value="pending">{{ t('owner.status.pending') }}</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="verificationStatus" class="label">{{ t('owner.verificationStatus.title') }}</label>
+                  <select id="verificationStatus" v-model="form.verificationStatus" class="input" data-testid="verification-status-select">
+                    <option value="">{{ t('common.select') }}</option>
+                    <option value="pending">{{ t('owner.verificationStatus.pending') }}</option>
+                    <option value="verified">{{ t('owner.verificationStatus.verified') }}</option>
+                    <option value="rejected">{{ t('owner.verificationStatus.rejected') }}</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="taxManagementPreference" class="label">{{ t('owner.taxManagementPreference.title') }}</label>
+                  <select id="taxManagementPreference" v-model="form.taxManagementPreference" class="input" data-testid="tax-management-preference-select">
+                    <option value="">{{ t('common.select') }}</option>
+                    <option v-for="v in TAX_MANAGEMENT_VALUES" :key="v" :value="v">{{ t(`owner.taxManagementPreference.${v}`) }}</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="defaultCommissionType" class="label">{{ t('owner.defaultCommissionType') }}</label>
+                  <select id="defaultCommissionType" v-model="form.defaultCommissionType" class="input" data-testid="commission-type-select">
+                    <option value="">{{ t('common.select') }}</option>
+                    <option v-for="v in COMMISSION_TYPE_VALUES" :key="v" :value="v">{{ t(`owner.commissionType.${v}`) }}</option>
+                  </select>
+                </div>
+                <div v-if="form.defaultCommissionType && form.defaultCommissionType !== 'tiered'">
+                  <label for="defaultCommissionValue" class="label">
+                    {{ t('owner.defaultCommissionValue') }}
+                    <span v-if="form.defaultCommissionType === 'percentage'">(%)</span>
+                  </label>
+                  <input
+                    id="defaultCommissionValue"
+                    v-model.number="form.defaultCommissionValue"
+                    type="number"
+                    :step="form.defaultCommissionType === 'percentage' ? '0.01' : '1'"
+                    min="0"
+                    :max="form.defaultCommissionType === 'percentage' ? 100 : undefined"
+                    class="input"
+                    data-testid="commission-value-input"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- The document preview and the mailing label follow what is typed -->
+          <div class="hidden lg:sticky lg:top-6 lg:block" data-testid="owner-edit-preview">
+            <OwnerPreviewPanel :form="form" :step="0" :category-options="categoryOptions" />
+          </div>
+        </div>
+
+        <!-- Sticky footer -->
+        <div class="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6" data-testid="owner-edit-footer">
+          <div class="mx-auto flex max-w-[1400px] items-center justify-between gap-3">
+            <router-link :to="{ name: 'owners-detail', params: { id: ownerId } }" class="btn-outline" data-testid="cancel-button">
+              {{ t('common.cancel') }}
+            </router-link>
+            <button type="submit" class="btn-primary" :disabled="isSubmitting" data-testid="save-button">
+              {{ isSubmitting ? t('owner.updating') : t('common.save') }}
             </button>
           </div>
-        </div>
-      </div>
-
-      <!-- Owner Not Found -->
-      <div v-else-if="!originalOwner" class="card p-6">
-        <div class="text-center py-12">
-          <UserIcon class="mx-auto h-12 w-12 text-gray-400" />
-          <h3 class="mt-4 text-lg font-medium text-gray-900">{{ $t('owner.notFound') }}</h3>
-          <p class="mt-2 text-gray-500">{{ $t('owner.notFoundMessage') }}</p>
-          <div class="mt-6">
-            <router-link :to="{ name: 'owners-list' }" class="btn-primary">
-              {{ $t('owner.backToList') }}
-            </router-link>
-          </div>
-        </div>
-      </div>
-
-      <!-- Edit Form -->
-      <form v-else @submit.prevent="handleSubmit" class="space-y-6">
-        <!-- Basic Information -->
-        <div class="card p-6">
-          <h2 class="text-xl font-semibold text-gray-900 mb-6">{{ $t('owner.basicInfo') }}</h2>
-          
-          <!-- Owner Type (read-only) -->
-          <div class="mb-6">
-            <label class="block text-sm font-medium text-gray-700 mb-2">
-              {{ $t('owner.ownerType.title') }}
-            </label>
-            <div class="p-3 bg-gray-50 border border-gray-200 rounded-md">
-              <span class="text-sm text-gray-600">
-                {{ $t(`owner.ownerType.${originalOwner.ownerType}`) }}
-                <span class="text-xs text-gray-500 ml-2">({{ $t('common.readonly') }})</span>
-              </span>
-            </div>
-          </div>
-
-          <div class="space-y-6">
-            <!-- Individual Fields -->
-            <template v-if="originalOwner.ownerType === 'individual'">
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="flex gap-4">
-                  <div class="w-32 shrink-0">
-                    <label for="salutation" class="label">{{ $t('salutation.label') }}</label>
-                    <SalutationSelect
-                      id="salutation"
-                      v-model="form.salutation"
-                      class="input"
-                      data-testid="salutation-select"
-                    />
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <label for="firstName" class="label">{{ $t('owner.firstName') }} *</label>
-                    <input
-                      id="firstName"
-                      v-model="form.firstName"
-                      type="text"
-                      required
-                      class="input"
-                      :class="{ 'border-red-500': errors.firstName }"
-                      data-testid="first-name-input"
-                    />
-                    <div v-if="errors.firstName" class="error-message">
-                      {{ errors.firstName }}
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label for="lastName" class="label">{{ $t('owner.lastName') }} *</label>
-                  <input
-                    id="lastName"
-                    v-model="form.lastName"
-                    type="text"
-                    required
-                    class="input"
-                    :class="{ 'border-red-500': errors.lastName }"
-                    data-testid="last-name-input"
-                  />
-                  <div v-if="errors.lastName" class="error-message">
-                    {{ errors.lastName }}
-                  </div>
-                </div>
-
-                <div>
-                  <label for="profession" class="label">{{ $t('owner.profession') }}</label>
-                  <input
-                    id="profession"
-                    v-model="form.profession"
-                    type="text"
-                    class="input"
-                    data-testid="profession-input"
-                  />
-                </div>
-
-                <div>
-                  <label for="nationality" class="label">{{ $t('owner.nationality') }}</label>
-                  <input
-                    id="nationality"
-                    v-model="form.nationality"
-                    type="text"
-                    class="input"
-                    data-testid="nationality-input"
-                  />
-                </div>
-
-                <div>
-                  <label for="dateOfBirth" class="label">{{ $t('owner.dateOfBirth') }}</label>
-                  <input
-                    id="dateOfBirth"
-                    v-model="form.dateOfBirth"
-                    type="date"
-                    class="input"
-                    data-testid="date-of-birth-input"
-                  />
-                </div>
-
-                <div>
-                  <label for="placeOfBirth" class="label">{{ $t('owner.placeOfBirth') }}</label>
-                  <input
-                    id="placeOfBirth"
-                    v-model="form.placeOfBirth"
-                    type="text"
-                    class="input"
-                    data-testid="place-of-birth-input"
-                  />
-                </div>
-              </div>
-
-              <!-- Designated Contact Person (Optional for individuals) -->
-              <div>
-                <label for="designatedContact" class="label">
-                  {{ $t('owner.designatedContact') }}
-                  <span class="ml-2 text-xs text-gray-500">({{ $t('common.optional') || 'Optional' }})</span>
-                </label>
-                <input
-                  id="designatedContact"
-                  v-model="form.managerName"
-                  type="text"
-                  class="input"
-                  :placeholder="$t('owner.designatedContactPlaceholder')"
-                  data-testid="designated-contact-input"
-                />
-                <p class="mt-1 text-xs text-gray-500">
-                  {{ $t('owner.designatedContactHelp') }}
-                </p>
-              </div>
-            </template>
-
-            <!-- Corporate Fields -->
-            <template v-else>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label for="companyName" class="label">{{ $t('owner.companyName') }} *</label>
-                  <input
-                    id="companyName"
-                    v-model="form.companyName"
-                    type="text"
-                    required
-                    class="input"
-                    :class="{ 'border-red-500': errors.companyName }"
-                    data-testid="company-name-input"
-                  />
-                  <div v-if="errors.companyName" class="error-message">
-                    {{ errors.companyName }}
-                  </div>
-                </div>
-
-                <div class="flex gap-4">
-                  <div class="w-32 shrink-0">
-                    <label for="managerSalutation" class="label">{{ $t('salutation.label') }}</label>
-                    <SalutationSelect
-                      id="managerSalutation"
-                      v-model="form.managerSalutation"
-                      class="input"
-                      data-testid="manager-salutation-select"
-                    />
-                  </div>
-                  <div class="flex-1">
-                    <label for="managerName" class="label">{{ $t('owner.managerName') }} *</label>
-                    <input
-                      id="managerName"
-                      v-model="form.managerName"
-                      type="text"
-                      required
-                      class="input"
-                      :class="{ 'border-red-500': errors.managerName }"
-                      :placeholder="$t('owner.managerNamePlaceholder')"
-                      data-testid="manager-name-input"
-                    />
-                    <p class="mt-1 text-xs text-gray-500">
-                      {{ $t('owner.managerNameHelp') }}
-                    </p>
-                    <div v-if="errors.managerName" class="error-message">
-                      {{ errors.managerName }}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </template>
-
-            <!-- Common Fields -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label for="email" class="label">{{ $t('common.email') }} *</label>
-              <input
-                id="email"
-                v-model="form.email"
-                type="email"
-                required
-                class="input"
-                :class="{ 'border-red-500': errors.email }"
-                data-testid="email-input"
-              />
-              <div v-if="errors.email" class="error-message">
-                {{ errors.email }}
-              </div>
-            </div>
-
-            <div>
-              <label for="phone" class="label">{{ $t('common.phone') }}</label>
-              <PhoneInput v-model="form.phone" id="phone" />
-            </div>
-
-            <div>
-              <label for="secondaryPhone" class="label">{{ $t('common.secondaryPhone') }}</label>
-              <PhoneInput v-model="form.secondaryPhone" id="secondaryPhone" />
-            </div>
-
-            <div>
-              <label for="status" class="label">{{ $t('owner.status.title') }} *</label>
-              <select
-                id="status"
-                v-model="form.status"
-                required
-                class="input"
-                data-testid="status-select"
-              >
-                <option value="active">{{ $t('owner.status.active') }}</option>
-                <option value="inactive">{{ $t('owner.status.inactive') }}</option>
-                <option value="pending">{{ $t('owner.status.pending') }}</option>
-              </select>
-            </div>
-
-            <div>
-              <label for="verificationStatus" class="label">{{ $t('owner.verificationStatus.title') }}</label>
-              <select
-                id="verificationStatus"
-                v-model="form.verificationStatus"
-                class="input"
-                data-testid="verification-status-select"
-              >
-                <option value="">{{ $t('common.select') }}</option>
-                <option value="pending">{{ $t('owner.verificationStatus.pending') }}</option>
-                <option value="verified">{{ $t('owner.verificationStatus.verified') }}</option>
-                <option value="rejected">{{ $t('owner.verificationStatus.rejected') }}</option>
-              </select>
-            </div>
-          </div>
-          </div>
-        </div>
-
-        <!-- Address Information -->
-        <div class="card p-6">
-          <h2 class="text-xl font-semibold text-gray-900 mb-6">{{ $t('owner.address') }}</h2>
-          
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div class="md:col-span-2">
-              <label for="street" class="label">{{ $t('common.street') }}</label>
-              <input
-                id="street"
-                v-model="form.address.street"
-                type="text"
-                class="input"
-                data-testid="street-input"
-              />
-            </div>
-
-            <div>
-              <label for="city" class="label">{{ $t('common.city') }}</label>
-              <input
-                id="city"
-                v-model="form.address.city"
-                type="text"
-                class="input"
-                data-testid="city-input"
-              />
-            </div>
-
-            <div>
-              <label for="region" class="label">{{ $t('common.region') }}</label>
-              <input
-                id="region"
-                v-model="form.address.region"
-                type="text"
-                class="input"
-                data-testid="region-input"
-              />
-            </div>
-
-            <div>
-              <label for="postalCode" class="label">{{ $t('common.postalCode') }}</label>
-              <input
-                id="postalCode"
-                v-model="form.address.postalCode"
-                type="text"
-                class="input"
-                data-testid="postal-code-input"
-              />
-            </div>
-
-            <div>
-              <label for="country" class="label">{{ $t('common.country') }}</label>
-              <input
-                id="country"
-                v-model="form.address.country"
-                type="text"
-                class="input"
-                data-testid="country-input"
-              />
-            </div>
-          </div>
-        </div>
-
-        <!-- Identity Documents (Editable) -->
-        <div class="card p-6">
-          <div class="flex items-center justify-between mb-6">
-            <div class="flex items-center">
-              <IdentificationIcon class="h-6 w-6 text-gray-400 mr-2" />
-              <h2 class="text-xl font-semibold text-gray-900">{{ $t('owner.identityDocuments') }}</h2>
-            </div>
-            <div class="flex items-center text-xs text-amber-600">
-              <LockClosedIcon class="h-4 w-4 mr-1" />
-              {{ $t('owner.sensitiveInfo') }}
-            </div>
-          </div>
-          <p class="text-sm text-gray-500 mb-4">{{ $t('owner.identityDocumentsEditDescription') }}</p>
-
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <!-- Passport Number -->
-            <div>
-              <label for="passportNumber" class="label">{{ $t('owner.passportNumber') }}</label>
-              <div class="relative">
-                <input
-                  id="passportNumber"
-                  v-model="form.passportNumber"
-                  type="text"
-                  class="input pr-8"
-                  :placeholder="originalOwner?.passportNumber ? $t('owner.leaveBlankToKeep') : $t('owner.enterPassportNumber')"
-                  data-testid="passport-number-input"
-                />
-                <LockClosedIcon class="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              </div>
-              <p v-if="originalOwner?.passportNumber" class="text-xs text-gray-500 mt-1">
-                {{ $t('owner.currentValue') }}: {{ originalOwner.passportNumber }}
-              </p>
-            </div>
-
-            <!-- National ID -->
-            <div>
-              <label for="nationalId" class="label">{{ $t('owner.nationalId') }}</label>
-              <div class="relative">
-                <input
-                  id="nationalId"
-                  v-model="form.nationalId"
-                  type="text"
-                  class="input pr-8"
-                  :placeholder="originalOwner?.nationalId ? $t('owner.leaveBlankToKeep') : $t('owner.enterNationalId')"
-                  data-testid="national-id-input"
-                />
-                <LockClosedIcon class="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              </div>
-              <p v-if="originalOwner?.nationalId" class="text-xs text-gray-500 mt-1">
-                {{ $t('owner.currentValue') }}: {{ originalOwner.nationalId }}
-              </p>
-            </div>
-
-            <!-- Tax ID -->
-            <div>
-              <label for="taxId" class="label">{{ $t('owner.taxId') }}</label>
-              <div class="relative">
-                <input
-                  id="taxId"
-                  v-model="form.taxId"
-                  type="text"
-                  class="input pr-8"
-                  :placeholder="originalOwner?.taxId ? $t('owner.leaveBlankToKeep') : $t('owner.enterTaxId')"
-                  data-testid="tax-id-input"
-                />
-                <LockClosedIcon class="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              </div>
-              <p v-if="originalOwner?.taxId" class="text-xs text-gray-500 mt-1">
-                {{ $t('owner.currentValue') }}: {{ originalOwner.taxId }}
-              </p>
-            </div>
-          </div>
-
-          <div class="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-md">
-            <p class="text-xs text-amber-700">
-              <ExclamationTriangleIcon class="inline-block h-4 w-4 mr-1" />
-              {{ $t('owner.identityDocumentsWarning') }}
-            </p>
-          </div>
-        </div>
-
-        <!-- Bank Accounts — uses the dedicated owner bank-account API
-             (POST/GET/PATCH/DELETE on /owners/:id/bank-accounts). The
-             component carries its own "Sensible" badge and audit warning
-             so operators get the same treatment as identity documents. -->
-        <div class="card p-6">
-          <OwnerBankAccounts :owner-id="ownerId" />
-        </div>
-
-        <!-- Tax Information -->
-        <div class="card p-6">
-          <h2 class="text-xl font-semibold text-gray-900 mb-6">{{ $t('owner.taxInfo') }}</h2>
-          
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label for="taxManagementPreference" class="label">{{ $t('owner.taxManagementPreference.title') }}</label>
-              <select
-                id="taxManagementPreference"
-                v-model="form.taxInfo.taxManagementPreference"
-                class="input"
-                data-testid="tax-management-preference-select"
-              >
-                <option value="">{{ $t('common.select') }}</option>
-                <option value="agency_managed">{{ $t('owner.taxManagementPreference.agency_managed') }}</option>
-                <option value="self_managed">{{ $t('owner.taxManagementPreference.self_managed') }}</option>
-              </select>
-            </div>
-
-            <div>
-              <label for="defaultCommissionType" class="label">{{ $t('owner.defaultCommissionType') }}</label>
-              <select
-                id="defaultCommissionType"
-                v-model="form.taxInfo.defaultCommissionType"
-                class="input"
-                data-testid="commission-type-select"
-              >
-                <option value="">{{ $t('common.select') }}</option>
-                <option value="percentage">{{ $t('owner.commissionType.percentage') }}</option>
-                <option value="fixed">{{ $t('owner.commissionType.fixed') }}</option>
-              </select>
-            </div>
-
-            <div v-if="form.taxInfo.defaultCommissionType">
-              <label for="defaultCommissionValue" class="label">
-                {{ $t('owner.defaultCommissionValue') }}
-                <span v-if="form.taxInfo.defaultCommissionType === 'percentage'">(%)</span>
-              </label>
-              <input
-                id="defaultCommissionValue"
-                v-model.number="form.taxInfo.defaultCommissionValue"
-                type="number"
-                :step="form.taxInfo.defaultCommissionType === 'percentage' ? '0.01' : '1'"
-                :min="0"
-                :max="form.taxInfo.defaultCommissionType === 'percentage' ? 100 : undefined"
-                class="input"
-                data-testid="commission-value-input"
-              />
-            </div>
-          </div>
-        </div>
-
-        <!-- Form Actions -->
-        <div class="flex justify-end space-x-4">
-          <router-link
-            :to="{ name: 'owners-list' }"
-            class="btn-secondary"
-            data-testid="cancel-button"
-          >
-            {{ $t('common.cancel') }}
-          </router-link>
-          <button
-            type="submit"
-            :disabled="isSubmitting"
-            class="btn-primary"
-            data-testid="save-button"
-          >
-            <span v-if="isSubmitting" class="inline-flex items-center">
-              <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              {{ $t('owner.updating') }}
-            </span>
-            <span v-else>{{ $t('common.save') }}</span>
-          </button>
         </div>
       </form>
     </div>
@@ -530,273 +169,251 @@
 </template>
 
 <script setup lang="ts">
-import PhoneInput from '@/shared/components/PhoneInput.vue'
-import SalutationSelect from '@/components/common/SalutationSelect.vue'
-import { ref, reactive, onMounted, computed } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, toRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { ArrowLeftIcon, ExclamationTriangleIcon, InformationCircleIcon, UserIcon } from '@heroicons/vue/24/outline'
+import { usePartyCategories } from '@/composables/usePartyCategories'
+import { usePostalAddressSchema } from '@/composables/usePostalAddressSchema'
+import { usePhoneDefaults } from '@/composables/usePhoneDefaults'
+import { usePropertyTaxAccount } from '@/composables/usePropertyTaxAccount'
+import { useRepresentativeCapacities } from '@/composables/useRepresentativeCapacities'
+import { normalizeTaxNumber, useTaxNumberField } from '@/composables/useTaxNumberField'
+import { useToast } from '@/composables/useToast'
+import { ownerRepresentativesApi } from '@/services/ownerRepresentativesApi'
+import { ownerSuccessionApi } from '@/services/ownerSuccessionApi'
+import { ownerService } from '@/services/ownerService'
+import { useOwnerStore, type Owner } from '@/stores/owner'
+import { apiErrorMessage } from '@/utils/apiErrorMessage'
+import OwnerIdentityStep from '../components/create/OwnerIdentityStep.vue'
+import OwnerTaxStep from '../components/create/OwnerTaxStep.vue'
+import OwnerPreviewPanel from '../components/create/OwnerPreviewPanel.vue'
+import OwnerBankAccounts from '../components/OwnerBankAccounts.vue'
+import { useOwnerCategoryChange } from '../composables/useOwnerCategoryChange'
+import { useOwnerWizardLabels } from '../composables/useOwnerWizardLabels'
 import {
-  ArrowLeftIcon,
-  UserIcon,
-  ExclamationTriangleIcon,
-  IdentificationIcon,
-  LockClosedIcon
-} from '@heroicons/vue/24/outline'
-import { useOwnerStore, type Owner, type UpdateOwnerRequest } from '@/stores/owner'
-import OwnerBankAccounts from '@/features/owners/components/OwnerBankAccounts.vue'
+  COMMISSION_TYPE_VALUES,
+  TAX_MANAGEMENT_VALUES,
+  buildOwnerUpdate,
+  ownerToEditForm,
+  type OwnerEditContext,
+  type OwnerEditForm,
+} from '../utils/ownerEdit'
+import {
+  buildSuccessionBody,
+  categoryKind,
+  createEmptyForm,
+  ownerDisplayName,
+  representativeDisplayName,
+} from '../utils/ownerWizard'
 
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
+const toast = useToast()
 const ownerStore = useOwnerStore()
-
-const originalOwner = ref<Owner | null>(null)
-const isSubmitting = ref(false)
-const errors = reactive<Record<string, string>>({})
+const taxNumberField = useTaxNumberField()
+const { getAccountsByOwner } = usePropertyTaxAccount()
+const { available: capacityAvailable } = useRepresentativeCapacities()
+const { asks: asksPostal, format: formatPostal, ready: postalReady, parseStreet } = usePostalAddressSchema()
+const { defaults: phoneDefaults, ready: phoneDefaultsReady } = usePhoneDefaults()
 
 const ownerId = computed(() => route.params.id as string)
+const originalOwner = ref<Owner | null>(null)
+const loading = ref(true)
+const loadFailed = ref(false)
+const isSubmitting = ref(false)
+const errors = ref<Record<string, string>>({})
+const phoneValid = reactive({ phone: true, secondaryPhone: true })
 
-const form = reactive<{
-  firstName: string
-  lastName: string
-  companyName: string
-  managerName: string
-  salutation: string
-  managerSalutation: string
-  email: string
-  phone: string
-  secondaryPhone: string
-  status: string
-  verificationStatus: string
-  profession: string
-  nationality: string
-  dateOfBirth: string
-  placeOfBirth: string
-  // Identity documents (encrypted at rest)
-  passportNumber: string
-  nationalId: string
-  taxId: string
-  address: {
-    street: string
-    city: string
-    region: string
-    postalCode: string
-    country: string
-  }
-  taxInfo: {
-    taxManagementPreference: string
-    defaultCommissionType: string
-    defaultCommissionValue: number | null
-  }
-}>({
-  firstName: '',
-  lastName: '',
-  companyName: '',
-  managerName: '',
-  salutation: '',
-  managerSalutation: '',
-  email: '',
-  phone: '',
-  secondaryPhone: '',
+const form = reactive<OwnerEditForm>({
+  ...createEmptyForm(),
   status: 'active',
   verificationStatus: '',
+  taxManagementPreference: '',
+  defaultCommissionType: '',
+  defaultCommissionValue: null,
   profession: '',
   nationality: '',
   dateOfBirth: '',
   placeOfBirth: '',
-  // Identity documents - empty means "keep current value"
-  passportNumber: '',
-  nationalId: '',
-  taxId: '',
-  address: {
-    street: '',
-    city: '',
-    region: '',
-    postalCode: '',
-    country: ''
-  },
-  taxInfo: {
-    taxManagementPreference: '',
-    defaultCommissionType: '',
-    defaultCommissionValue: null
-  }
 })
 
-const loadOwner = async () => {
-  if (ownerId.value) {
+const { options: categoryOptions } = usePartyCategories('owner', toRef(form, 'ownerType'))
+const { categoryLabel } = useOwnerWizardLabels(toRef(() => form), categoryOptions)
+const { changeType } = useOwnerCategoryChange(form, () => {
+  errors.value = {}
+})
+const kind = computed(() => categoryKind(form.ownerType))
+const ownerName = computed(() => ownerDisplayName(form, t))
+const representativeName = computed(() => representativeDisplayName(form, t))
+
+// What lives outside the owner record.
+const originalCapacity = ref('')
+const originalSubcategory = ref('')
+const currentTaxLast4 = ref('')
+const removeTaxNumber = ref(false)
+const initialSuccession = ref('')
+const legacyAddressShown = ref(false)
+const current = computed(() => ({
+  taxLast4: currentTaxLast4.value,
+  nationalId: originalOwner.value?.nationalId || '',
+  passportNumber: originalOwner.value?.passportNumber || '',
+}))
+const asksPostalAddress = computed(() => asksPostal('owner', kind.value !== 'person'))
+
+function editContext(): OwnerEditContext {
+  return {
+    capacity: originalCapacity.value,
+    taxpayerSubcategory: originalSubcategory.value,
+    agencyCountry: (phoneDefaults.value.country ?? '').toUpperCase(),
+    formatLine: formatPostal,
+    parseStreet,
+  }
+}
+
+async function loadTaxProfile() {
+  try {
+    const res = await getAccountsByOwner(ownerId.value)
+    const accounts = res.accounts || []
+    currentTaxLast4.value = accounts.find((a) => a.account_number_last4)?.account_number_last4 || ''
+    // The kind of the legal form (e.g. of SCI) is the tax profile's subcategory.
+    originalSubcategory.value = (accounts.find((a) => a.taxpayer_subcategory) as { taxpayer_subcategory?: string } | undefined)?.taxpayer_subcategory || ''
+  } catch {
+    currentTaxLast4.value = ''
+  }
+}
+
+// The capacity is the legal representative's, kept with the representatives rather than on the owner.
+async function loadCapacity(owner: Owner) {
+  if (categoryKind(owner.ownerType) !== 'organization') return
+  try {
+    const reps = (await ownerRepresentativesApi.list(owner.id)) ?? []
+    const rep = reps.find((r) => r.role === 'legal_representative' && r.is_primary) ?? reps.find((r) => r.role === 'legal_representative')
+    originalCapacity.value = rep?.capacity ?? ''
+  } catch {
+    // Without the representatives the capacity stays unchanged on save.
+  }
+}
+
+async function loadSuccession(owner: Owner) {
+  if (categoryKind(owner.ownerType) !== 'estate') return
+  try {
+    const c = (await ownerSuccessionApi.get(owner.id)).case
+    if (!c) return
+    form.deceasedSalutation = c.deceased_salutation ?? ''
+    form.deceasedName = c.deceased_name ?? ''
+    form.deathDate = (c.death_date ?? '').slice(0, 10)
+    form.heirCount = c.heir_count ? String(c.heir_count) : ''
+  } catch {
+    // The deceased stays as saved when it cannot be read.
+  }
+  initialSuccession.value = JSON.stringify(buildSuccessionBody(form))
+}
+
+async function loadOwner() {
+  loading.value = true
+  loadFailed.value = false
+  try {
     const owner = await ownerStore.getOwnerById(ownerId.value)
+    originalOwner.value = owner
     if (owner) {
-      originalOwner.value = owner
-      populateForm(owner)
+      await Promise.all([loadCapacity(owner), loadTaxProfile(), phoneDefaultsReady, postalReady])
+      Object.assign(form, ownerToEditForm(owner, editContext()))
+      legacyAddressShown.value = !owner.postalAddress && !!form.postalAddress
+      await loadSuccession(owner)
     }
+  } catch {
+    loadFailed.value = true
+  } finally {
+    loading.value = false
   }
 }
 
-const populateForm = (owner: Owner) => {
-  form.firstName = owner.firstName || ''
-  form.lastName = owner.lastName || ''
-  form.companyName = owner.companyName || ''
-  form.managerName = owner.managerName || ''
-  form.salutation = owner.salutation || ''
-  form.managerSalutation = owner.managerSalutation || ''
-  form.email = owner.email
-  form.phone = owner.phone || ''
-  form.secondaryPhone = owner.secondaryPhone || ''
-  form.status = owner.status
-  form.verificationStatus = owner.verificationStatus || ''
-  form.profession = owner.profession || ''
-  form.nationality = owner.nationality || ''
-  form.dateOfBirth = owner.dateOfBirth || ''
-  form.placeOfBirth = owner.placeOfBirth || ''
-  
-  if (owner.address) {
-    form.address.street = owner.address.street || ''
-    form.address.city = owner.address.city || ''
-    form.address.region = owner.address.region || ''
-    form.address.postalCode = owner.address.postalCode || ''
-    form.address.country = owner.address.country || ''
-  }
-
-  if (owner.taxInfo) {
-    form.taxInfo.taxManagementPreference = owner.taxInfo.taxManagementPreference || ''
-    form.taxInfo.defaultCommissionType = owner.taxInfo.defaultCommissionType || ''
-    form.taxInfo.defaultCommissionValue = owner.taxInfo.defaultCommissionValue || null
-  }
-}
-
-const validateForm = (): boolean => {
-  // Clear previous errors
-  Object.keys(errors).forEach(key => delete errors[key])
-
-  if (!originalOwner.value) return false
-
-  if (originalOwner.value.ownerType === 'individual') {
-    if (!form.firstName.trim()) {
-      errors.firstName = t('validation.required', { field: t('owner.firstName') })
-    }
-    if (!form.lastName.trim()) {
-      errors.lastName = t('validation.required', { field: t('owner.lastName') })
-    }
+function validate(): boolean {
+  const found: Record<string, string> = {}
+  if (kind.value === 'person') {
+    if (!form.firstName.trim()) found.firstName = t('owner.create.errors.firstNameRequired')
+    if (!form.lastName.trim()) found.lastName = t('owner.create.errors.lastNameRequired')
   } else {
     if (!form.companyName.trim()) {
-      errors.companyName = t('validation.required', { field: t('owner.companyName') })
+      found.companyName = t(kind.value === 'estate' ? 'owner.create.wizard.errors.estateLabelRequired' : 'owner.create.wizard.errors.registeredNameRequired')
     }
-    if (!form.managerName.trim()) {
-      errors.managerName = t('validation.required', { field: t('owner.managerName') })
-    }
+    if (!form.managerName.trim()) found.managerName = t('owner.create.wizard.errors.representativeRequired')
   }
-
-  if (!form.email.trim()) {
-    errors.email = t('validation.required', { field: t('common.email') })
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-    errors.email = t('validation.email')
-  }
-
-  return Object.keys(errors).length === 0
+  if (!form.email.trim()) found.email = t('owner.create.errors.emailRequired')
+  else if (!/\S+@\S+\.\S+/.test(form.email)) found.email = t('owner.create.errors.emailInvalid')
+  if (!phoneValid.phone || !phoneValid.secondaryPhone) found.phone = t('owner.create.wizard.errors.phoneInvalid')
+  if (!taxNumberField.isValid(form.taxId)) found.taxId = t('errors.api.invalid_tax_number')
+  errors.value = found
+  return Object.keys(found).length === 0
 }
 
-const handleSubmit = async () => {
-  if (!validateForm() || !originalOwner.value) return
-
+async function handleSubmit() {
+  if (!originalOwner.value) return
+  if (!validate()) {
+    await nextTick()
+    document.querySelector<HTMLElement>('[aria-invalid="true"], .input-error')?.focus()
+    return
+  }
   isSubmitting.value = true
-
   try {
-    const updateData: UpdateOwnerRequest = {}
-
-    // Only include changed fields
-    if (form.firstName !== (originalOwner.value.firstName || '')) {
-      updateData.firstName = form.firstName
+    const update = buildOwnerUpdate({
+      form,
+      original: originalOwner.value,
+      ctx: editContext(),
+      capacityAvailable: capacityAvailable.value,
+      asksPostalAddress: asksPostalAddress.value,
+      formatPostal,
+      removeTaxNumber: removeTaxNumber.value,
+      taxNumber: normalizeTaxNumber(form.taxId),
+      originalSubcategory: originalSubcategory.value,
+    })
+    const saved = await ownerStore.updateOwner(ownerId.value, update)
+    if (!saved) {
+      toast.error(t('owner.editPage.saveFailed'))
+      return
     }
-    if (form.lastName !== (originalOwner.value.lastName || '')) {
-      updateData.lastName = form.lastName
+    // The estate's deceased are kept with its succession case.
+    if (kind.value === 'estate') {
+      const body = buildSuccessionBody(form)
+      if (body && JSON.stringify(body) !== initialSuccession.value) {
+        try {
+          await ownerService.saveSuccession(ownerId.value, body)
+        } catch {
+          toast.warning(t('owner.create.wizard.errors.successionFailed'))
+        }
+      }
     }
-    if (form.companyName !== (originalOwner.value.companyName || '')) {
-      updateData.companyName = form.companyName
-    }
-    if (form.managerName !== (originalOwner.value.managerName || '')) {
-      updateData.managerName = form.managerName
-    }
-    if (form.salutation !== (originalOwner.value.salutation || '')) {
-      updateData.salutation = form.salutation
-    }
-    if (form.managerSalutation !== (originalOwner.value.managerSalutation || '')) {
-      updateData.managerSalutation = form.managerSalutation
-    }
-    if (form.email !== originalOwner.value.email) {
-      updateData.email = form.email
-    }
-    if (form.phone !== (originalOwner.value.phone || '')) {
-      updateData.phone = form.phone
-    }
-    if (form.secondaryPhone !== (originalOwner.value.secondaryPhone || '')) {
-      updateData.secondaryPhone = form.secondaryPhone
-    }
-    if (form.status !== originalOwner.value.status) {
-      updateData.status = form.status
-    }
-    if (form.verificationStatus !== (originalOwner.value.verificationStatus || '')) {
-      updateData.verificationStatus = form.verificationStatus
-    }
-    if (form.profession !== (originalOwner.value.profession || '')) {
-      updateData.profession = form.profession
-    }
-    if (form.nationality !== (originalOwner.value.nationality || '')) {
-      updateData.nationality = form.nationality
-    }
-    if (form.dateOfBirth !== (originalOwner.value.dateOfBirth || '')) {
-      updateData.dateOfBirth = form.dateOfBirth
-    }
-    if (form.placeOfBirth !== (originalOwner.value.placeOfBirth || '')) {
-      updateData.placeOfBirth = form.placeOfBirth
-    }
-
-    // Identity documents - only include if user entered a new value (non-empty)
-    // Empty string means "keep current value"
-    if (form.passportNumber.trim()) {
-      updateData.passportNumber = form.passportNumber.trim()
-    }
-    if (form.nationalId.trim()) {
-      updateData.nationalId = form.nationalId.trim()
-    }
-    if (form.taxId.trim()) {
-      updateData.taxId = form.taxId.trim()
-    }
-
-    // Address comparison
-    const addressChanged = !originalOwner.value.address || 
-      form.address.street !== (originalOwner.value.address.street || '') ||
-      form.address.city !== (originalOwner.value.address.city || '') ||
-      form.address.region !== (originalOwner.value.address.region || '') ||
-      form.address.postalCode !== (originalOwner.value.address.postalCode || '') ||
-      form.address.country !== (originalOwner.value.address.country || '')
-
-    if (addressChanged) {
-      updateData.address = form.address
-    }
-
-    // Tax info comparison
-    const taxInfoChanged = !originalOwner.value.taxInfo ||
-      form.taxInfo.taxManagementPreference !== (originalOwner.value.taxInfo.taxManagementPreference || '') ||
-      form.taxInfo.defaultCommissionType !== (originalOwner.value.taxInfo.defaultCommissionType || '') ||
-      form.taxInfo.defaultCommissionValue !== (originalOwner.value.taxInfo.defaultCommissionValue || null)
-
-    if (taxInfoChanged) {
-      updateData.taxInfo = form.taxInfo
-    }
-
-    const updatedOwner = await ownerStore.updateOwner(ownerId.value, updateData)
-    
-    if (updatedOwner) {
-      router.push({ name: 'owners-detail', params: { id: ownerId.value } })
-    }
-  } catch (error) {
-    console.error('Failed to update owner:', error)
+    toast.success(t('owner.editPage.saved'))
+    router.push({ name: 'owners-detail', params: { id: ownerId.value } })
+  } catch (err) {
+    toast.error(apiErrorMessage(err, t, 'owner.editPage.saveFailed'))
   } finally {
     isSubmitting.value = false
   }
 }
 
-onMounted(() => {
-  loadOwner()
-})
+onMounted(loadOwner)
 </script>
+
+<style>
+/* Controls of the owner pages: 44px high, with a visible chevron on selects (as in the creation wizard). */
+.owner-wizard .input {
+  min-height: 2.75rem;
+}
+.owner-wizard .phone-input__box {
+  min-height: 2.75rem;
+}
+.owner-wizard select.input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%236b7280'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1.1rem;
+  padding-right: 2.25rem;
+}
+.owner-wizard .btn-primary,
+.owner-wizard .btn-outline {
+  min-height: 2.5rem;
+}
+</style>

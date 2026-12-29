@@ -78,6 +78,8 @@ type OwnerStatementService struct {
 	// Review by exception (SetReviewRules). Nil: default rules; held-or-adjusted then always asks for review.
 	reviewRules ReviewRulesReader
 	attention   StatementAttentionReader
+	// languageResolver gives the agency's document language (nil: French). Wired via SetTenantLanguageResolver.
+	languageResolver documentsServices.TenantLanguageResolver
 	// statementPDFLoader replaces statementPDF in unit tests (no document service).
 	statementPDFLoader func(context.Context, *ownerDomain.OwnerStatement) ([]byte, error)
 	tx                 persistence.TxManager
@@ -197,6 +199,24 @@ func (s *OwnerStatementService) RenderStatementPDF(ctx context.Context, req docu
 		return fmt.Errorf("owner statement render: load statement %s: %w", req.EntityID, err)
 	}
 	return s.renderStatementPDF(ctx, statement)
+}
+
+// SetTenantLanguageResolver wires the agency's primary language, the language its finalized statements render in.
+// Without it they render in French, the agencies' document language.
+func (s *OwnerStatementService) SetTenantLanguageResolver(r documentsServices.TenantLanguageResolver) {
+	s.languageResolver = r
+}
+
+// statementDocumentLanguage is the language a finalized statement renders in: the agency's primary language when it
+// is one the statement is written in (English or French), else French. Previews carry their own explicit language.
+func (s *OwnerStatementService) statementDocumentLanguage(ctx context.Context, tenantID domain.ID) string {
+	if s.languageResolver != nil {
+		switch lang := s.languageResolver.GetPrimaryLanguage(ctx, tenantID); lang {
+		case "en", "fr":
+			return lang
+		}
+	}
+	return "fr"
 }
 
 // SetAttributionModeProvider wires the per-tenant attribution-mode lookup (F2).
@@ -864,7 +884,7 @@ func (s *OwnerStatementService) renderStatementPDF(ctx context.Context, statemen
 		DocumentType: documentsDomain.TypeStatement,
 		Title:        fmt.Sprintf("Owner Statement - %s", statement.StatementNumber),
 		Description:  fmt.Sprintf("Financial statement for %s", statement.OwnerName),
-		Language:     "fr",
+		Language:     s.statementDocumentLanguage(ctx, statement.TenantID),
 		Data: map[string]interface{}{
 			"period": periodOption,
 		},
@@ -898,9 +918,7 @@ func (s *OwnerStatementService) buildStatementTemplateData(statement *ownerDomai
 		statement.Period.EndDate.Format("02/01/2006"),
 	)
 
-	// Statement date and city (matching assembler defaults)
 	statementDate := statement.Period.EndDate.Format("02/01/2006")
-	city := "Abidjan"
 
 	// Owner code
 	ownerCode := "N/A"
@@ -923,7 +941,6 @@ func (s *OwnerStatementService) buildStatementTemplateData(statement *ownerDomai
 		"startDate":     statement.Period.StartDate.Format("02/01/2006"),
 		"endDate":       statement.Period.EndDate.Format("02/01/2006"),
 		"statementDate": statementDate,
-		"city":          city,
 		"currency":      currency,
 
 		// Statement metadata

@@ -24,6 +24,7 @@ const statementOptionDateLayout = "2006-01-02"
 // (build order step 2).
 type RenterAccountStatementAssembler struct {
 	statementService *rentalServices.RenterAccountStatementService
+	agencyDetails    services.AgencyDetailsProvider // the agency's city for the date line; nil: none
 	logger           sharedDomain.Logger
 }
 
@@ -35,6 +36,24 @@ func NewRenterAccountStatementAssembler(
 	logger sharedDomain.Logger,
 ) *RenterAccountStatementAssembler {
 	return &RenterAccountStatementAssembler{statementService: statementService, logger: logger}
+}
+
+// SetAgencyDetails wires the agency details, whose city the statement's date line prints. Without it (or without
+// a known city) the statement carries no city.
+func (a *RenterAccountStatementAssembler) SetAgencyDetails(p services.AgencyDetailsProvider) {
+	a.agencyDetails = p
+}
+
+// agencyCity is the agency's city, or "" when unknown: there is no default city.
+func (a *RenterAccountStatementAssembler) agencyCity(ctx context.Context, tenantID sharedDomain.ID) string {
+	if a.agencyDetails == nil {
+		return ""
+	}
+	d, err := a.agencyDetails.AgencyDocumentDetails(ctx, tenantID, "fr")
+	if err != nil || d == nil {
+		return ""
+	}
+	return d.City
 }
 
 // SupportedEntityType returns "renter".
@@ -101,7 +120,7 @@ func (a *RenterAccountStatementAssembler) AssembleData(
 	}
 
 	data := map[string]interface{}{
-		"city":          "Abidjan",
+		"city":          a.agencyCity(ctx, tenantID),
 		"statementDate": frenchFullDateLower(view.StatementDate),
 		"period":        view.Period,
 		"currency":      view.Currency,

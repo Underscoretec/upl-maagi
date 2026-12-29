@@ -1,0 +1,28 @@
+QUITTANCE DE PAIEMENT
+Document généré automatiquement par le SIGICI sous la référence :                   QUIT25010012345
+DATE DU JOUR                                                PERIODE COMPTABLE                                                   NUMERO DE QUITTANCE
+ 14/01/2025                                                 Q01                                                                   QUIT25010012345
+  01 PARTIE PRENANTE
+  CODE DU POSTE COMPTABLE                                                                    CACHET                                                  PAIEMENT PRIS EN CHARGE PAR
+ 908                                                                                               QUITTANCE DELIVREE                                 DUPONT
+                                                                                               SELON PROCEDE INFORMATISE
+  APPELLATION DU POSTE COMPTABLE                                                                                                                      JEAN MARIE
+                                                                                                  DIRECTION GENERALE DES
+ Impôts fonciers Exemple                                                                                                                             SIGICI
+                                                                                                          IMPOTS
+  02 PARTIE VERSANTE
+  IDU :    -                                                RAISON SOCIALE :            KOFFI EXEMPLE AMANI
+  NCC : 1234567X                                            OBJET OU ACTIVITE : Propriétaires Immobiliers (Particuliers)
+  03 INFORMATIONS SUR LE PAIEMENT
+  MODE DE PAIEMENT : Espèces                                                                 MONTANT DU PAIEMENT :                                  150 000
+  REFERENCE :               ESP25010012345                                                   DATE OPERATION : 14/01/2025
+  REFERENCES DU RELEVE BANCAIRE / pour les paiements bancaires
+  Banque :        -                                                                          Date de l’ordre ou du dépôt : -
+  REFERENCES MOBILES / pour les paiements par mobile money
+  Opérateur mobile : -                                                                       Référence transaction :              -
+  04 IMPOTS ET TAXES PRIS EN CHARGE PAR CE PAIEMENT
+  #       Impôt                Période         Référence Déclaration            Désignation du montant payé                                                              Montant payé
+ 1        IFON                2025            2025000000011                    Avis de versement Impôt Foncier                                                                          100 000
+ 2        IFON                2025            2025000000022                    Avis de versement Impôt Foncier                                                                           50 000
+Document signé et horodaté électroniquement                                                           Contrôlez l’authenticité de ce document sur
+

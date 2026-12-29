@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"context"
 	"net/http"
 	"strings"
 
@@ -8,7 +9,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	authMiddleware "maagi/internal/modules/auth/interfaces/http/middleware"
+	"maagi/internal/modules/tax/application/interfaces"
 	"maagi/internal/modules/tax/application/services"
+	"maagi/internal/modules/tax/infrastructure/countrypack"
 	"maagi/internal/modules/tax/infrastructure/repositories"
 	"maagi/internal/modules/tax/presentation/handlers"
 	sharedDomain "maagi/internal/shared/domain"
@@ -102,7 +105,82 @@ type taxRoutesConfig struct {
 	declaration   services.AgencyDeclarationSettings
 	ownerResolver handlers.OwnerResolver
 	planNotifier  services.FundingPlanNotifier
+	releaser      services.ReserveReleaser
 	proofs        *services.WithholdingProofService
+	reserves      services.OwnerReserveReader
+	receipts      *services.ReceiptLookupService
+	fileLinks     services.OwnerTaxFileLinks
+	taskSync      services.TaxTaskSyncTrigger
+	statementRead *services.StatementReading
+	docNotifier   services.DocumentRequestNotifier
+	fileReader    services.OwnerTaxReceiptFiles
+	// The owner's tax report (P0.5c).
+	reportRenderer services.OwnerTaxReportRenderer
+	reportNotifier services.OwnerTaxReportNotifier
+	reportAgency   services.OwnerTaxNoticeAgency
+	reportCountry  services.TenantCountryResolver
+	reportSink     func(*services.OwnerTaxReportService)
+	servicePoster  services.TaxServiceChargePoster
+	declFees       interfaces.DeclarationFeePoster
+}
+
+// WithDeclarationFees supplies charging a filed property declaration's fee to the owner's account (the financial
+// module). Without it declarations are filed and nothing is charged.
+func WithDeclarationFees(p interfaces.DeclarationFeePoster) TaxRoutesOption {
+	return func(c *taxRoutesConfig) { c.declFees = p }
+}
+
+// WithTaxServiceCharges supplies posting the expanded tax service's charges to the owner's account (the financial
+// module). Without it work is recorded and nothing is charged.
+func WithTaxServiceCharges(p services.TaxServiceChargePoster) TaxRoutesOption {
+	return func(c *taxRoutesConfig) { c.servicePoster = p }
+}
+
+// WithTaxFileReader supplies reading stored files (the files module), to put documents in the document pack. Without
+// it the pack holds only its contents list.
+func WithTaxFileReader(r services.OwnerTaxReceiptFiles) TaxRoutesOption {
+	return func(c *taxRoutesConfig) { c.fileReader = r }
+}
+
+// WithOwnerTaxReports supplies what the owner's tax report needs beyond the tax records: the printer (the agency's
+// tax statement template), the owner's messages, the agency's name and language, the agency's country; sink receives
+// the built service (the schedule sends through it). Without the printer the report is shown but not printed or sent.
+func WithOwnerTaxReports(renderer services.OwnerTaxReportRenderer, notifier services.OwnerTaxReportNotifier, agency services.OwnerTaxNoticeAgency,
+	country services.TenantCountryResolver, sink func(*services.OwnerTaxReportService)) TaxRoutesOption {
+	return func(c *taxRoutesConfig) {
+		c.reportRenderer, c.reportNotifier, c.reportAgency, c.reportCountry, c.reportSink = renderer, notifier, agency, country, sink
+	}
+}
+
+// WithDocumentRequestNotifier supplies the owner's message of a request for documents (P0.5b2). Without it a request
+// to the owner is recorded and the owner sees it in the portal, but no message goes.
+func WithDocumentRequestNotifier(n services.DocumentRequestNotifier) TaxRoutesOption {
+	return func(c *taxRoutesConfig) { c.docNotifier = n }
+}
+
+// WithStatementReading supplies reading a DGI account statement from its file (P0.5d): the files module, the PDF text
+// extractor and the country pack's reader. Without it action read_file answers tax.statement.reading_unavailable.
+func WithStatementReading(r services.StatementReading) TaxRoutesOption {
+	return func(c *taxRoutesConfig) { c.statementRead = &r }
+}
+
+// WithReceiptLookup supplies the DGI receipt lookup: the QR code of an uploaded receipt is read, and a receipt with
+// a link is read from the DGI in the background where the lookup is on. Without it a receipt is typed by hand.
+func WithReceiptLookup(svc *services.ReceiptLookupService) TaxRoutesOption {
+	return func(c *taxRoutesConfig) { c.receipts = svc }
+}
+
+// WithOwnerTaxFileLinks supplies the link to a stored file (the files module's presigned URL) for the owner portal's
+// verified receipts (GET /owners/me/tax/receipts/{id}/file). Without it that endpoint answers tax.receipt.not_found.
+func WithOwnerTaxFileLinks(l services.OwnerTaxFileLinks) TaxRoutesOption {
+	return func(c *taxRoutesConfig) { c.fileLinks = l }
+}
+
+// WithOwnerReserveReader supplies the owners' tax reserves (read from the financial module's ledger by the
+// bootstrap) for the payment funding of instalments on GET /tax/obligations. Without it the funding fields
+// stay at zero (every payable amount reads as a shortfall).
+func WithOwnerReserveReader(r services.OwnerReserveReader) TaxRoutesOption {
+	return func(c *taxRoutesConfig) { c.reserves = r }
 }
 
 // WithWithholdingProofs supplies the renter withholding proof service (built by the bootstrap with its
@@ -122,6 +200,13 @@ func WithOwnerResolver(fn handlers.OwnerResolver) TaxRoutesOption {
 // WithFundingPlanNotifier supplies the notifier that tells an owner a plan version waits for sign-off.
 func WithFundingPlanNotifier(n services.FundingPlanNotifier) TaxRoutesOption {
 	return func(c *taxRoutesConfig) { c.planNotifier = n }
+}
+
+// WithReserveReleaser supplies the poster that releases a plan's tax reserve to the owner's available funds
+// (year close, termination), implemented over the financial module by the bootstrap. Without it a release
+// answers with tax.funding_plan.reserve_unavailable and a termination releases nothing.
+func WithReserveReleaser(r services.ReserveReleaser) TaxRoutesOption {
+	return func(c *taxRoutesConfig) { c.releaser = r }
 }
 
 // WithAgencyDeclarationSettings supplies the agency's overrides of the internal declaration calendar.
@@ -193,6 +278,7 @@ func SetupTaxRoutesWithServices(
 	if authMw != nil {
 		api.Use(taxPermissionGate(authMw.RequirePermission))
 	}
+	api.Use(taxTaskSyncAfterWrite(cfg.taskSync))
 
 	// Property Tax Account Routes (/api/v1/tax/accounts)
 	// Owner-level tax registration accounts (NCC/Tax ID per jurisdiction)
@@ -238,12 +324,24 @@ func SetupTaxRoutesWithServices(
 	if country == nil {
 		country = func(*gin.Context, sharedDomain.ID) string { return "" }
 	}
-	fiscalHandler := handlers.NewFiscalHandler(services.NewFiscalService(
+	fiscalService := services.NewFiscalService(
 		repositories.NewSqlcPropertyFiscalProfileRepository(pool),
 		repositories.NewSqlcTaxableAssetRepository(pool),
 		database.NewPgxTxManager(pool),
 		nil,
-	).WithFeePolicy(cfg.agencyPolicy, repositories.NewSqlcDeclarationFeeReader(pool), repositories.NewSqlcPropertyTaxAccountRepository(pool, nil)).WithDeclarationSettings(cfg.declaration), country)
+	).WithFeePolicy(cfg.agencyPolicy, repositories.NewSqlcDeclarationFeeReader(pool), repositories.NewSqlcPropertyTaxAccountRepository(pool, nil)).WithDeclarationSettings(cfg.declaration)
+	fiscalHandler := handlers.NewFiscalHandler(fiscalService, country)
+
+	// Property declarations on the tax files (P1.3): reads tax:view, writes tax:manage through the method gate.
+	declarationHandler := handlers.NewPropertyDeclarationHandler(services.NewPropertyDeclarationService(
+		repositories.NewSqlcPropertyDeclarationRepository(pool), fiscalService, propertyTaxAccountService, cfg.declFees,
+	), country)
+	api.GET("/tax/property-declarations", declarationHandler.ListDeclarations)
+	api.POST("/tax/property-declarations", declarationHandler.CreateDeclaration)
+	api.GET("/tax/property-declarations/:id", declarationHandler.GetDeclaration)
+	api.PATCH("/tax/property-declarations/:id", declarationHandler.UpdateDeclaration)
+	api.GET("/tax/declaration-campaigns", declarationHandler.ListCampaigns)
+	api.POST("/tax/declaration-campaigns", declarationHandler.StartCampaign)
 
 	fiscalProfiles := api.Group("/tax/fiscal-profiles")
 	{
@@ -276,6 +374,7 @@ func SetupTaxRoutesWithServices(
 	if cfg.planNotifier != nil {
 		fundingService.WithNotifier(cfg.planNotifier)
 	}
+	fundingService.WithReserve(repositories.NewSqlcSetAsideRepository(pool), cfg.releaser)
 	fundingHandler := handlers.NewFundingPlanHandler(fundingService, cfg.ownerResolver)
 	fundingPlans := api.Group("/tax/funding-plans")
 	{
@@ -317,20 +416,160 @@ func SetupTaxRoutesWithServices(
 
 	// Fiscal years, yearly tax files, DGI notices and instalments (property tax redesign P0.2). Reads are
 	// tax:view and writes tax:manage through the method gate above.
-	dossierHandler := handlers.NewDossierHandler(services.NewDossierService(
-		repositories.NewSqlcDossierRepository(pool),
+	dossierRepo := repositories.NewSqlcDossierRepository(pool)
+	// The catch-up schedule and arrears payment plans (P0.4g): on the tax file, the register, Pay tax and the report.
+	catchUpService := services.NewCatchUpService(repositories.NewSqlcCatchUpRepository(pool), cfg.reportCountry)
+	txManager := database.NewPgxTxManager(pool)
+	var taxEvents services.EventSaver
+	if outboxStore != nil {
+		taxEvents = outboxStore
+	}
+	paymentRecordRepo := repositories.NewSqlcTaxPaymentRecordRepository(pool)
+	allocationRepo := repositories.NewSqlcTaxPaymentAllocationRepository(pool)
+	paymentRecordService := services.NewTaxPaymentRecordService(dossierRepo, paymentRecordRepo, allocationRepo, txManager, taxEvents)
+	dossierService := services.NewDossierService(
+		dossierRepo,
 		repositories.NewSqlcTaxableAssetRepository(pool),
 		propertyTaxAccountService,
 		nil,
-	), country)
+	).WithPaymentFunding(allocationRepo, cfg.reserves).
+		WithPaymentRecords(paymentRecordService).
+		WithCatchUp(catchUpService)
+	// Property tax paid through owner expenses, linked to the tax files (P0.4e).
+	expenseLinkService := services.NewTaxExpenseLinkService(repositories.NewSqlcExpenseLinkRepository(pool), paymentRecordRepo, dossierRepo, allocationRepo, txManager)
+	dossierService.WithExpenseLinks(expenseLinkService)
+	dossierHandler := handlers.NewDossierHandler(dossierService, country)
+
+	// Owner portal: the authenticated owner's own tax files and the files of their verified receipts (P0.4d, R6).
+	// Like the funding plans there is no tax permission: the owner resolves from the portal user and only their own
+	// tax files and receipts are visible.
+	ownerTaxPortalService := services.NewOwnerTaxPortalService(repositories.NewSqlcOwnerTaxPortalRepository(pool), dossierService, cfg.fileLinks)
+	ownerTaxPortal := handlers.NewOwnerTaxPortalHandler(ownerTaxPortalService, cfg.ownerResolver)
+	portal.GET("/owners/me/tax/files", ownerTaxPortal.ListMyFiles)
+	portal.GET("/owners/me/tax/receipts/:id/file", ownerTaxPortal.GetMyReceiptFile)
 	api.GET("/tax/fiscal-years", dossierHandler.ListFiscalYears)
 	api.POST("/tax/fiscal-years", dossierHandler.OpenFiscalYear)
 	api.GET("/tax/dossiers", dossierHandler.ListDossiers)
 	api.GET("/tax/dossiers/:id", dossierHandler.GetDossier)
+	api.PATCH("/tax/dossiers/:id", dossierHandler.UpdateDossier)
 	api.POST("/tax/notices", dossierHandler.RecordNotice)
 	api.GET("/tax/notices/:id", dossierHandler.GetNotice)
 	api.PATCH("/tax/notices/:id", dossierHandler.UpdateNotice)
 	api.GET("/tax/obligations", dossierHandler.ListObligations)
+
+	// The tax status register (P0.5a): one row per tax file of a fiscal year, read from the records.
+	registerService := services.NewTaxRegisterService(repositories.NewSqlcTaxRegisterRepository(pool), dossierRepo, cfg.reserves, allocationRepo).
+		WithCatchUp(catchUpService)
+	registerHandler := handlers.NewTaxRegisterHandler(dossierHandler, registerService)
+	api.GET("/tax/register", registerHandler.GetRegister)
+	arrearsPlanHandler := handlers.NewArrearsPlanHandler(catchUpService, country)
+	api.GET("/tax/accounts/:id/arrears-plans", arrearsPlanHandler.ListPlans)
+	api.POST("/tax/arrears-plans", arrearsPlanHandler.CreatePlan)
+	api.PATCH("/tax/arrears-plans/:id", arrearsPlanHandler.UpdatePlan)
+	expenseLinkHandler := handlers.NewExpenseLinkHandler(expenseLinkService, country)
+	api.GET("/tax/expense-links", expenseLinkHandler.ListExpenseLinks)
+	api.POST("/tax/expense-links", expenseLinkHandler.CreateExpenseLinks)
+	api.PATCH("/tax/expense-links/:id", expenseLinkHandler.UpdateExpenseLink)
+
+	// A taxpayer's documents and the tax certificates (P0.5b).
+	// P0.5b2: the owners' tax authorizations, the visit sheet, requests to the owner and the owner portal's documents.
+	documentService := services.NewTaxDocumentService(repositories.NewSqlcTaxDocumentRepository(pool), countrypack.CertificateKindsFor, txManager).
+		WithAuthorizations(repositories.NewSqlcTaxAuthorizationRepository(pool)).
+		WithOwnerRequests(cfg.docNotifier, nil).
+		WithFileLinks(cfg.fileLinks).
+		WithFileReader(cfg.fileReader).
+		WithAccountNumbers(func(ctx context.Context, tenantID, profileID, by sharedDomain.ID, reason string) (string, error) {
+			full, err := propertyTaxAccountService.GetAccountFull(ctx, profileID, tenantID, by, reason)
+			if err != nil {
+				return "", err
+			}
+			return full.AccountNumber, nil
+		})
+	documentHandler := handlers.NewTaxDocumentHandler(documentService, country).WithOwnerResolver(cfg.ownerResolver)
+	api.GET("/tax/authorizations", documentHandler.ListAuthorizations)
+	api.POST("/tax/authorizations", documentHandler.CreateAuthorization)
+	api.PATCH("/tax/authorizations/:id", documentHandler.UpdateAuthorization)
+	api.GET("/tax/office-visits", documentHandler.GetOfficeVisit)
+	portal.GET("/owners/me/tax/documents", documentHandler.GetMyDocuments)
+	portal.GET("/owners/me/tax/documents/file", documentHandler.GetMyDocumentFile)
+	portal.PATCH("/owners/me/tax/documents", taxTaskSyncAfterWrite(cfg.taskSync), documentHandler.AnswerMyDocument)
+	portal.PATCH("/owners/me/tax/authorizations/:id", documentHandler.DecideMyAuthorization)
+	// The expanded tax service (P0.5e): certificates and visits are its work; the report lists the year's work.
+	expandedService := services.NewTaxExpandedService(repositories.NewSqlcTaxServiceRepository(pool), cfg.reportCountry, cfg.servicePoster)
+	documentService.WithWork(expandedService)
+	serviceHandler := handlers.NewTaxServiceHandler(documentHandler, expandedService)
+	api.GET("/tax/service-prices", serviceHandler.GetPrices)
+	api.PUT("/tax/service-prices", serviceHandler.PutPrices)
+	api.GET("/tax/owner-services", serviceHandler.GetOwnerServices)
+	api.PUT("/tax/owner-services", serviceHandler.PutOwnerServices)
+	api.GET("/tax/service-items", serviceHandler.ListWork)
+	api.POST("/tax/service-items", serviceHandler.RecordWork)
+	api.DELETE("/tax/service-items/:id", serviceHandler.DeleteWork)
+	api.GET("/tax/service-report", serviceHandler.GetReport)
+	api.POST("/tax/office-visits", serviceHandler.RecordOfficeVisit)
+
+	// The owner's tax report and the document pack (P0.5c).
+	reportService := services.NewOwnerTaxReportService(repositories.NewSqlcOwnerTaxReportRepository(pool), registerService, ownerTaxPortalService,
+		documentService, cfg.reportCountry, cfg.reportAgency).WithRenderer(cfg.reportRenderer).WithNotifier(cfg.reportNotifier, nil).WithWork(expandedService)
+	if cfg.reportSink != nil {
+		cfg.reportSink(reportService)
+	}
+	reportHandler := handlers.NewOwnerTaxReportHandler(documentHandler, reportService)
+	serviceHandler.WithDefaultYear(func(ctx context.Context, tenantID sharedDomain.ID) (int, error) {
+		return reportService.DefaultYear(ctx, tenantID, nil)
+	})
+	api.GET("/tax/owner-reports", reportHandler.GetReport)
+	api.POST("/tax/owner-reports", reportHandler.CreateReport)
+	api.GET("/tax/owner-reports/:id/file", reportHandler.GetReportFile)
+	api.GET("/tax/accounts/:id/document-pack", reportHandler.GetDocumentPack)
+	portal.GET("/owners/me/tax/report", reportHandler.GetMyReport)
+	portal.GET("/owners/me/tax/document-pack", reportHandler.GetMyDocumentPack)
+	api.GET("/tax/accounts/:id/documents", documentHandler.GetDocuments)
+	api.PATCH("/tax/accounts/:id/documents", documentHandler.UpdateDocuments)
+	api.POST("/tax/certificates", documentHandler.CreateCertificate)
+	api.PATCH("/tax/certificates/:id", documentHandler.UpdateCertificate)
+	api.DELETE("/tax/certificates/:id", documentHandler.DeleteCertificate)
+
+	// DGI account statements typed by hand and recorded once (property tax redesign P0.4f).
+	dgiStatements := services.NewDgiStatementService(
+		repositories.NewSqlcDgiStatementRepository(pool, encryptor),
+		dossierRepo,
+		paymentRecordRepo,
+		repositories.NewSqlcTaxCreditRepository(pool),
+		repositories.NewSqlcPropertyTaxAccountRepository(pool, encryptor),
+		propertyTaxAccountService,
+		nil,
+		txManager,
+		taxEvents,
+	)
+	if cfg.statementRead != nil {
+		dgiStatements.WithReading(*cfg.statementRead)
+	}
+	statementHandler := handlers.NewDgiStatementHandler(dgiStatements, country)
+	api.POST("/tax/account-statements", statementHandler.Create)
+	api.GET("/tax/account-statements", statementHandler.List)
+	api.GET("/tax/account-statements/:id", statementHandler.Get)
+	api.PATCH("/tax/account-statements/:id", statementHandler.Update)
+
+	// DGI receipts and the payments they prove (property tax redesign P0.4d). The receipts also back the payments
+	// by the owner typed with a receipt number.
+	receiptService := services.NewTaxReceiptService(
+		repositories.NewSqlcTaxReceiptRepository(pool),
+		repositories.NewSqlcPropertyTaxAccountRepository(pool, encryptor),
+		txManager,
+		taxEvents,
+	)
+	if cfg.receipts != nil {
+		receiptService.WithReader(cfg.receipts).WithLinkReader(cfg.receipts)
+	}
+	paymentRecordService.WithReceipts(receiptService)
+	receiptHandler := handlers.NewTaxReceiptHandler(receiptService, country)
+	api.POST("/tax/receipts", receiptHandler.Create)
+	api.GET("/tax/receipts", receiptHandler.List)
+	api.GET("/tax/receipts/candidates", receiptHandler.Candidates)
+	api.GET("/tax/receipts/:id", receiptHandler.Get)
+	api.PATCH("/tax/receipts/:id", receiptHandler.Update)
+	api.DELETE("/tax/receipts/:id", receiptHandler.Delete)
 
 	// Property Tax Assessment Routes (/api/v1/tax/assessments)
 	taxAssessments := api.Group("/tax/assessments")

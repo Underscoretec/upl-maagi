@@ -30,7 +30,7 @@
 WITH acc AS (
     SELECT oa.id, oa.owner_id, oa.owner_name, oa.currency, oa.primary_bank_account_id,
            COALESCE(o.owner_code, '') AS owner_code,
-           COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') = 'individual'
+           COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') IN ('individual', 'individual_enterprise')
                          THEN NULLIF(o.salutation, '') END, '') AS owner_salutation
     FROM financial.owner_accounts oa
     LEFT JOIN owner.owners o ON o.id = oa.owner_id
@@ -166,7 +166,7 @@ SELECT
     ), 0)::bigint AS commission,
     i.period_start AS rent_period_start,
     COALESCE(i.client_name, '')::text AS renter_name,
-    COALESCE(CASE WHEN COALESCE(rr.renter_type, 'individual') = 'individual'
+    COALESCE(CASE WHEN COALESCE(rr.renter_type, 'individual') IN ('individual', 'individual_enterprise')
                   THEN NULLIF(rr.salutation, '') END, '')::text AS renter_salutation,
     COALESCE(pr.title, '')::text AS property_title,
     COALESCE(u.unit_number, '')::text AS unit_number,
@@ -221,7 +221,7 @@ SELECT
     COALESCE(py.payment_method, '')::text AS method,
     COALESCE((py.amount_json->>'amount')::bigint, 0)::bigint AS amount,
     COALESCE(i.client_name, '')::text AS renter_name,
-    COALESCE(CASE WHEN COALESCE(rr.renter_type, 'individual') = 'individual'
+    COALESCE(CASE WHEN COALESCE(rr.renter_type, 'individual') IN ('individual', 'individual_enterprise')
                   THEN NULLIF(rr.salutation, '') END, '')::text AS renter_salutation,
     COALESCE(pr.title, '')::text AS property_title,
     COALESCE(u.unit_number, '')::text AS unit_number,

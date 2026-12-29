@@ -197,7 +197,7 @@ func (q *Queries) ListOwnerRecoveryPlanInstalments(ctx context.Context, arg List
 const listOwnerRecoveryPlans = `-- name: ListOwnerRecoveryPlans :many
 SELECT p.id, p.owner_id,
        COALESCE(oa.owner_name, '')::text AS owner_name,
-       COALESCE(CASE WHEN COALESCE(NULLIF(own.owner_type, ''), 'individual') = 'individual' THEN NULLIF(own.salutation, '') END, '')::text AS owner_salutation,
+       COALESCE(CASE WHEN COALESCE(NULLIF(own.owner_type, ''), 'individual') IN ('individual', 'individual_enterprise') THEN NULLIF(own.salutation, '') END, '')::text AS owner_salutation,
        p.currency, p.total_amount, p.debt_amount, p.agreement_ref, p.notes,
        p.status::text AS status,
        p.created_at,

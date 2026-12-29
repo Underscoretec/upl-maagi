@@ -63,11 +63,6 @@ WHERE tenant_id = $1
   AND (last_reminder_date IS NULL OR last_reminder_date <= $3)
 ORDER BY due_date ASC;
 
--- name: FindPendingInstallmentsDueWithin :many
--- Cross-tenant: routed through the SECURITY DEFINER function (app_user is NOBYPASSRLS, and
--- tax_installments is FORCE RLS). Runs under RunInSystemTx (no tenant GUC).
-SELECT * FROM tax.list_pending_installments_due_within($1);
-
 -- name: FindInstallmentsForReminders :many
 -- Cross-tenant (reminder scheduler): routed through the SECURITY DEFINER function under
 -- RunInSystemTx. Returns SETOF tax.tax_installments so the repo reuses taxInstallmentToDomain.

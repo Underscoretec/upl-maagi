@@ -26,10 +26,7 @@ func TestRiverJobHost_AllModulesRegisterIntoOneClient(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	taxCfg, err := taxJobs.TaxInstallmentJobConfig(w, nil, "", 0, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	taxCfg := taxJobs.TaxQueueJobConfig(w, nil)
 	for module, cfg := range map[string]*river.Config{
 		"financial.invoices": financialJobs.InvoiceJobConfig(w, nil, nil, 0, nil),
 		"financial.sweeps":   sweepCfg,

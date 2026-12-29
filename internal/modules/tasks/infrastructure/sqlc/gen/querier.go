@@ -11,6 +11,8 @@ import (
 type Querier interface {
 	CreateTask(ctx context.Context, arg CreateTaskParams) error
 	GetTaskByID(ctx context.Context, arg GetTaskByIDParams) (TaskTask, error)
+	// The tasks a source module holds open (not done or cancelled), for its sync.
+	ListOpenSourcedTasks(ctx context.Context, arg ListOpenSourcedTasksParams) ([]TaskTask, error)
 	MarkTaskOverdueNotified(ctx context.Context, arg MarkTaskOverdueNotifiedParams) (int64, error)
 	MarkTaskReminderSent(ctx context.Context, arg MarkTaskReminderSentParams) (int64, error)
 	UpdateTask(ctx context.Context, arg UpdateTaskParams) (int64, error)

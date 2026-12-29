@@ -219,6 +219,7 @@ func buildPreviewReport(results []*importDomain.ProcessResult, dryRun bool) *Pre
 			"warning_owner_manager_salutation_ignored",
 			"warning_renter_salutation_unknown",
 			"warning_prospect_salutation_unknown",
+			"warning_legal_form_unknown",
 		}
 		for _, wk := range warningKeys {
 			if warnMsg, ok := r.Metadata[wk].(string); ok && warnMsg != "" {

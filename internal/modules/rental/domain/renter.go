@@ -11,28 +11,32 @@ import (
 	"maagi/internal/shared/domain"
 )
 
-// RenterType defines the type of renter (individual or legal entity)
+// RenterType is the renter's party category (shared domain PartyCategory*): individual and
+// individual_enterprise are natural persons, every other category an organisation.
 type RenterType string
 
 const (
-	RenterTypeIndividual  RenterType = "individual"
-	RenterTypeCompany     RenterType = "company"
+	RenterTypeIndividual           RenterType = domain.PartyCategoryIndividual
+	RenterTypeIndividualEnterprise RenterType = domain.PartyCategoryIndividualEnterprise
+	RenterTypeCompany              RenterType = domain.PartyCategoryCompany
+	RenterTypeNonprofit            RenterType = domain.PartyCategoryNonprofit
+	RenterTypePublicBody           RenterType = domain.PartyCategoryPublicBody
+	RenterTypeOtherOrganization    RenterType = domain.PartyCategoryOtherOrganization
+	// Replaced by nonprofit and public_body (migrated); still read so that a row written before the
+	// migration scans.
 	RenterTypeAssociation RenterType = "association"
 	RenterTypeGovernment  RenterType = "government"
 )
 
 // IsValid checks if the renter type is valid
 func (rt RenterType) IsValid() bool {
-	switch rt {
-	case RenterTypeIndividual, RenterTypeCompany, RenterTypeAssociation, RenterTypeGovernment:
-		return true
-	}
-	return false
+	return domain.IsRenterCategory(string(rt)) || rt == RenterTypeAssociation || rt == RenterTypeGovernment
 }
 
-// IsCompanyType returns true if the renter is a legal entity (not individual)
+// IsCompanyType returns true if the renter is an organisation (named by its company name, acting through
+// a contact person); individuals and sole proprietors are natural persons.
 func (rt RenterType) IsCompanyType() bool {
-	return rt == RenterTypeCompany || rt == RenterTypeAssociation || rt == RenterTypeGovernment
+	return domain.IsOrganizationCategory(string(rt)) || rt == RenterTypeAssociation || rt == RenterTypeGovernment
 }
 
 // Renter represents detailed renter information for the rental system
@@ -57,9 +61,17 @@ type Renter struct {
 	CompanyName        *string    `json:"company_name,omitempty"`
 	RegistrationNumber *string    `json:"registration_number,omitempty"`
 	ContactPersonName  *string    `json:"contact_person_name,omitempty"`
+	// PostalAddress is where mail is sent (a post office box in some countries); nil when unknown.
+	PostalAddress *domain.PostalAddress `json:"postal_address,omitempty"`
 	// Salutation is the title code (mr, mrs, miss, dr, me, pr) of the renter when a
 	// person, or of the contact person when a company. nil = none.
 	Salutation *string `json:"salutation"`
+	// LegalForm is an organisation renter's legal form, a code of the country pack's legal forms (sarl,
+	// sas, gie, ...); nil when unknown and always nil for a natural person.
+	LegalForm *string `json:"legal_form"`
+	// TaxNumber is the renter's tax number (Côte d'Ivoire: the NCC), for every renter but a private
+	// individual; its format comes from the country pack. Nil when unknown.
+	TaxNumber *string `json:"tax_number"`
 
 	// Personal Information (required for individual, optional for company)
 	FirstName      *string    `json:"first_name,omitempty"`
@@ -181,8 +193,8 @@ func (rp *Renter) UpdatePersonalInfo(
 	updatedBy domain.ID,
 ) error {
 
-	// For individual renters, first_name and last_name are required
-	if rp.RenterType == RenterTypeIndividual || rp.RenterType == "" {
+	// For natural persons (individuals and sole proprietors), first_name and last_name are required
+	if !rp.RenterType.IsCompanyType() {
 		if firstName == "" {
 			return domain.NewDomainError("NAME_REQUIRED", "first name is required for individual renters")
 		}
@@ -758,9 +770,9 @@ func (rp *Renter) GetFullName() string {
 	return rp.DisplayName()
 }
 
-// IsIndividual returns true if this is an individual renter
+// IsIndividual returns true if this renter is a natural person (an individual or a sole proprietor)
 func (rp *Renter) IsIndividual() bool {
-	return rp.RenterType == RenterTypeIndividual || rp.RenterType == ""
+	return !rp.RenterType.IsCompanyType()
 }
 
 // IsCompany returns true if this is a company/legal entity renter

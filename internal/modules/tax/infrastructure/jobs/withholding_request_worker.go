@@ -73,7 +73,7 @@ func WithholdingRequestJobConfig(workers *river.Workers, svc *taxServices.Withho
 		workers = river.NewWorkers()
 	}
 	river.AddWorker(workers, &withholdingRequestWorker{svc: svc, tenants: tenants, logger: logger, now: time.Now})
-	// The tax queue is declared by the instalment job's config (TaxInstallmentJobConfig); this job only
+	// The tax queue is declared by TaxQueueJobConfig; this job only
 	// adds its worker and schedule to it.
 	return &river.Config{
 		Schema:  "jobs",

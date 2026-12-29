@@ -24,8 +24,8 @@ import (
 	"fmt"
 
 	engagementDomain "maagi/internal/modules/engagement/domain"
-	financialDomain "maagi/internal/modules/financial/domain"
 	financialServices "maagi/internal/modules/financial/application/services"
+	financialDomain "maagi/internal/modules/financial/domain"
 	"maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
 	"maagi/internal/shared/infrastructure/messaging/inbox"
@@ -38,20 +38,30 @@ import (
 // a rental or tax engagement is closed/terminated.
 type EngagementTerminatedOwnerAccountHandler struct {
 	ownerAccountService *financialServices.OwnerAccountService
+	engagements         OwnerEngagementLister
 	logger              domain.Logger
 	inboxStore          inbox.Store
 	pilotPool           *pgxpool.Pool
 }
 
+// OwnerEngagementLister lists an owner's engagements. The owner account spans all
+// the owner's properties, so it is finalised only when the owner has no active
+// engagement left.
+type OwnerEngagementLister interface {
+	FindByOwnerID(ctx context.Context, ownerID, tenantID domain.ID) ([]*engagementDomain.Engagement, error)
+}
+
 // NewEngagementTerminatedOwnerAccountHandler creates a new handler.
 func NewEngagementTerminatedOwnerAccountHandler(
 	ownerAccountService *financialServices.OwnerAccountService,
+	engagements OwnerEngagementLister,
 	logger domain.Logger,
 	inboxStore inbox.Store,
 	pilotPool *pgxpool.Pool,
 ) *EngagementTerminatedOwnerAccountHandler {
 	return &EngagementTerminatedOwnerAccountHandler{
 		ownerAccountService: ownerAccountService,
+		engagements:         engagements,
 		logger:              logger,
 		inboxStore:          inboxStore,
 		pilotPool:           pilotPool,
@@ -159,6 +169,17 @@ func (h *EngagementTerminatedOwnerAccountHandler) finaliseOwnerAccount(
 		return nil
 	}
 
+	// The account spans all the owner's properties: another active engagement keeps it open.
+	if active, err := h.ownerHasActiveEngagement(ctx, closedEvent.OwnerID, tenantID, closedEvent.EngagementID); err != nil {
+		return fmt.Errorf("failed to list the owner's engagements: %w", err)
+	} else if active {
+		h.logger.Info("EngagementTerminatedOwnerAccountHandler: the owner has another active engagement, account left as is",
+			domain.Field{Key: "owner_id", Value: closedEvent.OwnerID.String()},
+			domain.Field{Key: "engagement_id", Value: closedEvent.EngagementID.String()},
+		)
+		return nil
+	}
+
 	// Determine target status based on balance:
 	//   balance == 0 → closed         (clean termination)
 	//   balance  > 0 → pending_payout (agency owes owner outstanding balance)
@@ -215,16 +236,35 @@ func (h *EngagementTerminatedOwnerAccountHandler) finaliseOwnerAccount(
 	return nil
 }
 
+// ownerHasActiveEngagement reports whether the owner has an active engagement other
+// than the one that closed. Without a lister it answers true: the account is left as is.
+func (h *EngagementTerminatedOwnerAccountHandler) ownerHasActiveEngagement(ctx context.Context, ownerID, tenantID, closedID domain.ID) (bool, error) {
+	if h.engagements == nil {
+		return true, nil
+	}
+	engagements, err := h.engagements.FindByOwnerID(ctx, ownerID, tenantID)
+	if err != nil {
+		return false, err
+	}
+	for _, e := range engagements {
+		if e.ID != closedID && e.Status == engagementDomain.EngagementStatusActive {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // RegisterEngagementTerminatedOwnerAccountHandler registers this handler with the
 // event bus alongside existing financial event handlers.
 func RegisterEngagementTerminatedOwnerAccountHandler(
 	eventBus domain.EventBus,
 	ownerAccountService *financialServices.OwnerAccountService,
+	engagements OwnerEngagementLister,
 	logger domain.Logger,
 	inboxStore inbox.Store,
 	pilotPool *pgxpool.Pool,
 ) error {
-	handler := NewEngagementTerminatedOwnerAccountHandler(ownerAccountService, logger, inboxStore, pilotPool)
+	handler := NewEngagementTerminatedOwnerAccountHandler(ownerAccountService, engagements, logger, inboxStore, pilotPool)
 
 	if err := eventBus.Subscribe(handler.GetEventType(), handler); err != nil {
 		return fmt.Errorf("failed to subscribe engagement terminated owner account handler: %w", err)

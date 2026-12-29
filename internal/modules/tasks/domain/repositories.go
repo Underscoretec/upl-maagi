@@ -37,6 +37,10 @@ type TaskFilter struct {
 	RelatedEntityType string
 	RelatedEntityID   *domain.ID
 
+	// Source keeps the tasks a module opened ("tax"); SourceKeyPrefix narrows to keys starting with it.
+	Source          string
+	SourceKeyPrefix string
+
 	Limit  int
 	Offset int
 }
@@ -47,6 +51,8 @@ type TaskRepository interface {
 	Update(ctx context.Context, task *Task) error
 	FindByID(ctx context.Context, id, tenantID domain.ID) (*Task, error)
 	List(ctx context.Context, filter TaskFilter) ([]*Task, int64, error)
+	// ListOpenBySource returns the tasks a source module holds open (not done or cancelled).
+	ListOpenBySource(ctx context.Context, tenantID domain.ID, source string) ([]*Task, error)
 
 	// MarkReminderSent/MarkOverdueNotified are narrow, idempotency-marker
 	// writes used by the River reminder/overdue sweep (infrastructure/jobs) —

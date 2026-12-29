@@ -114,7 +114,7 @@ func (q *Queries) DeleteTaxPayment(ctx context.Context, id pgtype.UUID) (int64, 
 }
 
 const findLateTaxPayments = `-- name: FindLateTaxPayments :many
-SELECT id, tenant_id, tax_account_id, assessment_id, declaration_id, property_id, payment_number, payment_reference, payment_type, payment_amount_amount, payment_amount_currency, payment_date, payment_method, transaction_reference, bank_reference, check_number, receipt_number, receipt_date, receipt_url, paid_by, payer_name, payer_id, allocated_to_principal_amount, allocated_to_principal_currency, allocated_to_penalty_amount, allocated_to_penalty_currency, allocated_to_interest_amount, allocated_to_interest_currency, status, processed_date, confirmation_number, is_refund, refund_reason, original_payment_id, is_reconciled, is_late, days_late, penalty_applied_amount, penalty_applied_currency, tax_year, quarter, period_start, period_end, notes, metadata, created_at, updated_at, created_by, updated_by, version FROM tax.tax_payments
+SELECT id, tenant_id, tax_account_id, assessment_id, declaration_id, property_id, payment_number, payment_reference, payment_type, payment_amount_amount, payment_amount_currency, payment_date, payment_method, transaction_reference, bank_reference, check_number, receipt_number, receipt_date, receipt_url, paid_by, payer_name, payer_id, allocated_to_principal_amount, allocated_to_principal_currency, allocated_to_penalty_amount, allocated_to_penalty_currency, allocated_to_interest_amount, allocated_to_interest_currency, status, processed_date, confirmation_number, is_refund, refund_reason, original_payment_id, is_reconciled, is_late, days_late, penalty_applied_amount, penalty_applied_currency, tax_year, quarter, period_start, period_end, notes, metadata, created_at, updated_at, created_by, updated_by, version, installment_id, source, dossier_id, statement_id, payment_group_id, receipt_status, receipt_id FROM tax.tax_payments
 WHERE tenant_id = $1 AND is_late = true ORDER BY payment_date DESC
 `
 
@@ -178,6 +178,13 @@ func (q *Queries) FindLateTaxPayments(ctx context.Context, tenantID pgtype.UUID)
 			&i.CreatedBy,
 			&i.UpdatedBy,
 			&i.Version,
+			&i.InstallmentID,
+			&i.Source,
+			&i.DossierID,
+			&i.StatementID,
+			&i.PaymentGroupID,
+			&i.ReceiptStatus,
+			&i.ReceiptID,
 		); err != nil {
 			return nil, err
 		}
@@ -190,7 +197,7 @@ func (q *Queries) FindLateTaxPayments(ctx context.Context, tenantID pgtype.UUID)
 }
 
 const findTaxPaymentsByDateRange = `-- name: FindTaxPaymentsByDateRange :many
-SELECT id, tenant_id, tax_account_id, assessment_id, declaration_id, property_id, payment_number, payment_reference, payment_type, payment_amount_amount, payment_amount_currency, payment_date, payment_method, transaction_reference, bank_reference, check_number, receipt_number, receipt_date, receipt_url, paid_by, payer_name, payer_id, allocated_to_principal_amount, allocated_to_principal_currency, allocated_to_penalty_amount, allocated_to_penalty_currency, allocated_to_interest_amount, allocated_to_interest_currency, status, processed_date, confirmation_number, is_refund, refund_reason, original_payment_id, is_reconciled, is_late, days_late, penalty_applied_amount, penalty_applied_currency, tax_year, quarter, period_start, period_end, notes, metadata, created_at, updated_at, created_by, updated_by, version FROM tax.tax_payments
+SELECT id, tenant_id, tax_account_id, assessment_id, declaration_id, property_id, payment_number, payment_reference, payment_type, payment_amount_amount, payment_amount_currency, payment_date, payment_method, transaction_reference, bank_reference, check_number, receipt_number, receipt_date, receipt_url, paid_by, payer_name, payer_id, allocated_to_principal_amount, allocated_to_principal_currency, allocated_to_penalty_amount, allocated_to_penalty_currency, allocated_to_interest_amount, allocated_to_interest_currency, status, processed_date, confirmation_number, is_refund, refund_reason, original_payment_id, is_reconciled, is_late, days_late, penalty_applied_amount, penalty_applied_currency, tax_year, quarter, period_start, period_end, notes, metadata, created_at, updated_at, created_by, updated_by, version, installment_id, source, dossier_id, statement_id, payment_group_id, receipt_status, receipt_id FROM tax.tax_payments
 WHERE tenant_id = $1 AND payment_date BETWEEN $2 AND $3 ORDER BY payment_date DESC
 `
 
@@ -260,6 +267,13 @@ func (q *Queries) FindTaxPaymentsByDateRange(ctx context.Context, arg FindTaxPay
 			&i.CreatedBy,
 			&i.UpdatedBy,
 			&i.Version,
+			&i.InstallmentID,
+			&i.Source,
+			&i.DossierID,
+			&i.StatementID,
+			&i.PaymentGroupID,
+			&i.ReceiptStatus,
+			&i.ReceiptID,
 		); err != nil {
 			return nil, err
 		}
@@ -272,7 +286,7 @@ func (q *Queries) FindTaxPaymentsByDateRange(ctx context.Context, arg FindTaxPay
 }
 
 const findTaxPaymentsByStatus = `-- name: FindTaxPaymentsByStatus :many
-SELECT id, tenant_id, tax_account_id, assessment_id, declaration_id, property_id, payment_number, payment_reference, payment_type, payment_amount_amount, payment_amount_currency, payment_date, payment_method, transaction_reference, bank_reference, check_number, receipt_number, receipt_date, receipt_url, paid_by, payer_name, payer_id, allocated_to_principal_amount, allocated_to_principal_currency, allocated_to_penalty_amount, allocated_to_penalty_currency, allocated_to_interest_amount, allocated_to_interest_currency, status, processed_date, confirmation_number, is_refund, refund_reason, original_payment_id, is_reconciled, is_late, days_late, penalty_applied_amount, penalty_applied_currency, tax_year, quarter, period_start, period_end, notes, metadata, created_at, updated_at, created_by, updated_by, version FROM tax.tax_payments
+SELECT id, tenant_id, tax_account_id, assessment_id, declaration_id, property_id, payment_number, payment_reference, payment_type, payment_amount_amount, payment_amount_currency, payment_date, payment_method, transaction_reference, bank_reference, check_number, receipt_number, receipt_date, receipt_url, paid_by, payer_name, payer_id, allocated_to_principal_amount, allocated_to_principal_currency, allocated_to_penalty_amount, allocated_to_penalty_currency, allocated_to_interest_amount, allocated_to_interest_currency, status, processed_date, confirmation_number, is_refund, refund_reason, original_payment_id, is_reconciled, is_late, days_late, penalty_applied_amount, penalty_applied_currency, tax_year, quarter, period_start, period_end, notes, metadata, created_at, updated_at, created_by, updated_by, version, installment_id, source, dossier_id, statement_id, payment_group_id, receipt_status, receipt_id FROM tax.tax_payments
 WHERE tenant_id = $1 AND status = $2 ORDER BY payment_date DESC
 `
 
@@ -341,6 +355,13 @@ func (q *Queries) FindTaxPaymentsByStatus(ctx context.Context, arg FindTaxPaymen
 			&i.CreatedBy,
 			&i.UpdatedBy,
 			&i.Version,
+			&i.InstallmentID,
+			&i.Source,
+			&i.DossierID,
+			&i.StatementID,
+			&i.PaymentGroupID,
+			&i.ReceiptStatus,
+			&i.ReceiptID,
 		); err != nil {
 			return nil, err
 		}
@@ -353,7 +374,7 @@ func (q *Queries) FindTaxPaymentsByStatus(ctx context.Context, arg FindTaxPaymen
 }
 
 const findTaxPaymentsByTaxAccountID = `-- name: FindTaxPaymentsByTaxAccountID :many
-SELECT id, tenant_id, tax_account_id, assessment_id, declaration_id, property_id, payment_number, payment_reference, payment_type, payment_amount_amount, payment_amount_currency, payment_date, payment_method, transaction_reference, bank_reference, check_number, receipt_number, receipt_date, receipt_url, paid_by, payer_name, payer_id, allocated_to_principal_amount, allocated_to_principal_currency, allocated_to_penalty_amount, allocated_to_penalty_currency, allocated_to_interest_amount, allocated_to_interest_currency, status, processed_date, confirmation_number, is_refund, refund_reason, original_payment_id, is_reconciled, is_late, days_late, penalty_applied_amount, penalty_applied_currency, tax_year, quarter, period_start, period_end, notes, metadata, created_at, updated_at, created_by, updated_by, version FROM tax.tax_payments WHERE tax_account_id = $1 ORDER BY payment_date DESC
+SELECT id, tenant_id, tax_account_id, assessment_id, declaration_id, property_id, payment_number, payment_reference, payment_type, payment_amount_amount, payment_amount_currency, payment_date, payment_method, transaction_reference, bank_reference, check_number, receipt_number, receipt_date, receipt_url, paid_by, payer_name, payer_id, allocated_to_principal_amount, allocated_to_principal_currency, allocated_to_penalty_amount, allocated_to_penalty_currency, allocated_to_interest_amount, allocated_to_interest_currency, status, processed_date, confirmation_number, is_refund, refund_reason, original_payment_id, is_reconciled, is_late, days_late, penalty_applied_amount, penalty_applied_currency, tax_year, quarter, period_start, period_end, notes, metadata, created_at, updated_at, created_by, updated_by, version, installment_id, source, dossier_id, statement_id, payment_group_id, receipt_status, receipt_id FROM tax.tax_payments WHERE tax_account_id = $1 ORDER BY payment_date DESC
 `
 
 func (q *Queries) FindTaxPaymentsByTaxAccountID(ctx context.Context, taxAccountID pgtype.UUID) ([]TaxTaxPayment, error) {
@@ -416,6 +437,13 @@ func (q *Queries) FindTaxPaymentsByTaxAccountID(ctx context.Context, taxAccountI
 			&i.CreatedBy,
 			&i.UpdatedBy,
 			&i.Version,
+			&i.InstallmentID,
+			&i.Source,
+			&i.DossierID,
+			&i.StatementID,
+			&i.PaymentGroupID,
+			&i.ReceiptStatus,
+			&i.ReceiptID,
 		); err != nil {
 			return nil, err
 		}
@@ -428,7 +456,7 @@ func (q *Queries) FindTaxPaymentsByTaxAccountID(ctx context.Context, taxAccountI
 }
 
 const findTaxPaymentsByTaxYear = `-- name: FindTaxPaymentsByTaxYear :many
-SELECT id, tenant_id, tax_account_id, assessment_id, declaration_id, property_id, payment_number, payment_reference, payment_type, payment_amount_amount, payment_amount_currency, payment_date, payment_method, transaction_reference, bank_reference, check_number, receipt_number, receipt_date, receipt_url, paid_by, payer_name, payer_id, allocated_to_principal_amount, allocated_to_principal_currency, allocated_to_penalty_amount, allocated_to_penalty_currency, allocated_to_interest_amount, allocated_to_interest_currency, status, processed_date, confirmation_number, is_refund, refund_reason, original_payment_id, is_reconciled, is_late, days_late, penalty_applied_amount, penalty_applied_currency, tax_year, quarter, period_start, period_end, notes, metadata, created_at, updated_at, created_by, updated_by, version FROM tax.tax_payments
+SELECT id, tenant_id, tax_account_id, assessment_id, declaration_id, property_id, payment_number, payment_reference, payment_type, payment_amount_amount, payment_amount_currency, payment_date, payment_method, transaction_reference, bank_reference, check_number, receipt_number, receipt_date, receipt_url, paid_by, payer_name, payer_id, allocated_to_principal_amount, allocated_to_principal_currency, allocated_to_penalty_amount, allocated_to_penalty_currency, allocated_to_interest_amount, allocated_to_interest_currency, status, processed_date, confirmation_number, is_refund, refund_reason, original_payment_id, is_reconciled, is_late, days_late, penalty_applied_amount, penalty_applied_currency, tax_year, quarter, period_start, period_end, notes, metadata, created_at, updated_at, created_by, updated_by, version, installment_id, source, dossier_id, statement_id, payment_group_id, receipt_status, receipt_id FROM tax.tax_payments
 WHERE tenant_id = $1 AND tax_year = $2 ORDER BY payment_date DESC
 `
 
@@ -497,6 +525,13 @@ func (q *Queries) FindTaxPaymentsByTaxYear(ctx context.Context, arg FindTaxPayme
 			&i.CreatedBy,
 			&i.UpdatedBy,
 			&i.Version,
+			&i.InstallmentID,
+			&i.Source,
+			&i.DossierID,
+			&i.StatementID,
+			&i.PaymentGroupID,
+			&i.ReceiptStatus,
+			&i.ReceiptID,
 		); err != nil {
 			return nil, err
 		}
@@ -509,7 +544,7 @@ func (q *Queries) FindTaxPaymentsByTaxYear(ctx context.Context, arg FindTaxPayme
 }
 
 const getTaxPaymentByID = `-- name: GetTaxPaymentByID :one
-SELECT id, tenant_id, tax_account_id, assessment_id, declaration_id, property_id, payment_number, payment_reference, payment_type, payment_amount_amount, payment_amount_currency, payment_date, payment_method, transaction_reference, bank_reference, check_number, receipt_number, receipt_date, receipt_url, paid_by, payer_name, payer_id, allocated_to_principal_amount, allocated_to_principal_currency, allocated_to_penalty_amount, allocated_to_penalty_currency, allocated_to_interest_amount, allocated_to_interest_currency, status, processed_date, confirmation_number, is_refund, refund_reason, original_payment_id, is_reconciled, is_late, days_late, penalty_applied_amount, penalty_applied_currency, tax_year, quarter, period_start, period_end, notes, metadata, created_at, updated_at, created_by, updated_by, version FROM tax.tax_payments WHERE id = $1
+SELECT id, tenant_id, tax_account_id, assessment_id, declaration_id, property_id, payment_number, payment_reference, payment_type, payment_amount_amount, payment_amount_currency, payment_date, payment_method, transaction_reference, bank_reference, check_number, receipt_number, receipt_date, receipt_url, paid_by, payer_name, payer_id, allocated_to_principal_amount, allocated_to_principal_currency, allocated_to_penalty_amount, allocated_to_penalty_currency, allocated_to_interest_amount, allocated_to_interest_currency, status, processed_date, confirmation_number, is_refund, refund_reason, original_payment_id, is_reconciled, is_late, days_late, penalty_applied_amount, penalty_applied_currency, tax_year, quarter, period_start, period_end, notes, metadata, created_at, updated_at, created_by, updated_by, version, installment_id, source, dossier_id, statement_id, payment_group_id, receipt_status, receipt_id FROM tax.tax_payments WHERE id = $1
 `
 
 func (q *Queries) GetTaxPaymentByID(ctx context.Context, id pgtype.UUID) (TaxTaxPayment, error) {
@@ -566,12 +601,19 @@ func (q *Queries) GetTaxPaymentByID(ctx context.Context, id pgtype.UUID) (TaxTax
 		&i.CreatedBy,
 		&i.UpdatedBy,
 		&i.Version,
+		&i.InstallmentID,
+		&i.Source,
+		&i.DossierID,
+		&i.StatementID,
+		&i.PaymentGroupID,
+		&i.ReceiptStatus,
+		&i.ReceiptID,
 	)
 	return i, err
 }
 
 const getTaxPaymentByReceiptNumber = `-- name: GetTaxPaymentByReceiptNumber :one
-SELECT id, tenant_id, tax_account_id, assessment_id, declaration_id, property_id, payment_number, payment_reference, payment_type, payment_amount_amount, payment_amount_currency, payment_date, payment_method, transaction_reference, bank_reference, check_number, receipt_number, receipt_date, receipt_url, paid_by, payer_name, payer_id, allocated_to_principal_amount, allocated_to_principal_currency, allocated_to_penalty_amount, allocated_to_penalty_currency, allocated_to_interest_amount, allocated_to_interest_currency, status, processed_date, confirmation_number, is_refund, refund_reason, original_payment_id, is_reconciled, is_late, days_late, penalty_applied_amount, penalty_applied_currency, tax_year, quarter, period_start, period_end, notes, metadata, created_at, updated_at, created_by, updated_by, version FROM tax.tax_payments WHERE receipt_number = $1
+SELECT id, tenant_id, tax_account_id, assessment_id, declaration_id, property_id, payment_number, payment_reference, payment_type, payment_amount_amount, payment_amount_currency, payment_date, payment_method, transaction_reference, bank_reference, check_number, receipt_number, receipt_date, receipt_url, paid_by, payer_name, payer_id, allocated_to_principal_amount, allocated_to_principal_currency, allocated_to_penalty_amount, allocated_to_penalty_currency, allocated_to_interest_amount, allocated_to_interest_currency, status, processed_date, confirmation_number, is_refund, refund_reason, original_payment_id, is_reconciled, is_late, days_late, penalty_applied_amount, penalty_applied_currency, tax_year, quarter, period_start, period_end, notes, metadata, created_at, updated_at, created_by, updated_by, version, installment_id, source, dossier_id, statement_id, payment_group_id, receipt_status, receipt_id FROM tax.tax_payments WHERE receipt_number = $1
 `
 
 func (q *Queries) GetTaxPaymentByReceiptNumber(ctx context.Context, receiptNumber pgtype.Text) (TaxTaxPayment, error) {
@@ -628,12 +670,19 @@ func (q *Queries) GetTaxPaymentByReceiptNumber(ctx context.Context, receiptNumbe
 		&i.CreatedBy,
 		&i.UpdatedBy,
 		&i.Version,
+		&i.InstallmentID,
+		&i.Source,
+		&i.DossierID,
+		&i.StatementID,
+		&i.PaymentGroupID,
+		&i.ReceiptStatus,
+		&i.ReceiptID,
 	)
 	return i, err
 }
 
 const getTaxPaymentByReference = `-- name: GetTaxPaymentByReference :one
-SELECT id, tenant_id, tax_account_id, assessment_id, declaration_id, property_id, payment_number, payment_reference, payment_type, payment_amount_amount, payment_amount_currency, payment_date, payment_method, transaction_reference, bank_reference, check_number, receipt_number, receipt_date, receipt_url, paid_by, payer_name, payer_id, allocated_to_principal_amount, allocated_to_principal_currency, allocated_to_penalty_amount, allocated_to_penalty_currency, allocated_to_interest_amount, allocated_to_interest_currency, status, processed_date, confirmation_number, is_refund, refund_reason, original_payment_id, is_reconciled, is_late, days_late, penalty_applied_amount, penalty_applied_currency, tax_year, quarter, period_start, period_end, notes, metadata, created_at, updated_at, created_by, updated_by, version FROM tax.tax_payments WHERE payment_reference = $1
+SELECT id, tenant_id, tax_account_id, assessment_id, declaration_id, property_id, payment_number, payment_reference, payment_type, payment_amount_amount, payment_amount_currency, payment_date, payment_method, transaction_reference, bank_reference, check_number, receipt_number, receipt_date, receipt_url, paid_by, payer_name, payer_id, allocated_to_principal_amount, allocated_to_principal_currency, allocated_to_penalty_amount, allocated_to_penalty_currency, allocated_to_interest_amount, allocated_to_interest_currency, status, processed_date, confirmation_number, is_refund, refund_reason, original_payment_id, is_reconciled, is_late, days_late, penalty_applied_amount, penalty_applied_currency, tax_year, quarter, period_start, period_end, notes, metadata, created_at, updated_at, created_by, updated_by, version, installment_id, source, dossier_id, statement_id, payment_group_id, receipt_status, receipt_id FROM tax.tax_payments WHERE payment_reference = $1
 `
 
 func (q *Queries) GetTaxPaymentByReference(ctx context.Context, paymentReference pgtype.Text) (TaxTaxPayment, error) {
@@ -690,6 +739,13 @@ func (q *Queries) GetTaxPaymentByReference(ctx context.Context, paymentReference
 		&i.CreatedBy,
 		&i.UpdatedBy,
 		&i.Version,
+		&i.InstallmentID,
+		&i.Source,
+		&i.DossierID,
+		&i.StatementID,
+		&i.PaymentGroupID,
+		&i.ReceiptStatus,
+		&i.ReceiptID,
 	)
 	return i, err
 }

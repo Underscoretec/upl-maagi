@@ -214,6 +214,7 @@
 
 <script setup lang="ts">
 import { titledPartyName } from '@/utils/partyName'
+import { normalizePartyCategory } from '@/utils/partyCategory'
 import { currencyLabelOf, formatFormMoney } from './createForm/formMoney'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -397,10 +398,12 @@ async function loadWithholdingRule(day: string) {
     withholdingRule.value = null
   }
 }
+const withholdingRenterId = computed(() => partyModel.value.renterId || null)
+
 const withholdingAllowed = computed(() => {
   const rule = withholdingRule.value
   if (!rule || !renterType.value) return false
-  if (!rule.renter_types.includes(renterType.value)) return false
+  if (!rule.renter_types.map(normalizePartyCategory).includes(normalizePartyCategory(renterType.value))) return false
   return rule.lease_types.length === 0 || rule.lease_types.includes(form.type)
 })
 watch(
@@ -851,6 +854,7 @@ provideCreateLeaseForm({
   removeFee,
   withholdingRule,
   withholdingAllowed,
+  withholdingRenterId,
 })
 
 // ── Submit ──────────────────────────────────────────────────────────────────

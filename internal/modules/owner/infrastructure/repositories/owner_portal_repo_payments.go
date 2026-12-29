@@ -236,7 +236,7 @@ func enrichRenterSalutations(ctx context.Context, tx pgx.Tx, items []domain.Rent
 	}
 	byID := readSalutations(ctx, tx, `
 		SELECT r.id::text,
-		       COALESCE(CASE WHEN COALESCE(r.renter_type,'individual') = 'individual' THEN NULLIF(r.salutation,'') END, '')
+		       COALESCE(CASE WHEN COALESCE(r.renter_type,'individual') IN ('individual', 'individual_enterprise') THEN NULLIF(r.salutation,'') END, '')
 		FROM rental.renters r
 		WHERE r.id = ANY($1::uuid[])`, ids)
 	for i, it := range items {

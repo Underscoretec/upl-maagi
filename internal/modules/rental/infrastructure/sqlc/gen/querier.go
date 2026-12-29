@@ -11,6 +11,8 @@ import (
 )
 
 type Querier interface {
+	// Before a person becomes the primary of a role, the role's other active primary steps down.
+	ClearRenterPartyRolePrimary(ctx context.Context, arg ClearRenterPartyRolePrimaryParams) error
 	CountDuplicateProspectEmail(ctx context.Context, arg CountDuplicateProspectEmailParams) (int64, error)
 	CountDuplicateProspectPhone(ctx context.Context, arg CountDuplicateProspectPhoneParams) (int64, error)
 	CountLeaseAmendmentsByLease(ctx context.Context, arg CountLeaseAmendmentsByLeaseParams) (int64, error)
@@ -40,6 +42,7 @@ type Querier interface {
 	// keep their DB defaults; version is gorm:"-".
 	CreateVettingWorkflow(ctx context.Context, arg CreateVettingWorkflowParams) error
 	DeleteProspect(ctx context.Context, id pgtype.UUID) error
+	DeleteRenterPartyRole(ctx context.Context, arg DeleteRenterPartyRoleParams) (int64, error)
 	FindCompletedVettingWorkflows(ctx context.Context, arg FindCompletedVettingWorkflowsParams) ([]RentalVettingWorkflow, error)
 	FindProspectsByApplicationDateRange(ctx context.Context, arg FindProspectsByApplicationDateRangeParams) ([]RentalProspect, error)
 	FindProspectsByStatus(ctx context.Context, arg FindProspectsByStatusParams) ([]RentalProspect, error)
@@ -67,9 +70,14 @@ type Querier interface {
 	GetProspectByID(ctx context.Context, id pgtype.UUID) ([]RentalProspect, error)
 	GetProspectByIDTenant(ctx context.Context, arg GetProspectByIDTenantParams) ([]RentalProspect, error)
 	GetProspectByPhone(ctx context.Context, arg GetProspectByPhoneParams) ([]RentalProspect, error)
+	GetRenterPartyRole(ctx context.Context, arg GetRenterPartyRoleParams) (GetRenterPartyRoleRow, error)
 	GetVettingWorkflowByID(ctx context.Context, id pgtype.UUID) ([]RentalVettingWorkflow, error)
 	GetVettingWorkflowByIDTenant(ctx context.Context, arg GetVettingWorkflowByIDTenantParams) ([]RentalVettingWorkflow, error)
 	GetVettingWorkflowByProspect(ctx context.Context, arg GetVettingWorkflowByProspectParams) ([]RentalVettingWorkflow, error)
+	// rental.lease_parties — the parties of a lease (owner and renter onboarding redesign §3.4): a renter or a
+	// named person in one role. RLS-forced; bound via the tenant tx.
+	InsertLeaseParty(ctx context.Context, arg InsertLeasePartyParams) error
+	InsertRenterPartyRole(ctx context.Context, arg InsertRenterPartyRoleParams) error
 	ListLeaseAmendmentsByLease(ctx context.Context, arg ListLeaseAmendmentsByLeaseParams) ([]RentalLeaseAmendment, error)
 	ListLeaseAmendmentsByStatus(ctx context.Context, arg ListLeaseAmendmentsByStatusParams) ([]RentalLeaseAmendment, error)
 	ListLeasePartyEventsByLease(ctx context.Context, arg ListLeasePartyEventsByLeaseParams) ([]RentalLeasePartyEvent, error)
@@ -78,11 +86,23 @@ type Querier interface {
 	ListLeaseTransfersByRenter(ctx context.Context, arg ListLeaseTransfersByRenterParams) ([]RentalLeaseTransfer, error)
 	ListLeaseTransfersByStatus(ctx context.Context, arg ListLeaseTransfersByStatusParams) ([]RentalLeaseTransfer, error)
 	ListProspects(ctx context.Context, arg ListProspectsParams) ([]RentalProspect, error)
+	// rental.renter_party_roles — the people who act for a renter (owner and renter onboarding redesign §3.4):
+	// legal representative, authorized signatory, contact. RLS-forced; bound via the tenant tx.
+	// Active roles first (no end date), primaries first, then by name.
+	ListRenterPartyRoles(ctx context.Context, arg ListRenterPartyRolesParams) ([]ListRenterPartyRolesRow, error)
 	ListVettingWorkflows(ctx context.Context, arg ListVettingWorkflowsParams) ([]RentalVettingWorkflow, error)
 	SetLeaseNumberingConfirmed(ctx context.Context, arg SetLeaseNumberingConfirmedParams) error
+	// contact_person_name mirrors the primary legal representative (the primary contact for a natural person),
+	// so the naming and documents keep reading it.
+	SetRenterContactMirror(ctx context.Context, arg SetRenterContactMirrorParams) error
+	// An organisation renter's salutation is its contact person's title: it follows the legal representative.
+	SetRenterContactMirrorWithTitle(ctx context.Context, arg SetRenterContactMirrorWithTitleParams) error
 	UpdateLeaseAmendment(ctx context.Context, arg UpdateLeaseAmendmentParams) error
+	// The role, share, notes, signature and person fields of a party (not its renter).
+	UpdateLeasePartyDetails(ctx context.Context, arg UpdateLeasePartyDetailsParams) (int64, error)
 	UpdateLeaseTransfer(ctx context.Context, arg UpdateLeaseTransferParams) error
 	UpdateProspect(ctx context.Context, arg UpdateProspectParams) error
+	UpdateRenterPartyRole(ctx context.Context, arg UpdateRenterPartyRoleParams) (int64, error)
 	UpdateVettingSteps(ctx context.Context, arg UpdateVettingStepsParams) error
 	// Save semantics: the domain always sets id, and the service uses Save to both
 	// create and update, so this is an upsert. created_at/created_by are preserved on

@@ -445,14 +445,19 @@ func (m *FinancialModule) RegisterRoutes(
 	if concreteLedger, ok := m.ledgerRepo.(*repositories.LedgerRepository); ok {
 		clearedFundsReader := financialServices.NewOwnerClearedFundsReader(concreteLedger, m.ownerAccountRepo)
 
-		// Owner tax reserve (property tax redesign P0.3 step 2): the posting primitive for set-asides and
-		// releases. No caller yet; the deduction run (step 3) uses it.
+		// Owner tax reserve (property tax redesign P0.3): the posting primitive for set-asides and releases,
+		// used by the deduction run on rent allocation and by the plan's year close and termination.
 		var lockAcct financialServices.OwnerAccountPgxWriter
 		if w, ok := m.ownerAccountRepo.(*repositories.OwnerAccountRepository); ok {
 			lockAcct = w
 		}
 		m.ownerTaxReserveService = financialServices.NewOwnerTaxReserveService(
 			concreteLedger, m.ownerAccountRepo, database.NewPgxTxManager(app.PilotPgxPool), lockAcct)
+		// Rent allocated to an owner with an approved funding plan sets money aside for property tax, after
+		// commission and before advance recovery (property tax redesign P0.3 part B).
+		if m.invoiceLedgerPoster != nil {
+			m.invoiceLedgerPoster.SetTaxSetAside(taxSetAsideAdapter{app: app}, m.ownerTaxReserveService)
+		}
 		m.disbursementService.
 			WithFeatureFlags(sharedConfig.GetGlobalFlags()).
 			WithOwnerClearedFundsReader(clearedFundsReader)
@@ -515,6 +520,24 @@ func (m *FinancialModule) RegisterRoutes(
 	if tenantRepo != nil {
 		m.disbursementService.SetTenantLanguageResolver(newTenantLangResolverAdapter(tenantRepo))
 	}
+	// A payment to the tax authority names one of its accounting posts (country pack); the payee id is
+	// derived from it (property tax redesign P0.4a).
+	postAdapter := taxAuthorityPostAdapter{country: tenantCountryResolver(app)}
+	if tenantRepo != nil {
+		postAdapter.language = newTenantLangResolverAdapter(tenantRepo).GetPrimaryLanguage
+	}
+	m.disbursementService.SetTaxAuthorityPostResolver(postAdapter)
+	// A payment to the tax authority pays owners' instalments from their tax reserves (property tax redesign P0.4b).
+	if m.ownerTaxReserveService != nil {
+		m.disbursementService.WithTaxAllocations(taxPaymentAllocatorAdapter{app: app, country: tenantCountryResolver(app)}, m.ownerTaxReserveService)
+		// An owner's shortfall may be advanced by the agency, approved like any advance (P0.4c).
+		if m.ownerAdvanceService != nil {
+			m.disbursementService.WithTaxAdvances(m.ownerAdvanceService)
+		}
+	} else {
+		app.Logger.Warn("Payments to the tax authority not wired: owner tax reserve service unavailable")
+	}
+	m.disbursementService.SetPayoutHoldChecker(ownerPayoutHoldsAdapter{app: app}) // successions not cleared
 
 	// P1 Wave 5: wire disbursementService into the legacy account handler so that
 	// POST /api/v1/accounts/owners/{id}/ledger/payouts internally drives the full
@@ -556,6 +579,7 @@ func (m *FinancialModule) RegisterRoutes(
 	// Approvals and exceptions: the Payment Center tab, and the same items in My Work.
 	paymentExceptions := financialServices.NewPaymentExceptionService(
 		repositories.NewPaymentExceptionRepository(app.PilotPgxPool), ownerFundsService)
+	paymentExceptions.SetHeldPayeeLister(ownerPayoutHoldsAdapter{app: app}) // successions not cleared
 	if m.paymentBatchHandler != nil {
 		m.paymentBatchHandler.WithPaymentExceptions(paymentExceptions).
 			WithRecoveryPlans(financialServices.NewOwnerRecoveryPlanService(

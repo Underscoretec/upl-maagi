@@ -887,3 +887,52 @@ func (suite *LeaseRepositoryIntegrationTestSuite) TestGetLeaseStats() {
 func TestLeaseRepositoryIntegrationTestSuite(t *testing.T) {
 	suite.Run(t, new(LeaseRepositoryIntegrationTestSuite))
 }
+
+// TestLeaseParties_PersonAndRenterPartiesAreSaved: lease parties are saved in their own table (a renter or
+// a named person who is not a renter), read back with the lease (GetByID loads them), and their details
+// updated.
+func (suite *LeaseRepositoryIntegrationTestSuite) TestLeaseParties_PersonAndRenterPartiesAreSaved() {
+	lease, err := suite.mkLease(domain.NewID(), domain.NewID(), suite.TenantID, suite.UserID)
+	require.NoError(suite.T(), err)
+	require.NoError(suite.T(), suite.repository.Create(suite.Ctx, lease))
+	writer := suite.repository.(interface {
+		CreateLeaseParty(context.Context, *rentalDomain.LeaseParty) error
+		UpdateLeasePartyDetails(context.Context, *rentalDomain.LeaseParty) (bool, error)
+	})
+
+	occupant, err := rentalDomain.NewLeasePersonParty(suite.TenantID, lease.ID, suite.UserID, rentalDomain.PartyRoleOccupant, "mr", "Paul Yao", "+2250701020304", "paul@example.test")
+	require.NoError(suite.T(), err)
+	require.NoError(suite.T(), writer.CreateLeaseParty(suite.Ctx, occupant))
+
+	renter, err := CreateTestRenterProfile(domain.NewID(), suite.TenantID, suite.UserID)
+	require.NoError(suite.T(), err)
+	require.NoError(suite.T(), suite.renterRepo.Create(suite.Ctx, renter))
+	payer, err := rentalDomain.NewLeaseParty(suite.TenantID, lease.ID, renter.ID, suite.UserID, rentalDomain.PartyRoleThirdPartyPayer)
+	require.NoError(suite.T(), err)
+	require.NoError(suite.T(), writer.CreateLeaseParty(suite.Ctx, payer))
+
+	found, err := suite.repository.GetByID(suite.Ctx, lease.ID)
+	require.NoError(suite.T(), err)
+	require.Len(suite.T(), found.Parties, 2)
+	byRole := map[rentalDomain.PartyRole]rentalDomain.LeaseParty{}
+	for _, p := range found.Parties {
+		byRole[p.Role] = p
+	}
+	assert.Equal(suite.T(), "Paul Yao", byRole[rentalDomain.PartyRoleOccupant].FullName)
+	assert.True(suite.T(), byRole[rentalDomain.PartyRoleOccupant].RenterID.IsEmpty(), "a person party has no renter")
+	assert.Equal(suite.T(), renter.ID, byRole[rentalDomain.PartyRoleThirdPartyPayer].RenterID)
+
+	occupant.Role = rentalDomain.PartyRoleAuthorizedSignatory
+	occupant.Phone = "+2250799999999"
+	ok, err := writer.UpdateLeasePartyDetails(suite.Ctx, occupant)
+	require.NoError(suite.T(), err)
+	assert.True(suite.T(), ok)
+	found, err = suite.repository.GetByID(suite.Ctx, lease.ID)
+	require.NoError(suite.T(), err)
+	for _, p := range found.Parties {
+		if p.ID == occupant.ID {
+			assert.Equal(suite.T(), rentalDomain.PartyRoleAuthorizedSignatory, p.Role)
+			assert.Equal(suite.T(), "+2250799999999", p.Phone)
+		}
+	}
+}

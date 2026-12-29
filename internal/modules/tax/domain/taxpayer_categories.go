@@ -4,6 +4,10 @@ import (
 	"encoding/json"
 	"strings"
 	"time"
+
+	"maagi/internal/shared/customizations"
+
+	sharedDomain "maagi/internal/shared/domain"
 )
 
 // taxpayer_categories.go — the taxpayer categories of a country are pack data (property tax redesign §3.2,
@@ -20,14 +24,19 @@ const (
 	LegalIdentityLegalEntity   = "legal_entity"
 )
 
-// LegalIdentityOfOwnerType returns the legal identity of an owner type: an individual is a natural person;
-// a company, trust, partnership or joint tenancy (indivision, which has a company name and a required
-// representative) is a legal entity. Any other value is unknown ("").
+// LegalIdentityOfOwnerType returns the legal identity of an owner type (its party category): an
+// individual or a sole proprietor is a natural person; every organisation category, joint tenancy included
+// (indivision, which has a company name and a required representative), is a legal entity. Any other value
+// is unknown ("").
+//
+// A succession (estate) is taxed as a natural person unless its tax profile says otherwise (onboarding
+// redesign D5).
 func LegalIdentityOfOwnerType(ownerType string) string {
-	switch strings.ToLower(strings.TrimSpace(ownerType)) {
-	case "individual":
+	category := strings.ToLower(strings.TrimSpace(ownerType))
+	switch {
+	case sharedDomain.IsNaturalPersonCategory(category), category == sharedDomain.PartyCategorySuccession:
 		return LegalIdentityNaturalPerson
-	case "company", "trust", "partnership", "joint_tenancy":
+	case sharedDomain.IsOrganizationCategory(category):
 		return LegalIdentityLegalEntity
 	}
 	return ""
@@ -39,6 +48,17 @@ type TaxpayerSubcategory struct {
 	Code                string            `json:"code"`
 	Labels              map[string]string `json:"labels"`
 	DeclarationCategory string            `json:"declaration_category"`
+	// LegalForms, when not empty, limits the subcategory to owners of these legal forms (Côte d'Ivoire: the
+	// SCI kinds need the legal form sci).
+	LegalForms []string `json:"legal_forms,omitempty"`
+	// Descriptions is a short explanation per language, shown under the label when choosing (an SCI
+	// kind: "Rents out properties").
+	Descriptions map[string]string `json:"descriptions,omitempty"`
+}
+
+// AllowsLegalForm reports whether an owner of that legal form may have the subcategory.
+func (s TaxpayerSubcategory) AllowsLegalForm(legalForm string) bool {
+	return len(s.LegalForms) == 0 || containsString(s.LegalForms, legalForm)
 }
 
 // TaxpayerCategory is one taxpayer category of a country.
@@ -49,6 +69,10 @@ type TaxpayerCategory struct {
 	LegalIdentities []string `json:"legal_identities,omitempty"`
 	// DefaultFor is the legal identity whose new profiles get this category ("" for none).
 	DefaultFor string `json:"default_for,omitempty"`
+	// DefaultForPartyCategories lists the owner categories (shared domain PartyCategory*) whose new profiles
+	// get this category ahead of the legal identity's default (Côte d'Ivoire: a sole proprietor gets
+	// Entreprise individuelle, not Particulier).
+	DefaultForPartyCategories []string `json:"default_for_party_categories,omitempty"`
 	// Subcategories are optional: without one the category's own declaration window applies.
 	Subcategories       []TaxpayerSubcategory `json:"subcategories,omitempty"`
 	DeclarationCategory string                `json:"declaration_category"`
@@ -132,9 +156,48 @@ func (cs TaxpayerCategories) Find(code TaxpayerType) (TaxpayerCategory, bool) {
 	return TaxpayerCategory{}, false
 }
 
+// SubcategoryCode returns the code of the subcategory a text names: its code, the end of its code after
+// the category prefix ("location" for sci_location) or a label in any language (case, accents and
+// punctuation ignored: "SCI de location immobilière" is sci_location); "" when none or several match.
+func (cs TaxpayerCategories) SubcategoryCode(raw string) string {
+	want := customizations.FoldLabel(raw)
+	if want == "" {
+		return ""
+	}
+	suffix := ""
+	matches := 0
+	for _, c := range cs {
+		for _, s := range c.Subcategories {
+			code := customizations.FoldLabel(s.Code)
+			if code == want {
+				return s.Code
+			}
+			for _, l := range s.Labels {
+				if customizations.FoldLabel(l) == want {
+					return s.Code
+				}
+			}
+			if strings.HasSuffix(code, " "+want) && suffix != s.Code {
+				suffix = s.Code
+				matches++
+			}
+		}
+	}
+	if matches == 1 {
+		return suffix
+	}
+	return ""
+}
+
 // DefaultFor returns the category new profiles of an owner type get (unknown when none applies). It only
 // pre-fills: the agency can change it.
 func (cs TaxpayerCategories) DefaultFor(ownerType string) TaxpayerType {
+	category := strings.ToLower(strings.TrimSpace(ownerType))
+	for _, c := range cs {
+		if containsString(c.DefaultForPartyCategories, category) {
+			return TaxpayerType(c.Code)
+		}
+	}
 	identity := LegalIdentityOfOwnerType(ownerType)
 	if identity == "" {
 		return TaxpayerTypeUnknown
@@ -224,7 +287,7 @@ func validateTaxpayerCategories(cs TaxpayerCategories) error {
 	if len(cs) == 0 {
 		return NewFiscalError(ErrCodeInvalidCatalog, "taxpayer categories are empty")
 	}
-	seen, defaults := map[string]bool{}, map[string]bool{}
+	seen, defaults, partyDefaults := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	for _, c := range cs {
 		if !categoryCode.MatchString(c.Code) || seen[c.Code] {
 			return NewFiscalError(ErrCodeInvalidCatalog, "taxpayer category code "+c.Code+" is invalid or repeated")
@@ -248,6 +311,12 @@ func validateTaxpayerCategories(cs TaxpayerCategories) error {
 				return NewFiscalError(ErrCodeInvalidCatalog, "taxpayer category "+c.Code+": unknown legal identity "+id)
 			}
 		}
+		for _, pc := range c.DefaultForPartyCategories {
+			if !sharedDomain.IsOwnerCategory(pc) || partyDefaults[pc] || !c.AllowsLegalIdentity(LegalIdentityOfOwnerType(pc)) {
+				return NewFiscalError(ErrCodeInvalidCatalog, "taxpayer category "+c.Code+": the default for owner category "+pc+" is unknown, repeated or not allowed")
+			}
+			partyDefaults[pc] = true
+		}
 		if c.DefaultFor != "" {
 			if defaults[c.DefaultFor] || !c.AllowsLegalIdentity(c.DefaultFor) {
 				return NewFiscalError(ErrCodeInvalidCatalog, "taxpayer category "+c.Code+": the default for "+c.DefaultFor+" is repeated or not allowed")
@@ -258,6 +327,11 @@ func validateTaxpayerCategories(cs TaxpayerCategories) error {
 		for _, s := range c.Subcategories {
 			if !categoryCode.MatchString(s.Code) || subs[s.Code] || s.DeclarationCategory == "" {
 				return NewFiscalError(ErrCodeInvalidCatalog, "taxpayer category "+c.Code+": subcategory "+s.Code+" is invalid or repeated")
+			}
+			for _, lf := range s.LegalForms {
+				if lf == "" || !sharedDomain.IsValidLegalFormCode(lf) {
+					return NewFiscalError(ErrCodeInvalidCatalog, "taxpayer category "+c.Code+": subcategory "+s.Code+" has an invalid legal form")
+				}
 			}
 			subs[s.Code] = true
 		}

@@ -59,6 +59,7 @@
               </td>
               <td class="px-4 py-3 text-sm">
                 <span class="block font-medium text-gray-900">{{ p.renter_name || '-' }}</span>
+                <span class="block text-xs text-gray-500" data-testid="withholding-renter-tax-number">{{ taxNumberField.label.value }} : {{ p.renter_tax_number || '—' }}</span>
                 <span class="block text-xs text-gray-500">{{ p.property_name }}<template v-if="p.lease_number"> · {{ p.lease_number }}</template></span>
               </td>
               <td class="px-4 py-3 text-sm text-gray-700">{{ p.owner_name || '-' }}</td>
@@ -67,6 +68,11 @@
               <td class="px-4 py-3 text-sm">
                 <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium" :class="statusClass(p.status)">{{ t(`tax.withholding.status.${p.status}`) }}</span>
                 <span class="ml-2 text-xs text-gray-500">{{ t('tax.withholding.documentsCount', { have: haveCount(p), need: p.required_proofs.length }) }}</span>
+                <span
+                  v-if="p.dgi_statement"
+                  class="mt-1 block w-fit rounded-full bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-800"
+                  :data-testid="`withholding-dgi-${p.id}`"
+                >{{ t('tax.withholding.dgi.badge') }}</span>
               </td>
             </tr>
           </tbody>
@@ -82,9 +88,23 @@
           <h2 class="text-lg font-medium text-gray-900">
             {{ t('tax.withholding.detailTitle', { renter: selected.renter_name || '-', date: formatCalendarDate(selected.due_date) }) }}
           </h2>
+          <p class="mt-1 text-sm text-gray-600" data-testid="withholding-detail-tax-number">
+            {{ taxNumberField.label.value }} : {{ selected.renter_tax_number || '—' }}
+          </p>
           <p class="mt-1 text-sm text-gray-600">
             {{ t('tax.withholding.detailSummary', { amount: money(selected.amount, selected.currency), months: monthRange(selected.period_from, selected.period_to), owner: selected.owner_name || '-' }) }}
           </p>
+          <div v-if="selected.dgi_statement" class="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900" data-testid="withholding-dgi-detail">
+            <p class="font-medium">{{ t('tax.withholding.dgi.title') }}</p>
+            <p>
+              {{ t('tax.withholding.dgi.summary', { year: selected.dgi_statement.fiscal_year, amount: money(selected.dgi_statement.applied_amount, selected.currency), date: formatCalendarDate(selected.dgi_statement.statement_at) }) }}
+              <template v-if="selected.dgi_statement.receipt_numbers.length"> {{ t('tax.withholding.dgi.receipts', { numbers: selected.dgi_statement.receipt_numbers.join(', ') }) }}</template>
+            </p>
+            <p class="mt-1 text-xs text-teal-800">{{ t('tax.withholding.dgi.help') }}</p>
+            <router-link :to="{ name: 'property-tax-statement', params: { id: selected.dgi_statement.statement_id } }" class="mt-1 inline-block text-xs font-medium text-teal-900 underline">
+              {{ t('tax.withholding.dgi.open') }}
+            </router-link>
+          </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button
@@ -175,13 +195,14 @@
             class="mt-3 space-y-2"
             @submit.prevent="upload(code)"
           >
-            <input
-              :id="`proof-file-${code}`"
-              type="file"
+            <FileDropZone
+              compact
               accept="application/pdf,image/*"
-              class="block w-full text-sm"
-              :data-testid="`proof-file-${code}`"
-              @change="onFile(code, $event)"
+              :max-size-mb="20"
+              :aria-label="t('tax.withholding.file')"
+              :file-name="forms[code].file?.name"
+              :input-test-id="`proof-file-${code}`"
+              @files="(f) => onFiles(code, f)"
             />
             <div class="grid grid-cols-2 gap-2">
               <input
@@ -217,6 +238,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import FileDropZone from '@/shared/components/ui/FileDropZone.vue'
 import propertyTaxApi, { type WithholdingProof, type WithholdingProofStatus } from '@/services/propertyTaxApi'
 import { leaseApi } from '@/services/leaseApi'
 import ListPagination from '@/components/common/ListPagination.vue'
@@ -224,9 +246,11 @@ import { useToast } from '@/composables/useToast'
 import { formatMoney, fromMinorUnits } from '@/utils/currency'
 import { formatCalendarDate } from '@/utils/date'
 import { apiErrorMessage } from '@/utils/apiErrorMessage'
+import { useTaxNumberField } from '@/composables/useTaxNumberField'
 import { useTaxPermissions } from '../composables/useTaxPermissions'
 
 const { t, locale } = useI18n()
+const taxNumberField = useTaxNumberField()
 const toast = useToast()
 const { canManageTax } = useTaxPermissions()
 
@@ -314,8 +338,8 @@ async function select(id: string) {
   }
 }
 
-function onFile(code: string, event: Event) {
-  forms[code].file = (event.target as HTMLInputElement).files?.[0] ?? null
+function onFiles(code: string, files: File[]) {
+  forms[code].file = files[0] ?? null
 }
 
 async function afterChange(p: WithholdingProof, message: string) {

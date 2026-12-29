@@ -127,6 +127,10 @@ func (h *TaskHandler) GetTask(c *gin.Context) {
 // @Param status query string false "Comma-separated statuses"
 // @Param category query string false "Comma-separated categories"
 // @Param overdue query bool false "Only overdue (open/in_progress, due in the past)"
+// @Param related_entity_type query string false "Only tasks about this kind of record"
+// @Param related_entity_id query string false "Only tasks about this record"
+// @Param source query string false "Only tasks a module opened (tax)"
+// @Param source_key_prefix query string false "Only sourced tasks whose key starts with this"
 // @Param limit query int false "Page size (default 50)"
 // @Param offset query int false "Page offset"
 // @Success 200 {object} TaskListResponse
@@ -170,6 +174,17 @@ func (h *TaskHandler) ListTasks(c *gin.Context) {
 	if c.Query("unassigned") == "true" {
 		filter.Unassigned = true
 	}
+	filter.RelatedEntityType = c.Query("related_entity_type")
+	if raw := c.Query("related_entity_id"); raw != "" {
+		id, perr := sharedDomain.ParseID(raw)
+		if perr != nil {
+			presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_RELATED_ENTITY_ID", "related_entity_id must be a valid UUID", perr)
+			return
+		}
+		filter.RelatedEntityID = &id
+	}
+	filter.Source = c.Query("source")
+	filter.SourceKeyPrefix = c.Query("source_key_prefix")
 
 	tasks, total, err := h.taskService.ListTasks(c.Request.Context(), filter)
 	if err != nil {
@@ -185,7 +200,8 @@ func (h *TaskHandler) ListTasks(c *gin.Context) {
 // (no verb URLs; action + fields in the payload).
 //
 // @Summary Transition a task (action dispatcher)
-// @Description action selects the operation: assign, reassign, start, complete, snooze, cancel
+// @Description action selects the operation: assign, reassign, start, complete, snooze, cancel, set_time_spent.
+// @Description A task a module opened (source set) is completed and cancelled by that module only: TASK_MANAGED_BY_SOURCE.
 // @Tags tasks
 // @Accept json
 // @Produce json
@@ -194,6 +210,7 @@ func (h *TaskHandler) ListTasks(c *gin.Context) {
 // @Success 200 {object} domain.Task
 // @Failure 400 {object} presentation.APIErrorResponse "UNKNOWN_ACTION | INVALID_PAYLOAD"
 // @Failure 404 {object} presentation.APIErrorResponse
+// @Failure 409 {object} presentation.APIErrorResponse "TASK_MANAGED_BY_SOURCE"
 // @Failure 422 {object} presentation.APIErrorResponse "INVALID_TRANSITION"
 // @Security BearerAuth
 // @Router /tasks/{id} [patch]
@@ -257,9 +274,12 @@ func (h *TaskHandler) PatchTask(c *gin.Context) {
 	case "cancel":
 		task, svcErr = h.taskService.Cancel(ctx, taskID, tenantID, req.Reason, userID)
 
+	case "set_time_spent":
+		task, svcErr = h.taskService.SetTimeSpent(ctx, taskID, tenantID, req.TimeSpentMinutes)
+
 	default:
 		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "UNKNOWN_ACTION",
-			"Unknown action '"+req.Action+"'; supported actions: assign, reassign, start, complete, snooze, cancel", nil)
+			"Unknown action '"+req.Action+"'; supported actions: assign, reassign, start, complete, snooze, cancel, set_time_spent", nil)
 		return
 	}
 
@@ -275,11 +295,14 @@ func mapTaskError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, domain.ErrTaskNotFound):
 		presentation.SendErrorResponseWithCode(c, http.StatusNotFound, "TASK_NOT_FOUND", "Task not found", err)
+	case errors.Is(err, domain.ErrTaskManagedBySource):
+		presentation.SendErrorResponseWithCode(c, http.StatusConflict, "TASK_MANAGED_BY_SOURCE", "This task closes when its record no longer needs work", err)
 	case errors.Is(err, domain.ErrInvalidTransition), errors.Is(err, domain.ErrTaskTerminal), errors.Is(err, domain.ErrTaskNotAssigned):
 		presentation.SendErrorResponseWithCode(c, http.StatusUnprocessableEntity, "INVALID_TRANSITION", err.Error(), err)
 	case errors.Is(err, domain.ErrInvalidSnoozeTime), errors.Is(err, domain.ErrAssigneeRequired),
 		errors.Is(err, domain.ErrTitleRequired), errors.Is(err, domain.ErrInvalidCategory),
-		errors.Is(err, domain.ErrInvalidPriority), errors.Is(err, domain.ErrTenantIDRequired):
+		errors.Is(err, domain.ErrInvalidPriority), errors.Is(err, domain.ErrTenantIDRequired),
+		errors.Is(err, domain.ErrInvalidTimeSpent):
 		presentation.SendErrorResponseWithCode(c, http.StatusBadRequest, "INVALID_INPUT", err.Error(), err)
 	default:
 		presentation.SendErrorResponseWithCode(c, http.StatusInternalServerError, "TASK_OPERATION_FAILED", "Task operation failed", err)

@@ -21,10 +21,13 @@ interface RenterProfileResponse {
   id: string
   user_id: string
   renter_type: string
+  legal_form?: string | null
   first_name?: string
   last_name?: string
   company_name?: string
   registration_number?: string
+  // Fiscal identifier (format from the country pack); null for a private individual or when unknown.
+  tax_number?: string | null
   contact_person_name?: string
   // Title code (mr, mrs, miss, dr, me, pr): the renter's, or the contact person's for a company.
   salutation?: string | null
@@ -153,6 +156,20 @@ export const renterService = {
     const wrapper = response.data as any
     const apiData = wrapper.data || wrapper
     return apiData.renter || apiData
+  },
+
+  /**
+   * Set (or, with {}, clear) a renter's postal address; every other field stays as it is.
+   */
+  async setPostalAddress(id: string, postalAddress: { fields: Record<string, string> } | Record<string, never>): Promise<void> {
+    await apiClient.patch(`/renters/${id}`, { postal_address: postalAddress })
+  },
+
+  /**
+   * Set (or, with "", clear) a renter's tax number; every other field stays as it is.
+   */
+  async setTaxNumber(id: string, taxNumber: string): Promise<void> {
+    await apiClient.patch(`/renters/${id}`, { tax_number: taxNumber })
   },
 
   /**

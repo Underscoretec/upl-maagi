@@ -210,6 +210,23 @@
         "deposit_application": "Deposit applied",
         "other": "Payment"
       }
+    },
+    "taxAllocations": {
+      "title": "Tax instalments paid",
+      "instalment": "Instalment {number} · {year}",
+      "total": "Total from reserves:",
+      "status": {
+        "planned": "Planned",
+        "sent": "Paid",
+        "released": "Released"
+      },
+      "receipt": {
+        "missing": "Receipt missing",
+        "received": "Receipt received",
+        "verified": "Receipt verified"
+      },
+      "receiptNo": "Receipt no. {number}",
+      "recordReceipt": "Record a receipt"
     }
   },
   "actions": {
@@ -372,7 +389,26 @@
     "BILL_CURRENCY_MISMATCH": "Every bill must be in the payment's currency.",
     "BILL_AMOUNT_MISMATCH": "The amount must be the total of the bills.",
     "BILL_PAYMENT_UNAVAILABLE": "Bills cannot be paid right now. Please try again.",
-    "DISBURSEMENT_PAYS_BILLS_IN_FULL": "A payment of bills is sent in one go."
+    "DISBURSEMENT_PAYS_BILLS_IN_FULL": "A payment of bills is sent in one go.",
+    "ACCOUNTING_POST_ONLY_FOR_TAX_AUTHORITY": "Only a payment to the tax authority names an accounting post.",
+    "TAX_AUTHORITY_POST_UNKNOWN": "This accounting post is not in your country's list. Choose another post.",
+    "TAX_AUTHORITY_POSTS_UNAVAILABLE": "The tax authority's accounting posts cannot be checked right now. Try again in a moment.",
+    "TAX_ALLOCATIONS_ONLY_FOR_TAX_AUTHORITY": "Tax instalments can only be paid to the tax authority.",
+    "TAX_ALLOCATIONS_REQUIRED": "A payment to the tax authority pays owners' instalments. Use Pay tax to choose them.",
+    "TAX_PAYMENT_OBLIGATION_NOT_FOUND": "One of the instalments no longer exists. Reopen Pay tax and try again.",
+    "TAX_PAYMENT_OBLIGATION_NOT_PAYABLE": "One of the instalments can no longer be paid. Reopen Pay tax to see what is still to pay.",
+    "TAX_PAYMENT_OBLIGATION_OVERALLOCATED": "An amount is more than the instalment still owes, after the payments already prepared. Lower it and try again.",
+    "TAX_PAYMENT_RESERVE_INSUFFICIENT": "An owner's tax reserve does not hold enough for this payment, after the payments already prepared. Lower the amounts.",
+    "TAX_PAYMENT_CURRENCY_MISMATCH": "The instalments are not all in the currency of the payment.",
+    "TAX_PAYMENT_MIXED_POSTS": "The instalments of one payment must all be paid at the same accounting post.",
+    "TAX_PAYMENT_AMOUNT_MISMATCH": "The payment amount does not match the instalments chosen. Reopen Pay tax and try again.",
+    "TAX_PAYMENT_ADVANCE_NOT_AVAILABLE": "An advance for the shortfall cannot be made right now. Lower the amount to what the reserve holds.",
+    "TAX_PAYMENT_INVALID_ALLOCATION": "An amount is not valid. Enter an amount above zero, no more than the instalment still owes.",
+    "TAX_PAYMENT_UNAVAILABLE": "Paying tax from the reserve is not available right now. Try again in a moment.",
+    "DISBURSEMENT_PAYS_TAX_IN_FULL": "This payment pays tax instalments, so its amount cannot be changed here.",
+    "TAX_RESERVE_INSUFFICIENT": "The tax reserve of an owner no longer covers this payment, so it cannot be sent.",
+    "TAX_PAYMENT_ADVANCE_PENDING": "An owner's advance for this payment is waiting for approval. Send the payment once it is approved.",
+    "TAX_PAYMENT_ADVANCE_REJECTED": "An owner's advance for this payment was rejected. Cancel this payment and prepare it again from Pay tax."
   },
   "funds": {
     "kpi": {
@@ -653,6 +689,7 @@
       "waiting_clearance": "Waiting for clearance",
       "owes_agency": "Owes the agency",
       "recovery_plan": "Recovery plan to approve",
+      "payout_held": "Payout held",
       "statement_line": "Statement line to sort out"
     },
     "hint": {
@@ -663,6 +700,7 @@
       "waiting_clearance": "Collections recorded but not cleared yet",
       "owes_agency": "Recovered from the next collections",
       "recovery_plan": "Owner debt over {count} instalment | Owner debt over {count} instalments",
+      "payout_held": "The owner cannot be paid yet",
       "statement_line": ""
     },
     "actions": {
@@ -671,6 +709,11 @@
       "confirmReject": "Reject the advance",
       "cancel": "Cancel",
       "open": "Open"
+    },
+    "heldReason": {
+      "succession_not_verified": "Held until the succession is verified",
+      "representative_not_verified": "Held until the legal representative is verified",
+      "other": "Held until the owner's file is verified"
     },
     "errors": {
       "assignFailed": "The item could not be assigned. Please try again.",
@@ -711,6 +754,7 @@
       "waiting_clearance": "Open funds",
       "owes_agency": "Open funds",
       "recovery_plan": "Review",
+      "payout_held": "Open owner",
       "statement_line": "Sort out"
     },
     "status": {
@@ -721,6 +765,7 @@
       "waiting_clearance": "Not cleared yet",
       "owes_agency": "Recovery pending",
       "recovery_plan": "Waiting for approval",
+      "payout_held": "Payout held",
       "statement_line": "To sort out"
     },
     "resolution": {
@@ -767,7 +812,7 @@
     "owner_funds": "Owner's funds",
     "agency_funds": "Agency funds",
     "deposit": "Deposit held",
-    "tax_withheld": "Tax withheld",
+    "tax_reserve": "Owners' tax reserve",
     "advance": "Agency advance",
     "renter": "Charged to the renter",
     "passthrough": "Paid on behalf"
@@ -977,5 +1022,42 @@
     "searchError": "Owners could not be loaded. Please try again.",
     "change": "Change owner",
     "selected": "Owner"
+  },
+  "payTax": {
+    "action": "Pay tax",
+    "title": "Pay tax",
+    "subtitle": "Pay owners' property tax instalments from their tax reserve.",
+    "loading": "Loading the instalments to pay…",
+    "loadFailed": "The instalments could not be loaded. Try again in a moment.",
+    "emptyTitle": "No tax to pay",
+    "emptyHint": "No instalment is waiting for payment.",
+    "method": "Payment method",
+    "reserveTitle": "Tax reserve of the owners",
+    "reserveAvailable": "Available in the reserve:",
+    "reservePlanned": "to pay from it:",
+    "shortfall": "{amount} more than the reserve holds.",
+    "shortfallHint": "Lower the amounts to what each owner's reserve holds, or let the agency advance the rest.",
+    "useReserve": "Use what the reserve holds",
+    "groupTotal": "Payment:",
+    "total": "Total to pay from reserves:",
+    "select": "Pay the instalment of {owner}",
+    "instalment": "Instalment {number} · {year}",
+    "arrears": "Arrears {year}",
+    "overdue": "Overdue",
+    "dueOn": "Due {date}",
+    "stillToPay": "Still to pay",
+    "fromReserve": "From the reserve",
+    "amountInvalid": "Enter an amount above zero, up to what is still to pay.",
+    "authorityFallback": "Tax authority",
+    "cancel": "Cancel",
+    "submit": "Create payment drafts",
+    "created": "No payment created | {count} payment created as a draft | {count} payments created as drafts",
+    "useDialogNotice": "A payment to the tax authority pays owners' instalments. Use Pay tax to choose them.",
+    "errors": {
+      "generic": "The payment could not be created. Try again in a moment."
+    },
+    "advance": "The agency advances {amount}, recovered from the owner's rent",
+    "advanceNote": "Advanced by the agency: {amount}. Each advance is approved like any other, and the payment cannot be sent until it is.",
+    "amountToPay": "Amount to pay"
   }
 }

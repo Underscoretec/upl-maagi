@@ -378,6 +378,13 @@
             <!-- Renter withholding at source (country rule) -->
             <LeaseRentWithholdingCard :lease="currentLease" @saved="loadLease" />
 
+            <!-- Parties: renters, occupants, guarantors, authorized agents, signatories -->
+            <LeasePartiesCard
+              :lease-id="currentLease.id"
+              :can-edit="!['terminated', 'expired', 'cancelled'].includes(currentLease.status)"
+              @changed="loadLease"
+            />
+
             <!-- Agency commission: effective rate, its source, and this lease's own rate -->
             <CommissionRateCard
               class="mt-6"
@@ -999,6 +1006,7 @@ import LeaseAmendmentsTab from '../components/LeaseAmendmentsTab.vue'
 import LeaseTransfersTab from '../components/LeaseTransfersTab.vue'
 import LeaseAutoRenewalCard from '../components/LeaseAutoRenewalCard.vue'
 import LeaseRentWithholdingCard from '../components/LeaseRentWithholdingCard.vue'
+import LeasePartiesCard from '../components/LeasePartiesCard.vue'
 import CommissionRateCard from '@/features/commissions/components/CommissionRateCard.vue'
 import LeaseActivationPanel from '../components/LeaseActivationPanel.vue'
 import { leaseApi, isFirstPaymentRequiredError } from '@/services/leaseApi'

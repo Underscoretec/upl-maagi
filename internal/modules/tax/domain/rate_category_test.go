@@ -182,15 +182,36 @@ func TestPrefillClassification(t *testing.T) {
 
 func TestOwnerTypeMapsToTheClassification(t *testing.T) {
 	cases := map[string]domain.TaxpayerType{
-		"individual":    tpIndividual,
-		"company":       tpLegalEntity,
-		"trust":         tpLegalEntity,
-		"partnership":   tpLegalEntity,
-		"joint_tenancy": tpLegalEntity, // indivision: a company-like owner with a representative
-		"":              domain.TaxpayerTypeUnknown,
-		"martian":       domain.TaxpayerTypeUnknown,
+		"individual":            tpIndividual,
+		"company":               tpLegalEntity,
+		"trust":                 tpLegalEntity,
+		"partnership":           tpLegalEntity,
+		"joint_tenancy":         tpLegalEntity,          // indivision: a company-like owner with a representative
+		"individual_enterprise": tpIndividualEnterprise, // a sole proprietor gets its own category
+		"nonprofit":             tpLegalEntity,
+		"public_body":           tpLegalEntity,
+		"other_organization":    tpLegalEntity,
+		"":                      domain.TaxpayerTypeUnknown,
+		"martian":               domain.TaxpayerTypeUnknown,
 	}
 	for in, want := range cases {
 		assert.Equal(t, want, ciCategories().DefaultFor(in), in)
 	}
+}
+
+func TestSCIKindsNeedTheSCILegalForm(t *testing.T) {
+	c, ok := ciCategories().Find(tpLegalEntity)
+	require.True(t, ok)
+	for _, code := range []string{"sci_location", "sci_construction_vente", "sci_copropriete", "sci_gestion"} {
+		sub, ok := c.Subcategory(code)
+		require.True(t, ok, code)
+		assert.True(t, sub.AllowsLegalForm("sci"), code)
+		assert.False(t, sub.AllowsLegalForm(""), "%s needs a known legal form", code)
+		assert.False(t, sub.AllowsLegalForm("sarl"), code)
+	}
+	large, ok := ciCategories().Find(tpLargeEnterprise)
+	require.True(t, ok)
+	sector, ok := large.Subcategory("services")
+	require.True(t, ok)
+	assert.True(t, sector.AllowsLegalForm(""), "a sector subcategory is for any legal form")
 }

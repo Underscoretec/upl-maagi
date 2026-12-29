@@ -418,7 +418,7 @@ WHERE id = ANY(sqlc.arg(ids)::uuid[]);
 SELECT p.id, p.payment_number, p.payment_date, p.amount_json, p.currency,
        p.payment_method, p.status, p.external_reference, p.invoice_id,
        i.invoice_number, i.client_name,
-       COALESCE(CASE WHEN COALESCE(rr.renter_type, 'individual') = 'individual'
+       COALESCE(CASE WHEN COALESCE(rr.renter_type, 'individual') IN ('individual', 'individual_enterprise')
                      THEN NULLIF(rr.salutation, '') END, '')::text AS payer_salutation
 FROM financial.payments p
 LEFT JOIN financial.invoices i ON i.id = p.invoice_id

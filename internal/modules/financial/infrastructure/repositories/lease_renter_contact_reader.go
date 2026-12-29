@@ -40,7 +40,7 @@ func (r *LeaseRenterContactReader) LeaseRenterContact(ctx context.Context, tenan
 			err := tx.QueryRow(ctx, `
 				SELECT r.id, COALESCE(r.first_name, ''), COALESCE(r.last_name, ''),
 				       COALESCE(r.salutation, ''),
-				       CASE WHEN COALESCE(r.renter_type, 'individual') = 'individual' THEN '' ELSE COALESCE(r.company_name, '') END,
+				       CASE WHEN COALESCE(r.renter_type, 'individual') IN ('individual', 'individual_enterprise') THEN '' ELSE COALESCE(r.company_name, '') END,
 				       COALESCE(r.contact_person_name, ''), COALESCE(r.email, ''),
 				       COALESCE(r.phone, ''), COALESCE(NULLIF(u.preferred_language, ''), 'fr'),
 				       COALESCE(p.title, ''), COALESCE(un.unit_number, ''),

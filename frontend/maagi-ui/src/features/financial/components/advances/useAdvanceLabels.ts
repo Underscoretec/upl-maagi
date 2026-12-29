@@ -28,6 +28,9 @@ export const ADVANCE_STATUSES = [
 export function useAdvanceLabels() {
   const { t, te, locale } = useI18n()
 
+  /** The reason as written, or for a tax payment's shortfall advance its sentence in the reader's language. */
+  const advanceReason = (a: Pick<OwnerAdvance, 'reason' | 'source'>) =>
+    a.source === 'tax_payment' ? t('owner.advances.taxPaymentReason') : a.reason
   const statusClass = (s: string) => STATUS_CLASSES[s] ?? 'bg-gray-100 text-gray-600'
   const statusLabel = (s: string) => (te(`owner.advances.status.${s}`) ? t(`owner.advances.status.${s}`) : s)
   const kindLabel = (k?: string) => t(k === 'loan' ? 'owner.advances.kind.loan' : 'owner.advances.kind.advance')
@@ -55,5 +58,5 @@ export function useAdvanceLabels() {
     return te(key) ? t(key) : t('owner.advances.recoupmentModes.full')
   }
 
-  return { statusClass, statusLabel, kindLabel, fundingLabel, recoveryLabel, recoupmentLabel }
+  return { advanceReason, statusClass, statusLabel, kindLabel, fundingLabel, recoveryLabel, recoupmentLabel }
 }

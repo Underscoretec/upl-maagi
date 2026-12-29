@@ -57,7 +57,8 @@ func (h *PropertyTaxAccountHandler) ListAccounts(c *gin.Context) {
 	}
 	pp.Defaults()
 
-	result, err := h.service.ListByTenant(c.Request.Context(), tenantID, pp.Offset(), pp.PageSize)
+	// search: the owner's name or code, accent- and case-insensitive.
+	result, err := h.service.ListByTenant(c.Request.Context(), tenantID, c.Query("search"), pp.Offset(), pp.PageSize)
 	if err != nil {
 		presentation.SendErrorResponse(c, http.StatusInternalServerError, "Failed to list property tax accounts", err)
 		return

@@ -2,9 +2,11 @@ package repositories
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -49,11 +51,11 @@ func (r *ownerRepository) ctxTx(ctx context.Context, fn func(ctx context.Context
 	return database.InTenantTx(ctx, r.pilotPool, database.TenantFromContext(ctx), database.UserRoleFromContext(ctx), fn)
 }
 
-// ownerColumns is the 40-column projection (aliased `o`) mirroring the writer's
+// ownerColumns is the 41-column projection (aliased `o`) mirroring the writer's
 // INSERT in owner_pgx_writer.go; nullable text is COALESCEd so pgx scans into string.
 const ownerColumns = `
 	o.id, o.tenant_id, o.created_by, o.updated_by, COALESCE(o.created_at,now()), COALESCE(o.updated_at,now()), COALESCE(o.version,0),
-	COALESCE(o.first_name,''), COALESCE(o.last_name,''), COALESCE(o.company_name,''), COALESCE(o.manager_name,''), COALESCE(o.salutation,''), COALESCE(o.manager_salutation,''),
+	COALESCE(o.first_name,''), COALESCE(o.last_name,''), COALESCE(o.company_name,''), COALESCE(o.manager_name,''), COALESCE(o.salutation,''), COALESCE(o.manager_salutation,''), COALESCE(o.legal_form,''), o.postal_address, COALESCE(o.display_name,''),
 	o.email, COALESCE(o.phone,''), COALESCE(o.secondary_phone,''), COALESCE(o.original_email,''), COALESCE(o.email_is_synthetic,false),
 	o.owner_code, o.owner_code_version,
 	COALESCE(o.owner_type,''), COALESCE(o.status,'active'), COALESCE(o.verification_status,'pending'), COALESCE(o.id_verification_status,'pending'),
@@ -72,10 +74,11 @@ func scanOwner(row pgx.Row) (*ownerDomain.Owner, error) {
 		userID             *string
 		dob                *time.Time
 		identityKeyVersion *int
+		postalAddress      []byte
 	)
 	if err := row.Scan(
 		&o.ID, &o.TenantID, &o.CreatedBy, &updatedBy, &o.CreatedAt, &o.UpdatedAt, &o.Version,
-		&o.FirstName, &o.LastName, &o.CompanyName, &o.ManagerName, &o.Salutation, &o.ManagerSalutation,
+		&o.FirstName, &o.LastName, &o.CompanyName, &o.ManagerName, &o.Salutation, &o.ManagerSalutation, &o.LegalForm, &postalAddress, &o.DisplayName,
 		&o.Email, &o.Phone, &o.SecondaryPhone, &o.OriginalEmail, &o.EmailIsSynthetic,
 		&ownerCode, &ownerCodeVersion,
 		&o.OwnerType, &o.Status, &o.VerificationStatus, &o.IDVerificationStatus,
@@ -101,7 +104,29 @@ func scanOwner(row pgx.Row) (*ownerDomain.Owner, error) {
 		}
 	}
 	o.DateOfBirth = dob
+	o.PostalAddress = decodePostalAddress(postalAddress)
 	return &o, nil
+}
+
+// decodePostalAddress reads a stored postal address (nil when none or unreadable).
+func decodePostalAddress(raw []byte) *domain.PostalAddress {
+	if len(raw) == 0 {
+		return nil
+	}
+	var a domain.PostalAddress
+	if err := json.Unmarshal(raw, &a); err != nil || a.IsEmpty() {
+		return nil
+	}
+	return &a
+}
+
+// encodePostalAddress stores a postal address (nil when none).
+func encodePostalAddress(a *domain.PostalAddress) []byte {
+	if a.IsEmpty() {
+		return nil
+	}
+	raw, _ := json.Marshal(a)
+	return raw
 }
 
 // ownerFromRow maps a sqlc owner row to the domain aggregate. All static read
@@ -116,6 +141,9 @@ func ownerFromRow(r ownerdb.GetOwnerByIDRow) *ownerDomain.Owner {
 		ManagerName:             r.ManagerName,
 		Salutation:              r.Salutation,
 		ManagerSalutation:       r.ManagerSalutation,
+		LegalForm:               r.LegalForm,
+		PostalAddress:           decodePostalAddress(r.PostalAddress),
+		DisplayName:             r.DisplayName,
 		Email:                   r.Email,
 		Phone:                   r.Phone,
 		SecondaryPhone:          r.SecondaryPhone,
@@ -433,8 +461,61 @@ func (r *ownerRepository) List(ctx context.Context, tenantID domain.ID, filters 
 	args := []interface{}{tenantID.String()}
 	if filters.Search != "" {
 		args = append(args, filters.Search)
-		where += " AND " + searchsql.AnyContains([]string{"o.first_name", "o.last_name", "o.company_name", "o.email", "o.owner_code",
-			"CONCAT(o.first_name,' ',o.last_name)", "CONCAT(o.last_name,' ',o.first_name)"}, fmt.Sprintf("$%d", len(args)))
+		p := fmt.Sprintf("$%d", len(args))
+		// Legal name, display name, reference, email, and the representatives' names (accent-insensitive).
+		clause := searchsql.AnyContains([]string{"o.first_name", "o.last_name", "o.company_name", "o.display_name", "o.email",
+			"o.owner_code", "CONCAT(o.first_name,' ',o.last_name)", "CONCAT(o.last_name,' ',o.first_name)"}, p) +
+			" OR EXISTS (SELECT 1 FROM owner.party_roles pr WHERE pr.owner_id = o.id AND pr.tenant_id = o.tenant_id AND " +
+			searchsql.Contains("pr.full_name", p) + ")"
+		// A search with digits also matches the phone numbers, digits only ("07 01 02" finds +2250701020304).
+		if digits := onlyDigits(filters.Search); len(digits) >= 4 {
+			args = append(args, "%"+digits+"%")
+			d := fmt.Sprintf("$%d", len(args))
+			clause += fmt.Sprintf(" OR regexp_replace(COALESCE(o.phone,''), '\\D', '', 'g') LIKE %s OR regexp_replace(COALESCE(o.secondary_phone,''), '\\D', '', 'g') LIKE %s", d, d)
+		}
+		where += " AND (" + clause + ")"
+	}
+	if len(filters.Categories) > 0 {
+		args = append(args, filters.Categories)
+		where += fmt.Sprintf(" AND o.owner_type = ANY($%d::text[])", len(args))
+	}
+	if filters.HasProperties != nil {
+		exists := `EXISTS (SELECT 1 FROM owner.property_owners po JOIN property.properties p ON p.id = po.property_id
+			WHERE po.owner_id = o.id AND po.is_active = true)`
+		if *filters.HasProperties {
+			where += " AND " + exists
+		} else {
+			where += " AND NOT " + exists
+		}
+	}
+	contactExists := `EXISTS (SELECT 1 FROM owner.party_roles pr WHERE pr.owner_id = o.id AND pr.tenant_id = o.tenant_id
+		AND pr.is_primary AND pr.effective_to IS NULL AND pr.role IN ('contact', 'legal_representative'))`
+	switch filters.ContactState {
+	case "assigned":
+		where += " AND " + contactExists
+	case "missing":
+		where += " AND NOT " + contactExists
+	}
+	if filters.ContactName != "" {
+		args = append(args, filters.ContactName)
+		where += " AND EXISTS (SELECT 1 FROM owner.party_roles pr WHERE pr.owner_id = o.id AND pr.tenant_id = o.tenant_id AND pr.effective_to IS NULL AND " +
+			searchsql.Contains("pr.full_name", fmt.Sprintf("$%d", len(args))) + ")"
+	}
+	if filters.HasIdentityDocuments != nil {
+		docs := "(o.national_id_encrypted IS NOT NULL OR o.passport_number_encrypted IS NOT NULL)"
+		if *filters.HasIdentityDocuments {
+			where += " AND " + docs
+		} else {
+			where += " AND NOT " + docs
+		}
+	}
+	for _, ids := range filters.IncludeIDs {
+		args = append(args, idStrings(ids))
+		where += fmt.Sprintf(" AND o.id = ANY($%d::uuid[])", len(args))
+	}
+	for _, ids := range filters.ExcludeIDs {
+		args = append(args, idStrings(ids))
+		where += fmt.Sprintf(" AND NOT (o.id = ANY($%d::uuid[]))", len(args))
 	}
 	addEq := func(col, val string) {
 		if val == "" {
@@ -460,14 +541,14 @@ func (r *ownerRepository) List(ctx context.Context, tenantID domain.ID, filters 
 
 	sortCol := ownerSortColumns[filters.SortBy]
 	if sortCol == "" {
-		sortCol = "created_at"
+		sortCol = "o.created_at"
 	}
 	sortDir := "ASC"
 	if filters.SortOrder == "desc" || filters.SortOrder == "DESC" {
 		sortDir = "DESC"
 	}
 	if filters.SortBy == "" {
-		sortCol, sortDir = "created_at", "DESC"
+		sortCol, sortDir = "o.created_at", "DESC"
 	}
 	limit := filters.Limit
 	if limit <= 0 {
@@ -484,7 +565,7 @@ func (r *ownerRepository) List(ctx context.Context, tenantID domain.ID, filters 
 		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM owner.owners o WHERE `+where, args...).Scan(&out.Total); err != nil {
 			return err
 		}
-		q := fmt.Sprintf(`SELECT %s FROM owner.owners o WHERE %s ORDER BY o.%s %s LIMIT $%d OFFSET $%d`,
+		q := fmt.Sprintf(`SELECT %s FROM owner.owners o WHERE %s ORDER BY %s %s, o.id LIMIT $%d OFFSET $%d`,
 			ownerColumns, where, sortCol, sortDir, len(args)+1, len(args)+2)
 		rows, err := tx.Query(ctx, q, append(args, limit, offset)...)
 		if err != nil {
@@ -494,7 +575,12 @@ func (r *ownerRepository) List(ctx context.Context, tenantID domain.ID, filters 
 		if err != nil {
 			return err
 		}
+		contacts, err := primaryContactsTx(ctx, tx, tenantID, list)
+		if err != nil {
+			return err
+		}
 		for _, o := range list {
+			o.PrimaryContact = contacts[o.ID.String()]
 			out.Owners = append(out.Owners, *o)
 		}
 		return nil
@@ -510,9 +596,12 @@ func (r *ownerRepository) List(ctx context.Context, tenantID domain.ID, filters 
 	return out, nil
 }
 
+// ownerSortColumns maps a sort key to its SQL expression (the list adds o.id as a stable tie-breaker).
+// name sorts on what screens show: the display name, else the legal name, accent- and case-insensitive.
 var ownerSortColumns = map[string]string{
-	"created_at": "created_at", "updated_at": "updated_at", "first_name": "first_name",
-	"last_name": "last_name", "email": "email", "owner_type": "owner_type", "status": "status",
+	"created_at": "o.created_at", "updated_at": "o.updated_at", "first_name": "o.first_name",
+	"last_name": "o.last_name", "email": "o.email", "owner_type": "o.owner_type", "status": "o.status",
+	"name": "app.search_key(COALESCE(NULLIF(o.display_name, ''), NULLIF(o.company_name, ''), CONCAT(o.first_name, ' ', o.last_name)))",
 }
 
 func (r *ownerRepository) Search(ctx context.Context, criteria interfaces.OwnerSearchCriteria) ([]*ownerDomain.Owner, int64, error) {
@@ -691,4 +780,85 @@ func (r *ownerRepository) GetDocuments(ctx context.Context, _, _ domain.ID, _ st
 }
 func (r *ownerRepository) GetExpiringDocuments(ctx context.Context, _ domain.ID, _ int) ([]ownerDomain.Document, error) {
 	return nil, ownerDomain.ErrNotSupported
+}
+
+// onlyDigits keeps the digits of s.
+func onlyDigits(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if r >= '0' && r <= '9' {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+func idStrings(ids []domain.ID) []string {
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, id.String())
+	}
+	return out
+}
+
+// primaryContactsTx reads the primary contact of each owner of a page: the active primary contact role,
+// else the active primary legal representative.
+func primaryContactsTx(ctx context.Context, tx pgx.Tx, tenantID domain.ID, owners []*ownerDomain.Owner) (map[string]*ownerDomain.PrimaryContact, error) {
+	out := map[string]*ownerDomain.PrimaryContact{}
+	if len(owners) == 0 {
+		return out, nil
+	}
+	ids := make([]domain.ID, 0, len(owners))
+	for _, o := range owners {
+		ids = append(ids, o.ID)
+	}
+	rows, err := tx.Query(ctx, `SELECT DISTINCT ON (owner_id) owner_id::text, role, COALESCE(salutation, ''), full_name, COALESCE(phone, '')
+		FROM owner.party_roles
+		WHERE tenant_id = $1 AND owner_id = ANY($2::uuid[]) AND is_primary AND effective_to IS NULL
+		  AND role IN ('contact', 'legal_representative')
+		ORDER BY owner_id, (role = 'contact') DESC`, tenantID.String(), idStrings(ids))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var ownerID string
+		c := &ownerDomain.PrimaryContact{}
+		if err := rows.Scan(&ownerID, &c.Role, &c.Salutation, &c.FullName, &c.Phone); err != nil {
+			return nil, err
+		}
+		out[ownerID] = c
+	}
+	return out, rows.Err()
+}
+
+// Summary counts the agency's whole owner portfolio: all, active, inactive and per category (deleted owners
+// left out).
+func (r *ownerRepository) Summary(ctx context.Context, tenantID domain.ID) (*ownerDomain.OwnerSummary, error) {
+	out := &ownerDomain.OwnerSummary{ByCategory: map[string]int64{}}
+	err := r.tx(ctx, tenantID, func(ctx context.Context, tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT COALESCE(owner_type, ''), COALESCE(status, ''), COUNT(*) FROM owner.owners
+			WHERE tenant_id = $1 AND status <> 'deleted' GROUP BY 1, 2`, tenantID.String())
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var category, status string
+			var n int64
+			if err := rows.Scan(&category, &status, &n); err != nil {
+				return err
+			}
+			out.Total += n
+			switch status {
+			case "active":
+				out.Active += n
+			case "inactive":
+				out.Inactive += n
+			}
+			out.ByCategory[category] += n
+		}
+		return rows.Err()
+	})
+	return out, err
 }

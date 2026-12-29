@@ -188,7 +188,7 @@ func (suite *LegacyComboImportProcessorTestSuite) TestValidateOwnerFields_Valid(
 		"owner_email":      "john@example.com",
 	}
 
-	errors := suite.processor.validateOwnerFields(record)
+	errors := suite.processor.validateOwnerFields(context.Background(), record)
 	assert.Empty(suite.T(), errors)
 }
 
@@ -199,7 +199,7 @@ func (suite *LegacyComboImportProcessorTestSuite) TestValidateOwnerFields_Missin
 		"owner_email":      "john@example.com",
 	}
 
-	errors := suite.processor.validateOwnerFields(record)
+	errors := suite.processor.validateOwnerFields(context.Background(), record)
 	assert.Len(suite.T(), errors, 1)
 	assert.Equal(suite.T(), "legacy_owner_id", errors[0].Column)
 }
@@ -211,7 +211,7 @@ func (suite *LegacyComboImportProcessorTestSuite) TestValidateOwnerFields_Missin
 		"owner_last_name":  "Doe",
 	}
 
-	errors := suite.processor.validateOwnerFields(record)
+	errors := suite.processor.validateOwnerFields(context.Background(), record)
 	assert.Len(suite.T(), errors, 1)
 	assert.Contains(suite.T(), errors[0].Message, "either owner_email or owner_phone")
 }
@@ -224,7 +224,7 @@ func (suite *LegacyComboImportProcessorTestSuite) TestValidateOwnerFields_Invali
 		"owner_email":      "invalid-email",
 	}
 
-	errors := suite.processor.validateOwnerFields(record)
+	errors := suite.processor.validateOwnerFields(context.Background(), record)
 	found := false
 	for _, err := range errors {
 		if err.Column == "owner_email" && err.Message == "invalid email format" {
@@ -244,7 +244,7 @@ func (suite *LegacyComboImportProcessorTestSuite) TestValidateOwnerFields_Invali
 		"owner_email":      "john@example.com",
 	}
 
-	errors := suite.processor.validateOwnerFields(record)
+	errors := suite.processor.validateOwnerFields(context.Background(), record)
 	found := false
 	for _, err := range errors {
 		if err.Column == "owner_type" {
@@ -262,7 +262,7 @@ func (suite *LegacyComboImportProcessorTestSuite) TestValidateOwnerFields_Compan
 		"owner_email":     "company@example.com",
 	}
 
-	errors := suite.processor.validateOwnerFields(record)
+	errors := suite.processor.validateOwnerFields(context.Background(), record)
 	found := false
 	for _, err := range errors {
 		if err.Column == "owner_company_name" {
@@ -280,7 +280,7 @@ func (suite *LegacyComboImportProcessorTestSuite) TestValidateOwnerFields_Indivi
 		"owner_email":     "john@example.com",
 	}
 
-	errors := suite.processor.validateOwnerFields(record)
+	errors := suite.processor.validateOwnerFields(context.Background(), record)
 	// Based on production code line 1190-1195, when both first_name and last_name are missing,
 	// it returns a single error on owner_first_name column with message
 	// "owner_first_name or owner_last_name is required for individual owners"
@@ -354,7 +354,7 @@ func (suite *LegacyComboImportProcessorTestSuite) TestValidateRenterFields_Valid
 		"renter_last_name":  "Smith",
 	}
 
-	errors := suite.processor.validateRenterFields(record)
+	errors := suite.processor.validateRenterFields(context.Background(), record)
 	assert.Empty(suite.T(), errors)
 }
 
@@ -364,7 +364,7 @@ func (suite *LegacyComboImportProcessorTestSuite) TestValidateRenterFields_Missi
 		"renter_last_name":  "Smith",
 	}
 
-	errors := suite.processor.validateRenterFields(record)
+	errors := suite.processor.validateRenterFields(context.Background(), record)
 	assert.Len(suite.T(), errors, 1)
 	assert.Equal(suite.T(), "renter_phone", errors[0].Column)
 }
@@ -375,7 +375,7 @@ func (suite *LegacyComboImportProcessorTestSuite) TestValidateRenterFields_Compa
 		"renter_type":  "company",
 	}
 
-	errors := suite.processor.validateRenterFields(record)
+	errors := suite.processor.validateRenterFields(context.Background(), record)
 	found := false
 	for _, err := range errors {
 		if err.Column == "renter_company_name" {

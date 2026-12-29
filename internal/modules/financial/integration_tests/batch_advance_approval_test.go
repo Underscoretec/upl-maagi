@@ -18,6 +18,7 @@ import (
 	financialSvc "maagi/internal/modules/financial/application/services"
 	financialDomain "maagi/internal/modules/financial/domain"
 	financialRepos "maagi/internal/modules/financial/infrastructure/repositories"
+	"maagi/internal/shared/infrastructure/database"
 	sharedDomain "maagi/internal/shared/domain"
 )
 
@@ -109,4 +110,71 @@ func TestBatchAdvance_ApprovalCommitsAgencyFundsAndTheBatchPaysIt(t *testing.T) 
 	paid, err := svc.ApproveAndDisburse(ctx, small.ID, tenantID, actorID)
 	require.NoError(t, err)
 	assert.Equal(t, financialDomain.AdvanceDisbursed, paid.Status)
+}
+
+// An advance for a tax payment's shortfall (property tax redesign P0.4c): approval commits the agency funds without
+// paying it, it cannot be paid on its own, it is paid when the payment is sent, and an unpaid one is withdrawn when the
+// payment is cancelled.
+func TestTaxAdvance_ApprovalOnlyCommitsThePaymentPaysIt(t *testing.T) {
+	ctx := financialSvc.WithAdvanceApprover(context.Background(), true)
+	tenantID, ownerID, actorID := sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.NewID()
+	seedAdvanceOwnerAccount(t, tenantID, ownerID, actorID)
+	seedAgencyCommission(t, tenantID, actorID, 100_000)
+	svc := buildAdvanceRegisterService(t)
+	tx := database.NewPgxTxManager(sharedPilotPool)
+	paymentID := sharedDomain.NewID()
+
+	var created *financialDomain.OwnerAdvance
+	require.NoError(t, tx.WithinTenantTx(ctx, tenantID.String(), func(txCtx context.Context) error {
+		var err error
+		created, err = svc.RequestTaxAdvanceTx(txCtx, financialSvc.TaxAdvanceRequest{
+			TenantID: tenantID, DisbursementID: paymentID, OwnerID: ownerID,
+			Amount: sharedDomain.NewMoneyFromMinorUnits(40_000, "XOF"), Instalments: "2/2026", RequestedBy: actorID,
+		})
+		return err
+	}))
+	assert.Equal(t, financialSvc.TaxAdvanceID(tenantID, paymentID, ownerID), created.ID)
+	assert.Equal(t, financialDomain.FundingAgencyFunds, created.FundingSource)
+
+	approved, err := svc.ApproveAndDisburse(ctx, created.ID, tenantID, actorID)
+	require.NoError(t, err)
+	assert.Equal(t, financialDomain.AdvanceApproved, approved.Status, "paid when the tax payment is sent")
+	assert.True(t, approved.PaidWithTaxPayment())
+	_, err = svc.SendApproved(ctx, created.ID, tenantID, actorID)
+	assert.Equal(t, "advance_paid_with_tax_payment", errCode(err))
+
+	require.NoError(t, tx.WithinTenantTx(ctx, tenantID.String(), func(txCtx context.Context) error {
+		a, err := svc.TaxAdvanceTx(txCtx, tenantID, paymentID, ownerID)
+		if err != nil {
+			return err
+		}
+		return svc.PayTaxAdvanceTx(txCtx, a, a.RequestedAt, actorID)
+	}))
+	paid, err := svc.GetByID(ctx, created.ID, tenantID)
+	require.NoError(t, err)
+	assert.Equal(t, financialDomain.AdvanceDisbursed, paid.Status)
+	assert.Equal(t, int64(40_000), paid.OutstandingAmount.Amount, "recovered from later rent")
+	assert.Empty(t, agencyBucketsFor(t, created.ID), "an agency-funded advance posts nothing when paid")
+
+	// Another payment, cancelled before it is sent: its approved advance is withdrawn.
+	cancelled := sharedDomain.NewID()
+	require.NoError(t, tx.WithinTenantTx(ctx, tenantID.String(), func(txCtx context.Context) error {
+		_, err := svc.RequestTaxAdvanceTx(txCtx, financialSvc.TaxAdvanceRequest{
+			TenantID: tenantID, DisbursementID: cancelled, OwnerID: ownerID,
+			Amount: sharedDomain.NewMoneyFromMinorUnits(10_000, "XOF"), Instalments: "3/2026", RequestedBy: actorID,
+		})
+		return err
+	}))
+	_, err = svc.ApproveAndDisburse(ctx, financialSvc.TaxAdvanceID(tenantID, cancelled, ownerID), tenantID, actorID)
+	require.NoError(t, err)
+	require.NoError(t, tx.WithinTenantTx(ctx, tenantID.String(), func(txCtx context.Context) error {
+		a, err := svc.TaxAdvanceTx(txCtx, tenantID, cancelled, ownerID)
+		if err != nil {
+			return err
+		}
+		return svc.WithdrawTaxAdvanceTx(txCtx, a, actorID)
+	}))
+	gone, err := svc.GetByID(ctx, financialSvc.TaxAdvanceID(tenantID, cancelled, ownerID), tenantID)
+	require.NoError(t, err)
+	assert.Equal(t, financialDomain.AdvanceRejected, gone.Status)
 }

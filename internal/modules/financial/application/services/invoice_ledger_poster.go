@@ -76,6 +76,11 @@ type InvoiceLedgerPoster struct {
 	// depositCustody says who holds a lease's deposit; an owner-held deposit is
 	// credited to the owner instead of the agency's deposit bucket. Optional.
 	depositCustody LeaseDepositCustodyReader
+
+	// taxSetAside and taxReserve set money aside for the owner's property tax out of the owner's share, under
+	// the owner's approved funding plan (see invoice_ledger_poster_tax_set_aside.go). Optional.
+	taxSetAside TaxSetAsideCalculator
+	taxReserve  taxReservePoster
 }
 
 // advanceRecoverer is the port over OwnerAdvanceService.RecoverFromCollection.
@@ -520,9 +525,17 @@ func (p *InvoiceLedgerPoster) postOwnerAgencyLegsForAllocation(
 		return
 	}
 
-	// The owner's share is credited: recover what open advances are due.
+	// The owner's share is credited. Priority: commission (taken above), then the tax set-aside, then advance
+	// recovery from what is left.
+	setAside := p.setAsideTax(ctx, tenantID, postedBy, renterAccount.OwnerID, ownerAccount, setAsideProperty(invoice, renterAccount), alloc, rentPortion, ownerAmount)
+	recoverable := ownerAmount
+	if setAside.Amount > 0 {
+		if left, err := ownerAmount.Subtract(setAside); err == nil {
+			recoverable = left
+		}
+	}
 	if p.advances != nil {
-		if _, err := p.advances.RecoverFromCollection(ctx, renterAccount.OwnerID, ownerAmount, alloc.ID, alloc.AppliedAt, tenantID, postedBy); err != nil {
+		if _, err := p.advances.RecoverFromCollection(ctx, renterAccount.OwnerID, recoverable, alloc.ID, alloc.AppliedAt, tenantID, postedBy); err != nil {
 			p.warn("invoice ledger posting: advance recovery failed; it will be retried with the next collection",
 				sharedDomain.Field{Key: "allocation_id", Value: alloc.ID.String()},
 				sharedDomain.Field{Key: "owner_id", Value: renterAccount.OwnerID.String()},

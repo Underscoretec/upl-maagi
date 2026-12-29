@@ -444,20 +444,16 @@
                         {{ $t('properties.wizard.owner.ownerType') }}
                         <span class="text-red-500">*</span>
                       </label>
-                      <select
+                      <PartyCategorySelect
                         id="quick-owner-type"
                         v-model="quickCreateForm.ownerType"
-                        class="input"
+                        role="owner"
                         required
-                      >
-                        <option value="">{{ $t('properties.wizard.owner.selectOwnerType') }}</option>
-                        <option value="individual">{{ $t('properties.wizard.owner.types.individual') }}</option>
-                        <option value="corporate">{{ $t('properties.wizard.owner.types.corporate') }}</option>
-                      </select>
+                      />
                     </div>
 
                     <!-- Individual Fields -->
-                    <div v-if="quickCreateForm.ownerType === 'individual'" class="grid grid-cols-2 gap-4">
+                    <div v-if="isNaturalPersonCategory(quickCreateForm.ownerType)" class="grid grid-cols-2 gap-4">
                       <div>
                         <label for="quick-first-name" class="label">
                           {{ $t('properties.wizard.owner.firstName') }}
@@ -487,7 +483,7 @@
                     </div>
 
                     <!-- Corporate Fields -->
-                    <div v-if="quickCreateForm.ownerType === 'corporate'">
+                    <div v-if="isOrganizationCategory(quickCreateForm.ownerType)">
                       <label for="quick-company-name" class="label">
                         {{ $t('properties.wizard.owner.companyName') }}
                         <span class="text-red-500">*</span>
@@ -500,6 +496,13 @@
                         required
                       />
                     </div>
+
+                    <LegalFormSelect
+                      v-if="isOrganizationCategory(quickCreateForm.ownerType)"
+                      id="quick-legal-form"
+                      v-model="quickCreateForm.legalForm"
+                      data-testid="owner-legal-form"
+                    />
 
                     <!-- Email -->
                     <div>
@@ -583,6 +586,9 @@
 import { partyName, titledPartyName } from '@/utils/partyName'
 import { matchesSearch } from '@/utils/searchKey'
 import PhoneInput from '@/shared/components/PhoneInput.vue'
+import PartyCategorySelect from '@/shared/components/PartyCategorySelect.vue'
+import LegalFormSelect from '@/shared/components/LegalFormSelect.vue'
+import { isNaturalPersonCategory, isOrganizationCategory } from '@/utils/partyCategory'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -659,7 +665,8 @@ const currentUnit = ref<Partial<CreateUnitRequest>>({
 })
 
 const quickCreateForm = ref<CreateOwnerRequest>({
-  ownerType: '' as any,
+  ownerType: 'individual' as any,
+  legalForm: '',
   email: '',
   firstName: '',
   lastName: '',
@@ -703,7 +710,7 @@ const quickPhoneValid = ref(true)
 const isQuickCreateFormValid = computed(() => {
   const form = quickCreateForm.value
   if (!form.ownerType || !form.email || !form.phone || !quickPhoneValid.value) return false
-  if (form.ownerType === 'individual') {
+  if (isNaturalPersonCategory(form.ownerType)) {
     return form.firstName.trim() !== '' && form.lastName.trim() !== ''
   } else {
     return form.companyName.trim() !== ''
@@ -742,7 +749,8 @@ async function handleQuickCreate() {
     selectOwner(newOwner)
 
     quickCreateForm.value = {
-      ownerType: '' as any,
+      ownerType: 'individual' as any,
+      legalForm: '',
       email: '',
       firstName: '',
       lastName: '',

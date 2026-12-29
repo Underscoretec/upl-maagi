@@ -56,15 +56,19 @@
   "type": "Type de Propriétaire",
   "ownerType": {
     "title": "Type de Propriétaire",
-    "individual": "Individuel",
-    "corporate": "Entreprise",
+    "individual": "Particulier",
+    "corporate": "Société",
     "company": "Société",
     "trust": "Fiducie",
     "partnership": "Partenariat",
-    "joint_tenancy": "Indivision"
+    "joint_tenancy": "Indivision",
+    "individual_enterprise": "Entreprise individuelle",
+    "nonprofit": "Association / ONG",
+    "public_body": "Organisme public",
+    "other_organization": "Autre organisation"
   },
-  "individual": "Individuel",
-  "corporate": "Entreprise",
+  "individual": "Particulier",
+  "corporate": "Société",
   "company": "Société",
   "joint_tenancy": "Indivision",
   "ownerCode": "Code Propriétaire",
@@ -195,12 +199,14 @@
   "defaultCommissionValue": "Valeur de Commission par Défaut",
   "taxManagementPreference": {
     "title": "Préférence de Gestion Fiscale",
-    "agency_managed": "Géré par l'Agence",
-    "self_managed": "Auto-géré"
+    "owner": "Géré par le propriétaire",
+    "agency": "Géré par l'agence",
+    "exempt": "Exonéré"
   },
   "commissionType": {
     "percentage": "Pourcentage",
-    "fixed": "Montant Fixe"
+    "fixed": "Montant fixe",
+    "tiered": "Par paliers"
   },
   "updating": "Mise à jour en cours...",
   "deleteConfirm": "Supprimer le Propriétaire",
@@ -556,7 +562,7 @@
     "documents": "Documents",
     "statements": "Relevés",
     "communications": "Communications",
-    "bankAccounts": "Comptes bancaires",
+    "bankAccounts": "Comptes de versement",
     "advances": "Avances",
     "disbursements": "Versements"
   },
@@ -661,7 +667,8 @@
       "funds_check_unavailable": "Les fonds du propriétaire n'ont pas pu être vérifiés pour le moment. Veuillez réessayer.",
       "advance_terms_locked": "Les conditions de cette avance ne peuvent plus être modifiées.",
       "invalid_rate": "Saisissez un pourcentage entre 1 et 100.",
-      "invalid_fixed": "Saisissez un montant fixe supérieur à zéro."
+      "invalid_fixed": "Saisissez un montant fixe supérieur à zéro.",
+      "advance_paid_with_tax_payment": "Cette avance est versée à l'envoi de son paiement de taxe. Approuvez-la, puis envoyez le paiement depuis le Centre de paiement."
     },
     "kind": {
       "advance": "Avance",
@@ -698,21 +705,22 @@
       "available": "disponible",
       "owesAgency": "doit à l'agence",
       "cancel": "Annuler"
-    }
+    },
+    "taxPaymentReason": "Taxe foncière payée pour le propriétaire au-delà de sa réserve fiscale. Versée à l'envoi du paiement de la taxe ; récupérée sur les loyers du propriétaire."
   },
   "bankAccounts": {
-    "title": "Comptes bancaires",
+    "title": "Comptes de versement",
     "add": "Ajouter un compte",
-    "newAccount": "Nouveau compte bancaire",
-    "primary": "Principal",
-    "empty": "Aucun compte bancaire enregistré. Ajoutez-en un pour activer les versements.",
-    "editHelp": "Mettre à jour les comptes bancaires. Laissez les champs sensibles vides pour conserver les valeurs actuelles.",
-    "sensitiveWarning": "Les coordonnées bancaires sont sensibles. Les numéros de compte, IBAN et SWIFT sont masqués à la relecture et toute modification est journalisée pour audit.",
-    "confirmDelete": "Supprimer le compte à {bank} ? Cette action est irréversible.",
+    "newAccount": "Nouveau compte de versement",
+    "primary": "Préféré",
+    "empty": "Aucun compte de versement enregistré. Ajoutez-en un pour activer les versements.",
+    "editHelp": "Mettre à jour les comptes de versement. Laissez les champs sensibles vides pour conserver les valeurs actuelles.",
+    "sensitiveWarning": "Les détails des comptes de versement sont sensibles. Les numéros de compte, IBAN et SWIFT sont masqués à la lecture et les modifications sont enregistrées pour l'audit.",
+    "confirmDelete": "Supprimer le compte de versement chez {bank} ? Cette action est irréversible.",
     "revealFullValues": "Afficher les valeurs complètes",
     "hideFullValues": "Masquer les valeurs complètes",
     "revealAuditNotice": "Les valeurs complètes sont visibles. Cet accès est enregistré dans le journal d'audit.",
-    "revealDenied": "Vous n'avez pas les permissions pour afficher les valeurs complètes des comptes bancaires.",
+    "revealDenied": "Vous n'avez pas les permissions pour afficher les valeurs complètes des comptes de versement.",
     "fields": {
       "bankName": "Banque",
       "accountHolderName": "Titulaire du compte",
@@ -1215,6 +1223,121 @@
     },
     "errors": {
       "loadFailed": "Impossible de charger les données d'engagement fiscal. Veuillez réessayer."
+    },
+    "files": {
+      "title": "Dossiers de l'impôt foncier",
+      "subtitle": "Ce que l'administration fiscale a établi pour chacun de vos biens, ce qui est payé et ce qui reste.",
+      "year": "Année",
+      "allYears": "Toutes les années",
+      "empty": "Aucun dossier fiscal pour cette année",
+      "emptyDescription": "Votre agence n'a pas encore enregistré de dossier d'impôt foncier pour vous.",
+      "loadError": "Impossible de charger vos dossiers fiscaux. Réessayez dans un instant.",
+      "assessed": "Établi",
+      "remaining": "Reste à payer",
+      "paidTotal": "Payé",
+      "nextDue": "Prochaine échéance",
+      "nextDueValue": "{amount} le {date}",
+      "nothingDue": "Plus rien à payer",
+      "paid": {
+        "from_reserve": "Depuis votre réserve fiscale",
+        "by_owner": "Payé par vous",
+        "renter_withholding": "Retenu par le locataire",
+        "statement": "D'après la fiche de la DGI"
+      },
+      "payments": "Paiements",
+      "noPayments": "Aucun paiement pour le moment.",
+      "instalment": "Échéance {number}",
+      "payment": "Paiement",
+      "receipt": {
+        "missing": "Quittance manquante",
+        "received": "Quittance reçue",
+        "verified": "Quittance vérifiée",
+        "statement": "Selon la fiche de la DGI"
+      },
+      "viewReceipt": "Voir la quittance",
+      "receiptError": "Impossible d'ouvrir la quittance. Réessayez dans un instant.",
+      "source": {
+        "payment_center": "Payé par l'agence",
+        "owner_direct": "Payé par vous",
+        "dgi_statement": "Fiche de la DGI",
+        "migration": "Payé auparavant",
+        "expense": "Payé par l'agence"
+      }
+    },
+    "requests": {
+      "title": "Documents pour votre impôt foncier",
+      "subtitle": "Les documents dont votre agence a besoin pour gérer votre impôt, et ceux qu'elle détient déjà.",
+      "authorization": "Votre autorisation à l'agence",
+      "authorizationText": "Vous autorisez l'agence à obtenir ces documents auprès de l'administration fiscale en votre nom : {kinds}.",
+      "byContract": "Accordée par votre contrat de gestion signé.",
+      "approvedOn": "Approuvée le {date}.",
+      "approve": "Approuver",
+      "revoke": "Révoquer",
+      "asked": "Demandés par l'agence",
+      "held": "Détenus par l'agence",
+      "send": "Envoyer le document",
+      "notHeld": "Je ne l'ai pas",
+      "submit": "Envoyer",
+      "file": "Photo ou scan",
+      "fileHint": "PDF ou image, 20 Mo au plus.",
+      "why": "Pourquoi",
+      "returned": "Merci de le renvoyer : {reason}",
+      "status": {
+        "received": "Envoyé",
+        "not_held": "Vous ne l'avez pas"
+      },
+      "kind": {
+        "notice": "Avis d'imposition",
+        "statement": "Fiche de compte",
+        "receipt": "Quittance",
+        "certificate": "Attestation"
+      },
+      "receiptOf": "Quittance du paiement du {date} ({amount})",
+      "sent": "Document envoyé à l'agence",
+      "notHeldSent": "Réponse envoyée à l'agence",
+      "approved": "Autorisation approuvée",
+      "revoked": "Autorisation révoquée",
+      "error": "Une erreur est survenue. Réessayez.",
+      "open": "Ouvrir",
+      "noFile": "Ce document ne peut pas encore être ouvert. Demandez-en une copie à votre agence."
+    },
+    "report": {
+      "title": "Votre rapport d'impôt foncier",
+      "subtitle": "Tenu à jour par votre agence : ce qui est payé, ce qui reste et pourquoi.",
+      "year": "Année",
+      "pdf": "Ouvrir le dernier rapport (PDF)",
+      "pack": "Télécharger mes documents",
+      "packError": "Vos documents n'ont pas pu être téléchargés. Réessayez plus tard.",
+      "noFiles": "Aucun dossier d'impôt pour {year}.",
+      "totals": {
+        "assessed": "Impôt de l'année",
+        "paid": "Payé",
+        "credits": "Crédits",
+        "remaining": "Reste à payer"
+      },
+      "reserve": "Argent mis de côté pour votre impôt, disponible aujourd'hui : {amount}",
+      "remaining": "Reste {amount}",
+      "nextDue": "Prochaine échéance le {date} : {amount}",
+      "note": "Note de votre agence : {note}",
+      "reasons": {
+        "no_notice": "L'avis d'imposition n'a pas encore été reçu.",
+        "reserve_short": "L'argent mis de côté ne couvre pas encore l'échéance.",
+        "owner_paid_receipt_awaited": "Vous avez payé directement ; nous attendons la quittance.",
+        "plan_not_approved": "Le plan de mise de côté attend votre accord.",
+        "no_plan": "Aucune somme n'est mise de côté pour cet impôt.",
+        "arrears": "Des impôts d'années antérieures restent à payer.",
+        "paid_not_booked": "Un paiement est fait et en cours d'enregistrement."
+      },
+      "services": "Services de l'année",
+      "included": "inclus",
+      "service": {
+        "history_reconstruction": "Reconstitution de l'historique",
+        "history_year": "Année d'historique",
+        "document_collection": "Visite à la recette",
+        "certificate": "Attestation fiscale",
+        "representation": "Représentation"
+      },
+      "catchUp": "Pour rattraper le retard : {amount} avant le {date}"
     }
   },
   "listSubtitle": "Gérer tous les propriétaires de votre portefeuille",
@@ -1245,6 +1368,200 @@
     "no_managed_properties_tooltip": "Ce propriétaire n'a aucun bien, mandat actif, ou écriture comptable."
   },
   "create": {
+    "wizard": {
+      "stepsLabel": "Progression",
+      "stepOf": "Étape {current} sur {total}",
+      "backToOwners": "Retour aux propriétaires",
+      "saveDraft": "Enregistrer le brouillon",
+      "back": "Retour",
+      "continue": "Continuer",
+      "createOwner": "Créer le propriétaire",
+      "createAndInvite": "Créer et inviter le propriétaire",
+      "created": "Propriétaire créé.",
+      "createdInvited": "Propriétaire créé. L'invitation a été envoyée.",
+      "steps": {
+        "details": "Détails du propriétaire",
+        "documents": "Documents et fiscalité",
+        "review": "Vérification et accès"
+      },
+      "draft": {
+        "title": "Un propriétaire est en cours de saisie",
+        "body": "Enregistré {when}. Reprenez où vous vous êtes arrêté, ou supprimez-le.",
+        "resume": "Reprendre le brouillon",
+        "discard": "Supprimer le brouillon",
+        "saved": "Brouillon enregistré. Aucune invitation n'a été envoyée.",
+        "saveFailed": "Le brouillon n'a pas pu être enregistré sur cet appareil."
+      },
+      "cancel": {
+        "title": "Quitter ce formulaire ?",
+        "message": "Vous avez des modifications non enregistrées. Les enregistrer comme brouillon pour continuer plus tard ?",
+        "moreOptions": "Autres options",
+        "discardMessage": "Abandonner vos modifications et quitter, ou continuer la saisie ?",
+        "discard": "Abandonner les modifications",
+        "keep": "Continuer la saisie"
+      },
+      "type": {
+        "title": "Type de propriétaire",
+        "subtitle": "Sélectionnez le type de propriétaire.",
+        "moreTypes": "Autres types",
+        "moreMenuLabel": "Autres types de propriétaire"
+      },
+      "typeChange": {
+        "title": "Changer le type de propriétaire ?",
+        "message": "Ce changement supprime ce qui a été saisi pour : {fields}. L'e-mail et le téléphone sont conservés.",
+        "confirm": "Changer le type"
+      },
+      "lost": {
+        "person": "la civilité et les noms de la personne",
+        "organization": "le nom de la société ou de l'organisation",
+        "legalForm": "la forme juridique",
+        "representative": "le représentant légal",
+        "designatedContact": "le contact désigné",
+        "identification": "la pièce d'identité",
+        "deceased": "les informations sur le défunt"
+      },
+      "person": {
+        "title": "Informations personnelles",
+        "subtitle": "Informations de base sur le propriétaire."
+      },
+      "contact": {
+        "title": "Coordonnées",
+        "subtitle": "Comment joindre le propriétaire.",
+        "addPhone": "Ajouter un autre téléphone"
+      },
+      "designated": {
+        "title": "Contact désigné"
+      },
+      "company": {
+        "title": "Informations de la société",
+        "subtitle": "Saisissez les informations légales et les coordonnées.",
+        "registeredName": "Dénomination sociale",
+        "email": "E-mail de la société"
+      },
+      "representative": {
+        "title": "Représentant légal",
+        "subtitle": "Signe pour le propriétaire et figure sur les documents.",
+        "fullName": "Nom complet"
+      },
+      "estate": {
+        "title": "Succession",
+        "subtitle": "Nommez la succession et la personne qui représente les héritiers.",
+        "label": "Intitulé de la succession",
+        "labelPlaceholder": "ex. Ayants droit de feu Kouassi Bernard",
+        "fillFromDeceased": "Remplir l'intitulé avec le nom du défunt",
+        "labelTemplate": "Ayants droit de feu {name}",
+        "representativeContact": "Coordonnées du représentant",
+        "representativeName": "Représentant",
+        "representativeEmail": "E-mail du représentant",
+        "deceasedTitle": "Défunt",
+        "deceasedSubtitle": "Vous pourrez compléter ces informations plus tard depuis la fiche du propriétaire.",
+        "deceasedName": "Nom complet du défunt",
+        "deathDate": "Date du décès",
+        "heirCount": "Nombre d'héritiers"
+      },
+      "duplicates": {
+        "title": "Propriétaire peut-être déjà enregistré",
+        "email": "Un propriétaire de votre agence utilise déjà cette adresse e-mail.",
+        "phone": "Un propriétaire de votre agence utilise déjà ce numéro de téléphone.",
+        "open": "Ouvrir {name}",
+        "note": "Un contact partagé ne suffit pas à fusionner deux propriétaires. Vous pouvez continuer."
+      },
+      "preview": {
+        "title": "Aperçu du propriétaire",
+        "subtitle": "Un résumé du propriétaire que vous créez.",
+        "documentTitle": "Aperçu des documents",
+        "documentSubtitle": "Comment les documents désignent ce propriétaire.",
+        "summaryTitle": "Résumé du propriétaire",
+        "unnamed": "Nouveau propriétaire",
+        "represented": "{owner}, représentée par {representative}",
+        "kindGuidance": "Sélectionnez l'activité indiquée dans les documents de la société. En cas de doute, laissez non précisé."
+      },
+      "onboarding": {
+        "title": "Mise en place",
+        "subtitle": "Suivez ce qui reste à compléter.",
+        "documentsTax": "Documents et fiscalité",
+        "bankAccount": "Compte de versement",
+        "portal": "Portail"
+      },
+      "status": {
+        "pending": "En attente",
+        "optional": "Facultatif",
+        "off": "Désactivé",
+        "on": "Activé",
+        "complete": "Complet",
+        "added": "Ajouté"
+      },
+      "tax": {
+        "profileCompany": "Profil fiscal de la société",
+        "profilePerson": "Profil fiscal de la personne",
+        "profileEstate": "Profil fiscal de la succession",
+        "profileOrganization": "Profil fiscal de l'organisation",
+        "estateNote": "Les informations fiscales de la succession sont distinctes de la pièce d'identité du représentant. Laissez-les vides tant qu'elles ne sont pas connues.",
+        "idTitle": "Pièce d'identité du représentant",
+        "idTitlePerson": "Pièce d'identité",
+        "idFor": "Enregistrez une pièce d'identité pour {name}.",
+        "representativeFallback": "le représentant",
+        "docType": "Type de pièce",
+        "docNumber": "Numéro de la pièce",
+        "docNumberPlaceholder": "Saisir le numéro",
+        "addDocument": "Ajouter une autre pièce",
+        "removeDocument": "Retirer",
+        "missingTitle": "Des documents manquent ?",
+        "missingBody": "Vous pourrez les ajouter plus tard depuis la fiche du propriétaire."
+      },
+      "review": {
+        "title": "Vérifier le propriétaire",
+        "subtitle": "Vérifiez les informations ci-dessous avant de créer le propriétaire.",
+        "edit": "Modifier",
+        "pending": "En attente",
+        "bankTitle": "Comptes de versement",
+        "bankHint": "Ajoutez un compte pour activer les versements automatiques.",
+        "estateHold": "Les versements d'une succession sont suspendus tant que le dossier de succession et son représentant ne sont pas vérifiés.",
+        "email": "E-mail",
+        "phone": "Téléphone"
+      },
+      "drawer": {
+        "title": "Ajouter un compte de versement",
+        "bankTransfer": "Virement bancaire",
+        "accountNumber": "Numéro de compte / RIB",
+        "preferred": "Définir comme compte de versement préféré",
+        "preferredBadge": "Préféré",
+        "save": "Enregistrer le compte",
+        "required": "Saisissez le titulaire, la banque et le numéro de compte.",
+        "method": "Mode de versement",
+        "bank": "Banque",
+        "bankPlaceholder": "Sélectionner une banque",
+        "label": "Libellé du compte",
+        "labelPlaceholder": "Compte principal",
+        "provider": "Opérateur",
+        "providerPlaceholder": "Sélectionner un opérateur",
+        "recipient": "Numéro du bénéficiaire",
+        "otherMethod": "Mode",
+        "otherPlaceholder": "Sélectionner un mode",
+        "otherReference": "Compte ou référence",
+        "required_bank": "Renseignez le titulaire, la banque et le numéro de compte.",
+        "required_mobile_money": "Renseignez le titulaire, l'opérateur et le numéro du bénéficiaire.",
+        "required_other": "Renseignez le titulaire, le mode et le compte ou la référence."
+      },
+      "portal": {
+        "title": "Portail propriétaire",
+        "subtitle": "Donnez au propriétaire accès au portail pour consulter ses biens, ses documents et ses versements.",
+        "invite": "Envoyer une invitation",
+        "offNote": "Aucun e-mail ne sera envoyé. Vous pourrez inviter le propriétaire plus tard.",
+        "recipient": "Destinataire de l'invitation",
+        "recipientHelp": "L'invitation est envoyée à l'e-mail du propriétaire. Corrigez-le ici si besoin.",
+        "afterTitle": "Après la création",
+        "afterBody": "Ajoutez un bien ou rattachez un bien existant depuis la fiche du propriétaire."
+      },
+      "errors": {
+        "registeredNameRequired": "La dénomination sociale est obligatoire",
+        "estateLabelRequired": "L'intitulé de la succession est obligatoire",
+        "representativeRequired": "Le nom complet du représentant est obligatoire",
+        "phoneInvalid": "Vérifiez le numéro de téléphone",
+        "successionFailed": "Propriétaire créé, mais les informations sur le défunt n'ont pas pu être enregistrées. Ajoutez-les depuis la fiche du propriétaire.",
+        "bankPartial": "Propriétaire créé, mais {count} compte(s) de versement n'ont pas pu être enregistrés. Ajoutez-les depuis la fiche du propriétaire."
+      }
+    },
     "title": "Ajouter un Propriétaire",
     "subtitle": "Créer un nouveau profil de propriétaire",
     "banking": {
@@ -1354,5 +1671,131 @@
       "proof": "Référence du paiement",
       "status": "Statut"
     }
+  },
+  "succession": {
+    "title": "Succession",
+    "subtitle": "La succession d'un propriétaire décédé et ses héritiers.",
+    "status": {
+      "pending": "En attente",
+      "verified": "Vérifiée",
+      "disputed": "Contestée"
+    },
+    "deceased": "Défunt",
+    "deathDate": "Date du décès",
+    "reportedOn": "Déclarée le",
+    "heirCount": "Nombre d'héritiers",
+    "notes": "Notes",
+    "notRecorded": "Non renseigné",
+    "edit": "Modifier",
+    "verify": "Vérifier",
+    "dispute": "Contester",
+    "reopen": "Rouvrir",
+    "confirm": {
+      "verify": "Marquer cette succession comme vérifiée ?",
+      "dispute": "Marquer cette succession comme contestée ?",
+      "reopen": "Rouvrir cette succession pour examen ?"
+    },
+    "updated": "Succession mise à jour.",
+    "saved": "Succession enregistrée.",
+    "actionError": "La succession n'a pas pu être mise à jour. Réessayez.",
+    "loadError": "La succession n'a pas pu être chargée.",
+    "held": {
+      "title": "Les versements à ce propriétaire sont bloqués",
+      "succession_not_verified": "Les versements restent bloqués jusqu'à la vérification de la succession.",
+      "representative_not_verified": "Les versements restent bloqués jusqu'à la vérification du représentant légal.",
+      "goToRepresentatives": "Aller aux représentants"
+    },
+    "form": {
+      "title": "Informations de la succession",
+      "salutation": "Civilité",
+      "deceasedName": "Nom du défunt",
+      "deathDate": "Date du décès",
+      "reportedOn": "Déclarée le",
+      "heirCount": "Nombre d'héritiers",
+      "notes": "Notes",
+      "save": "Enregistrer",
+      "cancel": "Annuler"
+    },
+    "report": {
+      "action": "Déclarer un décès",
+      "title": "Déclarer un décès",
+      "explain": "Déclarer un décès ne change rien d'autre pour ce propriétaire : propriété, bénéficiaire et mandats restent inchangés. Cela ouvre un dossier de succession à examiner.",
+      "save": "Déclarer le décès",
+      "done": "Le décès a été déclaré. Un dossier de succession est ouvert pour examen."
+    },
+    "indivision": {
+      "title": "Confirmer la succession",
+      "body": "Ce propriétaire est enregistré comme une indivision. Si les propriétaires sont les héritiers d'une succession, confirmez-la : le gérant actuel reste le représentant légal et un dossier s'ouvre pour examen.",
+      "confirm": "Confirmer comme succession",
+      "keep": "Garder comme indivision",
+      "confirmMessage": "Enregistrer ce propriétaire comme une succession ? Un dossier de succession sera ouvert pour examen.",
+      "confirmed": "Le propriétaire est maintenant enregistré comme une succession."
+    }
+  },
+  "representatives": {
+    "title": "Représentants",
+    "subtitle": "Les personnes qui agissent pour ce propriétaire.",
+    "empty": "Aucun représentant enregistré.",
+    "add": "Ajouter un représentant",
+    "edit": "Modifier",
+    "makePrimary": "Définir comme principal",
+    "verify": "Vérifier",
+    "reject": "Rejeter",
+    "remove": "Retirer",
+    "primary": "Principal",
+    "since": "depuis le {date}",
+    "until": "jusqu'au {date}",
+    "roles": {
+      "legal_representative": "Représentant légal / Gérant",
+      "authorized_signatory": "Signataire habilité",
+      "contact": "Contact principal",
+      "payee": "Bénéficiaire des versements"
+    },
+    "status": {
+      "unverified": "Non vérifié",
+      "verified": "Vérifié",
+      "rejected": "Rejeté"
+    },
+    "form": {
+      "role": "Rôle",
+      "salutation": "Civilité",
+      "fullName": "Nom complet",
+      "phone": "Téléphone",
+      "email": "E-mail",
+      "primary": "Principal pour ce rôle",
+      "from": "Date de début",
+      "to": "Date de fin",
+      "save": "Enregistrer",
+      "cancel": "Annuler"
+    },
+    "confirmRemove": "Retirer {name} des représentants de ce propriétaire ?",
+    "saved": "Représentant enregistré.",
+    "removed": "Représentant retiré.",
+    "updated": "Représentant mis à jour.",
+    "loadError": "Impossible de charger les représentants.",
+    "saveError": "Impossible d'enregistrer le représentant."
+  },
+  "identityBlock": "Identité",
+  "legalRepresentative": "Représentant légal",
+  "legalRepresentativeHint": "Il signe pour la société et figure sur les documents : « SCI X, représentée par … ».",
+  "designatedContactSection": "Contact désigné (facultatif)",
+  "contactBlock": "Contact",
+  "payout": {
+    "method": {
+      "bank": "Virement bancaire",
+      "mobile_money": "Mobile money",
+      "other": "Autre"
+    },
+    "saveFailed": "Le compte de versement n'a pas pu être enregistré. Vérifiez les informations et réessayez.",
+    "loadFailed": "Les comptes de versement n'ont pas pu être chargés.",
+    "deleteFailed": "Le compte de versement n'a pas pu être supprimé."
+  },
+  "editPage": {
+    "loadFailed": "Le propriétaire n'a pas pu être chargé.",
+    "saved": "Propriétaire mis à jour.",
+    "saveFailed": "Le propriétaire n'a pas pu être enregistré. Vérifiez les informations et réessayez.",
+    "settingsTitle": "Statut et paramètres",
+    "personalExtra": "Autres informations",
+    "legacyAddress": "Ce propriétaire a une adresse issue d'une version précédente. Vérifiez-la, puis enregistrez pour la conserver comme adresse postale."
   }
 }

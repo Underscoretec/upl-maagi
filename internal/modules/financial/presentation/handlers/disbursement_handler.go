@@ -109,7 +109,9 @@ func mapDisbursementError(c *gin.Context, err error) {
 		case "invalid_disbursement_transition", "disbursement_not_editable",
 			"disbursement_not_payable", "disbursement_has_payments", "payment_exceeds_remaining",
 			"disbursement_sent_with_batch", "bill_payment_in_progress", "bill_not_approved",
-			"disbursement_pays_bills_in_full":
+			"disbursement_pays_bills_in_full", "disbursement_pays_tax_in_full", "tax_payment_obligation_overallocated",
+			"tax_payment_reserve_insufficient", "tax_payment_obligation_not_payable", "tax_reserve_insufficient",
+			"tax_payment_advance_pending", "tax_payment_advance_rejected":
 			presentation.SendErrorResponseWithCode(c, http.StatusConflict, toUpperSnake(string(domainErr.Type)), domainErr.Message, nil)
 		case "missing_deposit_reference", "missing_confirmation_reference",
 			"invalid_payee_type", "invalid_disbursement_method", "invalid_amount",
@@ -164,12 +166,13 @@ func (h *DisbursementHandler) Create(c *gin.Context) {
 	amount := moneyDTOToMoney(req.Amount)
 
 	svcReq := services.CreateDisbursementRequest{
-		PayeeType:     req.PayeeType,
-		PayeeID:       payeeID,
-		Amount:        amount,
-		Method:        req.Method,
-		Notes:         req.Notes,
-		PayeeNameHint: req.PayeeNameHint,
+		PayeeType:      req.PayeeType,
+		PayeeID:        payeeID,
+		Amount:         amount,
+		Method:         req.Method,
+		Notes:          req.Notes,
+		PayeeNameHint:  req.PayeeNameHint,
+		AccountingPost: req.AccountingPost,
 		// An owner is paid from what they have available (owner funds read model, locked), as in a
 		// batch; more than that goes through a batch with an agency advance.
 		EnforceAvailable: req.PayeeType == string(domain.PayeeTypeOwner),
@@ -204,6 +207,9 @@ func (h *DisbursementHandler) Create(c *gin.Context) {
 			return
 		}
 		svcReq.BillIDs = append(svcReq.BillIDs, billID)
+	}
+	if !h.bindTaxAllocations(c, req.TaxAllocations, &svcReq) {
+		return
 	}
 
 	if req.ReferencePeriodStart != nil {
@@ -963,6 +969,7 @@ func (h *DisbursementHandler) addFunding(c *gin.Context, tenantID sharedDomain.I
 		responses[i].Funding = &f
 	}
 	h.addBills(c, tenantID, items, responses)
+	h.addTaxAllocations(c, tenantID, items, responses)
 }
 
 // addBills fills the bills each vendor payment pays. A failed lookup leaves them out.

@@ -9,6 +9,7 @@ import (
 	engagementDomain "maagi/internal/modules/engagement/domain"
 	"maagi/internal/shared/application/persistence"
 	sharedDomain "maagi/internal/shared/domain"
+	"maagi/internal/shared/infrastructure/messaging/outbox"
 )
 
 // CreateEngagementRequest is the request DTO for creating an engagement.
@@ -158,7 +159,83 @@ type EngagementService struct {
 	byProperty     PropertyEngagementLister  // nil: the by-property view is unavailable
 	taxFees        TaxFeeReader              // nil: no yearly tax fee is charged
 	taxFeePoster   TaxFeePoster
+	ownerAccounts  OwnerLedgerAccountOpener // nil: the owner's ledger account is not opened here
+	outbox         outbox.Writer            // nil: the engagement's events are not published (tests)
 	now            func() time.Time
+}
+
+// WithOutbox wires the outbox the engagement's domain events (engagement.created,
+// .activated, .paused, .closed…) are written to, in the same transaction as the
+// engagement, so the sales and financial handlers receive them. Returns the receiver.
+func (s *EngagementService) WithOutbox(w outbox.Writer) *EngagementService {
+	s.outbox = w
+	return s
+}
+
+// create inserts an engagement and writes its events in one transaction.
+func (s *EngagementService) create(ctx context.Context, e *engagementDomain.Engagement) error {
+	return s.persist(ctx, e, func(ctx context.Context) error { return s.repo.Create(ctx, e) })
+}
+
+// update saves an engagement and writes its events in one transaction.
+func (s *EngagementService) update(ctx context.Context, e *engagementDomain.Engagement) error {
+	return s.persist(ctx, e, func(ctx context.Context) error { return s.repo.Update(ctx, e) })
+}
+
+// updateInTx saves an engagement and writes its events on the transaction the
+// caller already holds (the handover).
+func (s *EngagementService) updateInTx(ctx context.Context, e *engagementDomain.Engagement) error {
+	return s.writeWithEvents(ctx, e, func(ctx context.Context) error { return s.repo.Update(ctx, e) })
+}
+
+func (s *EngagementService) persist(ctx context.Context, e *engagementDomain.Engagement, write func(context.Context) error) error {
+	run := func(ctx context.Context) error { return s.writeWithEvents(ctx, e, write) }
+	if s.tx != nil {
+		return s.tx.WithinTenantTx(ctx, e.TenantID.String(), run)
+	}
+	return run(ctx)
+}
+
+func (s *EngagementService) writeWithEvents(ctx context.Context, e *engagementDomain.Engagement, write func(context.Context) error) error {
+	if err := write(ctx); err != nil {
+		return err
+	}
+	if s.outbox == nil {
+		return nil
+	}
+	for _, ev := range e.GetEvents() {
+		if err := s.outbox.SaveEventCtx(ctx, ev); err != nil {
+			return fmt.Errorf("failed to save engagement event %s: %w", ev.GetEventType(), err)
+		}
+	}
+	e.ClearEvents()
+	return nil
+}
+
+// OwnerLedgerAccountOpener makes sure an owner has an open ledger account (the
+// account that holds what the agency owes them). Called when one of the owner's
+// engagements activates: without it a renter's payment skips the owner and agency
+// ledger legs. Best effort: a failure does not undo the activation (the financial
+// module logs it, and its startup pass opens missing accounts).
+type OwnerLedgerAccountOpener interface {
+	// EnsureOwnerAccount opens the owner's account when they have none; commissionRate
+	// is the activated engagement's percentage rate (nil: the account default).
+	EnsureOwnerAccount(ctx context.Context, tenantID, ownerID, by sharedDomain.ID, commissionRate *float64)
+}
+
+type skipOwnerAccountKey struct{}
+
+// WithoutOwnerAccountOpening marks ctx so an activation does not open the owner's
+// ledger account: for a caller that opens it itself with more detail (the hierarchy
+// import sets the owner's name, contact details, commission rate and status).
+func WithoutOwnerAccountOpening(ctx context.Context) context.Context {
+	return context.WithValue(ctx, skipOwnerAccountKey{}, true)
+}
+
+// WithOwnerAccounts wires the owner ledger account opener. Returns the receiver.
+func (s *EngagementService) WithOwnerAccounts(o OwnerLedgerAccountOpener) *EngagementService {
+	s.ownerAccounts = o
+	return s
 }
 
 // ScheduledEngagementReader reads scheduled engagements: the one waiting on a
@@ -340,11 +417,11 @@ func (s *EngagementService) CreateEngagement(ctx context.Context, tenantID share
 	engagement.Metadata = req.Metadata
 	engagement.Notes = req.Notes
 
-	// The engagement and its commission rule are written together: if the rule
-	// can't be saved the create fails and nothing is kept (one transaction when
-	// a TxManager is wired).
+	// The engagement, its events and its commission rule are written together:
+	// if the rule can't be saved the create fails and nothing is kept (one
+	// transaction when a TxManager is wired).
 	create := func(ctx context.Context) error {
-		if err := s.repo.Create(ctx, engagement); err != nil {
+		if err := s.writeWithEvents(ctx, engagement, func(ctx context.Context) error { return s.repo.Create(ctx, engagement) }); err != nil {
 			return fmt.Errorf("failed to create engagement: %w", err)
 		}
 		if s.commissionSync != nil && (req.CommissionRate != nil || req.CommissionAmount != nil || len(req.CommissionTiers) > 0) {
@@ -403,7 +480,7 @@ func (s *EngagementService) activate(ctx context.Context, tenantID, engagementID
 		if err := engagement.Schedule(userID); err != nil {
 			return nil, err
 		}
-		if err := s.repo.Update(ctx, engagement); err != nil {
+		if err := s.update(ctx, engagement); err != nil {
 			return nil, fmt.Errorf("failed to update engagement: %w", err)
 		}
 		return toResponse(engagement), nil
@@ -448,7 +525,7 @@ func (s *EngagementService) handover(ctx context.Context, tenantID sharedDomain.
 			if err := outgoing.Close(userID); err != nil {
 				return err
 			}
-			if err := s.repo.Update(ctx, outgoing); err != nil {
+			if err := s.updateInTx(ctx, outgoing); err != nil {
 				return fmt.Errorf("failed to close the replaced engagement: %w", err)
 			}
 			if s.leases != nil && incoming.EngagementType == engagementDomain.EngagementTypeRental {
@@ -460,15 +537,26 @@ func (s *EngagementService) handover(ctx context.Context, tenantID sharedDomain.
 		if err := incoming.Activate(userID); err != nil {
 			return err
 		}
-		if err := s.repo.Update(ctx, incoming); err != nil {
+		if err := s.updateInTx(ctx, incoming); err != nil {
 			return fmt.Errorf("failed to update engagement: %w", err)
 		}
 		return nil
 	}
+	var err error
 	if s.tx != nil {
-		return s.tx.WithinTenantTx(ctx, tenantID.String(), run)
+		err = s.tx.WithinTenantTx(ctx, tenantID.String(), run)
+	} else {
+		err = run(ctx)
 	}
-	return run(ctx)
+	if skip, _ := ctx.Value(skipOwnerAccountKey{}).(bool); err == nil && s.ownerAccounts != nil && !skip {
+		// After the commit: the owner's ledger account opens in its own transaction.
+		var rate *float64
+		if incoming.CommissionRate != nil && (incoming.CommissionType == "" || incoming.CommissionType == "percent") {
+			rate = incoming.CommissionRate
+		}
+		s.ownerAccounts.EnsureOwnerAccount(ctx, tenantID, incoming.OwnerID, userID, rate)
+	}
+	return err
 }
 
 // UnscheduleEngagement cancels a scheduled start: the engagement goes back to draft.
@@ -480,7 +568,7 @@ func (s *EngagementService) UnscheduleEngagement(ctx context.Context, tenantID, 
 	if err := engagement.Unschedule(userID); err != nil {
 		return nil, err
 	}
-	if err := s.repo.Update(ctx, engagement); err != nil {
+	if err := s.update(ctx, engagement); err != nil {
 		return nil, fmt.Errorf("failed to update engagement: %w", err)
 	}
 	return toResponse(engagement), nil
@@ -532,7 +620,7 @@ func (s *EngagementService) PauseEngagement(ctx context.Context, tenantID, engag
 	if err := engagement.Pause(userID); err != nil {
 		return nil, err
 	}
-	if err := s.repo.Update(ctx, engagement); err != nil {
+	if err := s.update(ctx, engagement); err != nil {
 		return nil, fmt.Errorf("failed to update engagement: %w", err)
 	}
 	return toResponse(engagement), nil
@@ -548,7 +636,7 @@ func (s *EngagementService) CloseEngagementOn(ctx context.Context, tenantID, eng
 	if err := engagement.CloseOn(userID, endDate, s.now()); err != nil {
 		return nil, err
 	}
-	if err := s.repo.Update(ctx, engagement); err != nil {
+	if err := s.update(ctx, engagement); err != nil {
 		return nil, fmt.Errorf("failed to update engagement: %w", err)
 	}
 	return toResponse(engagement), nil
@@ -564,7 +652,7 @@ func (s *EngagementService) CloseEngagement(ctx context.Context, tenantID, engag
 	if err := engagement.Close(userID); err != nil {
 		return nil, err
 	}
-	if err := s.repo.Update(ctx, engagement); err != nil {
+	if err := s.update(ctx, engagement); err != nil {
 		return nil, fmt.Errorf("failed to update engagement: %w", err)
 	}
 	return toResponse(engagement), nil
@@ -752,7 +840,7 @@ func (s *EngagementService) UpdateEngagement(ctx context.Context, tenantID, enga
 	engagement.UpdatedBy = userID
 	engagement.UpdatedAt = time.Now().UTC()
 
-	if err := s.repo.Update(ctx, engagement); err != nil {
+	if err := s.update(ctx, engagement); err != nil {
 		return nil, fmt.Errorf("failed to update engagement: %w", err)
 	}
 	return toResponse(engagement), nil

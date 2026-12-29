@@ -141,7 +141,7 @@
               </div>
               <div>
                 <dt class="text-sm font-medium text-gray-500">{{ $t('renter.details.renterType') }}</dt>
-                <dd class="mt-1 text-sm text-gray-900">{{ $t(`renter.type.${profile.renter_type}`, profile.renter_type) }}</dd>
+                <dd class="mt-1 text-sm text-gray-900">{{ $t(partyCategoryLabelKey(profile.renter_type)) }}</dd>
               </div>
               <div v-if="profile.company_name">
                 <dt class="text-sm font-medium text-gray-500">{{ $t('renter.profile.companyName', 'Company Name') }}</dt>
@@ -355,6 +355,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { UserIcon, ExclamationTriangleIcon } from '@heroicons/vue/24/outline'
 import { formatCalendarDate } from '@/utils/date'
+import { partyCategoryLabelKey } from '@/utils/partyCategory'
 import { renterService } from '@/services/renterService'
 
 const { t } = useI18n()

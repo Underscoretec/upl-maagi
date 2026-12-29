@@ -25,6 +25,7 @@ const (
 	PaymentExceptionWaitingClearance = "waiting_clearance" // an owner's money is not cleared yet
 	PaymentExceptionOwesAgency       = "owes_agency"       // an owner owes the agency
 	PaymentExceptionStatementLine    = "statement_line"    // an imported statement line to sort out
+	PaymentExceptionPayoutHeld       = "payout_held"       // an owner's payouts are held (succession not cleared)
 )
 
 // Groups of the queue. Approvals and exceptions need someone to act; monitoring items (owners who owe
@@ -41,7 +42,7 @@ func PaymentExceptionGroup(kind string) string {
 	switch kind {
 	case PaymentExceptionAdvanceApproval, PaymentExceptionRecoveryPlan, PaymentExceptionSignature:
 		return PaymentExceptionGroupApproval
-	case PaymentExceptionMissingBank, PaymentExceptionFailedPayment, PaymentExceptionStatementLine:
+	case PaymentExceptionMissingBank, PaymentExceptionFailedPayment, PaymentExceptionStatementLine, PaymentExceptionPayoutHeld:
 		return PaymentExceptionGroupException
 	default:
 		return PaymentExceptionGroupMonitoring
@@ -51,7 +52,7 @@ func PaymentExceptionGroup(kind string) string {
 var paymentExceptionKinds = map[string]bool{
 	PaymentExceptionAdvanceApproval: true, PaymentExceptionRecoveryPlan: true, PaymentExceptionSignature: true, PaymentExceptionMissingBank: true,
 	PaymentExceptionFailedPayment: true, PaymentExceptionWaitingClearance: true, PaymentExceptionOwesAgency: true,
-	PaymentExceptionStatementLine: true,
+	PaymentExceptionStatementLine: true, PaymentExceptionPayoutHeld: true,
 }
 
 // failedPaymentWindow is how long a failed payment stays in the queue.
@@ -140,7 +141,26 @@ type PaymentExceptionStore interface {
 type PaymentExceptionService struct {
 	store PaymentExceptionStore
 	funds batchFundsLister
+	holds HeldPayeeLister // nil-safe
 	now   func() time.Time
+}
+
+// HeldPayee is an owner whose payouts are held, with the reason (succession_not_verified,
+// representative_not_verified).
+type HeldPayee struct {
+	OwnerID sharedDomain.ID
+	Label   string
+	Reason  string
+}
+
+// HeldPayeeLister lists the owners whose payouts are held (owner module: successions not cleared).
+type HeldPayeeLister interface {
+	HeldPayees(ctx context.Context, tenantID sharedDomain.ID) ([]HeldPayee, error)
+}
+
+// SetHeldPayeeLister wires the owners whose payouts are held, listed as payout_held items.
+func (s *PaymentExceptionService) SetHeldPayeeLister(l HeldPayeeLister) {
+	s.holds = l
 }
 
 // NewPaymentExceptionService wires the service.
@@ -180,6 +200,11 @@ func (s *PaymentExceptionService) List(ctx context.Context, tenantID sharedDomai
 		}
 		items = append(items, item)
 	}
+	held, err := s.heldItems(ctx, tenantID, funds)
+	if err != nil {
+		return nil, err
+	}
+	items = append(items, held...)
 
 	states, err := s.store.ListStates(ctx, tenantID)
 	if err != nil {
@@ -241,6 +266,34 @@ func (s *PaymentExceptionService) List(ctx context.Context, tenantID sharedDomai
 		}
 		return a != nil && a.Before(*b)
 	})
+	return out, nil
+}
+
+// heldItems lists the owners whose payouts are held, each with its balance (what waits to be paid) and
+// the reason as detail.
+func (s *PaymentExceptionService) heldItems(ctx context.Context, tenantID sharedDomain.ID, funds *OwnerFundsList) ([]PaymentException, error) {
+	if s.holds == nil {
+		return nil, nil
+	}
+	held, err := s.holds.HeldPayees(ctx, tenantID)
+	if err != nil {
+		return nil, fmt.Errorf("held payouts: %w", err)
+	}
+	out := make([]PaymentException, 0, len(held))
+	for _, h := range held {
+		item := PaymentException{Kind: PaymentExceptionPayoutHeld, EntityID: h.OwnerID.String(), PayeeType: "owner",
+			PayeeID: h.OwnerID.String(), PayeeName: h.Label, Detail: h.Reason}
+		for _, o := range funds.Owners {
+			if o.OwnerID == h.OwnerID.String() {
+				item.Currency, item.PayeeName = o.Currency, o.OwnerName
+				if o.Balance > 0 {
+					item.Amount = o.Balance
+				}
+				break
+			}
+		}
+		out = append(out, item)
+	}
 	return out, nil
 }
 

@@ -25,6 +25,7 @@ var paymentExceptionTitles = map[string]string{
 	financialServices.PaymentExceptionFailedPayment:    "Handle a failed payment",
 	financialServices.PaymentExceptionWaitingClearance: "Owner funds waiting to clear",
 	financialServices.PaymentExceptionOwesAgency:       "Owner owes the agency",
+	financialServices.PaymentExceptionPayoutHeld:       "Payouts held for a succession",
 }
 
 func (r paymentExceptionWorkItems) ListPendingApprovals(ctx context.Context, tenantID sharedDomain.ID, limit int) ([]reportingServices.WorkApprovalItem, error) {

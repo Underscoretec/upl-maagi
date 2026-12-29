@@ -163,7 +163,7 @@ func (r *OwnerPortalRepository) GetOwnerProperties(ctx context.Context, tenantID
 			p.property_status,
 			po.ownership_percentage,
 			tps.renter_display_name,
-			CASE WHEN COALESCE(rr.renter_type,'individual') = 'individual' THEN NULLIF(rr.salutation,'') END AS renter_salutation,
+			CASE WHEN COALESCE(rr.renter_type,'individual') IN ('individual', 'individual_enterprise') THEN NULLIF(rr.salutation,'') END AS renter_salutation,
 			tps.lease_start_date,
 			tps.lease_end_date,
 			tps.monthly_rent_amount,

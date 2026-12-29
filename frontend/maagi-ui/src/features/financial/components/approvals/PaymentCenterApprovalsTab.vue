@@ -132,7 +132,15 @@
             </td>
             <td class="py-3 pl-2 pr-3 align-top">
               <p class="text-xs font-medium" :class="KIND_STYLE[item.kind].text">{{ t(`paymentCenter.approvals.kind.${item.kind}`) }}</p>
-              <p class="mt-0.5 text-sm font-medium text-gray-900">{{ titledName(item.payeeName, item.payeeSalutation, t) || t('paymentCenter.approvals.unknownPayee') }}</p>
+              <p class="mt-0.5 text-sm font-medium text-gray-900">
+                <router-link
+                  v-if="item.kind === 'payout_held' && item.payeeType === 'owner' && item.payeeId"
+                  :to="{ name: 'owners-detail', params: { id: item.payeeId } }"
+                  class="text-primary-700 underline hover:no-underline"
+                  :data-testid="`approval-payee-${item.key}`"
+                >{{ titledName(item.payeeName, item.payeeSalutation, t) || t('paymentCenter.approvals.unknownPayee') }}</router-link>
+                <template v-else>{{ titledName(item.payeeName, item.payeeSalutation, t) || t('paymentCenter.approvals.unknownPayee') }}</template>
+              </p>
               <p class="text-xs text-gray-500">
                 <template v-if="item.kind === 'statement_line'">{{ item.description }}</template>
                 <template v-else>{{ t(`paymentCenter.approvals.hint.${item.kind}`, { count: Number(item.detail) || 0 }, Number(item.detail) || 0) }}</template>
@@ -149,6 +157,7 @@
                 </template>
               </p>
               <p v-if="item.kind === 'statement_line'" class="mt-0.5 text-xs text-amber-800">{{ reasonText(item.detail) }}</p>
+              <p v-else-if="item.kind === 'payout_held'" class="mt-0.5 text-xs text-amber-800" :data-testid="`approval-held-${item.key}`">{{ heldReasonText(item.detail) }}</p>
               <p v-else-if="item.detail && item.kind !== 'recovery_plan'" class="mt-0.5 text-xs text-red-700">{{ item.detail }}</p>
               <p v-if="item.note" class="mt-1 flex items-start gap-1 text-xs text-gray-600" :data-testid="`approval-note-${item.key}`">
                 <ChatBubbleLeftEllipsisIcon class="mt-px h-3.5 w-3.5 flex-none text-gray-400" aria-hidden="true" />
@@ -413,7 +422,7 @@ const emit = defineEmits<{
 
 type Section = 'queue' | 'monitoring' | 'closed'
 const SECTIONS: Section[] = ['queue', 'monitoring', 'closed']
-const QUEUE_KINDS: PaymentExceptionKind[] = ['advance_approval', 'recovery_plan', 'signature', 'missing_bank', 'failed_payment', 'statement_line']
+const QUEUE_KINDS: PaymentExceptionKind[] = ['advance_approval', 'recovery_plan', 'signature', 'missing_bank', 'failed_payment', 'payout_held', 'statement_line']
 const MONITORING_KINDS: PaymentExceptionKind[] = ['owes_agency', 'waiting_clearance']
 
 const { t, te } = useI18n()
@@ -462,7 +471,14 @@ const KIND_STYLE: Record<PaymentExceptionKind, { dot: string; text: string; pill
   failed_payment: { dot: 'bg-red-500', text: 'text-red-700', pill: 'bg-red-50 text-red-700' },
   waiting_clearance: { dot: 'bg-sky-500', text: 'text-sky-700', pill: 'bg-sky-50 text-sky-800' },
   owes_agency: { dot: 'bg-violet-500', text: 'text-violet-700', pill: 'bg-violet-50 text-violet-800' },
+  payout_held: { dot: 'bg-amber-500', text: 'text-amber-800', pill: 'bg-amber-50 text-amber-800' },
   statement_line: { dot: 'bg-teal-500', text: 'text-teal-700', pill: 'bg-teal-50 text-teal-800' },
+}
+
+/** Why a payout is held: the reason code, in the reader's language. */
+function heldReasonText(reason: string): string {
+  const key = `paymentCenter.approvals.heldReason.${reason}`
+  return te(key) ? t(key) : t('paymentCenter.approvals.heldReason.other')
 }
 
 function reasonText(reason: string): string {
@@ -618,6 +634,9 @@ function primary(item: PaymentException): void {
   switch (item.kind) {
     case 'advance_approval':
       void withRow(item, () => ownerAdvanceApi.approve(item.payeeId, item.entityId), err => advanceErrorMessage(t, te, err))
+      return
+    case 'payout_held':
+      void router.push({ name: 'owners-detail', params: { id: item.payeeId } })
       return
     case 'missing_bank':
       if (item.payeeType === 'owner') {

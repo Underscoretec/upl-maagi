@@ -42,7 +42,7 @@
 
   <p>
     L'Agence Immobilière agréée dénommée « <strong>{{data.agency.name}}</strong> », {{data.agency.legalInfo}},
-    ayant son siège social à {{data.agency.registeredOffice}}, immatriculée au Registre de Commerce d'Abidjan
+    ayant son siège social à {{data.agency.registeredOffice}}, immatriculée au Registre du Commerce et du Crédit Mobilier
     sous le n° {{data.agency.rccm}}, {{data.agency.postalBox}}, Tél : {{data.agency.phone}},
     Email : {{data.agency.email}}, représentée par son Gérant, {{data.agency.representative}}, agissant au nom
     et comme mandataire de <strong>{{data.owner.name}}</strong>, le propriétaire,
@@ -55,7 +55,7 @@
   <p>
     La Société <strong>{{data.tenant.name}}</strong>, {{data.tenant.legalForm}} au capital social de
     {{data.tenant.capital}}, dont le siège social est situé à {{data.tenant.registeredOffice}}, immatriculée au
-    Registre du Commerce d'Abidjan sous le numéro {{data.tenant.rccm}}, E-mail : {{data.tenant.email}},
+    Registre du Commerce et du Crédit Mobilier sous le numéro {{data.tenant.rccm}}, E-mail : {{data.tenant.email}},
     représentée par {{#if data.tenant.representative_civility}}{{data.tenant.representative_civility}} {{/if}}{{data.tenant.representative}},
   </p>
   {{else}}
@@ -119,7 +119,7 @@
 
   <div class="execution">
     <p class="dont-acte">DONT ACTE</p>
-    <p>Fait et passé à {{data.execution.place}}</p>
+    <p>Fait et passé{{#if data.execution.place}} à {{data.execution.place}}{{/if}}</p>
     <p>En {{data.execution.copies}}</p>
     <p>Le {{data.execution.date}}</p>
     <p style="text-align:center; margin-top:8px;">Signature précédée de la mention « {{data.execution.mention}} »</p>

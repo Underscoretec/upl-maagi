@@ -170,6 +170,8 @@ func (bus *NATSEventBus) setupDefaultStreams() error {
 			"owner.created",
 			"owner.status_changed",
 			"owner.verified",
+			"owner.succession_opened",
+			"owner.succession_status_changed",
 			"owner.contact_updated",
 			"owner.agreement.created",
 			"owner.agreement.submitted_for_signature",

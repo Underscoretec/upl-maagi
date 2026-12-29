@@ -51,6 +51,9 @@ const (
 	ErrCodePlanCurrencyRequired    = "tax.funding_plan.currency_required"
 	ErrCodePlanTerminationReason   = "tax.funding_plan.termination_reason_required"
 	ErrCodePlanEffectiveFromNeeded = "tax.funding_plan.effective_from_required"
+	ErrCodePlanNotRunning          = "tax.funding_plan.not_running"
+	ErrCodePlanReserveUnavailable  = "tax.funding_plan.reserve_unavailable"
+	ErrCodePlanInvalidPayment      = "tax.funding_plan.invalid_reserve_payment"
 )
 
 // PlanFrequency says when money is set aside.

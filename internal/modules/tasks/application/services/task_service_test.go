@@ -40,6 +40,16 @@ func (f *fakeTaskRepository) FindByID(_ context.Context, id, tenantID sharedDoma
 	return t, nil
 }
 
+func (f *fakeTaskRepository) ListOpenBySource(_ context.Context, tenantID sharedDomain.ID, source string) ([]*domain.Task, error) {
+	var out []*domain.Task
+	for _, t := range f.tasks {
+		if t.TenantID == tenantID && t.Source == source && !t.Status.IsTerminal() {
+			out = append(out, t)
+		}
+	}
+	return out, nil
+}
+
 func (f *fakeTaskRepository) List(_ context.Context, filter domain.TaskFilter) ([]*domain.Task, int64, error) {
 	var out []*domain.Task
 	for _, t := range f.tasks {

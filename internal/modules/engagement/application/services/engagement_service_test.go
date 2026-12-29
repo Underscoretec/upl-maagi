@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"fmt"
+	"maagi/internal/shared/infrastructure/messaging/outbox/outboxtest"
 	"testing"
 	"time"
 
@@ -243,6 +244,65 @@ func TestActivateEngagement_Success(t *testing.T) {
 	assert.Equal(t, "active", resp.Status)
 
 	repo.AssertExpectations(t)
+}
+
+type recordingOwnerAccounts struct {
+	calls                int
+	tenant, owner, actor sharedDomain.ID
+	rate                 *float64
+}
+
+func (r *recordingOwnerAccounts) EnsureOwnerAccount(_ context.Context, tenantID, ownerID, by sharedDomain.ID, rate *float64) {
+	r.calls++
+	r.tenant, r.owner, r.actor, r.rate = tenantID, ownerID, by, rate
+}
+
+// Activating an engagement opens the owner's ledger account; a refused activation does not.
+func TestActivateEngagement_OpensTheOwnerAccount(t *testing.T) {
+	repo := new(MockEngagementRepository)
+	accounts := &recordingOwnerAccounts{}
+	svc := NewEngagementService(repo).WithOwnerAccounts(accounts)
+	ctx := context.Background()
+	tenantID, propertyID, ownerID, userID := newTestIDs()
+	eng := newTestEngagement(propertyID, ownerID, tenantID, userID, engagementDomain.EngagementTypeRental)
+	rate := 8.5
+	eng.CommissionRate = &rate
+	repo.On("FindByID", ctx, eng.ID, tenantID).Return(eng, nil)
+	repo.On("FindActiveByPropertyAndType", ctx, propertyID, engagementDomain.EngagementTypeRental, tenantID).Return(nil, nil)
+	repo.On("Update", ctx, eng).Return(nil)
+
+	_, err := svc.ActivateEngagement(ctx, tenantID, eng.ID, userID)
+	assert.NoError(t, err)
+	assert.Equal(t, 1, accounts.calls)
+	assert.Equal(t, ownerID, accounts.owner)
+	assert.Equal(t, tenantID, accounts.tenant)
+	assert.Equal(t, userID, accounts.actor)
+	if assert.NotNil(t, accounts.rate) {
+		assert.Equal(t, 8.5, *accounts.rate, "the engagement's percentage rate")
+	}
+
+	// A caller that opens the account itself (the import) asks the activation not to.
+	other := newTestEngagement(propertyID, ownerID, tenantID, userID, engagementDomain.EngagementTypeTax)
+	repo.On("FindByID", mock.Anything, other.ID, tenantID).Return(other, nil)
+	repo.On("FindActiveByPropertyAndType", mock.Anything, propertyID, engagementDomain.EngagementTypeTax, tenantID).Return(nil, nil)
+	repo.On("Update", mock.Anything, other).Return(nil)
+	_, err = svc.ActivateEngagement(WithoutOwnerAccountOpening(ctx), tenantID, other.ID, userID)
+	assert.NoError(t, err)
+	assert.Equal(t, 1, accounts.calls, "no account opening for the import")
+
+	blocked := newTestEngagement(propertyID, ownerID, tenantID, userID, engagementDomain.EngagementTypeRental)
+	svc2 := NewEngagementService(repoWithActive(ctx, blocked, eng, tenantID, propertyID)).WithOwnerAccounts(accounts)
+	_, err = svc2.ActivateEngagement(ctx, tenantID, blocked.ID, userID)
+	assert.Error(t, err)
+	assert.Equal(t, 1, accounts.calls, "a refused activation opens nothing")
+}
+
+// repoWithActive finds eng and an active engagement of the same type on the property.
+func repoWithActive(ctx context.Context, eng, active *engagementDomain.Engagement, tenantID, propertyID sharedDomain.ID) *MockEngagementRepository {
+	r := new(MockEngagementRepository)
+	r.On("FindByID", ctx, eng.ID, tenantID).Return(eng, nil)
+	r.On("FindActiveByPropertyAndType", ctx, propertyID, engagementDomain.EngagementTypeRental, tenantID).Return(active, nil)
+	return r
 }
 
 func TestActivateEngagement_BlockedByExistingActive(t *testing.T) {
@@ -721,4 +781,34 @@ func TestCreateEngagement_ZeroFixedFee(t *testing.T) {
 	})
 	assert.NoError(t, err)
 	assert.Len(t, sync.calls, 1)
+}
+
+// Each change writes the engagement's events to the outbox (once: they are cleared
+// after), so the sales and financial handlers on engagement.* receive them.
+func TestEngagementEvents_WrittenToTheOutbox(t *testing.T) {
+	repo := new(MockEngagementRepository)
+	box := outboxtest.NewFake()
+	svc := NewEngagementService(repo).WithOutbox(box)
+	ctx := context.Background()
+	tenantID, propertyID, ownerID, userID := newTestIDs()
+
+	repo.On("FindActiveByPropertyAndType", mock.Anything, propertyID, engagementDomain.EngagementTypeRental, tenantID).Return(nil, nil)
+	repo.On("Create", mock.Anything, mock.Anything).Return(nil)
+	_, err := svc.CreateEngagement(ctx, tenantID, userID, CreateEngagementRequest{PropertyID: propertyID, OwnerID: ownerID, EngagementType: "rental"})
+	assert.NoError(t, err)
+	assert.Equal(t, []string{"engagement.created"}, box.EventTypes())
+
+	eng := newTestEngagement(propertyID, ownerID, tenantID, userID, engagementDomain.EngagementTypeRental)
+	eng.ClearEvents()
+	repo.On("FindByID", mock.Anything, eng.ID, tenantID).Return(eng, nil)
+	repo.On("Update", mock.Anything, eng).Return(nil)
+	box.Reset()
+	_, err = svc.ActivateEngagement(ctx, tenantID, eng.ID, userID)
+	assert.NoError(t, err)
+	_, err = svc.PauseEngagement(ctx, tenantID, eng.ID, userID)
+	assert.NoError(t, err)
+	_, err = svc.CloseEngagement(ctx, tenantID, eng.ID, userID)
+	assert.NoError(t, err)
+	assert.Equal(t, []string{"engagement.activated", "engagement.paused", "engagement.closed"}, box.EventTypes())
+	assert.Empty(t, eng.GetEvents(), "events are cleared once written")
 }

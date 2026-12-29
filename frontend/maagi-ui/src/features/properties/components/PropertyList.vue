@@ -592,7 +592,7 @@
 <script setup lang="ts">
 import { partyName, titledPartyName } from '@/utils/partyName'
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { formatCalendarDate } from '@/utils/date'
 import {
@@ -628,6 +628,7 @@ import { buildAuthenticatedFileUrl } from '@/utils/fileUrl'
 import { getDefaultCurrency } from '@/utils/currency'
 
 const router = useRouter()
+const route = useRoute()
 const propertyStore = usePropertyStore()
 const ownerStore = useOwnerStore()
 const { t } = useI18n()
@@ -1014,10 +1015,19 @@ function handleImportSuccess() {
 
 // Lifecycle
 onMounted(() => {
-  // Always start fresh — clear any persisted search/filters from previous sessions
-  propertyStore.clearFilters()
   searchQuery.value = ''
   ownerStore.fetchOwners() // Fetch owners to display owner names in the property list
+  // ?owner= opens the list already narrowed to one owner (the owners list links here); otherwise start
+  // fresh — clear any persisted search/filters from previous sessions.
+  const owner = typeof route.query.owner === 'string' ? route.query.owner : ''
+  if (owner) {
+    propertyStore.searchQuery = ''
+    filters.value.ownerId = owner
+    showFilters.value = true
+    propertyStore.fetchProperties({ ownerId: owner })
+  } else {
+    propertyStore.clearFilters()
+  }
 })
 
 // Watchers

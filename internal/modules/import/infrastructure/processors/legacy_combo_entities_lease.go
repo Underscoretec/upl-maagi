@@ -102,7 +102,7 @@ func (p *LegacyComboImportProcessor) generateSyntheticEmail(phone, firstName, la
 	}, phone)
 
 	var identifier string
-	if ownerType == "individual" && firstName != "" && lastName != "" {
+	if !isOrganizationCategory(ownerType) && firstName != "" && lastName != "" {
 		identifier = fmt.Sprintf("%s.%s", strings.ToLower(firstName), strings.ToLower(lastName))
 	} else if companyName != "" {
 		identifier = strings.ToLower(strings.ReplaceAll(companyName, " ", "_"))
@@ -265,10 +265,7 @@ func (p *LegacyComboImportProcessor) ensureRenterExists(
 	}
 
 	// Create new renter
-	renterType := strings.TrimSpace(record["renter_type"])
-	if renterType == "" {
-		renterType = "individual"
-	}
+	renterType, _ := importRenterCategory(ctx, record["renter_type"])
 
 	// Generate email if not provided
 	email := renterEmail
@@ -327,11 +324,14 @@ func (p *LegacyComboImportProcessor) ensureRenterExists(
 		}
 	}
 
-	isCompanyType := renterType == "company" || renterType == "association" || renterType == "government"
+	createReq.PostalAddress, _ = importPostalAddress(ctx, record, result, "renter_postal_address", "")
+	isCompanyType := isOrganizationCategory(renterType)
 	if isCompanyType {
 		createReq.CompanyName = strings.TrimSpace(record["renter_company_name"])
 		createReq.RegistrationNumber = strings.TrimSpace(record["renter_registration_number"])
 		createReq.ContactPersonName = strings.TrimSpace(record["renter_contact_person"])
+		createReq.LegalForm = importLegalForm(ctx, record, renterType, result, "renter_legal_form")
+		createReq.TaxNumber = importRenterTaxNumber(ctx, record, result, "renter_tax_number")
 	} else {
 		createReq.FirstName = strings.TrimSpace(record["renter_first_name"])
 		createReq.LastName = strings.TrimSpace(record["renter_last_name"])
@@ -416,13 +416,6 @@ func (p *LegacyComboImportProcessor) createEngagementsForProperty(
 				result.Metadata["tax_engagement_id"] = taxEngagementID.String()
 				p.noteEngagementCommission(*taxEngagementID, taxSpec)
 			}
-			// Also create tax account if owner has a tax ID
-			if taxID := strings.TrimSpace(record["owner_tax_id"]); taxID != "" {
-				taxAccountID := p.ensurePropertyTaxAccountExists(ctx, ownerID, taxID, tenantID, userID)
-				if taxAccountID != nil {
-					result.Metadata["tax_account_id"] = taxAccountID.String()
-				}
-			}
 		}
 		if explicitTypes["sales"] {
 			salesEngagementID := p.ensureEngagementExists(ctx, ownerID, propertyID, engagementDomain.EngagementTypeSales, tenantID, userID, nil, engagementDomain.EngagementStatusActive)
@@ -430,6 +423,8 @@ func (p *LegacyComboImportProcessor) createEngagementsForProperty(
 				result.Metadata["sales_engagement_id"] = salesEngagementID.String()
 			}
 		}
+		// The owner's tax number goes to its tax profile whatever the engagements.
+		p.recordOwnerTaxProfile(ctx, record, ownerID, tenantID, userID, result)
 		return
 	}
 
@@ -520,7 +515,8 @@ func (p *LegacyComboImportProcessor) ensureEngagementExists(
 	// Transition the draft engagement to the desired target status.
 	switch targetStatus {
 	case engagementDomain.EngagementStatusActive:
-		activateResp, activateErr := p.engagementService.ActivateEngagement(ctx, tenantID, createResp.ID, userID)
+		// The import opens the owner's account itself (name, contact, commission rate, status).
+		activateResp, activateErr := p.engagementService.ActivateEngagement(engagementServices.WithoutOwnerAccountOpening(ctx), tenantID, createResp.ID, userID)
 		if activateErr != nil {
 			fmt.Printf("[LegacyComboImport] Warning: failed to activate engagement %s: %v\n", createResp.ID, activateErr)
 			// Still return the draft engagement ID so downstream steps can reference it.

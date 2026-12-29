@@ -197,7 +197,7 @@ SELECT
     r.id,
     r.owner_id,
     r.owner_name,
-    COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') = 'individual'
+    COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') IN ('individual', 'individual_enterprise')
                   THEN NULLIF(o.salutation, '') END, '')::text AS owner_salutation,
     r.state,
     COALESCE(r.amount_amount, 0)::bigint AS amount,

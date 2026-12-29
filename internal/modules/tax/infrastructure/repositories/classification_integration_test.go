@@ -16,6 +16,7 @@ import (
 	"maagi/internal/modules/tax/infrastructure/repositories"
 	sharedDomain "maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
+	"maagi/internal/shared/infrastructure/encryption"
 )
 
 func seedPropertyFor(t *testing.T, pool *pgxpool.Pool, tenantID, ownerID sharedDomain.ID) sharedDomain.ID {
@@ -204,4 +205,111 @@ func TestFiscalProfile_AssetHolding_Integration(t *testing.T) {
 	v, err = fiscal.CreateFiscalProfileVersion(ctx, tenantID, userID, "CI", newReq(p5))
 	require.NoError(t, err)
 	assert.Nil(t, v.AssetHolding)
+}
+
+// TestTaxpayerSubcategory_SCIKindNeedsTheSCILegalForm_Integration: an SCI kind (a subcategory the pack
+// limits to the legal form sci) is refused for a company owner whose legal form is not sci, and accepted
+// once it is.
+func TestTaxpayerSubcategory_SCIKindNeedsTheSCILegalForm_Integration(t *testing.T) {
+	pool, closeFn := xFiscalPool(t)
+	defer closeFn()
+	tenantID, userID := sharedDomain.NewID(), sharedDomain.NewID()
+	ctx := xTenantCtx(tenantID)
+	svc := services.NewPropertyTaxAccountService(repositories.NewSqlcPropertyTaxAccountRepository(pool, nil), database.NewPgxTxManager(pool), nil, nil)
+	svc.SetOwnerTypeReader(repositories.NewSqlcDeclarationFeeReader(pool))
+
+	owner := seedOwner(t, pool, tenantID, "company", "SCI-1")
+	resp, err := svc.CreateAccount(ctx, services.CreatePropertyTaxAccountRequest{OwnerID: owner, JurisdictionCode: "CI"}, userID, tenantID)
+	require.NoError(t, err)
+
+	letting := "sci_location"
+	_, err = svc.UpdateAccount(ctx, resp.ID, tenantID, userID, services.UpdatePropertyTaxAccountRequest{TaxpayerSubcategory: &letting})
+	var fe *taxDomain.FiscalError
+	require.ErrorAs(t, err, &fe)
+	assert.Equal(t, taxDomain.ErrCodeSubcategoryLegalForm, fe.Code)
+
+	_, err = pool.Exec(context.Background(), `UPDATE owner.owners SET legal_form = 'sci' WHERE id = $1::uuid`, owner.String())
+	require.NoError(t, err)
+	upd, err := svc.UpdateAccount(ctx, resp.ID, tenantID, userID, services.UpdatePropertyTaxAccountRequest{TaxpayerSubcategory: &letting})
+	require.NoError(t, err)
+	require.NotNil(t, upd.TaxpayerSubcategory)
+	assert.Equal(t, letting, *upd.TaxpayerSubcategory)
+}
+
+// TestSetOwnerTaxNumber_Integration: an owner's tax number goes to its tax profile in the agency's country,
+// creating the profile (category pre-filled) when missing, replacing the number later, clearing it on "".
+func TestSetOwnerTaxNumber_Integration(t *testing.T) {
+	pool, closeFn := xFiscalPool(t)
+	defer closeFn()
+	t.Setenv("TEST_TAX_IDENTITY_KEY", "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
+	t.Setenv("TEST_TAX_IDENTITY_KEY_VERSION", "1")
+	keys, err := encryption.NewLocalKeyProvider(&encryption.LocalKeyProviderConfig{EnvKeyName: "TEST_TAX_IDENTITY_KEY", EnvVersionName: "TEST_TAX_IDENTITY_KEY_VERSION"})
+	require.NoError(t, err)
+	repo := repositories.NewSqlcPropertyTaxAccountRepository(pool, encryption.NewFieldEncryptor(keys))
+	tenantID, userID := sharedDomain.NewID(), sharedDomain.NewID()
+	ctx := xTenantCtx(tenantID)
+	svc := services.NewPropertyTaxAccountService(repo, database.NewPgxTxManager(pool), nil, nil)
+	svc.SetOwnerTypeReader(repositories.NewSqlcDeclarationFeeReader(pool))
+	svc.SetTenantCountry(func(context.Context, sharedDomain.ID) string { return "ci" })
+
+	owner := seedOwner(t, pool, tenantID, "company", "NCC-1")
+	require.NoError(t, svc.SetOwnerTaxNumber(ctx, tenantID, userID, owner, "1234567A"))
+	acct, err := repo.GetByOwnerAndJurisdiction(ctx, tenantID, owner, "CI")
+	require.NoError(t, err)
+	require.NotNil(t, acct, "the profile is created in the agency's country")
+	require.NoError(t, repo.DecryptAccountNumber(acct))
+	assert.Equal(t, "1234567A", acct.AccountNumber)
+	assert.Equal(t, taxDomain.TaxpayerType("legal_entity"), acct.TaxpayerType, "the category is pre-filled from the owner")
+
+	require.NoError(t, svc.SetOwnerTaxNumber(ctx, tenantID, userID, owner, "7654321B"))
+	acct, err = repo.GetByOwnerAndJurisdiction(ctx, tenantID, owner, "CI")
+	require.NoError(t, err)
+	require.NoError(t, repo.DecryptAccountNumber(acct))
+	assert.Equal(t, "7654321B", acct.AccountNumber, "the same profile gets the new number")
+
+	require.NoError(t, svc.SetOwnerTaxNumber(ctx, tenantID, userID, owner, ""))
+	acct, err = repo.GetByOwnerAndJurisdiction(ctx, tenantID, owner, "CI")
+	require.NoError(t, err)
+	assert.False(t, acct.HasAccountNumber(), "an empty number clears it")
+
+	other := seedOwner(t, pool, tenantID, "company", "NCC-2")
+	require.NoError(t, svc.SetOwnerTaxNumber(ctx, tenantID, userID, other, ""))
+	none, err := repo.GetByOwnerAndJurisdiction(ctx, tenantID, other, "CI")
+	require.NoError(t, err)
+	assert.Nil(t, none, "clearing a number never creates a profile")
+}
+
+// TestSetOwnerTaxSubcategory_Integration: the owner form's SCI kind goes to the owner's tax profile in the
+// agency's country (created when missing), checked by the country's rules.
+func TestSetOwnerTaxSubcategory_Integration(t *testing.T) {
+	pool, closeFn := xFiscalPool(t)
+	defer closeFn()
+	repo := repositories.NewSqlcPropertyTaxAccountRepository(pool, nil)
+	tenantID, userID := sharedDomain.NewID(), sharedDomain.NewID()
+	ctx := xTenantCtx(tenantID)
+	svc := services.NewPropertyTaxAccountService(repo, database.NewPgxTxManager(pool), nil, nil)
+	svc.SetOwnerTypeReader(repositories.NewSqlcDeclarationFeeReader(pool))
+	svc.SetTenantCountry(func(context.Context, sharedDomain.ID) string { return "CI" })
+
+	owner := seedOwner(t, pool, tenantID, "company", "SCIK-1")
+	var fe *taxDomain.FiscalError
+	require.ErrorAs(t, svc.SetOwnerTaxSubcategory(ctx, tenantID, userID, owner, "sci_location"), &fe)
+	assert.Equal(t, taxDomain.ErrCodeSubcategoryLegalForm, fe.Code, "an SCI kind needs the legal form sci")
+
+	_, err := pool.Exec(context.Background(), `UPDATE owner.owners SET legal_form = 'sci' WHERE id = $1::uuid`, owner.String())
+	require.NoError(t, err)
+	require.NoError(t, svc.SetOwnerTaxSubcategory(ctx, tenantID, userID, owner, "sci_location"))
+	acct, err := repo.GetByOwnerAndJurisdiction(ctx, tenantID, owner, "CI")
+	require.NoError(t, err)
+	require.NotNil(t, acct)
+	assert.Equal(t, "sci_location", acct.TaxpayerSubcategory)
+	assert.Equal(t, taxDomain.TaxpayerType("legal_entity"), acct.TaxpayerType)
+
+	require.ErrorAs(t, svc.SetOwnerTaxSubcategory(ctx, tenantID, userID, owner, "not_a_kind"), &fe)
+	assert.Equal(t, taxDomain.ErrCodeInvalidTaxpayerSubcategory, fe.Code)
+
+	require.NoError(t, svc.SetOwnerTaxSubcategory(ctx, tenantID, userID, owner, ""))
+	acct, err = repo.GetByOwnerAndJurisdiction(ctx, tenantID, owner, "CI")
+	require.NoError(t, err)
+	assert.Empty(t, acct.TaxpayerSubcategory, "an empty kind clears it")
 }

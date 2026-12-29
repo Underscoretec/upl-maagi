@@ -96,7 +96,39 @@ func (s *PropertyTaxAccountService) setTaxpayerProfile(ctx context.Context, tena
 		return nil
 	}
 	cats := domain.TaxpayerCategoriesFor(account.JurisdictionCode, time.Now())
+	if err := s.checkSubcategoryLegalForm(ctx, tenantID, cats, account, taxpayerType, subcategory); err != nil {
+		return err
+	}
 	return account.SetTaxpayerProfile(cats, s.ownerType(ctx, tenantID, account.OwnerID), taxpayerType, regime, subcategory, userID)
+}
+
+// checkSubcategoryLegalForm refuses a subcategory the pack limits to other legal forms than the owner's
+// (an SCI kind needs an owner whose legal form is sci). Without an owner reader nothing is checked.
+func (s *PropertyTaxAccountService) checkSubcategoryLegalForm(ctx context.Context, tenantID sharedDomain.ID, cats domain.TaxpayerCategories,
+	account *domain.PropertyTaxAccount, taxpayerType *domain.TaxpayerType, subcategory *string) error {
+	if s.owners == nil || subcategory == nil || *subcategory == "" {
+		return nil
+	}
+	category := account.TaxpayerType
+	if taxpayerType != nil {
+		category = *taxpayerType
+	}
+	c, ok := cats.Find(category)
+	if !ok {
+		return nil
+	}
+	sub, ok := c.Subcategory(*subcategory)
+	if !ok || len(sub.LegalForms) == 0 {
+		return nil
+	}
+	legalForm, err := s.owners.OwnerLegalForm(ctx, tenantID, account.OwnerID)
+	if err != nil {
+		return err
+	}
+	if !sub.AllowsLegalForm(legalForm) {
+		return domain.NewFiscalError(domain.ErrCodeSubcategoryLegalForm, "this subcategory is for owners whose legal form is "+strings.Join(sub.LegalForms, ", "))
+	}
+	return nil
 }
 
 // feeScaleFor returns the fee scale of the country's newest rule set that has one (nil when none).
@@ -369,6 +401,84 @@ func (s *PropertyTaxAccountService) SetAccountNumber(
 	return s.GetAccount(ctx, accountID, tenantID)
 }
 
+// ownerProfileInAgencyCountry returns the owner's tax profile in the agency's country, creating it (category
+// pre-filled from the owner) when create is true and it is missing; nil when missing and create is false.
+func (s *PropertyTaxAccountService) ownerProfileInAgencyCountry(ctx context.Context, tenantID, userID, ownerID sharedDomain.ID, create bool) (*domain.PropertyTaxAccount, error) {
+	jurisdiction := ""
+	if s.tenantCountry != nil {
+		jurisdiction = strings.ToUpper(s.tenantCountry(ctx, tenantID))
+	}
+	if jurisdiction == "" {
+		return nil, domain.NewFiscalError(domain.ErrCodeCountryUnknown, "the agency's country is not set")
+	}
+	existing, err := s.repo.GetByOwnerAndJurisdiction(ctx, tenantID, ownerID, jurisdiction)
+	if err != nil {
+		return nil, fmt.Errorf("find the owner's tax profile: %w", err)
+	}
+	if existing != nil || !create {
+		return existing, nil
+	}
+	if _, err := s.CreateAccount(ctx, CreatePropertyTaxAccountRequest{OwnerID: ownerID, JurisdictionCode: jurisdiction}, userID, tenantID); err != nil {
+		return nil, err
+	}
+	return s.repo.GetByOwnerAndJurisdiction(ctx, tenantID, ownerID, jurisdiction)
+}
+
+// SetOwnerTaxSubcategory sets the taxpayer subcategory of the owner's tax profile in the agency's country
+// (Côte d'Ivoire: the kind of SCI), creating the profile when missing; the country's rules check it (the
+// category's subcategories, the legal forms a subcategory needs). The subcategory is a code or one of its
+// labels (imports). An empty subcategory clears it.
+func (s *PropertyTaxAccountService) SetOwnerTaxSubcategory(ctx context.Context, tenantID, userID, ownerID sharedDomain.ID, subcategory string) error {
+	account, err := s.ownerProfileInAgencyCountry(ctx, tenantID, userID, ownerID, subcategory != "")
+	if err != nil || account == nil {
+		return err
+	}
+	if code := domain.TaxpayerCategoriesFor(account.JurisdictionCode, time.Now()).SubcategoryCode(subcategory); code != "" {
+		subcategory = code
+	}
+	if err := s.setTaxpayerProfile(ctx, tenantID, account, nil, nil, &subcategory, userID); err != nil {
+		return err
+	}
+	if err := s.repo.Update(ctx, account); err != nil {
+		return fmt.Errorf("update the owner's taxpayer subcategory: %w", err)
+	}
+	return nil
+}
+
+// SetOwnerTaxNumber writes an owner's tax number to its tax profile in the agency's country, the owner's
+// only tax identity (owner and renter onboarding redesign §3.3): the profile is created when the owner has
+// none there (category pre-filled from the owner), else its number is replaced. An empty number clears it.
+func (s *PropertyTaxAccountService) SetOwnerTaxNumber(ctx context.Context, tenantID, userID, ownerID sharedDomain.ID, taxNumber string) error {
+	jurisdiction := ""
+	if s.tenantCountry != nil {
+		jurisdiction = strings.ToUpper(s.tenantCountry(ctx, tenantID))
+	}
+	if jurisdiction == "" {
+		return domain.NewFiscalError(domain.ErrCodeCountryUnknown, "the agency's country is not set")
+	}
+	existing, err := s.repo.GetByOwnerAndJurisdiction(ctx, tenantID, ownerID, jurisdiction)
+	if err != nil {
+		return fmt.Errorf("find the owner's tax profile: %w", err)
+	}
+	if existing == nil {
+		if taxNumber == "" {
+			return nil
+		}
+		number := taxNumber
+		_, err := s.CreateAccount(ctx, CreatePropertyTaxAccountRequest{OwnerID: ownerID, JurisdictionCode: jurisdiction, AccountNumber: &number}, userID, tenantID)
+		return err
+	}
+	if taxNumber == "" {
+		existing.ClearAccountNumber(userID)
+	} else {
+		existing.SetAccountNumber(taxNumber, userID)
+	}
+	if err := s.repo.Update(ctx, existing); err != nil {
+		return fmt.Errorf("update the owner's tax number: %w", err)
+	}
+	return nil
+}
+
 // ListByOwner lists all property tax accounts for an owner
 func (s *PropertyTaxAccountService) ListByOwner(
 	ctx context.Context,
@@ -395,6 +505,7 @@ func (s *PropertyTaxAccountService) ListByOwner(
 func (s *PropertyTaxAccountService) ListByTenant(
 	ctx context.Context,
 	tenantID sharedDomain.ID,
+	search string,
 	offset, limit int,
 ) (*PropertyTaxAccountListResponse, error) {
 	if limit <= 0 {
@@ -404,7 +515,7 @@ func (s *PropertyTaxAccountService) ListByTenant(
 		limit = 100
 	}
 
-	accounts, total, err := s.repo.ListByTenant(ctx, tenantID, offset, limit)
+	accounts, total, err := s.repo.ListByTenant(ctx, tenantID, search, offset, limit)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list property tax accounts: %w", err)
 	}

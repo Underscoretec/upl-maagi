@@ -127,17 +127,6 @@ func (m *FinancialModule) RegisterEventHandlers(app *bootstrap.Application) erro
 		return fmt.Errorf("failed to wire first-invoice generation: %w", err)
 	}
 
-	// Register engagement closed handler (handles engagement.closed → financial reconciliation)
-	if err := financialEvents.RegisterEngagementClosedFinancialHandlers(
-		eventBus,
-		m.ownerAccountService,
-		app.Logger,
-		app.InboxStore,
-		app.PilotPgxPool,
-	); err != nil {
-		return fmt.Errorf("failed to register engagement closed financial handlers: %w", err)
-	}
-
 	// Rent notice batch: after a legacy import completes,
 	// render the rent notice PDF for the latest period invoice of every invoice-mode
 	// lease in the tenant (docs/proposals/customizations gap closure). Flag-
@@ -152,13 +141,16 @@ func (m *FinancialModule) RegisterEventHandlers(app *bootstrap.Application) erro
 		return fmt.Errorf("failed to register import completed rent notice handler: %w", err)
 	}
 
-	// P4: Register engagement-termination handler that finalises OwnerAccount status
-	// based on balance (closed / pending_payout / overpaid). This is a second
-	// subscriber on engagement.closed with a distinct inbox handler name — it runs
-	// alongside the existing EngagementClosedFinancialHandler.
+	// When an owner's last active engagement closes, the owner account's status is
+	// finalised from its balance (closed / pending_payout / overpaid).
+	var ownerEngagements financialEvents.OwnerEngagementLister
+	if engagementModule, ok := app.ModuleRegistry.GetModule("Engagement").(*EngagementModule); ok && engagementModule.GetEngagementRepository() != nil {
+		ownerEngagements = engagementModule.GetEngagementRepository()
+	}
 	if err := financialEvents.RegisterEngagementTerminatedOwnerAccountHandler(
 		eventBus,
 		m.ownerAccountService,
+		ownerEngagements,
 		app.Logger,
 		app.InboxStore,
 		app.PilotPgxPool,
@@ -176,16 +168,6 @@ func (m *FinancialModule) RegisterEventHandlers(app *bootstrap.Application) erro
 		app.Logger,
 	); err != nil {
 		return fmt.Errorf("failed to register work_order_completed expense handler: %w", err)
-	}
-
-	// Phase 6 — Tax → Expense: subscribe tax.installment.due handler to auto-create
-	// property_tax expenses so the owner statement captures tax liabilities.
-	if err := financialEvents.RegisterTaxInstallmentDueExpenseHandler(
-		eventBus,
-		m.expenseService,
-		app.Logger,
-	); err != nil {
-		return fmt.Errorf("failed to register tax_installment_due expense handler: %w", err)
 	}
 
 	// P5: Register tenant-created handler that provisions both agency account kinds

@@ -560,10 +560,14 @@
     "verifyFailed": "Échec de la vérification du locataire"
   },
   "type": {
-    "individual": "Individuel",
-    "company": "Entreprise",
-    "association": "Association",
-    "government": "Gouvernement"
+    "individual": "Particulier",
+    "company": "Société",
+    "association": "Association / ONG",
+    "government": "Organisme public",
+    "individual_enterprise": "Entreprise individuelle",
+    "nonprofit": "Association / ONG",
+    "public_body": "Organisme public",
+    "other_organization": "Autre organisation"
   },
   "details": {
     "title": "Détails du Locataire",

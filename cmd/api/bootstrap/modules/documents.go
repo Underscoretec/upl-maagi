@@ -505,6 +505,7 @@ func (m *DocumentsModule) RegisterRoutes(
 					stmtAssembler := ownerDocumentGen.NewOwnerStatementAssembler(
 						ownerRepo, financialRepo, propertyRepo, leaseRepo, renterRepo, app.Logger,
 					)
+					stmtAssembler.SetAgencyDetails(m.agencyDetails)
 					// Phase 1: wire the new expense repo so statements read from
 					// financial.expenses (not the legacy owner.owner_expenses table).
 					if financialModule := app.ModuleRegistry.GetModule("Financial"); financialModule != nil {
@@ -524,6 +525,8 @@ func (m *DocumentsModule) RegisterRoutes(
 						app.Logger,
 					)
 					stmtAssembler.SetAggregator(stmtAggregator)
+					// Property tax section of the statement PDF (the tax reserve and the tax payments of the period).
+					wirePropertyTaxSection(app, stmtAggregator)
 					// The PDF reads the ledger with the agency's attribution mode, like
 					// the saved statement and the on-screen preview.
 					if tenantRepoIface := app.RepositoryRegistry.Get("tenant.tenant"); tenantRepoIface != nil {
@@ -571,6 +574,7 @@ func (m *DocumentsModule) RegisterRoutes(
 						renterAccountLedgerReaderAdapter{reader: ledgerReader},
 					)
 					renterStatementAssembler := rentalDocumentGen.NewRenterAccountStatementAssembler(renterStatementService, app.Logger)
+					renterStatementAssembler.SetAgencyDetails(m.agencyDetails)
 					assemblerRegistry.Register(renterStatementAssembler)
 					app.Logger.Info("Renter account statement assembler registered for entity-driven generation")
 				}

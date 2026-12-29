@@ -351,6 +351,7 @@
   "taxOverview": "Overview",
   "taxDeclarations": "Declarations",
   "taxFiles": "Tax files",
+  "taxRegister": "Tax register",
   "taxTaxpayers": "Taxpayers",
   "taxReports": "Reports",
   "maintenanceOverview": "Maintenance Overview",
@@ -526,5 +527,8 @@
   "vendors": "Vendors",
   "comingSoon": "Soon",
   "insightsReports": "Reports",
-  "taxWithholding": "Renter withholding"
+  "taxWithholding": "Renter withholding",
+  "taxStatements": "Account statements",
+  "taxReceipts": "Receipts",
+  "taxServices": "Tax services"
 }

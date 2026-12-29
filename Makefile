@@ -78,6 +78,7 @@ INTEGRATION_TEST_PACKAGES := \
 	./internal/modules/import/infrastructure/repositories \
 	./internal/modules/rental/infrastructure/repositories \
 	./internal/modules/tax/infrastructure/repositories \
+	./internal/modules/tasks/infrastructure/repositories \
 	./internal/modules/messaging/infrastructure/repositories \
 	./internal/modules/user \
 	./internal/modules/property/presentation/handlers \

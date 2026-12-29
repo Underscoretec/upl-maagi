@@ -99,7 +99,7 @@ func (h *TenantAgencyAccountProvisioningHandler) Handle(ctx context.Context, eve
 				// The system user (zero ID) is acceptable as the creator for bootstrap rows.
 				systemUserID := tenantID // use tenantID as a stable stand-in; only for audit trail
 
-				if err := h.agencyAccountService.EnsureAccountsProvisioned(rlsCtx, tenantID, systemUserID, "XOF"); err != nil {
+				if err := h.agencyAccountService.EnsureAccountsProvisioned(rlsCtx, tenantID, systemUserID, ""); err != nil {
 					return fmt.Errorf("failed to provision agency accounts for tenant %s: %w", tenantID, err)
 				}
 

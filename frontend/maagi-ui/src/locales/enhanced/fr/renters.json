@@ -49,10 +49,14 @@
     "deprecationBody": "La méthode recommandée est le flux unifié « Nouveau bail », qui rattache le locataire à un bail en une seule étape. Ce formulaire autonome reste fonctionnel pour l'instant.",
     "deprecationCta": "Aller à Nouveau bail",
     "renterType": "Type de Locataire",
-    "individual": "Individuel",
-    "company": "Entreprise",
-    "association": "Association",
-    "government": "Gouvernement",
+    "individual": "Particulier",
+    "individual_enterprise": "Entreprise individuelle",
+    "company": "Société",
+    "association": "Association / ONG",
+    "government": "Organisme public",
+    "nonprofit": "Association / ONG",
+    "public_body": "Organisme public",
+    "other_organization": "Autre organisation",
     "personalInfo": "Informations Personnelles",
     "organizationInfo": "Informations de l'Organisation",
     "firstName": "Prénom",
@@ -120,5 +124,47 @@
       "phoneRequired": "Le numéro de téléphone est requis",
       "submitFailed": "Échec de la création du locataire"
     }
+  },
+  "representatives": {
+    "title": "Représentants",
+    "subtitle": "Les personnes qui agissent pour ce locataire.",
+    "empty": "Aucun représentant enregistré.",
+    "add": "Ajouter un représentant",
+    "edit": "Modifier",
+    "makePrimary": "Définir comme principal",
+    "verify": "Vérifier",
+    "reject": "Rejeter",
+    "remove": "Retirer",
+    "primary": "Principal",
+    "since": "depuis le {date}",
+    "until": "jusqu'au {date}",
+    "roles": {
+      "legal_representative": "Représentant légal",
+      "authorized_signatory": "Signataire habilité",
+      "contact": "Contact principal"
+    },
+    "status": {
+      "unverified": "Non vérifié",
+      "verified": "Vérifié",
+      "rejected": "Rejeté"
+    },
+    "form": {
+      "role": "Rôle",
+      "salutation": "Civilité",
+      "fullName": "Nom complet",
+      "phone": "Téléphone",
+      "email": "E-mail",
+      "primary": "Principal pour ce rôle",
+      "from": "Date de début",
+      "to": "Date de fin",
+      "save": "Enregistrer",
+      "cancel": "Annuler"
+    },
+    "confirmRemove": "Retirer {name} des représentants de ce locataire ?",
+    "saved": "Représentant enregistré.",
+    "removed": "Représentant retiré.",
+    "updated": "Représentant mis à jour.",
+    "loadError": "Impossible de charger les représentants.",
+    "saveError": "Impossible d'enregistrer le représentant."
   }
 }

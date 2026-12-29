@@ -227,7 +227,7 @@ func (r *OwnerPortalRepository) GetAnnualStatement(ctx context.Context, tenantID
 	var ownerCode *string
 	if err := r.portalScalar(ctx, tenantID,
 		`SELECT COALESCE(first_name,''), COALESCE(last_name,''), COALESCE(company_name,''), owner_code,
-		        COALESCE(CASE WHEN COALESCE(NULLIF(owner_type,''),'individual') = 'individual' THEN NULLIF(salutation,'') END, '')
+		        COALESCE(CASE WHEN COALESCE(NULLIF(owner_type,''),'individual') IN ('individual', 'individual_enterprise') THEN NULLIF(salutation,'') END, '')
 		 FROM owner.owners WHERE id = $1 AND tenant_id = $2`,
 		[]interface{}{ou, te}, &firstName, &lastName, &companyName, &ownerCode, &ownerSalutation); err != nil {
 		return nil, fmt.Errorf("failed to fetch owner info: %w", err)

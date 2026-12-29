@@ -27,13 +27,16 @@ const (
 	TaskCategoryDispute       TaskCategory = "dispute"
 	TaskCategoryRental        TaskCategory = "rental"
 	TaskCategoryGeneral       TaskCategory = "general"
+	// TaskCategoryTax is property tax work: tasks the tax module opens and closes (statement files, differences,
+	// receipts, taxpayer accounts) and tasks agents add on a tax file or taxpayer.
+	TaskCategoryTax TaskCategory = "tax"
 )
 
 // IsValid reports whether c is one of the known task categories.
 func (c TaskCategory) IsValid() bool {
 	switch c {
 	case TaskCategoryMaintenance, TaskCategoryOwnerDecision, TaskCategoryCollection,
-		TaskCategoryMoveInOut, TaskCategoryDispute, TaskCategoryRental, TaskCategoryGeneral:
+		TaskCategoryMoveInOut, TaskCategoryDispute, TaskCategoryRental, TaskCategoryGeneral, TaskCategoryTax:
 		return true
 	}
 	return false
@@ -129,6 +132,16 @@ type Task struct {
 	// mutated by any interactive lifecycle method.
 	ReminderSentAt    *time.Time `json:"reminder_sent_at,omitempty"`
 	OverdueNotifiedAt *time.Time `json:"overdue_notified_at,omitempty"`
+
+	// Source is the module that opens and closes the task (for example "tax"); empty for a task people manage.
+	// SourceKey says what the task is about (kind:record id), one open task per source and key. SourceParams are
+	// the values the screens word the task with. See task_source.go.
+	Source       string                 `json:"source,omitempty"`
+	SourceKey    string                 `json:"source_key,omitempty"`
+	SourceParams map[string]interface{} `json:"source_params,omitempty"`
+
+	// TimeSpentMinutes is the time an agent spent on the task (optional).
+	TimeSpentMinutes *int `json:"time_spent_minutes,omitempty"`
 }
 
 // NewTask constructs a new, validated Task in the "open" status.
@@ -226,6 +239,13 @@ func (t *Task) Start(by domain.ID) error {
 
 // Complete marks the task done. Valid from open, in_progress, or snoozed.
 func (t *Task) Complete(by domain.ID) error {
+	if t.IsSourced() {
+		return ErrTaskManagedBySource
+	}
+	return t.complete(by)
+}
+
+func (t *Task) complete(by domain.ID) error {
 	switch t.Status {
 	case TaskStatusOpen, TaskStatusInProgress, TaskStatusSnoozed:
 		// ok
@@ -264,6 +284,9 @@ func (t *Task) Snooze(until time.Time, by domain.ID) error {
 // Cancel terminates the task without completing it. Valid from any
 // non-terminal status.
 func (t *Task) Cancel(reason string, by domain.ID) error {
+	if t.IsSourced() {
+		return ErrTaskManagedBySource
+	}
 	if t.Status.IsTerminal() {
 		return ErrTaskTerminal
 	}

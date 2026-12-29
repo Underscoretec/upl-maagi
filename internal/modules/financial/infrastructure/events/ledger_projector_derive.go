@@ -49,6 +49,8 @@ func (p *LedgerProjector) deriveLedgerEntries(t financialDomain.TransactionCreat
 		return p.deriveReviewTransfer(t, true)
 	case financialDomain.CategoryReviewRelease:
 		return p.deriveReviewTransfer(t, false)
+	case financialDomain.CategoryTaxPayment:
+		return p.deriveTaxPayment(t)
 	case financialDomain.CategoryUnknown:
 		p.logger.Warn("LedgerProjector: skipping unknown-category transaction (likely legacy backfill data)",
 			domain.Field{Key: "transaction_id", Value: t.TransactionID.String()},

@@ -4,7 +4,13 @@
     description: 'Create a new lease agreement between landlord and renter.
 
       **Access**: Agency staff only (agency_admin, agency_manager, property_manager).
-      Renters must use /rental/renters/me/leases for their own lease data.'
+      Renters must use /rental/renters/me/leases for their own lease data.
+
+
+      The property must be under a rental engagement, active for a live lease (draft, pending,
+      active); a lease created already ended (history) may sit under a closed one. The lease is linked to that
+      engagement: `engagement_id` may be omitted (the property''s active engagement is used), and for a live lease it
+      must be that engagement. The lease and its `rental.lease.created` event are saved together.'
     operationId: createLease
     tags:
     - Leases
@@ -24,7 +30,9 @@
             schema:
               $ref: ../components/schemas/rental.yaml#/LeaseResponse
       '400':
-        description: Invalid request
+        description: 'Invalid request. Engagement errors: `no_rental_engagement` (the property has no rental
+          engagement), `lease_engagement_state_mismatch` (a live lease on a property whose engagement is not active),
+          `lease_engagement_property_mismatch` (a live lease given an engagement other than its property''s active one).'
       '401':
         description: Unauthorized
       '403':
@@ -3851,8 +3859,10 @@
     summary: Renter withholding rule of the agency's country
     description: >-
       Which renter types (and, when limited, lease types) may withhold the owner's tax instalment from
-      the rent, the rates by owner category, the rent notice label and the proofs the renter gives. From
-      the country pack, for the fiscal year of `date`.
+      the rent, the rates by owner category, the rent notice label, the proofs the renter gives and whether
+      the renter's tax number must be recorded first (`requires_renter_tax_number`; setting withholding
+      without it gives 400 `rental.lease.withholding_needs_tax_number`). From the country pack, for the
+      fiscal year of `date`.
     operationId: getRentWithholdingRule
     tags:
     - Leases
@@ -5155,3 +5165,66 @@
         description: PROFORMA_TERMS_LOCKED, PROFORMA_PROSPECT_NOT_APPROVED, DRAFT_LEASE_LOCKED, PROPERTY_NO_RENTAL_ENGAGEMENT or UNIT_ALREADY_LEASED
       '500':
         description: Internal Server Error
+/renters/{id}/representatives:
+  parameters:
+  - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+  get:
+    summary: A renter's representatives
+    description: "The people who act for the renter: legal_representative (représentant légal, printed as \"Société X, représentée par ...\"), authorized_signatory (signs the lease and its amendments), contact. Active first, primaries first. The renter's contact_person_name mirrors the primary legal representative (the primary contact for a natural person); for an organisation, salutation is the representative's title. Creating or editing a renter with a contact person keeps the representatives in step."
+    tags: [Renters]
+    responses:
+      '200':
+        description: Success (data.representatives)
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/APIResponse
+      '404':
+        description: Renter not found (rental.renter.representative.not_found)
+  post:
+    summary: Record a representative
+    description: "One person in one role. A primary one makes the role's previous active primary step down (one active primary per role). A natural person has no legal_representative (400 rental.renter.representative.role_not_for_person); a name is required and dates must be in order (400 rental.renter.representative.invalid); an unknown title gives 400 invalid_salutation."
+    tags: [Renters]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/RenterRepresentativeRequest
+    responses:
+      '201':
+        description: Recorded (data = the representative)
+      '400':
+        description: Invalid representative
+      '404':
+        description: Renter not found
+/renters/{id}/representatives/{representative_id}:
+  parameters:
+  - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+  - {name: representative_id, in: path, required: true, schema: {type: string, format: uuid}}
+  patch:
+    summary: Change a representative, or verify or reject its authority
+    description: Fields given replace the stored ones (an empty date clears it); `{"action":"verify"}` or `{"action":"reject"}` records the verification of the person's authority.
+    tags: [Renters]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/rental.yaml#/RenterRepresentativeRequest
+    responses:
+      '200':
+        description: Updated (data = the representative)
+      '400':
+        description: Invalid representative or action
+      '404':
+        description: Not found (rental.renter.representative.not_found)
+  delete:
+    summary: Remove a representative recorded by mistake
+    description: A person who stopped acting should rather get an effective_to date.
+    tags: [Renters]
+    responses:
+      '200':
+        description: Removed
+      '404':
+        description: Not found (rental.renter.representative.not_found)

@@ -37,6 +37,10 @@ func (f fakeFeeReader) OwnerType(context.Context, sharedDomain.ID, sharedDomain.
 	return "", nil
 }
 
+func (f fakeFeeReader) OwnerLegalForm(context.Context, sharedDomain.ID, sharedDomain.ID) (string, error) {
+	return "", nil
+}
+
 // ListRentalValues matches the search on the owner name and the property title, as the query does.
 func (f fakeFeeReader) ListRentalValues(_ context.Context, _ sharedDomain.ID, _ int, _, _, search string) ([]interfaces.PropertyRentalValue, error) {
 	out := make([]interfaces.PropertyRentalValue, len(f.rows))

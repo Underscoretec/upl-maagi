@@ -438,7 +438,7 @@
         <div class="statement-badge">Relev&eacute; de Compte</div>
         <div class="statement-period">{{data.period}}</div>
         <div class="statement-date">
-          {{#if data.city}}{{data.city}}{{else}}Abidjan{{/if}}, le {{data.statementDate}}
+          {{#if data.city}}{{data.city}}, le{{else}}Le{{/if}} {{data.statementDate}}
         </div>
       </div>
     </div>
@@ -706,6 +706,59 @@
         </span>
       </div>
     </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         5b. IMPOT FONCIER (property tax) — information only: the reserve and the tax payments of the period.
+         It is not part of the expenses and does not change the balance to remit above. Every label comes
+         from the statement's language; the block is absent when there is no reserve and no payment.
+    ═══════════════════════════════════════════════════════ -->
+    {{#if data.propertyTax}}
+    <div class="section-heading-wrapper">
+      <div class="section-heading">{{data.propertyTax.labels.title}}</div>
+    </div>
+    {{#if data.propertyTax.hasReserve}}
+    <table class="expenses-table property-tax-table">
+      <thead>
+        <tr>
+          <th>{{data.propertyTax.labels.reserveTitle}}</th>
+          <th class="amount" style="width:18%">&nbsp;</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>{{data.propertyTax.labels.opening}}</td><td class="amount">{{formatCurrency data.propertyTax.reserve.opening data.currency locale="fr"}}</td></tr>
+        <tr><td>{{data.propertyTax.labels.setAside}}</td><td class="amount">{{formatCurrency data.propertyTax.reserve.setAside data.currency locale="fr"}}</td></tr>
+        <tr><td>{{data.propertyTax.labels.paid}}</td><td class="amount">{{formatCurrency data.propertyTax.reserve.paid data.currency locale="fr"}}</td></tr>
+        <tr><td>{{data.propertyTax.labels.released}}</td><td class="amount">{{formatCurrency data.propertyTax.reserve.released data.currency locale="fr"}}</td></tr>
+        <tr class="total-row"><td>{{data.propertyTax.labels.closing}}</td><td class="amount">{{formatCurrency data.propertyTax.reserve.closing data.currency locale="fr"}}</td></tr>
+      </tbody>
+    </table>
+    {{/if}}
+    {{#if data.propertyTax.hasPayments}}
+    <table class="expenses-table property-tax-table">
+      <thead>
+        <tr>
+          <th style="width:12%">Date</th>
+          <th>{{data.propertyTax.labels.paymentsTitle}}</th>
+          <th class="amount" style="width:18%">&nbsp;</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each data.propertyTax.payments}}
+        <tr>
+          <td>{{this.date}}</td>
+          <td>
+            {{this.description}}
+            {{#if this.paidByYou}}<span class="expense-tag">{{@root.data.propertyTax.labels.paidByYou}}</span>{{/if}}
+            <div class="expense-meta">{{this.receipt}}</div>
+          </td>
+          <td class="amount">{{formatNumber this.amount 0 locale="fr"}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+    <p class="note" style="font-size:9px; color:#64748b; margin-top:4px;">{{data.propertyTax.labels.note}}</p>
+    {{/if}}
 
     <!-- ═══════════════════════════════════════════════════════
          6. REVERSEMENT DE SOLDE (optional)

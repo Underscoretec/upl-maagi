@@ -508,10 +508,21 @@ func mapRuleSet(country string, rs domain.RuleSet, overrides domain.InternalOver
 type TaxAuthorityResponse struct {
 	domain.TaxAuthority
 	CountryCode string `json:"country_code"`
+	// AccountingPosts shadows the pack's list: each post carries the payee id a Payment Center payment to it
+	// uses (property tax redesign P0.4a), so payments to one post share one payee.
+	AccountingPosts []TaxAuthorityPostResponse `json:"accounting_posts"`
+	// PayeeID is the payee of a payment to the authority that names no accounting post.
+	PayeeID sharedDomain.ID `json:"payee_id"`
 }
 
-// TaxAuthority returns the tax authority of the tenant's country.
-func (s *FiscalService) TaxAuthority(countryCode string) (*TaxAuthorityResponse, error) {
+// TaxAuthorityPostResponse is an accounting post of the authority with its Payment Center payee id.
+type TaxAuthorityPostResponse struct {
+	domain.TaxAuthorityOffice
+	PayeeID sharedDomain.ID `json:"payee_id"`
+}
+
+// TaxAuthority returns the tax authority of the tenant's country, with the agency's payee id per accounting post.
+func (s *FiscalService) TaxAuthority(tenantID sharedDomain.ID, countryCode string) (*TaxAuthorityResponse, error) {
 	if countryCode == "" {
 		return nil, domain.NewFiscalError(domain.ErrCodeCountryUnknown, "tenant country is not set")
 	}
@@ -519,7 +530,13 @@ func (s *FiscalService) TaxAuthority(countryCode string) (*TaxAuthorityResponse,
 	if !ok {
 		return nil, domain.NewFiscalError(domain.ErrCodeAuthorityNotFound, "the country pack has no tax authority")
 	}
-	return &TaxAuthorityResponse{TaxAuthority: a.WithEmptyLists(), CountryCode: strings.ToUpper(countryCode)}, nil
+	a = a.WithEmptyLists()
+	posts := make([]TaxAuthorityPostResponse, len(a.AccountingPosts))
+	for i, p := range a.AccountingPosts {
+		posts[i] = TaxAuthorityPostResponse{TaxAuthorityOffice: p, PayeeID: sharedDomain.TaxAuthorityPayeeID(tenantID, p.Code)}
+	}
+	return &TaxAuthorityResponse{TaxAuthority: a, CountryCode: strings.ToUpper(countryCode),
+		AccountingPosts: posts, PayeeID: sharedDomain.TaxAuthorityPayeeID(tenantID, "")}, nil
 }
 
 // ListRuleSets returns the rule sets of the tenant's country, newest fiscal year first.
@@ -554,6 +571,18 @@ func (s *FiscalService) internalOverrides(ctx context.Context, tenantID sharedDo
 		return domain.InternalOverrides{}
 	}
 	return o
+}
+
+// RuleSetForAgency returns a country rule set with the agency's internal calendar applied (its own targets,
+// reminder days and supplementary days), for the declarations (P1.3).
+func (s *FiscalService) RuleSetForAgency(ctx context.Context, tenantID sharedDomain.ID, countryCode, ruleSetID string) (*domain.RuleSet, error) {
+	rs, err := s.findRuleSet(countryCode, ruleSetID)
+	if err != nil {
+		return nil, err
+	}
+	out := *rs
+	out.InternalCalendar = rs.InternalCalendar.WithOverrides(rs.FiscalYear, rs.Calendar, s.internalOverrides(ctx, tenantID))
+	return &out, nil
 }
 
 // FeePreviewResponse is a projection of the agency's declaration fee under a rule set: the scale fee

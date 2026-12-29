@@ -152,6 +152,7 @@
               @snooze="onSnooze"
               @cancel="onCancel"
               @reassign="onReassign"
+              @time="onTime"
             />
             <!-- pagination -->
             <div v-if="filteredItems.length" class="flex items-center justify-between gap-3 px-5 py-3 border-t border-gray-100">
@@ -237,6 +238,7 @@ import {
   type WorkItemScope
 } from '@/services/reportingApi'
 import { tasksApi, type Task } from '@/services/tasksApi'
+import { promptDialog } from '@/composables/useConfirmDialog'
 import {
   MagnifyingGlassIcon,
   UsersIcon,
@@ -326,7 +328,8 @@ const workGroup = (wt: string): string => {
     case 'maintenance': return 'maintenance'
     case 'rental':
     case 'move_in_out': return 'leasing'
-    case 'owner_decision': return 'finance'
+    case 'owner_decision':
+    case 'owner_succession_review': return 'finance'
     case 'collection': return 'collection'
     case 'dispute': return 'dispute'
     default: return 'general'
@@ -434,6 +437,32 @@ const onCancel = (item: WorkItem) => runAction(item, () => tasksApi.cancelTask(i
 const onSnooze = (item: WorkItem) => {
   const until = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
   runAction(item, () => tasksApi.snoozeTask(item.id, until))
+}
+
+// Time spent on a task (minutes, or hours and minutes as 1h30 or 1:30): the tax service report adds it up per owner.
+const parseMinutes = (raw: string): number | null => {
+  const s = raw.trim().toLowerCase().replace(/\s+/g, '')
+  if (/^\d+$/.test(s)) return Number(s)
+  const m = /^(\d+)[h:](\d{0,2})(?:min|m)?$/.exec(s)
+  if (m) return Number(m[1]) * 60 + Number(m[2] || 0)
+  return null
+}
+
+const onTime = async (item: WorkItem) => {
+  const answer = await promptDialog({
+    title: t('home.myWork.time.title'),
+    message: t('home.myWork.time.message'),
+    inputLabel: t('home.myWork.time.label'),
+    placeholder: '1h30',
+    confirmLabel: t('common.save')
+  })
+  if (answer === null) return
+  const minutes = parseMinutes(answer)
+  if (minutes === null || minutes > 24 * 60 * 31) {
+    tasksError.value = t('home.myWork.time.invalid')
+    return
+  }
+  runAction(item, () => tasksApi.patchTask(item.id, { action: 'set_time_spent', time_spent_minutes: minutes }))
 }
 
 // Reassign targets the task modal, which expects a Task — carry the fields it

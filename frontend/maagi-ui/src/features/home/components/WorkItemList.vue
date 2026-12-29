@@ -125,6 +125,14 @@
                     <button type="button" class="menu-item text-gray-700" role="menuitem" @click="act('reassign', item)">
                       {{ t('home.myWork.board.actions.reassign', 'Reassign') }}
                     </button>
+                    <button
+                      v-if="item.source === 'task'"
+                      type="button"
+                      class="menu-item text-gray-700"
+                      role="menuitem"
+                      :data-testid="`work-item-time-${item.id}`"
+                      @click="act('time', item)"
+                    >{{ t('home.myWork.board.actions.time') }}</button>
                     <button type="button" class="menu-item text-amber-600" role="menuitem" @click="act('snooze', item)">
                       {{ t('home.myWork.board.actions.snooze', 'Snooze') }}
                     </button>
@@ -171,7 +179,7 @@ defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'start' | 'complete' | 'snooze' | 'cancel' | 'reassign', item: WorkItem): void
+  (e: 'start' | 'complete' | 'snooze' | 'cancel' | 'reassign' | 'time', item: WorkItem): void
 }>()
 
 const { t, te } = useI18n()
@@ -181,7 +189,7 @@ const openMenu = ref<string | null>(null)
 const toggleMenu = (id: string) => {
   openMenu.value = openMenu.value === id ? null : id
 }
-const act = (e: 'start' | 'complete' | 'snooze' | 'cancel' | 'reassign', item: WorkItem) => {
+const act = (e: 'start' | 'complete' | 'snooze' | 'cancel' | 'reassign' | 'time', item: WorkItem) => {
   openMenu.value = null
   emit(e, item)
 }
@@ -194,6 +202,7 @@ const WORK_TYPE: Record<string, { key: string; fallback: string; cls: string; do
   rental: { key: 'leasing', fallback: 'Leasing', cls: 'text-blue-700 bg-blue-50', dot: 'bg-blue-500' },
   move_in_out: { key: 'leasing', fallback: 'Leasing', cls: 'text-blue-700 bg-blue-50', dot: 'bg-blue-500' },
   owner_decision: { key: 'finance', fallback: 'Finance', cls: 'text-purple-700 bg-purple-50', dot: 'bg-purple-500' },
+  owner_succession_review: { key: 'finance', fallback: 'Finance', cls: 'text-purple-700 bg-purple-50', dot: 'bg-purple-500' },
   collection: { key: 'collection', fallback: 'Collection', cls: 'text-green-700 bg-green-50', dot: 'bg-green-500' },
   dispute: { key: 'dispute', fallback: 'Dispute', cls: 'text-rose-700 bg-rose-50', dot: 'bg-rose-500' },
   general: { key: 'general', fallback: 'General', cls: 'text-slate-600 bg-slate-100', dot: 'bg-slate-400' }
@@ -229,6 +238,8 @@ const dueLabel = (due: string): string => {
 // Approval rows open where the decision is made: a proforma on the approver screen, a payment
 // exception in the Payment Center's approvals and exceptions queue.
 const approvalLink = (item: WorkItem): RouteLocationRaw | null => {
+  // A succession to confirm opens on the owner it concerns.
+  if (item.link_entity_type === 'owner' && item.link_entity_id) return { name: 'owners-detail', params: { id: item.link_entity_id } }
   if (item.source !== 'approval' || !item.link_entity_id) return null
   if (item.link_entity_type === 'prospect') return { name: 'lease-approval-prospect', params: { prospectId: item.link_entity_id } }
   if (item.link_entity_type === 'payment_exception') return { name: 'payment-center', query: { tab: 'approvals' } }
@@ -237,6 +248,7 @@ const approvalLink = (item: WorkItem): RouteLocationRaw | null => {
 
 // Payment Center items are titled in the reader's language from their kind.
 const itemTitle = (item: WorkItem): string => {
+  if (item.work_type === 'owner_succession_review') return t('home.myWork.ownerSuccessionReview')
   if (item.work_type.startsWith('payment_')) {
     const key = `home.myWork.payment.${item.work_type.slice('payment_'.length)}`
     if (te(key)) return t(key)

@@ -51,6 +51,7 @@ type GenerateRecurringInvoiceInput struct {
 	TenantID    sharedDomain.ID
 	By          sharedDomain.ID
 	LeaseID     sharedDomain.ID
+	PropertyID  *sharedDomain.ID // the lease's property; commission rules, the tax set-aside and the ledger read it
 	ClientID    sharedDomain.ID
 	ClientName  string
 	ClientEmail string
@@ -251,6 +252,10 @@ func buildRecurringInvoice(in GenerateRecurringInvoiceInput) (*domain.Invoice, e
 	periodStart := in.PeriodStart
 	inv.BillingRole = domain.BillingRoleRecurring
 	inv.LeaseID = &lease
+	if in.PropertyID != nil && !in.PropertyID.IsEmpty() {
+		propertyID := *in.PropertyID
+		inv.PropertyID = &propertyID
+	}
 	inv.LeaseType = in.LeaseType
 	inv.Country = in.Country
 	inv.PeriodStart = &periodStart

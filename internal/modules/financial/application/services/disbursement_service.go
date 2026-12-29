@@ -112,6 +112,7 @@ type DisbursementService struct {
 	transactionService disbursementTransactionCreator // nil-safe
 	ledgerProjector    disbursementLedgerProjector    // nil-safe
 	batchAdvances      batchAdvanceChecker            // nil-safe
+	payoutHolds        PayoutHoldChecker              // nil-safe: payouts held for a succession owner
 	summarizer         DisbursementSummarizer         // nil-safe: exact KPI totals
 	logger             sharedDomain.Logger
 	payeeResolver      PayeeResolver          // nil-safe stub accepted
@@ -166,6 +167,14 @@ type DisbursementService struct {
 	// events writes disbursement.paid (and any later events) to the outbox in the
 	// transition's unit of work, so a payout notice goes out once it commits.
 	events outbox.Writer
+
+	// taxAuthorityPosts looks a tax authority accounting post up in the country pack
+	// (disbursement_tax_authority.go); nil refuses a post code.
+	taxAuthorityPosts TaxAuthorityPostResolver
+	// taxAllocator + taxReserves: a payment to the tax authority pays instalments (disbursement_tax_allocations.go).
+	taxAllocator TaxPaymentAllocator
+	taxReserves  taxReserveAccess
+	taxAdvances  taxAdvanceAccess
 }
 
 // WithOutbox wires the outbox the disbursement's events are written to.
@@ -355,13 +364,18 @@ type CreateDisbursementRequest struct {
 	// BillIDs are the approved bills a vendor disbursement pays (required for a vendor, refused
 	// for anyone else); Amount must be their total.
 	BillIDs []sharedDomain.ID
-	Notes   string
+	// TaxAllocations are the instalments a tax authority payment pays (required for it, refused for anyone else).
+	TaxAllocations []TaxAllocationLine
+	Notes          string
 	// PayeeNameHint is a free-text display name provided by the caller for
 	// synthetic payees (tax_authority / other) where the resolver cannot
 	// look up an entity record. The PayeeResolver uses it as the snapshot
 	// name when no real entity is found, preventing the list cell from
 	// falling back to the raw UUID.
 	PayeeNameHint string
+	// AccountingPost is the tax authority's accounting post a tax_authority payment pays (country pack code).
+	// The payee id is derived from it (one payee per post); refused for any other payee.
+	AccountingPost string
 	// EnforceAvailable applies the owner cleared-funds check (locked, in the same unit-of-work as
 	// the insert) whatever the clearance-gate setting. Payment Center batches set it: a batch
 	// disbursement never pays more than the owner's available funds; any excess is an advance.
@@ -437,6 +451,18 @@ func (s *DisbursementService) Create(
 		return nil, sharedDomain.NewDomainError("bill_payment_unavailable", "bills cannot be paid right now")
 	}
 
+	// The tax authority: one stable payee per accounting post, whatever id the caller sent.
+	postSnapshot, err := s.resolveTaxAuthorityPayee(ctx, &req, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	if isTax := payeeType == domain.PayeeTypeTaxAuthority; isTax != (len(req.TaxAllocations) > 0) {
+		if isTax {
+			return nil, ErrTaxAllocationsRequired // on the owners' behalf (product owner, 2026-12-22)
+		}
+		return nil, ErrTaxAllocationsOnlyForTaxAuthority
+	}
+
 	// Resolve payee snapshot.
 	var payeeSnapshotMap map[string]interface{}
 	if s.payeeResolver != nil {
@@ -462,6 +488,15 @@ func (s *DisbursementService) Create(
 		if existing, _ := payeeSnapshotMap["name"].(string); existing == "" {
 			payeeSnapshotMap["name"] = req.PayeeNameHint
 		}
+	}
+	for k, v := range postSnapshot {
+		if k == "default_name" {
+			if existing, _ := payeeSnapshotMap["name"].(string); existing == "" {
+				payeeSnapshotMap["name"] = v
+			}
+			continue
+		}
+		payeeSnapshotMap[k] = v
 	}
 
 	payeeSnapshotJSON, err := json.Marshal(payeeSnapshotMap)
@@ -539,6 +574,13 @@ func (s *DisbursementService) Create(
 	}
 	if req.LinkedArtefactID != nil {
 		d.SourceID = req.LinkedArtefactID
+	}
+
+	if len(req.TaxAllocations) > 0 {
+		if err := s.createWithTaxAllocations(ctx, d, req, tenantID, userID); err != nil {
+			return nil, err
+		}
+		return d, nil
 	}
 
 	// A vendor payment: lock its bills, check them, and save it with them.
@@ -796,6 +838,9 @@ func (s *DisbursementService) Transition(
 						"this disbursement goes out with its batch, together with the owner's advance")
 				}
 			}
+			if holdErr := s.checkPayoutHold(ctx, d, tenantID); holdErr != nil {
+				return holdErr
+			}
 			if fillErr := s.fillDefaultDestination(txCtx, d, tenantID); fillErr != nil {
 				return fillErr
 			}
@@ -809,6 +854,13 @@ func (s *DisbursementService) Transition(
 			if s.paymentRepo == nil {
 				return sharedDomain.NewDomainError("disbursement_payments_unavailable",
 					"disbursement payments cannot be recorded right now")
+			}
+			// A tax authority payment: sending it pays its instalments from the owners' reserves.
+			if handled, taxErr := s.sendTaxAllocations(ctx, txCtx, d, payload, tenantID, userID); taxErr != nil || handled {
+				if taxErr != nil {
+					return taxErr
+				}
+				break
 			}
 			// A vendor payment: sending it pays its bills, each with its own payment posting.
 			bills, billsErr := s.openBills(txCtx, tenantID, d.ID)
@@ -917,6 +969,11 @@ func (s *DisbursementService) Transition(
 				return relErr
 			}
 		}
+		if action == ActionCancel || action == ActionFail {
+			if relErr := s.releaseTaxAllocations(txCtx, d, tenantID, userID); relErr != nil {
+				return relErr
+			}
+		}
 
 		if updateErr := s.disbursementPgx.Update(txCtx, d); updateErr != nil {
 			return fmt.Errorf("failed to persist disbursement state change: %w", updateErr)
@@ -1001,6 +1058,12 @@ func (s *DisbursementService) UpdateDraft(
 			return nil, billsErr
 		} else if len(bills) > 0 {
 			return nil, sharedDomain.NewDomainError("bill_amount_mismatch", "the amount must be the total of the bills")
+		}
+		if open, taxErr := s.hasOpenTaxAllocations(ctx, d, tenantID); taxErr != nil || open {
+			if taxErr != nil {
+				return nil, taxErr
+			}
+			return nil, ErrTaxPaymentAmountMismatch
 		}
 	}
 	if edits.Amount != nil {

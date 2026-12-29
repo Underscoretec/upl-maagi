@@ -16,13 +16,16 @@ INSERT INTO task.tasks (
     id, tenant_id, assignee_user_id, category, title, description,
     related_entity_type, related_entity_id, status, priority,
     due_at, snoozed_until, completed_at, reminder_sent_at, overdue_notified_at,
-    created_at, updated_at, created_by, updated_by
+    created_at, updated_at, created_by, updated_by,
+    source, source_key, source_params, time_spent_minutes
 ) VALUES (
     $1, $2, $3, $4, $5, $6,
     $7, $8, $9, $10,
     $11, $12, $13, $14, $15,
-    $16, $17, $18, $19
+    $16, $17, $18, $19,
+    $20, $21, $22, $23
 )
+ON CONFLICT (tenant_id, source, source_key) WHERE source IS NOT NULL AND status NOT IN ('done', 'cancelled') DO NOTHING
 `
 
 type CreateTaskParams struct {
@@ -45,6 +48,10 @@ type CreateTaskParams struct {
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
 	CreatedBy         pgtype.UUID        `json:"created_by"`
 	UpdatedBy         pgtype.UUID        `json:"updated_by"`
+	Source            pgtype.Text        `json:"source"`
+	SourceKey         pgtype.Text        `json:"source_key"`
+	SourceParams      []byte             `json:"source_params"`
+	TimeSpentMinutes  pgtype.Int4        `json:"time_spent_minutes"`
 }
 
 func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) error {
@@ -68,12 +75,16 @@ func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) error {
 		arg.UpdatedAt,
 		arg.CreatedBy,
 		arg.UpdatedBy,
+		arg.Source,
+		arg.SourceKey,
+		arg.SourceParams,
+		arg.TimeSpentMinutes,
 	)
 	return err
 }
 
 const getTaskByID = `-- name: GetTaskByID :one
-SELECT id, tenant_id, assignee_user_id, category, title, description, related_entity_type, related_entity_id, status, priority, due_at, snoozed_until, completed_at, created_at, updated_at, created_by, updated_by, reminder_sent_at, overdue_notified_at FROM task.tasks
+SELECT id, tenant_id, assignee_user_id, category, title, description, related_entity_type, related_entity_id, status, priority, due_at, snoozed_until, completed_at, created_at, updated_at, created_by, updated_by, reminder_sent_at, overdue_notified_at, source, source_key, source_params, time_spent_minutes FROM task.tasks
 WHERE id = $1 AND tenant_id = $2
 `
 
@@ -105,8 +116,68 @@ func (q *Queries) GetTaskByID(ctx context.Context, arg GetTaskByIDParams) (TaskT
 		&i.UpdatedBy,
 		&i.ReminderSentAt,
 		&i.OverdueNotifiedAt,
+		&i.Source,
+		&i.SourceKey,
+		&i.SourceParams,
+		&i.TimeSpentMinutes,
 	)
 	return i, err
+}
+
+const listOpenSourcedTasks = `-- name: ListOpenSourcedTasks :many
+SELECT id, tenant_id, assignee_user_id, category, title, description, related_entity_type, related_entity_id, status, priority, due_at, snoozed_until, completed_at, created_at, updated_at, created_by, updated_by, reminder_sent_at, overdue_notified_at, source, source_key, source_params, time_spent_minutes FROM task.tasks
+WHERE tenant_id = $1 AND source = $2 AND status NOT IN ('done', 'cancelled')
+ORDER BY created_at
+`
+
+type ListOpenSourcedTasksParams struct {
+	TenantID pgtype.UUID `json:"tenant_id"`
+	Source   pgtype.Text `json:"source"`
+}
+
+// The tasks a source module holds open (not done or cancelled), for its sync.
+func (q *Queries) ListOpenSourcedTasks(ctx context.Context, arg ListOpenSourcedTasksParams) ([]TaskTask, error) {
+	rows, err := q.db.Query(ctx, listOpenSourcedTasks, arg.TenantID, arg.Source)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TaskTask{}
+	for rows.Next() {
+		var i TaskTask
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.AssigneeUserID,
+			&i.Category,
+			&i.Title,
+			&i.Description,
+			&i.RelatedEntityType,
+			&i.RelatedEntityID,
+			&i.Status,
+			&i.Priority,
+			&i.DueAt,
+			&i.SnoozedUntil,
+			&i.CompletedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.CreatedBy,
+			&i.UpdatedBy,
+			&i.ReminderSentAt,
+			&i.OverdueNotifiedAt,
+			&i.Source,
+			&i.SourceKey,
+			&i.SourceParams,
+			&i.TimeSpentMinutes,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const markTaskOverdueNotified = `-- name: MarkTaskOverdueNotified :execrows
@@ -163,7 +234,9 @@ UPDATE task.tasks SET
     reminder_sent_at = $14,
     overdue_notified_at = $15,
     updated_at = $16,
-    updated_by = $17
+    updated_by = $17,
+    source_params = $18,
+    time_spent_minutes = $19
 WHERE id = $1 AND tenant_id = $2
 `
 
@@ -185,6 +258,8 @@ type UpdateTaskParams struct {
 	OverdueNotifiedAt pgtype.Timestamptz `json:"overdue_notified_at"`
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
 	UpdatedBy         pgtype.UUID        `json:"updated_by"`
+	SourceParams      []byte             `json:"source_params"`
+	TimeSpentMinutes  pgtype.Int4        `json:"time_spent_minutes"`
 }
 
 func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) (int64, error) {
@@ -206,6 +281,8 @@ func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) (int64, 
 		arg.OverdueNotifiedAt,
 		arg.UpdatedAt,
 		arg.UpdatedBy,
+		arg.SourceParams,
+		arg.TimeSpentMinutes,
 	)
 	if err != nil {
 		return 0, err

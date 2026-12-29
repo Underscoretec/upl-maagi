@@ -365,7 +365,8 @@ func OwnerFundsLineKind(category string) string {
 		return OwnerFundsLineDisbursement
 	case "owner_advance_recoupment":
 		return OwnerFundsLineAdvanceRecovery
-	case "vendor_payment", "agency_fee":
+	case "vendor_payment", "agency_fee", domain.CategoryOwnerTaxReservePayment:
+		// Property tax paid from the tax reserve is money paid on the owner's behalf, like a bill.
 		return OwnerFundsLineExpense
 	case domain.CategoryOwnerTaxReserve, domain.CategoryOwnerTaxReserveRelease:
 		return OwnerFundsLineTaxReserve

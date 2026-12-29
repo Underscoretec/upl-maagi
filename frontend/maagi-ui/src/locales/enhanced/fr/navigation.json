@@ -170,6 +170,7 @@
   "taxOverview": "Vue d'ensemble",
   "taxDeclarations": "Déclarations",
   "taxFiles": "Dossiers fiscaux",
+  "taxRegister": "Registre fiscal",
   "taxTaxpayers": "Contribuables",
   "taxReports": "Rapports",
   "maintenanceOverview": "Aperçu de la Maintenance",
@@ -301,5 +302,8 @@
   "vendors": "Fournisseurs",
   "comingSoon": "Bientôt",
   "insightsReports": "Rapports",
-  "taxWithholding": "Retenue des locataires"
+  "taxWithholding": "Retenue des locataires",
+  "taxStatements": "Fiches de compte",
+  "taxReceipts": "Quittances",
+  "taxServices": "Services fiscaux"
 }

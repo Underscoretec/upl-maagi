@@ -2,7 +2,9 @@
  * Owner-related types and interfaces
  */
 
-export type OwnerType = 'individual' | 'company' | 'trust' | 'partnership' | 'joint_tenancy'
+export type OwnerType =
+  | 'individual' | 'individual_enterprise' | 'company' | 'nonprofit' | 'public_body' | 'other_organization'
+  | 'trust' | 'partnership' | 'joint_tenancy'
 export type OwnerStatus = 'active' | 'inactive' | 'suspended'
 export type VerificationStatus = 'pending' | 'verified' | 'rejected'
 
@@ -23,6 +25,7 @@ export interface Owner {
   email: string
   phone?: string
   owner_type: OwnerType
+  legal_form?: string | null
   owner_code?: string // Human-readable code (format: P-XXXXX)
   status: OwnerStatus
   verification_status: VerificationStatus
@@ -64,6 +67,7 @@ export interface CreateOwnerData {
   email: string
   phone?: string
   owner_type: OwnerType
+  legal_form?: string
 }
 
 export interface UpdateOwnerData extends Partial<CreateOwnerData> {

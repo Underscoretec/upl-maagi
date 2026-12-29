@@ -702,10 +702,14 @@
     "verifyFailed": "Failed to verify renter"
   },
   "type": {
-    "individual": "Individual",
+    "individual": "Private individual",
     "company": "Company",
-    "association": "Association",
-    "government": "Government"
+    "association": "Association / NGO",
+    "government": "Public institution",
+    "individual_enterprise": "Sole proprietorship",
+    "nonprofit": "Association / NGO",
+    "public_body": "Public institution",
+    "other_organization": "Other organization"
   },
   "details": {
     "title": "Renter Details",

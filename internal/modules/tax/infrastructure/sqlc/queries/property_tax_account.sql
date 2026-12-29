@@ -48,6 +48,25 @@ WHERE tenant_id = $1
 ORDER BY created_at DESC
 LIMIT $2 OFFSET $3;
 
+-- name: CountPropertyTaxAccountsBySearch :one
+-- Taxpayer profiles whose owner's name or code matches the search (accent- and case-insensitive).
+SELECT COUNT(*) FROM tax.property_tax_accounts pta
+LEFT JOIN owner.owners o ON o.id = pta.owner_id AND o.tenant_id = pta.tenant_id
+WHERE pta.tenant_id = sqlc.arg('tenant_id')
+  AND app.search_key(COALESCE(o.company_name, '') || ' ' || COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, '')
+                     || ' ' || COALESCE(o.owner_code, '') || ' ' || COALESCE(pta.owner_code, ''))
+      LIKE '%' || app.search_pattern(sqlc.arg('search')::text) || '%';
+
+-- name: ListPropertyTaxAccountsBySearch :many
+SELECT pta.* FROM tax.property_tax_accounts pta
+LEFT JOIN owner.owners o ON o.id = pta.owner_id AND o.tenant_id = pta.tenant_id
+WHERE pta.tenant_id = sqlc.arg('tenant_id')
+  AND app.search_key(COALESCE(o.company_name, '') || ' ' || COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, '')
+                     || ' ' || COALESCE(o.owner_code, '') || ' ' || COALESCE(pta.owner_code, ''))
+      LIKE '%' || app.search_pattern(sqlc.arg('search')::text) || '%'
+ORDER BY COALESCE(NULLIF(o.company_name, ''), o.last_name || ' ' || o.first_name, ''), pta.created_at DESC
+LIMIT sqlc.arg('page_limit') OFFSET sqlc.arg('page_offset');
+
 -- name: ListPropertyTaxAccountsByStatus :many
 SELECT * FROM tax.property_tax_accounts
 WHERE tenant_id = $1 AND status = $2

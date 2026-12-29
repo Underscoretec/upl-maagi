@@ -169,7 +169,7 @@
       "owner": "Pays out what the owner has available. To pay several owners at once, use Prepare a batch.",
       "vendor": "Pays approved bills. A vendor with no approved bill needs one recorded and approved first.",
       "renter": "Refunds a renter, from the deposit held for them.",
-      "tax_authority": "Pays tax withheld from owners to the tax authority.",
+      "tax_authority": "Pays an accounting post of the tax authority, from the property tax the owners set aside.",
       "other": "For anything else, paid from the agency's own funds. A reason is required."
     },
     "searchPlaceholder": "Search by name or reference",
@@ -201,7 +201,7 @@
     "allAvailable": "All available: {amount}",
     "funding": {
       "renter": "Paid from the deposit held for the renter.",
-      "tax_authority": "Paid from tax withheld from owners.",
+      "tax_authority": "Paid from the owners' tax reserve.",
       "other": "Paid from the agency's own funds."
     },
     "reason": "Reason",
@@ -220,13 +220,13 @@
       "owner": "Owner payout",
       "ownerWithAdvance": "Owner payout with an agency advance",
       "renter": "Refund to the renter",
-      "tax_authority": "Tax withheld"
+      "tax_authority": "Property tax"
     },
     "charged": {
       "owner": "The owner's account",
       "vendor": "As set on each bill",
       "renter": "The deposit held for the renter",
-      "tax_authority": "Tax withheld, held by the agency",
+      "tax_authority": "The owners' tax reserve",
       "other": "Agency funds"
     },
     "next": "What happens next",
@@ -247,6 +247,12 @@
     "submitForApproval": "Send for approval",
     "noApprovedBill": "No approved bill",
     "recordBill": "Record a bill",
-    "addVendor": "Add a vendor"
+    "addVendor": "Add a vendor",
+    "taxAuthority": {
+      "post": "Accounting post",
+      "postsHint": "The tax authority issues its receipts per accounting post: payments to one post are grouped together.",
+      "noPosts": "No accounting post is listed for your country yet. The payment goes to the tax authority itself.",
+      "postsFailed": "The accounting posts could not be loaded. The payment goes to the tax authority itself."
+    }
   }
 }

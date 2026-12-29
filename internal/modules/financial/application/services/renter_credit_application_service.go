@@ -316,7 +316,7 @@ func (s *RenterCreditApplicationService) postOneApplication(
 				commissionMinor = int64(math.Round(float64(commissionable.Amount) * ownerAcct.CommissionRate / 100))
 				// Authored commission rule (if any) wins over the owner-account rate —
 				// brings per-unit/per-lease overrides and fixed amounts online (§14).
-				// Fixed and tiered rules are prorated against the lease's monthly rent.
+				// Fixed and tiered rules are prorated against the rent the invoice bills per month.
 				// Legacy rate unchanged when no rule.
 				if s.commissionResolver != nil {
 					chain := domain.CommissionScopeChain{LeaseID: inv.LeaseID, PropertyID: inv.PropertyID}
@@ -327,7 +327,7 @@ func (s *RenterCreditApplicationService) postOneApplication(
 								sharedDomain.Field{Key: "error", Value: rerr.Error()})
 						}
 					} else if rule != nil {
-						commissionMinor = s.commissionResolver.Commission(txCtx, tenantID, rule, inv.LeaseID, commissionable.Amount)
+						commissionMinor = s.commissionResolver.CommissionForInvoice(txCtx, tenantID, rule, inv, commissionable.Amount)
 					}
 				}
 			}

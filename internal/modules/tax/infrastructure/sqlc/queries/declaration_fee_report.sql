@@ -5,6 +5,11 @@
 SELECT owner_type FROM owner.owners
 WHERE id = $1 AND tenant_id = $2;
 
+-- name: GetOwnerLegalFormByID :one
+-- The owner's legal form ('' when none), for the subcategories a legal form restricts (SCI kinds).
+SELECT COALESCE(legal_form, '')::text AS legal_form FROM owner.owners
+WHERE id = $1 AND tenant_id = $2;
+
 -- name: ListOwnerNamesByIDs :many
 -- The names of a set of owners as screens show them: a company by its name, a person by first and last
 -- names, with the title code of an individual owner (empty for a company).
@@ -12,7 +17,7 @@ SELECT id,
        COALESCE(owner_type, '')::text AS owner_type,
        (COALESCE(NULLIF(trim(COALESCE(company_name, '')), ''),
                  trim(COALESCE(first_name, '') || ' ' || COALESCE(last_name, ''))))::text AS owner_name,
-       COALESCE(CASE WHEN COALESCE(NULLIF(owner_type, ''), 'individual') = 'individual'
+       COALESCE(CASE WHEN COALESCE(NULLIF(owner_type, ''), 'individual') IN ('individual', 'individual_enterprise')
                      THEN NULLIF(salutation, '') END, '')::text AS owner_salutation
 FROM owner.owners
 WHERE tenant_id = sqlc.arg('tenant_id') AND id = ANY(sqlc.arg('ids')::uuid[]);
@@ -52,7 +57,7 @@ SELECT p.id AS property_id,
        p.owner_id,
        (COALESCE(NULLIF(trim(COALESCE(o.company_name, '')), ''),
                  trim(COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, ''))))::text AS owner_name,
-       COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') = 'individual'
+       COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') IN ('individual', 'individual_enterprise')
                      THEN NULLIF(o.salutation, '') END, '')::text AS owner_salutation,
        o.owner_code,
        COALESCE(NULLIF(o.status, ''), 'active')::text AS owner_status,

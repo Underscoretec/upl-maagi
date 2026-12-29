@@ -15,6 +15,7 @@ export type PaymentExceptionKind =
   | 'failed_payment'
   | 'waiting_clearance'
   | 'owes_agency'
+  | 'payout_held'
   | 'statement_line'
 
 export const PAYMENT_EXCEPTION_KINDS: PaymentExceptionKind[] = [
@@ -25,6 +26,7 @@ export const PAYMENT_EXCEPTION_KINDS: PaymentExceptionKind[] = [
   'failed_payment',
   'waiting_clearance',
   'owes_agency',
+  'payout_held',
   'statement_line',
 ]
 

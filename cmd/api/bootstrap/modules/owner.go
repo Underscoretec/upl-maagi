@@ -3,6 +3,7 @@ package modules
 import (
 	"context"
 	"fmt"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"maagi/cmd/api/bootstrap"
 	auditservice "maagi/internal/modules/audit/application/services"
@@ -44,6 +45,12 @@ import (
 // - Register HTTP routes for owner endpoints and owner portal
 // - Manage owner-related event handlers
 type OwnerModule struct {
+	// pilotPool and ownerRepresentatives back the owner representatives (built on first use).
+	pilotPool            *pgxpool.Pool
+	ownerRepresentatives *ownerServices.OwnerRepresentativesService
+	// ownerSuccessions: succession cases and the payout hold of succession owners (built on first use).
+	ownerSuccessions *ownerServices.OwnerSuccessionService
+
 	// Repositories
 	ownerRepo         ownerDomain.OwnerRepository
 	propertyOwnerRepo ownerInterfaces.PropertyOwnerRepository
@@ -107,6 +114,7 @@ func (m *OwnerModule) Startup(ctx context.Context, app *bootstrap.Application) e
 	// === Phase 1: Initialize Repositories ===
 	app.Logger.Info("Initializing owner repositories...")
 
+	m.pilotPool = app.PilotPgxPool
 	m.ownerRepo = ownerRepos.NewOwnerRepository(app.PilotPgxPool)
 	m.propertyOwnerRepo = ownerRepos.NewPropertyOwnerRepository(app.PilotPgxPool)
 	m.ownerPartyAccounts = NewOwnerPartyAccounts()
@@ -182,7 +190,7 @@ func (m *OwnerModule) Startup(ctx context.Context, app *bootstrap.Application) e
 	// Create owner service facade without invitation support initially
 	// Invitation support will be added in InitializeCrossModuleServices after User module's
 	// TeamInvitationService is created
-	m.ownerServiceFacade = ownerServices.NewOwnerServiceFacade(m.ownerService)
+	m.ownerServiceFacade = ownerServices.NewOwnerServiceFacade(m.ownerService).WithPartyVocabulary(mustPartyVocabularyResolver(app)).WithTaxIdentity(ownerTaxIdentityAdapter{app: app}).WithRepresentatives(m.representativesService(app)).WithSuccessions(m.successionService(app)).WithDirectoryLookups(newOwnerDirectoryLookups(app.PilotPgxPool))
 	app.Logger.Info("Owner service facade created (invitation support will be added in cross-module init)")
 
 	// Create financial services (with outbox support and Documents Module integration)
@@ -359,6 +367,10 @@ func (m *OwnerModule) RegisterRoutes(app *bootstrap.Application, propertyHandler
 	// tenant-context middleware).
 	ownerRoutes.SetupAgreementRoutes(app.Router, app.PilotPgxPool)
 
+	// Owner representatives (legal representative, authorized signatory, contact, payee).
+	ownerRoutes.SetupOwnerRepresentativeRoutes(app.Router, ownerHandlers.NewOwnerRepresentativesHandler(m.representativesService(app)))
+	ownerRoutes.SetupOwnerSuccessionRoutes(app.Router, ownerHandlers.NewOwnerSuccessionHandler(m.successionService(app)))
+
 	// Setup owner portal routes with handler
 	ownerRoutes.SetupOwnerPortalRoutes(
 		app.Router,
@@ -459,6 +471,7 @@ func (m *OwnerModule) InitializeCrossModuleServices(
 			)
 			app.Logger.Info("Owner service facade upgraded with invitation support (no encryption)")
 		}
+		m.ownerServiceFacade.WithPartyVocabulary(mustPartyVocabularyResolver(app)).WithTaxIdentity(ownerTaxIdentityAdapter{app: app}).WithRepresentatives(m.representativesService(app)).WithSuccessions(m.successionService(app)).WithDirectoryLookups(newOwnerDirectoryLookups(app.PilotPgxPool))
 	} else {
 		app.Logger.Warn("Owner service facade remains without invitation support",
 			sharedDomain.Field{Key: "has_team_invitation_service", Value: teamInvitationService != nil},
@@ -525,6 +538,9 @@ func (m *OwnerModule) InitializeCrossModuleServices(
 		m.statementService.SetAggregator(stmtAgg)
 		app.Logger.Info("OwnerStatementService wired with canonical aggregator (Phase B: aggregator-driven rental income)")
 
+		// Property tax section of the statement preview (the tax reserve and the tax payments of the period).
+		wirePropertyTaxSection(app, stmtAgg)
+
 		// IF-7 — wire the invoice-ledger figures reader so an invoice-mode
 		// lease's owner-statement figures come from invoices (schedule-mode keeps
 		// rent_payments; billing_mode is the gate → no-op while the flag is OFF).
@@ -581,6 +597,10 @@ func (m *OwnerModule) InitializeCrossModuleServices(
 		if tenantRepoIface := app.RepositoryRegistry.Get("tenant.tenant"); tenantRepoIface != nil {
 			if attrProvider, ok := tenantRepoIface.(ownerServices.AttributionModeProvider); ok {
 				m.statementService.SetAttributionModeProvider(attrProvider)
+				if tenantRepo, ok := tenantRepoIface.(tenantDomain.TenantRepository); ok {
+					// Finalized statements render in the agency's document language.
+					m.statementService.SetTenantLanguageResolver(newTenantLangResolverAdapter(tenantRepo))
+				}
 				app.Logger.Info("OwnerStatementService wired with attribution mode provider (F2)")
 				if m.portalService != nil {
 					m.portalService.SetAttributionModeProvider(attrProvider)
@@ -678,4 +698,23 @@ func (m *OwnerModule) buildTenantLanguageLookup(app *bootstrap.Application) *Ten
 		return nil
 	}
 	return NewTenantLanguageAdapter(tenantRepo)
+}
+
+// successionService returns the owner succession service, built once over the pilot pool and the outbox.
+func (m *OwnerModule) successionService(app *bootstrap.Application) *ownerServices.OwnerSuccessionService {
+	if m.ownerSuccessions == nil {
+		m.ownerSuccessions = ownerServices.NewOwnerSuccessionService(
+			ownerRepos.NewSqlcSuccessionCaseRepository(app.PilotPgxPool, app.OutboxStore),
+			ownerRepos.NewSqlcPartyRoleRepository(app.PilotPgxPool), m.ownerService)
+	}
+	return m.ownerSuccessions
+}
+
+// representativesService returns the owner representatives service, built once over the pilot pool.
+func (m *OwnerModule) representativesService(app *bootstrap.Application) *ownerServices.OwnerRepresentativesService {
+	if m.ownerRepresentatives == nil {
+		m.ownerRepresentatives = ownerServices.NewOwnerRepresentativesService(
+			ownerRepos.NewSqlcPartyRoleRepository(m.pilotPool), m.ownerService).WithPartyVocabulary(mustPartyVocabularyResolver(app))
+	}
+	return m.ownerRepresentatives
 }

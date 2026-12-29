@@ -196,6 +196,7 @@ func setupOwnerRoutesInternal(
 			owners.POST("", ownerHandler.CreateOwner)
 		}
 		owners.GET("", ownerHandler.ListOwners)
+		owners.GET("/summary", ownerHandler.GetOwnerSummary) // portfolio counts of the owner directory
 		owners.GET("/:id", ownerHandler.GetOwner)
 		owners.GET("/:id/full", ownerHandler.GetOwnerFull)
 		owners.PUT("/:id", ownerHandler.UpdateOwner)

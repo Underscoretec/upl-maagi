@@ -90,16 +90,16 @@ func (p *LegacyComboImportProcessor) ValidateRecord(ctx context.Context, record 
 
 	switch rowType {
 	case RowTypeOwnerOnly:
-		errors = append(errors, p.validateOwnerFields(record)...)
+		errors = append(errors, p.validateOwnerFields(ctx, record)...)
 	case RowTypePropertyOnly:
-		errors = append(errors, p.validateOwnerFields(record)...)
+		errors = append(errors, p.validateOwnerFields(ctx, record)...)
 		errors = append(errors, p.validatePropertyFields(record)...)
 	case RowTypeRenterOnly:
-		errors = append(errors, p.validateRenterFields(record)...)
+		errors = append(errors, p.validateRenterFields(ctx, record)...)
 	case RowTypeFullLease, RowTypeHistorical:
-		errors = append(errors, p.validateOwnerFields(record)...)
+		errors = append(errors, p.validateOwnerFields(ctx, record)...)
 		errors = append(errors, p.validatePropertyFields(record)...)
-		errors = append(errors, p.validateRenterFields(record)...)
+		errors = append(errors, p.validateRenterFields(ctx, record)...)
 		errors = append(errors, p.validateLeaseFields(record)...)
 	case RowTypeUnknown:
 		// For legacy imports, empty rows are common and should be skipped gracefully
@@ -110,7 +110,7 @@ func (p *LegacyComboImportProcessor) ValidateRecord(ctx context.Context, record 
 }
 
 // validateOwnerFields validates owner-specific fields
-func (p *LegacyComboImportProcessor) validateOwnerFields(record map[string]string) []importDomain.ValidationError {
+func (p *LegacyComboImportProcessor) validateOwnerFields(ctx context.Context, record map[string]string) []importDomain.ValidationError {
 	var errors []importDomain.ValidationError
 
 	legacyOwnerID := strings.TrimSpace(record["legacy_owner_id"])
@@ -185,24 +185,18 @@ func (p *LegacyComboImportProcessor) validateOwnerFields(record map[string]strin
 		}
 	}
 
-	validOwnerTypes := map[string]bool{
-		"individual":    true,
-		"company":       true,
-		"trust":         true,
-		"partnership":   true,
-		"joint_tenancy": true,
-	}
-	if !validOwnerTypes[ownerType] {
+	ownerType, ownerTypeOK := importOwnerCategory(ctx, ownerType)
+	if !ownerTypeOK {
 		errors = append(errors, importDomain.ValidationError{
 			Column:  "owner_type",
 			Value:   ownerType,
-			Message: "invalid owner_type (must be: individual, company, trust, partnership, or joint_tenancy)",
+			Message: invalidOwnerTypeMessage,
 		})
 		return errors
 	}
 
 	// Type-specific validation - be lenient for legacy data
-	if ownerType == "individual" {
+	if !isOrganizationCategory(ownerType) {
 		// For individuals, require at least first OR last name (not both strictly)
 		if firstName == "" && lastName == "" {
 			errors = append(errors, importDomain.ValidationError{
@@ -285,7 +279,7 @@ func (p *LegacyComboImportProcessor) validatePropertyFields(record map[string]st
 }
 
 // validateRenterFields validates renter-specific fields
-func (p *LegacyComboImportProcessor) validateRenterFields(record map[string]string) []importDomain.ValidationError {
+func (p *LegacyComboImportProcessor) validateRenterFields(ctx context.Context, record map[string]string) []importDomain.ValidationError {
 	var errors []importDomain.ValidationError
 
 	// Check if this is a historical/terminated lease - be more flexible with phone
@@ -334,28 +328,21 @@ func (p *LegacyComboImportProcessor) validateRenterFields(record map[string]stri
 	}
 
 	// Type validation
-	renterType := strings.TrimSpace(record["renter_type"])
-	if renterType == "" {
-		renterType = "individual"
-	}
+	renterType, _ := importRenterCategory(ctx, record["renter_type"])
 
-	validTypes := map[string]bool{
-		"individual":  true,
-		"company":     true,
-		"association": true,
-		"government":  true,
-	}
-	if !validTypes[renterType] {
+	var renterTypeOK bool
+	renterType, renterTypeOK = importRenterCategory(ctx, renterType)
+	if !renterTypeOK {
 		errors = append(errors, importDomain.ValidationError{
 			Column:  "renter_type",
 			Value:   renterType,
-			Message: "invalid renter_type (must be: individual, company, association, or government)",
+			Message: invalidRenterTypeMessage,
 		})
 		return errors
 	}
 
 	// Type-specific validation
-	isCompanyType := renterType == "company" || renterType == "association" || renterType == "government"
+	isCompanyType := isOrganizationCategory(renterType)
 	if isCompanyType {
 		if strings.TrimSpace(record["renter_company_name"]) == "" {
 			errors = append(errors, importDomain.ValidationError{

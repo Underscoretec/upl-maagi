@@ -105,6 +105,14 @@ import { useTeamMembers } from '@/composables/useTeamMembers'
 import { tasksApi, type Task, type TaskCategory, type TaskPriority } from '@/services/tasksApi'
 import { toRFC3339 } from '@/utils/date'
 
+const props = defineProps<{
+  /** Pre-selected category (a task added on a tax file is a tax task). */
+  category?: TaskCategory
+  /** The record the task is about (for example tax_file and its id). */
+  relatedEntityType?: string
+  relatedEntityId?: string
+}>()
+
 const emit = defineEmits<{
   (e: 'created', task: Task): void
   (e: 'close'): void
@@ -124,14 +132,15 @@ const categories: TaskCategory[] = [
   'collection',
   'move_in_out',
   'dispute',
-  'rental'
+  'rental',
+  'tax'
 ]
 
 const priorities: TaskPriority[] = ['low', 'medium', 'high', 'critical']
 
 const form = reactive({
   title: '',
-  category: 'general' as TaskCategory,
+  category: (props.category ?? 'general') as TaskCategory,
   priority: 'medium' as TaskPriority,
   assigneeUserId: currentUserId.value,
   dueDate: '',
@@ -159,7 +168,9 @@ const submit = async () => {
       priority: form.priority,
       assignee_user_id: form.assigneeUserId || undefined,
       description: form.description.trim() || undefined,
-      due_at: form.dueDate ? (toRFC3339(form.dueDate) ?? undefined) : undefined
+      due_at: form.dueDate ? (toRFC3339(form.dueDate) ?? undefined) : undefined,
+      related_entity_type: props.relatedEntityType || undefined,
+      related_entity_id: props.relatedEntityId || undefined
     })
     emit('created', task)
   } catch (err) {

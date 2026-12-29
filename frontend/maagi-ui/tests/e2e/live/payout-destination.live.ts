@@ -37,12 +37,15 @@ test.beforeAll(async ({ request }) => {
   const login = await request.post(`${API}/api/v1/auth/login`, { data: { email: ADMIN, password: PASSWORD } })
   expect(login.ok(), `login ${ADMIN}`).toBeTruthy()
   token = (await login.json()).data.access_token
-  const owners = await (await (await api(request)).get('/owners?limit=1')).json()
-  const first = owners.data?.items?.[0]
-  test.skip(!first, `${ADMIN}'s agency has no owners on this environment`)
+  // The payee picker lists the owners that have an account (the funds list), so take the first of those.
+  const funds = await (await (await api(request)).get('/accounts/owners/funds')).json()
+  const first = funds.data?.owners?.[0]
+  test.skip(!first, `${ADMIN}'s agency has no owner who can be paid on this environment`)
+  const detail = (await (await (await api(request)).get(`/owners/${first.owner_id}`)).json()).data
+  const o = detail?.owner ?? detail
   owner = {
-    id: first.id,
-    name: first.owner_type !== 'individual' && first.company_name ? first.company_name : `${first.first_name} ${first.last_name}`.trim(),
+    id: first.owner_id,
+    name: o.owner_type !== 'individual' && o.company_name ? o.company_name : `${o.first_name} ${o.last_name}`.trim(),
   }
 })
 
@@ -79,7 +82,7 @@ async function saveDestination(page: Page, request: APIRequestContext) {
   created.push(id)
 
   // The new destination is listed and chosen for the disbursement.
-  await expect(page.getByTestId(`destination-option-${id}`).locator('input[type=radio]')).toBeChecked()
+  await expect(page.getByTestId(`destination-option-${id}`)).toHaveAttribute('aria-checked', 'true')
 
   const stored = await (await (await api(request)).get(`/payment-destinations/${id}`)).json()
   return stored.data as { kind: string; label: string; payee_id: string; payee_name: string; details: Record<string, string> }
@@ -135,7 +138,8 @@ test('bank transfer destination: Add waits for the required details, then stores
   expect(stored.details).toMatchObject({
     bank_name: 'SGCI',
     account_name: owner.name,
-    account_number: 'CI008 01234 000123456789 12',
+    // The API masks the account number: only its last four digits come back.
+    account_number: '••••8912',
     swift_code: 'SGCICIAB',
   })
 })

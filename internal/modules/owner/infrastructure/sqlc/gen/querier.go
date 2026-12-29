@@ -18,6 +18,8 @@ type Querier interface {
 	BalancePaidAggregate(ctx context.Context, arg BalancePaidAggregateParams) (BalancePaidAggregateRow, error)
 	BalancePendingExpenses(ctx context.Context, arg BalancePendingExpensesParams) (int64, error)
 	BalancePendingIncome(ctx context.Context, arg BalancePendingIncomeParams) (int64, error)
+	// Before a person becomes the primary of a role, the role's other active primary steps down.
+	ClearOwnerPartyRolePrimary(ctx context.Context, arg ClearOwnerPartyRolePrimaryParams) error
 	CountActiveOwnerships(ctx context.Context, ownerID pgtype.UUID) (int64, error)
 	CountActivitiesByOwner(ctx context.Context, arg CountActivitiesByOwnerParams) (int64, error)
 	CountLegalDocumentsByOwner(ctx context.Context, arg CountLegalDocumentsByOwnerParams) (int64, error)
@@ -58,6 +60,7 @@ type Querier interface {
 	DeleteLegalDocument(ctx context.Context, arg DeleteLegalDocumentParams) (int64, error)
 	DeleteMessage(ctx context.Context, arg DeleteMessageParams) (int64, error)
 	DeleteOwnerGroup(ctx context.Context, arg DeleteOwnerGroupParams) error
+	DeleteOwnerPartyRole(ctx context.Context, arg DeleteOwnerPartyRoleParams) (int64, error)
 	DeletePaymentStatus(ctx context.Context, arg DeletePaymentStatusParams) (int64, error)
 	FindActiveAdminUser(ctx context.Context, tenantID pgtype.UUID) (pgtype.UUID, error)
 	// Resolves leaseID → property_id (via unit, else direct) → property_owners owner(s)
@@ -101,6 +104,10 @@ type Querier interface {
 	GetOwnerByPhone(ctx context.Context, arg GetOwnerByPhoneParams) (GetOwnerByPhoneRow, error)
 	GetOwnerByUserID(ctx context.Context, arg GetOwnerByUserIDParams) (GetOwnerByUserIDRow, error)
 	GetOwnerGroupByID(ctx context.Context, arg GetOwnerGroupByIDParams) (GetOwnerGroupByIDRow, error)
+	GetOwnerPartyRole(ctx context.Context, arg GetOwnerPartyRoleParams) (GetOwnerPartyRoleRow, error)
+	// owner.succession_cases — the succession of a deceased owner (owner and renter onboarding redesign §3.5).
+	// One case per owner. RLS-forced; bound via the tenant tx.
+	GetOwnerSuccessionCase(ctx context.Context, arg GetOwnerSuccessionCaseParams) (GetOwnerSuccessionCaseRow, error)
 	GetPaymentScheduleByOwner(ctx context.Context, arg GetPaymentScheduleByOwnerParams) (GetPaymentScheduleByOwnerRow, error)
 	// owner.renter_payment_status — portal payment-status CRUD (sqlc). RLS-forced;
 	// bound via RunInTenantTx/InTenantTx. Note the column is renter_display_name (maps
@@ -134,6 +141,7 @@ type Querier interface {
 	// the tenant RLS GUC is set (tenant.organizations + identity.* are RLS-fenced).
 	GetTenantAdminUserID(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
 	GetUrgentActivities(ctx context.Context, arg GetUrgentActivitiesParams) ([]GetUrgentActivitiesRow, error)
+	InsertOwnerPartyRole(ctx context.Context, arg InsertOwnerPartyRoleParams) error
 	// owner.owner_payments insert — static write (sqlc). metadata jsonb →
 	// json.RawMessage (raw JSON passed through). Bound via InTenantTx so it enlists in
 	// the caller's unit-of-work. (MarkBatchApproved stays raw pgx: it targets the
@@ -144,8 +152,14 @@ type Querier interface {
 	ListActivitiesByOwner(ctx context.Context, arg ListActivitiesByOwnerParams) ([]ListActivitiesByOwnerRow, error)
 	ListLegalDocumentsByOwner(ctx context.Context, arg ListLegalDocumentsByOwnerParams) ([]ListLegalDocumentsByOwnerRow, error)
 	ListMessagesByOwner(ctx context.Context, arg ListMessagesByOwnerParams) ([]ListMessagesByOwnerRow, error)
+	// The tenant's cases that are not verified.
+	ListOpenOwnerSuccessionCases(ctx context.Context, tenantID pgtype.UUID) ([]ListOpenOwnerSuccessionCasesRow, error)
 	ListOwnerGroupMembers(ctx context.Context, groupID pgtype.UUID) ([]ListOwnerGroupMembersRow, error)
 	ListOwnerGroupsByOwner(ctx context.Context, arg ListOwnerGroupsByOwnerParams) ([]ListOwnerGroupsByOwnerRow, error)
+	// owner.party_roles — the people who act for an owner (owner and renter onboarding redesign §3.4):
+	// legal representative, authorized signatory, contact, payee. RLS-forced; bound via the tenant tx.
+	// Active roles first (no end date), primaries first, then by name.
+	ListOwnerPartyRoles(ctx context.Context, arg ListOwnerPartyRolesParams) ([]ListOwnerPartyRolesRow, error)
 	// The owner's engagements with the agency (rental, sales and tax), newest first, for the owner portal.
 	// Drafts are the agency's work in progress and are left out. Optional filters: engagement_type and status.
 	ListOwnerPortalEngagements(ctx context.Context, arg ListOwnerPortalEngagementsParams) ([]ListOwnerPortalEngagementsRow, error)
@@ -166,11 +180,17 @@ type Querier interface {
 	// the shared read-only statements.Source seam. Same optional filters/sort as
 	// ListStatementsByOwner.
 	ListStatementsByTenant(ctx context.Context, arg ListStatementsByTenantParams) ([]ListStatementsByTenantRow, error)
+	// The tenant's succession owners (estates), for the payout restriction lists.
+	ListSuccessionOwners(ctx context.Context, tenantID pgtype.UUID) ([]ListSuccessionOwnersRow, error)
 	MarkMessageAsRead(ctx context.Context, arg MarkMessageAsReadParams) (int64, error)
 	MarkStatementPaid(ctx context.Context, arg MarkStatementPaidParams) (int64, error)
 	OwnerCodeExists(ctx context.Context, arg OwnerCodeExistsParams) (int64, error)
 	RemoveOwnerGroupMember(ctx context.Context, arg RemoveOwnerGroupMemberParams) error
 	SearchLegalDocuments(ctx context.Context, arg SearchLegalDocumentsParams) ([]SearchLegalDocumentsRow, error)
+	// manager_name / manager_salutation mirror the primary legal representative (the primary contact for a
+	// natural person), so the naming queries and documents keep reading them.
+	SetOwnerManagerMirror(ctx context.Context, arg SetOwnerManagerMirrorParams) error
+	// A deleted owner has status 'deleted' and its deletion time in deleted_at (readers filter on either).
 	SoftDeleteOwner(ctx context.Context, arg SoftDeleteOwnerParams) (int64, error)
 	SoftDeletePropertyOwner(ctx context.Context, id pgtype.UUID) error
 	SoftDeleteStatement(ctx context.Context, arg SoftDeleteStatementParams) (int64, error)
@@ -183,11 +203,14 @@ type Querier interface {
 	UpdateMessage(ctx context.Context, arg UpdateMessageParams) (int64, error)
 	UpdateOwner(ctx context.Context, arg UpdateOwnerParams) (int64, error)
 	UpdateOwnerGroup(ctx context.Context, arg UpdateOwnerGroupParams) (int64, error)
+	UpdateOwnerPartyRole(ctx context.Context, arg UpdateOwnerPartyRoleParams) (int64, error)
 	UpdatePaymentSchedule(ctx context.Context, arg UpdatePaymentScheduleParams) (int64, error)
 	UpdatePaymentStatus(ctx context.Context, arg UpdatePaymentStatusParams) (int64, error)
 	UpdatePropertyOwner(ctx context.Context, arg UpdatePropertyOwnerParams) error
 	UpdateStatement(ctx context.Context, arg UpdateStatementParams) (int64, error)
 	UpdateStatementDocumentPath(ctx context.Context, arg UpdateStatementDocumentPathParams) (int64, error)
+	// Opens the owner's case, or replaces its fields (one case per owner).
+	UpsertOwnerSuccessionCase(ctx context.Context, arg UpsertOwnerSuccessionCaseParams) error
 }
 
 var _ Querier = (*Queries)(nil)

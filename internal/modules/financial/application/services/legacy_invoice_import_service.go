@@ -86,6 +86,8 @@ type LegacyInvoiceSpec struct {
 	Country     string
 	LeaseType   string
 	LeaseID     *sharedDomain.ID
+	// PropertyID is the invoice's property; when empty it is taken from the lease (LeasePropertyReader).
+	PropertyID  *sharedDomain.ID
 	IssueDate   time.Time
 	DueDate     time.Time
 	PeriodStart *time.Time
@@ -118,6 +120,35 @@ type LegacyInvoiceImportService struct {
 	pgxNumberer *InvoiceNumberer // concrete: needs Next (gap-free, in-tx)
 
 	logger sharedDomain.Logger // optional; nil-safe (used to mark the pgx write path)
+	// leaseProperty resolves an invoice's property from its lease when the spec has none. Nil-safe.
+	leaseProperty LeasePropertyReader
+}
+
+// LeasePropertyReader returns the property a lease is on (nil when the lease is unknown). Implemented in
+// bootstrap over the rental module's lease repository.
+type LeasePropertyReader interface {
+	LeasePropertyID(ctx context.Context, leaseID, tenantID sharedDomain.ID) (*sharedDomain.ID, error)
+}
+
+// WithLeaseProperty wires the lease-to-property lookup, so an imported invoice carries its lease's property.
+func (s *LegacyInvoiceImportService) WithLeaseProperty(r LeasePropertyReader) *LegacyInvoiceImportService {
+	s.leaseProperty = r
+	return s
+}
+
+// invoiceProperty is the spec's property, else its lease's.
+func (s *LegacyInvoiceImportService) invoiceProperty(ctx context.Context, spec LegacyInvoiceSpec) (*sharedDomain.ID, error) {
+	if spec.PropertyID != nil && !spec.PropertyID.IsEmpty() {
+		return spec.PropertyID, nil
+	}
+	if s.leaseProperty == nil || spec.LeaseID == nil || spec.LeaseID.IsEmpty() {
+		return nil, nil
+	}
+	id, err := s.leaseProperty.LeasePropertyID(ctx, *spec.LeaseID, spec.TenantID)
+	if err != nil {
+		return nil, fmt.Errorf("resolve the lease's property: %w", err)
+	}
+	return id, nil
 }
 
 // NewLegacyInvoiceImportService wires the writer. Persistence is pgx-only
@@ -218,6 +249,10 @@ func (s *LegacyInvoiceImportService) upsertLegacyInvoiceOnTx(ctx context.Context
 		}
 	}
 	clientCode := s.pgxNumberer.ResolveClientCode(ctx, spec.TenantID, spec.ClientID)
+	propertyID, err := s.invoiceProperty(ctx, spec)
+	if err != nil {
+		return UpsertResult{}, err
+	}
 
 	var result UpsertResult
 	err = s.tx.WithinTenantTx(ctx, spec.TenantID.String(),
@@ -240,6 +275,7 @@ func (s *LegacyInvoiceImportService) upsertLegacyInvoiceOnTx(ctx context.Context
 				IssueDate: spec.IssueDate, DueDate: spec.DueDate,
 				PeriodStart: spec.PeriodStart, PeriodEnd: spec.PeriodEnd, Notes: spec.Notes,
 			})
+			inv.PropertyID = propertyID
 
 			if err := s.compose(inv, spec); err != nil {
 				return err

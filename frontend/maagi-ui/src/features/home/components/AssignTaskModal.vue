@@ -14,7 +14,7 @@
         <h3 id="assign-task-title" class="text-lg font-medium leading-6 text-gray-900">
           {{ t('home.myWork.assign.title') }}
         </h3>
-        <p class="mt-1 text-sm text-gray-500 truncate">{{ task.title }}</p>
+        <p class="mt-1 text-sm text-gray-500 truncate">{{ taskTitle(task, t) }}</p>
 
         <div class="mt-4">
           <label for="assign-member" class="block text-sm font-medium text-gray-700">
@@ -52,6 +52,7 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useTeamMembers } from '@/composables/useTeamMembers'
 import { tasksApi, type Task } from '@/services/tasksApi'
+import { taskTitle } from '../utils/taskDisplay'
 
 const props = defineProps<{ task: Task }>()
 const emit = defineEmits<{

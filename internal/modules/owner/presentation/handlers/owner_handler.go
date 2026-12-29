@@ -36,6 +36,8 @@ type OwnerServiceInterface interface {
 	UpdateOwner(ctx context.Context, ownerID domain.ID, req services.UpdateOwnerRequest, userID, tenantID domain.ID) (*services.OwnerResponse, error)
 	DeleteOwner(ctx context.Context, ownerID domain.ID, reason string, userID, tenantID domain.ID) error
 	ListOwnersByType(ctx context.Context, tenantID domain.ID, limit, offset int, search, status, verificationStatus, idVerificationStatus, ownerType string) (*services.OwnersResponse, error)
+	ListOwnerDirectory(ctx context.Context, tenantID domain.ID, q services.OwnerDirectoryQuery) (*services.OwnersResponse, error)
+	OwnerSummary(ctx context.Context, tenantID domain.ID) (*ownerDomain.OwnerSummary, error)
 	SendOwnerInvitation(ctx context.Context, ownerID, userID, tenantID domain.ID) error
 	BulkUpdateStatus(ctx context.Context, req services.BulkStatusUpdateRequest, userID, tenantID domain.ID) (*services.BulkStatusUpdateResponse, error)
 	FindOwnerByCode(ctx context.Context, ownerCode string, tenantID domain.ID) (*services.OwnerResponse, error)

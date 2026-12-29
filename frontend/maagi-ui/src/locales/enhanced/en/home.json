@@ -148,7 +148,8 @@
       "move_in_out": "Move in / out",
       "dispute": "Dispute",
       "rental": "Rental",
-      "general": "General"
+      "general": "General",
+      "tax": "Property tax"
     },
     "priorities": {
       "low": "Low",
@@ -200,7 +201,8 @@
         "reassign": "Reassign",
         "snooze": "Snooze",
         "cancel": "Cancel",
-        "open": "Open request"
+        "open": "Open request",
+        "time": "Log time"
       },
       "showing": "Showing",
       "of": "of",
@@ -248,7 +250,50 @@
       "missing_bank": "Add bank details for a disbursement",
       "failed_payment": "Handle a failed payment",
       "waiting_clearance": "Owner funds waiting to clear",
-      "owes_agency": "Owner owes the agency"
+      "owes_agency": "Owner owes the agency",
+      "payout_held": "Payout held"
+    },
+    "ownerSuccessionReview": "Confirm the succession",
+    "taxTasks": {
+      "open": "Open",
+      "statement_file_missing": {
+        "title": "Attach the account statement file: {owner}",
+        "closesWhen": "Closes when the statement's file is attached."
+      },
+      "statement_difference": {
+        "title": "Review the statement difference (row {position}, {year}): {owner}",
+        "closesWhen": "Closes when the difference is resolved on the statement."
+      },
+      "receipt_to_collect": {
+        "title": "Collect the tax receipt: {owner}",
+        "closesWhen": "Closes when every payment it covers has its receipt."
+      },
+      "taxpayer_account_missing": {
+        "title": "Enter the taxpayer account number: {owner}",
+        "closesWhen": "Closes when the number is entered on the taxpayer."
+      },
+      "documents_at_office": {
+        "title": "Collect {count} documents at the tax office {post}",
+        "closesWhen": "Closes when every document on it is held or marked not available."
+      },
+      "statement_to_request": {
+        "title": "Request the {year} account statement: {owner}",
+        "closesWhen": "Closes when a statement of the year is recorded, asked for or marked not available."
+      },
+      "documents_from_owner": {
+        "title": "Waiting for {count} documents from {owner}",
+        "closesWhen": "Closes when the owner has sent or answered for each document."
+      },
+      "documents_to_check": {
+        "title": "Check {count} documents sent by {owner}",
+        "closesWhen": "Closes when each document is recorded, sent back or marked not available."
+      }
+    },
+    "time": {
+      "title": "Time spent",
+      "message": "How long did you spend on this task? For example 45 or 1h30.",
+      "label": "Time",
+      "invalid": "Enter minutes (45) or hours and minutes (1h30)."
     }
   }
 }

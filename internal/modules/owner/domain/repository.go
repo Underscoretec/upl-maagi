@@ -221,6 +221,45 @@ type OwnerFilters struct {
 	SortOrder            string     `json:"sort_order"`
 	Page                 int        `json:"page"`
 	Limit                int        `json:"limit"`
+
+	// Owner directory filters (owner and renter onboarding redesign §3.8).
+	// Categories keeps owners of any of these categories (owner types).
+	Categories []string `json:"categories,omitempty"`
+	// HasProperties keeps owners with (true) or without (false) an active property.
+	HasProperties *bool `json:"has_properties,omitempty"`
+	// ContactState keeps owners whose primary contact is "assigned" or "missing" (no active primary contact
+	// or legal representative); ContactName keeps owners whose representatives' names contain it.
+	ContactState string `json:"contact_state,omitempty"`
+	ContactName  string `json:"contact_name,omitempty"`
+	// HasIdentityDocuments keeps owners with (true) or without (false) a national ID or passport.
+	HasIdentityDocuments *bool `json:"has_identity_documents,omitempty"`
+	// IncludeIDs: each set must contain the owner; ExcludeIDs: no set may contain it (owner id sets from
+	// other modules: engagements, tax profiles, payout accounts).
+	IncludeIDs [][]domain.ID `json:"-"`
+	ExcludeIDs [][]domain.ID `json:"-"`
+}
+
+// OwnerSummary counts the agency's whole owner portfolio (not a filtered list): all, active, inactive and
+// per category.
+type OwnerSummary struct {
+	Total      int64            `json:"total"`
+	Active     int64            `json:"active"`
+	Inactive   int64            `json:"inactive"`
+	ByCategory map[string]int64 `json:"by_category"`
+}
+
+// OwnerDirectoryRepository reads the portfolio counts of the owner directory.
+type OwnerDirectoryRepository interface {
+	Summary(ctx context.Context, tenantID domain.ID) (*OwnerSummary, error)
+}
+
+// PrimaryContact is who an owner's routine communications go to: the primary contact role, else the
+// primary legal representative.
+type PrimaryContact struct {
+	Salutation string `json:"salutation,omitempty"`
+	FullName   string `json:"full_name"`
+	Phone      string `json:"phone,omitempty"`
+	Role       string `json:"role"`
 }
 
 type StatementFilters struct {

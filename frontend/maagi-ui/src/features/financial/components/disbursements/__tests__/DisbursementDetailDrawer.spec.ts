@@ -86,6 +86,31 @@ describe('DisbursementDetailDrawer (History detail)', () => {
     expect(credit[3].text()).toMatch(/5.000/)
   })
 
+  it('lists the tax instalments a payment to the tax authority pays', async () => {
+    const alloc = (id: string, status: string) => ({
+      id, disbursement_id: 'd1', dossier_id: 'f1', installment_id: `i-${id}`, owner_id: 'o1', owner_name: 'Adjo Christelle',
+      owner_salutation: '', asset_label: 'Villa A', fiscal_year: 2026, instalment_number: 2, due_date: '2026-12-31T00:00:00Z',
+      accounting_post: '', amount: 100000, from_reserve: 100000, advance: 0, currency: 'XOF', status, receipt_status: 'missing', created_at: '',
+    })
+    current = disbursement({
+      payeeType: 'tax_authority', status: 'draft', taxAllocations: [alloc('a1', 'planned'), alloc('a2', 'released')] as never,
+    })
+    const wrapper = await mountDrawer()
+    const section = wrapper.find('[data-testid="disbursement-tax-allocations"]')
+    expect(section.exists()).toBe(true)
+    expect(section.text()).toContain('Adjo Christelle')
+    expect(section.text()).toContain('Villa A')
+    expect(wrapper.find('[data-testid="tax-allocation-status-a1"]').text()).toBe('Planned')
+    expect(wrapper.find('[data-testid="tax-allocation-status-a2"]').text()).toBe('Released')
+    // A released part is not in the total: one planned part of 100 000.
+    expect(wrapper.find('[data-testid="tax-allocations-total"]').text()).toMatch(/100.000/)
+  })
+
+  it('shows no tax section for other payees', async () => {
+    const wrapper = await mountDrawer()
+    expect(wrapper.find('[data-testid="disbursement-tax-allocations"]').exists()).toBe(false)
+  })
+
   it('shows no internal ids', async () => {
     const wrapper = await mountDrawer()
     const text = wrapper.text()
