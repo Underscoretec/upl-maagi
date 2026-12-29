@@ -56,6 +56,19 @@ func (s *OwnerStatementService) GetOwnerStatements(
 	return s.financialRepo.GetStatementsByOwner(ctx, tenantID, ownerID, filters)
 }
 
+// StatementOwnerID returns the owner a statement belongs to, without rebuilding
+// its lines. Handlers use it to check ownership before changing the statement.
+func (s *OwnerStatementService) StatementOwnerID(
+	ctx context.Context,
+	statementID, tenantID domain.ID,
+) (domain.ID, error) {
+	statement, err := s.financialRepo.GetStatementByID(ctx, tenantID, statementID)
+	if err != nil {
+		return domain.ID{}, err
+	}
+	return statement.OwnerID, nil
+}
+
 // GetStatementsByPeriod retrieves all statements for a specific period
 func (s *OwnerStatementService) GetStatementsByPeriod(
 	ctx context.Context,

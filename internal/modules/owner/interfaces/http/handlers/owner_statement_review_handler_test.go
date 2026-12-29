@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -30,7 +31,9 @@ import (
 // writes to the in-memory mock financial repo (mirroring the prior GORM tx_writer),
 // so the handler tests run without a database. Real pgx persistence is covered by
 // the Testbed integration tests.
-type mockStatementPersister struct{ repo ownerDomain.FinancialRepository }
+type mockStatementPersister struct {
+	repo ownerDomain.FinancialRepository
+}
 
 func (m *mockStatementPersister) UpdateStatementWithEvents(ctx context.Context, s *ownerDomain.OwnerStatement) error {
 	if err := m.repo.UpdateStatement(ctx, s); err != nil {
@@ -134,7 +137,9 @@ func TestReviewHandler_RoutesReachHandlers(t *testing.T) {
 	for _, tc := range routes {
 		t.Run(tc.action, func(t *testing.T) {
 			w := doPost(r, stmtURL(ownerID, stmtID, tc.action), tc.body)
-			if w.Code == http.StatusNotFound {
+			// A registered route can still answer 404 (the stub repo has no statement);
+			// an unregistered one gets gin's own body.
+			if w.Code == http.StatusNotFound && strings.Contains(w.Body.String(), "404 page not found") {
 				t.Errorf("route /%s returned 404 — not registered", tc.action)
 			}
 		})
@@ -318,8 +323,8 @@ func (r *noOpOwnerRepo) GetByOwnerCode(_ context.Context, _ domain.ID, _ string)
 func (r *noOpOwnerRepo) OwnerCodeExists(_ context.Context, _ domain.ID, _ string) (bool, error) {
 	return false, nil
 }
-func (r *noOpOwnerRepo) Update(_ context.Context, _ *ownerDomain.Owner) error    { return nil }
-func (r *noOpOwnerRepo) Delete(_ context.Context, _, _ domain.ID) error          { return nil }
+func (r *noOpOwnerRepo) Update(_ context.Context, _ *ownerDomain.Owner) error { return nil }
+func (r *noOpOwnerRepo) Delete(_ context.Context, _, _ domain.ID) error       { return nil }
 func (r *noOpOwnerRepo) List(_ context.Context, _ domain.ID, _ ownerDomain.OwnerFilters) (*ownerDomain.PaginatedOwners, error) {
 	return &ownerDomain.PaginatedOwners{}, nil
 }
@@ -382,8 +387,8 @@ func (r *noOpOwnerRepo) GetExpiringDocuments(_ context.Context, _ domain.ID, _ i
 type noOpEventBus struct{}
 
 func (b *noOpEventBus) Publish(_ context.Context, _ domain.DomainEvent) error { return nil }
-func (b *noOpEventBus) Subscribe(_ string, _ domain.EventHandler) error        { return nil }
-func (b *noOpEventBus) Close() error                                            { return nil }
+func (b *noOpEventBus) Subscribe(_ string, _ domain.EventHandler) error       { return nil }
+func (b *noOpEventBus) Close() error                                          { return nil }
 
 // noOpLogger satisfies domain.Logger.
 type noOpLogger struct{}
@@ -402,4 +407,49 @@ func (mockStatementReader) StatementExistsForBatchAndOwner(ctx context.Context, 
 }
 func (mockStatementReader) ActiveLeasePropertyIDs(ctx context.Context, tenantID domain.ID, propertyIDs []string) ([]string, error) {
 	return propertyIDs, nil
+}
+
+// ========== Ownership is checked before anything is saved ==========
+
+// foreignStatementRepo holds one statement of another owner and counts writes.
+type foreignStatementRepo struct {
+	alwaysNotFoundFinancialRepo
+	statement *ownerDomain.OwnerStatement
+	updates   int
+}
+
+func (r *foreignStatementRepo) GetStatementByID(_ context.Context, _, _ domain.ID) (*ownerDomain.OwnerStatement, error) {
+	return r.statement, nil
+}
+func (r *foreignStatementRepo) UpdateStatement(_ context.Context, _ *ownerDomain.OwnerStatement) error {
+	r.updates++
+	return nil
+}
+
+func TestReviewHandler_WrongOwner_IsRejectedBeforeAnyChange(t *testing.T) {
+	realOwner := domain.NewID()
+	repo := &foreignStatementRepo{statement: ownerDomain.NewOwnerStatement(
+		realOwner, domain.NewID(), domain.NewID(), "Owner", "o@example.com",
+		ownerDomain.StatementTypeMonthly, ownerDomain.StatementPeriod{}, "XOF")}
+	svc := ownerServices.NewOwnerStatementService(repo, &noOpOwnerRepo{}, &noOpEventBus{}, &noOpLogger{},
+		&mockStatementPersister{repo: repo}, mockStatementReader{}, outboxtest.NewFake(), nil)
+	r := setupReviewRouter(handlers.NewOwnerStatementReviewHandler(svc))
+
+	bodies := map[string]interface{}{
+		"defer-line":    map[string]interface{}{"ledger_entry_id": domain.NewID().String(), "reason": "x"},
+		"annotate-line": map[string]interface{}{"ledger_entry_id": domain.NewID().String(), "note": "x"},
+		"discard":       map[string]interface{}{"reason": "x"},
+		"reopen":        map[string]interface{}{"reason": "x"},
+	}
+	for _, action := range []string{"open-review", "refresh", "defer-line", "annotate-line", "finalize", "mark-sent", "discard", "reopen"} {
+		t.Run(action, func(t *testing.T) {
+			w := doPost(r, stmtURL(domain.NewID(), repo.statement.ID, action), bodies[action]) // another owner's id
+			if w.Code != http.StatusForbidden {
+				t.Errorf("expected 403, got %d", w.Code)
+			}
+			if repo.updates != 0 {
+				t.Errorf("statement was saved before the owner check (%d writes)", repo.updates)
+			}
+		})
+	}
 }
