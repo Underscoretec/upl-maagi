@@ -73,6 +73,23 @@ func (h *OwnerStatementReviewHandler) handleDomainError(c *gin.Context, err erro
 	presentation.SendErrorResponse(c, http.StatusInternalServerError, fallbackMsg, err)
 }
 
+// ensureStatementOwner answers 404/403 and returns false when the statement
+// is missing or belongs to another owner. Every action calls it BEFORE the
+// service changes anything, so a wrong owner id never leaves a saved change
+// behind a 403.
+func (h *OwnerStatementReviewHandler) ensureStatementOwner(c *gin.Context, ownerID, statementID, tenantID sharedDomain.ID) bool {
+	actual, err := h.statementService.StatementOwnerID(c.Request.Context(), statementID, tenantID)
+	if err != nil {
+		h.handleDomainError(c, err, "Failed to load statement")
+		return false
+	}
+	if actual != ownerID {
+		presentation.SendErrorResponse(c, http.StatusForbidden, "Statement does not belong to the specified owner", nil)
+		return false
+	}
+	return true
+}
+
 // ========== handlers ==========
 
 // OpenForReview transitions a draft statement to pending_review.
@@ -88,6 +105,10 @@ func (h *OwnerStatementReviewHandler) handleDomainError(c *gin.Context, err erro
 func (h *OwnerStatementReviewHandler) OpenForReview(c *gin.Context) {
 	ownerID, statementID, tenantID, actorID, ok := h.parseOwnerAndStatement(c)
 	if !ok {
+		return
+	}
+
+	if !h.ensureStatementOwner(c, ownerID, statementID, tenantID) {
 		return
 	}
 
@@ -118,6 +139,10 @@ func (h *OwnerStatementReviewHandler) OpenForReview(c *gin.Context) {
 func (h *OwnerStatementReviewHandler) RefreshFromLedger(c *gin.Context) {
 	ownerID, statementID, tenantID, actorID, ok := h.parseOwnerAndStatement(c)
 	if !ok {
+		return
+	}
+
+	if !h.ensureStatementOwner(c, ownerID, statementID, tenantID) {
 		return
 	}
 
@@ -164,6 +189,10 @@ func (h *OwnerStatementReviewHandler) DeferLineItem(c *gin.Context) {
 		return
 	}
 
+	if !h.ensureStatementOwner(c, ownerID, statementID, tenantID) {
+		return
+	}
+
 	statement, err := h.statementService.DeferLineItem(c.Request.Context(), statementID, req, tenantID, actorID)
 	if err != nil {
 		h.handleDomainError(c, err, "Failed to defer line item")
@@ -207,6 +236,10 @@ func (h *OwnerStatementReviewHandler) AnnotateLineItem(c *gin.Context) {
 		return
 	}
 
+	if !h.ensureStatementOwner(c, ownerID, statementID, tenantID) {
+		return
+	}
+
 	statement, err := h.statementService.AnnotateLineItem(c.Request.Context(), statementID, req, tenantID, actorID)
 	if err != nil {
 		h.handleDomainError(c, err, "Failed to annotate line item")
@@ -237,6 +270,10 @@ func (h *OwnerStatementReviewHandler) Finalize(c *gin.Context) {
 		return
 	}
 
+	if !h.ensureStatementOwner(c, ownerID, statementID, tenantID) {
+		return
+	}
+
 	statement, err := h.statementService.FinalizeStatement(c.Request.Context(), statementID, tenantID, actorID)
 	if err != nil {
 		h.handleDomainError(c, err, "Failed to finalize statement")
@@ -264,6 +301,10 @@ func (h *OwnerStatementReviewHandler) Finalize(c *gin.Context) {
 func (h *OwnerStatementReviewHandler) MarkSent(c *gin.Context) {
 	ownerID, statementID, tenantID, actorID, ok := h.parseOwnerAndStatement(c)
 	if !ok {
+		return
+	}
+
+	if !h.ensureStatementOwner(c, ownerID, statementID, tenantID) {
 		return
 	}
 
@@ -302,6 +343,10 @@ func (h *OwnerStatementReviewHandler) Discard(c *gin.Context) {
 	var req ownerServices.DiscardRequest
 	// Reason is optional at the HTTP layer; the domain enforces it only when meaningful.
 	_ = c.ShouldBindJSON(&req)
+
+	if !h.ensureStatementOwner(c, ownerID, statementID, tenantID) {
+		return
+	}
 
 	statement, err := h.statementService.DiscardStatement(c.Request.Context(), statementID, req, tenantID, actorID)
 	if err != nil {
@@ -343,6 +388,10 @@ func (h *OwnerStatementReviewHandler) Reopen(c *gin.Context) {
 
 	if req.Reason == "" {
 		presentation.SendErrorResponse(c, http.StatusBadRequest, "reason is required when reopening a statement", nil)
+		return
+	}
+
+	if !h.ensureStatementOwner(c, ownerID, statementID, tenantID) {
 		return
 	}
 
