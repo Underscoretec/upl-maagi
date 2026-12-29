@@ -60,6 +60,16 @@ const (
 	LineKindRentWithholding LineKind = "rent_withholding"
 )
 
+// IsValid reports whether k is a known line kind.
+func (k LineKind) IsValid() bool {
+	switch k {
+	case LineKindRent, LineKindDeposit, LineKindPrepaidRent, LineKindKeyMoney, LineKindFee, LineKindDiscount,
+		LineKindPenalty, LineKindCredit, LineKindTax, LineKindCommission, LineKindRentWithholding:
+		return true
+	}
+	return false
+}
+
 // CalcKind records how a line's amount was derived (its provenance). The set
 // grows as the feecalc engine gains calculation kinds; the two shipped-today
 // kinds are fixed and percent_of_monthly_rent.

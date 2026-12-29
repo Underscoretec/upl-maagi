@@ -85,6 +85,16 @@ func (s *InvoiceService) assembleInvoice(request CreateInvoiceRequest, tenantID,
 
 	invoice.PropertyID = request.PropertyID
 	invoice.ContractID = request.ContractID
+	if request.LeaseID != nil && !request.LeaseID.IsEmpty() {
+		// A lease invoice is read through lease_id (payments, ledger posting,
+		// notices); contract_id is kept in step for the readers that still use it.
+		invoice.LeaseID = request.LeaseID
+		if invoice.ContractID == nil {
+			invoice.ContractID = request.LeaseID
+		}
+	}
+	invoice.PeriodStart = request.PeriodStart
+	invoice.PeriodEnd = request.PeriodEnd
 	invoice.ProjectID = request.ProjectID
 
 	invoice.RecurringScheduleID = request.RecurringScheduleID
@@ -107,6 +117,9 @@ func (s *InvoiceService) assembleInvoice(request CreateInvoiceRequest, tenantID,
 			itemRequest.TaxRate,
 		); err != nil {
 			return nil, fmt.Errorf("failed to add invoice item: %w", err)
+		}
+		if itemRequest.Kind != "" {
+			invoice.Items[len(invoice.Items)-1].Kind = itemRequest.Kind
 		}
 	}
 

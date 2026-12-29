@@ -9,18 +9,24 @@ import (
 
 // CreateInvoiceRequest represents the request to create an invoice
 type CreateInvoiceRequest struct {
-	ClientID      string                 `json:"client_id" binding:"required" validate:"uuid4"`
-	ClientName    string                 `json:"client_name" binding:"required"`
-	ClientEmail   string                 `json:"client_email,omitempty" validate:"email"`
-	Title         string                 `json:"title" binding:"required"`
-	Description   string                 `json:"description,omitempty"`
-	DueDate       time.Time              `json:"due_date" binding:"required"`
-	Currency      string                 `json:"currency" binding:"required,len=3"`
-	TaxRate       float64                `json:"tax_rate,omitempty" validate:"min=0,max=100"`
-	Items         []InvoiceItemRequest   `json:"items" binding:"required,min=1"`
-	Notes         string                 `json:"notes,omitempty"`
-	Terms         string                 `json:"terms,omitempty"`
-	PropertyID    *string                `json:"property_id,omitempty" validate:"omitempty,uuid4"`
+	ClientID    string               `json:"client_id" binding:"required" validate:"uuid4"`
+	ClientName  string               `json:"client_name" binding:"required"`
+	ClientEmail string               `json:"client_email,omitempty" validate:"email"`
+	Title       string               `json:"title" binding:"required"`
+	Description string               `json:"description,omitempty"`
+	DueDate     time.Time            `json:"due_date" binding:"required"`
+	Currency    string               `json:"currency" binding:"required,len=3"`
+	TaxRate     float64              `json:"tax_rate,omitempty" validate:"min=0,max=100"`
+	Items       []InvoiceItemRequest `json:"items" binding:"required,min=1"`
+	Notes       string               `json:"notes,omitempty"`
+	Terms       string               `json:"terms,omitempty"`
+	PropertyID  *string              `json:"property_id,omitempty" validate:"omitempty,uuid4"`
+	// LeaseID links the invoice to a lease, so its notice, payments and ledger
+	// postings work like a generated lease invoice. PeriodStart/PeriodEnd are the
+	// period it bills (the notice month comes from PeriodStart).
+	LeaseID       *string                `json:"lease_id,omitempty" validate:"omitempty,uuid4"`
+	PeriodStart   *time.Time             `json:"period_start,omitempty"`
+	PeriodEnd     *time.Time             `json:"period_end,omitempty"`
 	TransactionID *string                `json:"transaction_id,omitempty" validate:"omitempty,uuid4"`
 	Tags          []string               `json:"tags,omitempty"`
 	Metadata      map[string]interface{} `json:"metadata,omitempty"`
@@ -32,6 +38,9 @@ type InvoiceItemRequest struct {
 	Quantity    float64 `json:"quantity" binding:"required,min=1"`
 	UnitPrice   int64   `json:"unit_price" binding:"required,min=1"` // Price in cents
 	TaxRate     float64 `json:"tax_rate,omitempty" validate:"min=0,max=100"`
+	// Kind classifies the line (rent, prepaid_rent, deposit, fee, penalty, ...).
+	// Without it a line is treated as a general charge.
+	Kind string `json:"kind,omitempty"`
 }
 
 // UpdateInvoiceStatusRequest represents the request to update invoice status
