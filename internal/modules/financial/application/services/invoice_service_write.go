@@ -282,6 +282,10 @@ func (s *InvoiceService) UpdateInvoiceStatus(
 		return nil, fmt.Errorf("failed to update invoice: %w", err)
 	}
 
+	if status == domain.InvoiceStatusCancelled {
+		s.releaseCancelledCharge(ctx, invoice, tenantID, userID)
+	}
+
 	// Publish status change event
 	if err := s.publishStatusChangeEvent(ctx, invoice, status, userID); err != nil {
 		s.logger.Warn("Failed to publish invoice status change event",
@@ -438,6 +442,8 @@ func (s *InvoiceService) CancelInvoice(
 		return nil, fmt.Errorf("transaction failed: %w", err)
 	}
 
+	s.releaseCancelledCharge(ctx, invoice, tenantID, userID)
+
 	s.logger.Info("Invoice cancelled successfully",
 		sharedDomain.Field{Key: "invoice_id", Value: invoiceID},
 	)
@@ -576,4 +582,28 @@ func (s *InvoiceService) markPaidThroughSettlement(
 		sharedDomain.Field{Key: "status", Value: updated.Status},
 	)
 	return updated, nil
+}
+
+// InvoiceChargeReverser releases the unpaid part of a cancelled invoice's charge
+// on the renter account. Satisfied by *InvoiceLedgerPoster.
+type InvoiceChargeReverser interface {
+	ReverseUnpaidCharge(ctx context.Context, invoice *domain.Invoice, tenantID, postedBy sharedDomain.ID) error
+}
+
+// SetInvoiceChargeReverser wires the ledger release used when an invoice is cancelled.
+func (s *InvoiceService) SetInvoiceChargeReverser(r InvoiceChargeReverser) {
+	s.chargeReverser = r
+}
+
+// releaseCancelledCharge is best-effort: the cancellation is already saved, so a
+// ledger problem is logged rather than failing the request.
+func (s *InvoiceService) releaseCancelledCharge(ctx context.Context, invoice *domain.Invoice, tenantID, userID sharedDomain.ID) {
+	if s.chargeReverser == nil {
+		return
+	}
+	if err := s.chargeReverser.ReverseUnpaidCharge(ctx, invoice, tenantID, userID); err != nil {
+		s.logger.Warn("Failed to release the renter charge of a cancelled invoice",
+			sharedDomain.Field{Key: "invoice_id", Value: invoice.ID.String()},
+			sharedDomain.Field{Key: "error", Value: err.Error()})
+	}
 }

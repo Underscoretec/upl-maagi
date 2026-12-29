@@ -26,6 +26,9 @@ type InvoiceService struct {
 	// settler records a real payment when an invoice is marked paid (optional).
 	settler InvoiceSettler
 
+	// chargeReverser releases the unpaid charge of a cancelled invoice (optional).
+	chargeReverser InvoiceChargeReverser
+
 	// Ledger integration (optional, wired after construction to avoid circular deps)
 	ledgerService     *LedgerService
 	renterAccountRepo domain.RenterAccountRepository

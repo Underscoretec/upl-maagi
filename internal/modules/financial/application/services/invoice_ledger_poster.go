@@ -263,6 +263,55 @@ func (p *InvoiceLedgerPoster) postChargeForInvoice(ctx context.Context, invoice 
 	return nil
 }
 
+// sourceTypeInvoiceCancellation keys the renter-AR leg that releases the unpaid
+// part of a cancelled invoice's charge, one per invoice.
+const sourceTypeInvoiceCancellation = "invoice_cancellation"
+
+// ReverseUnpaidCharge releases, on the renter account, the part of a cancelled
+// invoice's charge that was never paid, so the renter balance and arrears stop
+// counting it. What was paid stays (it is refunded separately). No-op when the
+// flag is off, no charge was posted, nothing is unpaid, or it was already
+// released (idempotent per invoice). Best-effort callers log the error.
+func (p *InvoiceLedgerPoster) ReverseUnpaidCharge(ctx context.Context, invoice *domain.Invoice, tenantID, postedBy sharedDomain.ID) error {
+	if !p.isFlagEnabled() || invoice == nil {
+		return nil
+	}
+	ctx = database.ContextWithTenant(ctx, tenantID.String())
+
+	unpaid := invoice.TotalAmount.Amount - invoice.PaidAmount.Amount
+	if unpaid <= 0 {
+		return nil
+	}
+	charged, err := p.ledgerRepo.ExistsBySource(ctx, sourceTypeInvoice, invoice.ID, tenantID)
+	if err != nil || !charged {
+		return err // no charge on the ledger, nothing to release
+	}
+	released, err := p.ledgerRepo.ExistsBySource(ctx, sourceTypeInvoiceCancellation, invoice.ID, tenantID)
+	if err != nil || released {
+		return err
+	}
+	account, ok := p.resolveRenterAccount(ctx, invoice, tenantID)
+	if !ok {
+		p.warn("invoice ledger posting: could not resolve renter account to release a cancelled invoice, skipping",
+			sharedDomain.Field{Key: "invoice_id", Value: invoice.ID.String()})
+		return nil
+	}
+	sourceID := invoice.ID
+	if _, err := p.ledger.PostPaymentToRenter(ctx, PostPaymentToRenterRequest{
+		AccountID:   account.GetID(),
+		Amount:      sharedDomain.NewMoneyFromMinorUnits(unpaid, invoice.TotalAmount.Currency),
+		Category:    string(domain.CategoryRenterPayment),
+		Description: fmt.Sprintf("Invoice #%s cancelled — unpaid balance released", invoice.InvoiceNumber),
+		OccurredAt:  time.Now().UTC(),
+		SourceType:  sourceTypeInvoiceCancellation,
+		SourceID:    &sourceID,
+		PropertyID:  invoice.PropertyID,
+	}, tenantID, postedBy); err != nil {
+		return fmt.Errorf("release cancelled invoice %s: %w", invoice.ID, err)
+	}
+	return nil
+}
+
 // PostPaymentForAllocation posts the Cr renter-AR payment leg for a settled
 // payment allocation. Idempotent per allocation id (SourceType=
 // "payment_allocation", SourceID=allocation.ID) — supports partial settlement:
