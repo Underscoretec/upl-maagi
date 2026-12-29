@@ -212,3 +212,26 @@ func TestEngagementStatusAdapter_HasActiveEngagement_EngagementTypes(t *testing.
 		})
 	}
 }
+
+// A property that has a closed engagement and an active one is "active": the closed
+// one must not decide the lease rules.
+func TestEngagementStatusAdapter_ActiveWinsOverClosed(t *testing.T) {
+	active := &engagementDomain.Engagement{Status: engagementDomain.EngagementStatusActive}
+	closed := &engagementDomain.Engagement{Status: engagementDomain.EngagementStatusClosed}
+	repo := &mockEngagementRepo{findActiveResult: active, findByResult: closed}
+	adapter := NewEngagementStatusAdapter(repo)
+
+	status, found, err := adapter.GetEngagementStatus(context.Background(), domain.NewID(), domain.NewID(), "rental")
+	require.NoError(t, err)
+	assert.True(t, found)
+	assert.Equal(t, "active", status)
+
+	isClosed, err := adapter.IsEngagementClosed(context.Background(), domain.NewID(), domain.NewID(), "rental")
+	require.NoError(t, err)
+	assert.False(t, isClosed)
+
+	id, err := adapter.EngagementID(context.Background(), domain.NewID(), domain.NewID(), "rental")
+	require.NoError(t, err)
+	require.NotNil(t, id)
+	assert.Equal(t, active.GetID(), *id)
+}

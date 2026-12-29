@@ -180,7 +180,8 @@ func (r *EngagementRepository) FindByPropertyAndType(ctx context.Context, proper
 		func(ctx context.Context, tx pgx.Tx) error {
 			row := tx.QueryRow(ctx,
 				`SELECT `+engagementCols+` FROM engagement.engagements`+
-					` WHERE property_id = $1 AND engagement_type = $2 AND tenant_id = $3`,
+					` WHERE property_id = $1 AND engagement_type = $2 AND tenant_id = $3`+
+					` ORDER BY created_at DESC, id LIMIT 1`,
 				propertyID.String(), engType.String(), tenantID.String())
 			eng, err := scanEngagement(row)
 			if err != nil {
