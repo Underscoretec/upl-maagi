@@ -41,7 +41,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     -o main ./cmd/api
 
 # Final stage
-FROM alpine:3.24
+FROM alpine:3.25
 
 # Install runtime dependencies:
 # - ca-certificates: HTTPS connections
