@@ -1,0 +1,72 @@
+{
+  "title": "Move-ins / Move-outs",
+  "allStatuses": "All statuses",
+  "configureChecklist": "Configure checklist",
+  "configureCharges": "Configure charges",
+  "schedule": {
+    "title": "Schedule a handover",
+    "description": "Choose the lease, the direction and, if known, the date.",
+    "lease": "Lease",
+    "leasePlaceholder": "Search by renter or property…",
+    "leasesForbidden": "You do not have access to leases, so a handover cannot be scheduled.",
+    "date": "Scheduled date",
+    "clearDate": "Clear the date",
+    "done": "Handover scheduled.",
+    "validation": {
+      "lease": "Choose a lease."
+    },
+    "errors": {
+      "generic": "The handover could not be scheduled. Try again.",
+      "network": "No answer from the server. Check the list before trying again.",
+      "invalid": "The server did not accept these details. Check them and try again.",
+      "forbidden": "You do not have permission to schedule a handover.",
+      "leaseGone": "This lease no longer exists.",
+      "conflict": "This handover conflicts with one already recorded. Check the list.",
+      "rateLimited": "Too many requests. Wait a moment and try again."
+    }
+  },
+  "loading": "Loading handovers…",
+  "unknownRenter": "Unknown renter",
+  "cards": {
+    "label": "Handover figures",
+    "moveIns": "Scheduled move-ins",
+    "moveOuts": "Scheduled move-outs",
+    "inProgress": "In progress",
+    "overdue": "Overdue",
+    "completed": "Completed (30d)",
+    "viewDetails": "View details",
+    "viewDetailsOf": "View details: {label}"
+  },
+  "directions": {
+    "all": "All",
+    "move_in": "Move-in",
+    "move_out": "Move-out"
+  },
+  "statuses": {
+    "scheduled": "Scheduled",
+    "in_progress": "In progress",
+    "inspection_done": "Inspection done",
+    "completed": "Completed",
+    "cancelled": "Cancelled"
+  },
+  "columns": {
+    "direction": "Direction",
+    "renter": "Renter",
+    "property": "Property",
+    "scheduled": "Scheduled",
+    "status": "Status",
+    "actions": "Action"
+  },
+  "empty": {
+    "title": "No handovers yet",
+    "filtered": "No handovers match these filters",
+    "hint": "Scheduled move-ins and move-outs appear here."
+  },
+  "errors": {
+    "summary": "The figures could not be loaded.",
+    "generic": "The handovers could not be loaded.",
+    "network": "No connection. Check your network and try again.",
+    "forbidden": "You do not have access to move-ins and move-outs.",
+    "rateLimited": "Too many requests. Wait a moment and try again."
+  }
+}

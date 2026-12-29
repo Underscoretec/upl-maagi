@@ -112,9 +112,9 @@ export const AGENCY_NAV: NavSection[] = [
     id: 'operations',
     icon: SlidersHorizontal,
     pages: [
-      { id: 'maintenance', path: 'operations/maintenance', released: false },
-      { id: 'maintenanceRequests', path: 'operations/maintenance/requests', released: false },
-      { id: 'moves', path: 'operations/moves', permission: 'move:view', released: false },
+      { id: 'maintenance', path: 'operations/maintenance' },
+      { id: 'maintenanceRequests', path: 'operations/maintenance/requests' },
+      { id: 'moves', path: 'operations/moves', permission: 'move:view' },
       { id: 'vendors', path: 'operations/vendors' },
       { id: 'communication', path: 'operations/communication', released: false },
       { id: 'schedules', path: 'operations/schedules' },

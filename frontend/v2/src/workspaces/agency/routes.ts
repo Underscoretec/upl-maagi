@@ -27,6 +27,9 @@ const BUILT: Record<string, () => Promise<unknown>> = {
   team: () => import('@/features/team/views/TeamView.vue'),
   schedules: () => import('@/features/schedules/views/SchedulesListView.vue'),
   calendar: () => import('@/features/calendar/views/CalendarView.vue'),
+  maintenance: () => import('@/features/maintenance/views/MaintenanceDashboardView.vue'),
+  maintenanceRequests: () => import('@/features/maintenance/views/MaintenanceRequestsView.vue'),
+  moves: () => import('@/features/moves/views/MovesView.vue'),
   vendors: () => import('@/features/vendors/views/VendorsListView.vue'),
   settings: () => import('@/features/settings/views/SettingsView.vue'),
   notifications: () => import('@/features/notifications/views/NotificationsView.vue'),
@@ -65,6 +68,25 @@ export const agencyRoutes: RouteRecordRaw[] = [
         component: () => import('@/features/vendors/views/VendorDetailView.vue'),
         props: true,
         meta: { titleKey: 'vendors.detail.title', navRoute: 'agency.vendors' },
+      },
+      {
+        path: 'operations/maintenance/requests/new',
+        name: 'agency.maintenanceRequests.new',
+        component: () => import('@/features/maintenance/views/MaintenanceRequestCreateView.vue'),
+        meta: {
+          titleKey: 'maintenance.requests.create.title',
+          navRoute: 'agency.maintenanceRequests',
+        },
+      },
+      {
+        path: 'operations/maintenance/requests/:id',
+        name: 'agency.maintenanceRequests.view',
+        component: () => import('@/features/maintenance/views/MaintenanceRequestView.vue'),
+        props: true,
+        meta: {
+          titleKey: 'maintenance.requests.detail.title',
+          navRoute: 'agency.maintenanceRequests',
+        },
       },
       {
         path: 'finance/expenses/:id',

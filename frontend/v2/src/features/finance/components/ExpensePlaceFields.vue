@@ -16,9 +16,9 @@ import { useAuthStore } from '@/features/auth/store'
 import { listProperties, listPropertyUnits } from '@/features/properties/api'
 import { financeKeys } from '../api'
 import { useExpenseNames } from '../composables/useExpenseNames'
-import { useServerSearch } from '../composables/useServerSearch'
+import { useServerSearch } from '@/composables/useServerSearch'
 import { isOwnerShare } from '../types'
-import SearchPicker from './SearchPicker.vue'
+import SearchPicker from '@/components/SearchPicker.vue'
 
 /**
  * The property and unit an expense is about, both optional. For an owner's

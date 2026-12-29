@@ -9,8 +9,8 @@ import { listLeases } from '@/features/leases/api'
 import type { ApiLeaseListItem } from '@/features/leases/types'
 import { financeKeys } from '../api'
 import { useExpenseNames } from '../composables/useExpenseNames'
-import { useServerSearch } from '../composables/useServerSearch'
-import SearchPicker from './SearchPicker.vue'
+import { useServerSearch } from '@/composables/useServerSearch'
+import SearchPicker from '@/components/SearchPicker.vue'
 
 /**
  * The lease a renter's expense is booked on. It names the renter (the bearer),

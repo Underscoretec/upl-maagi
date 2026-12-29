@@ -224,6 +224,7 @@ describe('payables ageing', () => {
     })
     const { wrapper } = await mountAt(PATH)
     await shown(wrapper, 'vendor-aging-none')
+    expect(wrapper.find('[data-testid="vendor-aging-error"]').exists()).toBe(false)
   })
 
   it.each([

@@ -16,9 +16,9 @@ import {
 import { listPaymentMethods, paymentKeys } from '@/features/payments/api'
 import { financeKeys, searchVendors } from '../api'
 import { useExpenseNames } from '../composables/useExpenseNames'
-import { useServerSearch } from '../composables/useServerSearch'
+import { useServerSearch } from '@/composables/useServerSearch'
 import { RECIPIENT_TYPES } from '../types'
-import SearchPicker from './SearchPicker.vue'
+import SearchPicker from '@/components/SearchPicker.vue'
 
 /**
  * Who was paid and how, all optional. Picking a vendor names them as the

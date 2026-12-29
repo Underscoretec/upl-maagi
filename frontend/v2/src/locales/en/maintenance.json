@@ -1,0 +1,418 @@
+{
+  "title": "Maintenance Dashboard",
+  "subtitle": "Overview of maintenance operations",
+  "refresh": "Refresh",
+  "create": "Create Request",
+  "stats": {
+    "label": "Maintenance figures",
+    "pending": "Pending Requests",
+    "emergency": "Emergency Requests",
+    "overdue": "Overdue Items",
+    "completionRate": "Completion Rate",
+    "viewAll": "View all",
+    "viewAllOf": "View all: {label}"
+  },
+  "errors": {
+    "generic": "The maintenance figures could not be loaded.",
+    "network": "No connection to the server. Try again.",
+    "forbidden": "You do not have access to maintenance.",
+    "rateLimited": "Too many requests. Wait a moment and try again.",
+    "stale": "The figures shown are from the last successful load."
+  },
+  "categoriesTitle": "Requests by Category",
+  "categoriesUnreadable": "The categories could not be read.",
+  "noData": "No data available",
+  "categories": {
+    "plumbing": "Plumbing",
+    "electrical": "Electrical",
+    "hvac": "HVAC",
+    "appliance": "Appliance",
+    "carpentry": "Carpentry",
+    "painting": "Painting",
+    "flooring": "Flooring",
+    "roofing": "Roofing",
+    "landscaping": "Landscaping",
+    "security": "Security",
+    "cleaning": "Cleaning",
+    "general": "General",
+    "emergency": "Emergency",
+    "other": "Other"
+  },
+  "quickActions": {
+    "title": "Quick Actions",
+    "emergencies": "View Emergencies",
+    "overdue": "View Overdue",
+    "approvals": "Process Approvals",
+    "contractors": "Contractor Management"
+  },
+  "activity": {
+    "title": "Recent Activity",
+    "viewAll": "View all",
+    "subtitle": "Newest maintenance requests",
+    "all": "All",
+    "tabs": "Category",
+    "empty": "No recent activity",
+    "emptyCategory": "No requests in this category",
+    "justNow": "Just now",
+    "live": "Live",
+    "showing": "Showing {shown} of {total}",
+    "more": "Load more"
+  },
+  "requests": {
+    "title": "Maintenance Requests",
+    "loading": "Loading maintenance requests",
+    "filters": {
+      "status": "Status",
+      "category": "Category",
+      "priority": "Priority",
+      "search": "Search requests..."
+    },
+    "cards": {
+      "label": "Request figures",
+      "all": "Total Requests",
+      "submitted": "Submitted",
+      "inReview": "In Review",
+      "approved": "Approved",
+      "viewDetails": "View details",
+      "viewDetailsOf": "View details: {label}"
+    },
+    "tabs": {
+      "label": "Show by status",
+      "all": "All",
+      "submitted": "Submitted",
+      "inReview": "In review",
+      "approved": "Approved",
+      "completed": "Completed",
+      "awaiting": "Awaiting approval"
+    },
+    "columns": {
+      "property": "Property",
+      "title": "Title",
+      "category": "Category",
+      "priority": "Priority",
+      "status": "Status",
+      "reported": "Reported",
+      "actions": "Actions"
+    },
+    "unit": "Unit {unit}",
+    "statuses": {
+      "submitted": "Submitted",
+      "reviewing": "Reviewing",
+      "assessing": "Assessing",
+      "approved": "Approved",
+      "assigned": "Assigned",
+      "scheduled": "Scheduled",
+      "in_progress": "In Progress",
+      "on_hold": "On Hold",
+      "completed": "Completed",
+      "follow_up": "Follow-up Required",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
+    },
+    "priorities": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "emergency": "Emergency"
+    },
+    "empty": {
+      "title": "No maintenance requests found",
+      "hint": "Requests appear here once they are submitted.",
+      "filtered": "No requests match your filters"
+    },
+    "errors": {
+      "generic": "Maintenance requests could not be loaded.",
+      "network": "No connection to the server. Try again.",
+      "forbidden": "You do not have access to maintenance requests.",
+      "rateLimited": "Too many requests. Wait a moment and try again."
+    },
+    "groups": {
+      "label": "Group by",
+      "none": "No grouping",
+      "property": "Property",
+      "renter": "Renter",
+      "noProperty": "No property",
+      "noRenter": "No renter"
+    },
+    "sort": {
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "label": "Sort"
+    },
+    "approve": {
+      "open": "Approve {title}",
+      "title": "Approve Request",
+      "description": "Approve this maintenance request to proceed with work assignment.",
+      "notes": "Approval Notes (optional)",
+      "estimatedCost": "Estimated Cost ({currency}, optional)",
+      "priorityOverride": "Priority Override",
+      "noChange": "No change",
+      "confirm": "Approve Request",
+      "done": "Request approved",
+      "priorityFailed": "The request is approved, but its priority could not be changed.",
+      "notesTooLong": "Keep the note under 1000 characters.",
+      "costInvalid": "Enter a valid amount.",
+      "errors": {
+        "changed": "This request can no longer be approved. Its status is now: {status}.",
+        "forbidden": "You are not allowed to approve requests.",
+        "notFound": "This request no longer exists.",
+        "network": "No connection. Check your network and try again.",
+        "rateLimited": "Too many attempts. Wait a moment and try again.",
+        "generic": "The request could not be approved. Try again."
+      }
+    },
+    "view": "View {title}",
+    "detail": {
+      "title": "Request Details",
+      "back": "Back to requests",
+      "loading": "Loading the request",
+      "info": "Request Information",
+      "place": "Property & Renter",
+      "messages": "Communication",
+      "noMessages": "No messages yet.",
+      "internal": "Internal",
+      "noLease": "No active lease found",
+      "noRenter": "No renter information",
+      "progress": "Status Timeline",
+      "actionsError": "The available actions could not be loaded.",
+      "closed": {
+        "rejected": "This request was rejected.",
+        "cancelled": "This request was cancelled."
+      },
+      "fields": {
+        "category": "Category",
+        "priority": "Priority",
+        "location": "Location",
+        "accessInstructions": "Access Instructions",
+        "requestedDate": "Requested Date",
+        "preferredDate": "Preferred Date",
+        "preferredTime": "Preferred Time",
+        "estimatedCost": "Estimated Cost",
+        "actualCost": "Actual Cost",
+        "approvedAt": "Approved At",
+        "completedAt": "Completed At",
+        "contractor": "Contractor",
+        "completionNotes": "Completion Notes",
+        "updatedAt": "Last Updated",
+        "requestId": "Request ID"
+      },
+      "errors": {
+        "notFound": "This maintenance request does not exist.",
+        "forbidden": "You are not allowed to see this request.",
+        "network": "No connection. Check your network and try again.",
+        "rateLimited": "Too many attempts. Wait a moment and try again.",
+        "generic": "The request could not be loaded."
+      },
+      "attachments": "Attachments",
+      "noAttachments": "No attachments",
+      "nobodyAssigned": "This request is marked assigned, but no contractor is recorded on it.",
+      "cannotStart": "Work cannot be started yet: the server offers scheduling for this request but refuses it."
+    },
+    "action": {
+      "back": "Go back",
+      "reasonRequired": "Enter a reason.",
+      "reasonTooLong": "Keep the reason under 500 characters.",
+      "start_review": {
+        "button": "Start Review",
+        "title": "Start Review",
+        "description": "Begin reviewing this maintenance request to assess its validity and priority.",
+        "confirm": "Start Review",
+        "done": "Review started"
+      },
+      "start_assessment": {
+        "button": "Start Assessment",
+        "title": "Start Assessment",
+        "description": "Start a detailed assessment of this maintenance request to determine the required work and costs.",
+        "confirm": "Start Assessment",
+        "done": "Assessment started"
+      },
+      "approve": {
+        "button": "Approve"
+      },
+      "resume": {
+        "button": "Resume",
+        "title": "Resume Request",
+        "description": "Resume work on this maintenance request after being on hold.",
+        "confirm": "Resume",
+        "done": "Request resumed"
+      },
+      "put_on_hold": {
+        "button": "Put On Hold",
+        "title": "Put Request On Hold",
+        "description": "Temporarily pause work on this maintenance request.",
+        "confirm": "Put On Hold",
+        "done": "Request put on hold",
+        "reason": "Reason for Hold"
+      },
+      "reject": {
+        "button": "Reject",
+        "title": "Reject Request",
+        "description": "Reject this maintenance request with a reason.",
+        "confirm": "Reject Request",
+        "done": "Request rejected",
+        "reason": "Rejection Reason"
+      },
+      "cancel": {
+        "button": "Cancel Request",
+        "title": "Cancel Request",
+        "description": "Cancel this maintenance request.",
+        "confirm": "Cancel Request",
+        "done": "Request cancelled",
+        "reason": "Cancellation Reason"
+      },
+      "errors": {
+        "changed": "This is no longer possible: the request has changed.",
+        "forbidden": "You are not allowed to do this.",
+        "notFound": "This request no longer exists.",
+        "network": "No connection. Check your network and try again.",
+        "rateLimited": "Too many attempts. Wait a moment and try again.",
+        "generic": "The request could not be updated. Try again."
+      },
+      "start_work": {
+        "button": "Start Work",
+        "title": "Start Work",
+        "description": "Begin work on this maintenance request.",
+        "confirm": "Start Work",
+        "done": "Work started"
+      },
+      "require_follow_up": {
+        "button": "Require Follow-up",
+        "title": "Require Follow-up",
+        "description": "Mark this request as requiring additional follow-up work.",
+        "confirm": "Require Follow-up",
+        "done": "Marked for follow-up",
+        "reason": "Follow-up Reason"
+      },
+      "assign": {
+        "button": "Assign"
+      },
+      "complete": {
+        "button": "Complete"
+      }
+    },
+    "create": {
+      "back": "Back",
+      "title": "Create Maintenance Request",
+      "renterSection": "Renter Identification",
+      "renterHelp": "Search for the renter to submit this request on their behalf.",
+      "renter": "Renter",
+      "renterPlaceholder": "Search by name, email, or renter code...",
+      "clearRenter": "Remove renter",
+      "leaseSection": "Property & Lease",
+      "leaseHelp": "Select the active lease associated with this maintenance request.",
+      "chooseRenterFirst": "Choose a renter first.",
+      "noLeases": "No active leases found for this renter. Verify the renter or select a different one.",
+      "leasesError": "The leases could not be loaded.",
+      "unit": "Unit",
+      "noUnit": "No specific unit",
+      "unitHelp": "Auto-filled from the lease. You may adjust if the issue is in a specific sub-unit.",
+      "photos": "Attach Photos",
+      "photosHelp": "Add photos of the issue (optional)",
+      "drop": "Choose a file or drag & drop here.",
+      "photoRules": "JPEG, PNG, up to 10 MB. 5 photos at most.",
+      "browse": "Browse File",
+      "removePhoto": "Remove {name}",
+      "photoRefused": {
+        "type": "Only JPEG and PNG photos can be added.",
+        "size": "Each photo must be 10 MB or less.",
+        "count": "You can add 5 photos at most."
+      },
+      "detailsSection": "Request Details",
+      "optionsSection": "Additional Options",
+      "select": "Select",
+      "fields": {
+        "title": "Request Title",
+        "description": "Description",
+        "location": "Specific Location",
+        "category": "Category",
+        "priority": "Priority",
+        "preferredDate": "Preferred Date",
+        "emergencyContact": "Emergency Contact",
+        "warranty": "Warranty Issue"
+      },
+      "placeholders": {
+        "title": "e.g., Leaking faucet in kitchen",
+        "description": "Provide detailed description of the maintenance issue...",
+        "location": "e.g., Kitchen sink, Master bathroom",
+        "emergencyContact": "Phone number for urgent contact"
+      },
+      "required": "This field is required.",
+      "tooLong": "This is too long.",
+      "renterRequired": "Choose a renter.",
+      "leaseRequired": "Choose a lease.",
+      "done": "Request created",
+      "photosFailed": "The request was created, but the photos could not be uploaded.",
+      "errors": {
+        "invalid": "Please check all required fields and try again.",
+        "forbidden": "You are not allowed to create requests.",
+        "network": "No connection. Check your network and try again.",
+        "rateLimited": "Too many attempts. Wait a moment and try again.",
+        "generic": "Failed to create request. Try again."
+      }
+    },
+    "assign": {
+      "title": "Assign Contractor",
+      "description": "Assign this request to a contractor for completion.",
+      "select": "Select Contractor",
+      "none": "No contractors available. Register a contractor first.",
+      "loadError": "The contractors could not be loaded.",
+      "notes": "Assignment Notes",
+      "required": "Choose a contractor.",
+      "confirm": "Assign Contractor",
+      "done": "Contractor assigned"
+    },
+    "complete": {
+      "title": "Complete Request",
+      "description": "Mark this maintenance request as completed.",
+      "notes": "Completion Notes",
+      "notesPlaceholder": "Describe the work completed...",
+      "notesRequired": "Describe the work done.",
+      "actualCost": "Actual Cost ({currency}, optional)",
+      "confirm": "Mark as Completed",
+      "done": "Request completed"
+    },
+    "contractor": {
+      "title": "Register a Contractor",
+      "description": "Add a contractor who can be given this work.",
+      "company": "Company",
+      "contact": "Contact Name",
+      "businessType": "Business Type",
+      "types": {
+        "individual": "Individual",
+        "corporation": "Corporation"
+      },
+      "email": "Email",
+      "phone": "Phone",
+      "specialties": "Specialties",
+      "emergency": "Available for 24/7 emergency calls",
+      "emailInvalid": "Enter a valid email address.",
+      "specialtyRequired": "Choose at least one specialty.",
+      "register": "Register",
+      "done": "Contractor registered",
+      "errors": {
+        "exists": "This contractor already exists.",
+        "generic": "The contractor could not be registered. Check the details and try again."
+      }
+    },
+    "attachments": {
+      "add": "Add Attachment",
+      "done": "Attachments added",
+      "failed": "The files could not be uploaded. Try again.",
+      "type": "Only JPEG, PNG and PDF files can be added.",
+      "size": "Each file must be 10 MB or less.",
+      "count": "Add 5 files at most at a time."
+    }
+  },
+  "viewDetails": "View details",
+  "categoriesSummary": "{requests} requests across {categories} categories",
+  "statusBreakdown": {
+    "title": "Requests by Status",
+    "summary": "{done} of {total} requests completed",
+    "submitted": "Submitted",
+    "inReview": "In review",
+    "approved": "Approved",
+    "completed": "Completed",
+    "other": "Other",
+    "total": "Total requests"
+  }
+}

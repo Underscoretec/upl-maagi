@@ -1,0 +1,418 @@
+{
+  "title": "Tableau de bord Maintenance",
+  "subtitle": "Aperçu des opérations de maintenance",
+  "refresh": "Actualiser",
+  "create": "Créer une demande",
+  "stats": {
+    "label": "Chiffres de la maintenance",
+    "pending": "Demandes en attente",
+    "emergency": "Demandes urgentes",
+    "overdue": "Éléments en retard",
+    "completionRate": "Taux d’achèvement",
+    "viewAll": "Voir tout",
+    "viewAllOf": "Voir tout : {label}"
+  },
+  "errors": {
+    "generic": "Impossible de charger les chiffres de la maintenance.",
+    "network": "Pas de connexion au serveur. Réessayez.",
+    "forbidden": "Vous n'avez pas accès à la maintenance.",
+    "rateLimited": "Trop de demandes. Patientez un instant puis réessayez.",
+    "stale": "Les chiffres affichés datent du dernier chargement réussi."
+  },
+  "categoriesTitle": "Demandes par catégorie",
+  "categoriesUnreadable": "Impossible de lire les catégories.",
+  "noData": "Aucune donnée disponible",
+  "categories": {
+    "plumbing": "Plomberie",
+    "electrical": "Électricité",
+    "hvac": "CVC",
+    "appliance": "Électroménager",
+    "carpentry": "Menuiserie",
+    "painting": "Peinture",
+    "flooring": "Revêtement de sol",
+    "roofing": "Toiture",
+    "landscaping": "Aménagement paysager",
+    "security": "Sécurité",
+    "cleaning": "Nettoyage",
+    "general": "Général",
+    "emergency": "Urgence",
+    "other": "Autre"
+  },
+  "quickActions": {
+    "title": "Actions rapides",
+    "emergencies": "Voir les urgences",
+    "overdue": "Voir les retards",
+    "approvals": "Traiter les approbations",
+    "contractors": "Gestion des prestataires"
+  },
+  "activity": {
+    "title": "Activité récente",
+    "viewAll": "Tout voir",
+    "subtitle": "Dernières demandes de maintenance",
+    "all": "Toutes",
+    "tabs": "Catégorie",
+    "empty": "Aucune activité récente",
+    "emptyCategory": "Aucune demande dans cette catégorie",
+    "justNow": "À l’instant",
+    "live": "En direct",
+    "showing": "{shown} sur {total} affichées",
+    "more": "Voir plus"
+  },
+  "requests": {
+    "title": "Demandes de maintenance",
+    "loading": "Chargement des demandes de maintenance",
+    "filters": {
+      "status": "Statut",
+      "category": "Catégorie",
+      "priority": "Priorité",
+      "search": "Rechercher des demandes..."
+    },
+    "cards": {
+      "label": "Chiffres des demandes",
+      "all": "Total des demandes",
+      "submitted": "Soumises",
+      "inReview": "En cours d'examen",
+      "approved": "Approuvées",
+      "viewDetails": "Voir le détail",
+      "viewDetailsOf": "Voir le détail : {label}"
+    },
+    "tabs": {
+      "label": "Afficher par statut",
+      "all": "Toutes",
+      "submitted": "Soumises",
+      "inReview": "En cours d'examen",
+      "approved": "Approuvées",
+      "completed": "Terminées",
+      "awaiting": "En attente d’approbation"
+    },
+    "columns": {
+      "property": "Propriété",
+      "title": "Titre",
+      "category": "Catégorie",
+      "priority": "Priorité",
+      "status": "Statut",
+      "reported": "Signalée le",
+      "actions": "Actions"
+    },
+    "unit": "Lot {unit}",
+    "statuses": {
+      "submitted": "Soumise",
+      "reviewing": "En cours d'examen",
+      "assessing": "En évaluation",
+      "approved": "Approuvée",
+      "assigned": "Assignée",
+      "scheduled": "Planifiée",
+      "in_progress": "En cours",
+      "on_hold": "En attente",
+      "completed": "Terminée",
+      "follow_up": "Suivi requis",
+      "rejected": "Rejetée",
+      "cancelled": "Annulée"
+    },
+    "priorities": {
+      "low": "Basse",
+      "medium": "Moyenne",
+      "high": "Haute",
+      "emergency": "Urgence"
+    },
+    "empty": {
+      "title": "Aucune demande de maintenance",
+      "hint": "Les demandes apparaissent ici dès leur envoi.",
+      "filtered": "Aucune demande ne correspond à vos filtres"
+    },
+    "errors": {
+      "generic": "Impossible de charger les demandes de maintenance.",
+      "network": "Pas de connexion au serveur. Réessayez.",
+      "forbidden": "Vous n'avez pas accès aux demandes de maintenance.",
+      "rateLimited": "Trop de demandes. Patientez un instant puis réessayez."
+    },
+    "groups": {
+      "label": "Grouper par",
+      "none": "Aucun groupement",
+      "property": "Propriété",
+      "renter": "Locataire",
+      "noProperty": "Sans propriété",
+      "noRenter": "Sans locataire"
+    },
+    "sort": {
+      "newest": "Plus récentes",
+      "oldest": "Plus anciennes",
+      "label": "Trier"
+    },
+    "approve": {
+      "open": "Approuver {title}",
+      "title": "Approuver la demande",
+      "description": "Approuver cette demande de maintenance pour procéder à l'assignation.",
+      "notes": "Notes d'approbation (optionnel)",
+      "estimatedCost": "Coût estimé ({currency}, optionnel)",
+      "priorityOverride": "Modifier la priorité",
+      "noChange": "Aucun changement",
+      "confirm": "Approuver la demande",
+      "done": "Demande approuvée",
+      "priorityFailed": "La demande est approuvée, mais sa priorité n'a pas pu être modifiée.",
+      "notesTooLong": "La note doit faire moins de 1000 caractères.",
+      "costInvalid": "Saisissez un montant valide.",
+      "errors": {
+        "changed": "Cette demande ne peut plus être approuvée. Son statut est désormais : {status}.",
+        "forbidden": "Vous n'êtes pas autorisé à approuver les demandes.",
+        "notFound": "Cette demande n'existe plus.",
+        "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+        "rateLimited": "Trop de tentatives. Patientez un instant puis réessayez.",
+        "generic": "La demande n'a pas pu être approuvée. Réessayez."
+      }
+    },
+    "view": "Voir {title}",
+    "detail": {
+      "title": "Détails de la demande",
+      "back": "Retour aux demandes",
+      "loading": "Chargement de la demande",
+      "info": "Informations de la demande",
+      "place": "Bien et locataire",
+      "messages": "Communication",
+      "noMessages": "Aucun message pour le moment.",
+      "internal": "Interne",
+      "noLease": "Aucun bail actif trouvé",
+      "noRenter": "Aucune information sur le locataire",
+      "progress": "Chronologie du statut",
+      "actionsError": "Les actions disponibles n'ont pas pu être chargées.",
+      "closed": {
+        "rejected": "Cette demande a été rejetée.",
+        "cancelled": "Cette demande a été annulée."
+      },
+      "fields": {
+        "category": "Catégorie",
+        "priority": "Priorité",
+        "location": "Emplacement",
+        "accessInstructions": "Instructions d'accès",
+        "requestedDate": "Date de demande",
+        "preferredDate": "Date préférée",
+        "preferredTime": "Heure préférée",
+        "estimatedCost": "Coût estimé",
+        "actualCost": "Coût réel",
+        "approvedAt": "Approuvé le",
+        "completedAt": "Terminé le",
+        "contractor": "Prestataire",
+        "completionNotes": "Notes de complétion",
+        "updatedAt": "Dernière mise à jour",
+        "requestId": "ID de la demande"
+      },
+      "errors": {
+        "notFound": "Cette demande de maintenance n'existe pas.",
+        "forbidden": "Vous n'êtes pas autorisé à voir cette demande.",
+        "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+        "rateLimited": "Trop de tentatives. Patientez un instant puis réessayez.",
+        "generic": "La demande n'a pas pu être chargée."
+      },
+      "attachments": "Pièces jointes",
+      "noAttachments": "Aucune pièce jointe",
+      "nobodyAssigned": "Cette demande est marquée comme assignée, mais aucun prestataire n'y est enregistré.",
+      "cannotStart": "Les travaux ne peuvent pas encore démarrer : le serveur propose la planification pour cette demande mais la refuse."
+    },
+    "action": {
+      "back": "Retour",
+      "reasonRequired": "Saisissez une raison.",
+      "reasonTooLong": "La raison doit faire moins de 500 caractères.",
+      "start_review": {
+        "button": "Démarrer la révision",
+        "title": "Démarrer la révision",
+        "description": "Commencer la révision de cette demande de maintenance pour évaluer sa validité et sa priorité.",
+        "confirm": "Démarrer la révision",
+        "done": "Révision démarrée"
+      },
+      "start_assessment": {
+        "button": "Démarrer l'évaluation",
+        "title": "Démarrer l'évaluation",
+        "description": "Démarrer une évaluation détaillée de cette demande pour déterminer les travaux et coûts requis.",
+        "confirm": "Démarrer l'évaluation",
+        "done": "Évaluation démarrée"
+      },
+      "approve": {
+        "button": "Approuver"
+      },
+      "resume": {
+        "button": "Reprendre",
+        "title": "Reprendre la demande",
+        "description": "Reprendre les travaux sur cette demande après une pause.",
+        "confirm": "Reprendre",
+        "done": "Demande reprise"
+      },
+      "put_on_hold": {
+        "button": "Mettre en pause",
+        "title": "Mettre la demande en pause",
+        "description": "Suspendre temporairement les travaux sur cette demande.",
+        "confirm": "Mettre en pause",
+        "done": "Demande mise en pause",
+        "reason": "Raison de la pause"
+      },
+      "reject": {
+        "button": "Rejeter",
+        "title": "Rejeter la demande",
+        "description": "Rejeter cette demande de maintenance avec une raison.",
+        "confirm": "Rejeter la demande",
+        "done": "Demande rejetée",
+        "reason": "Raison du rejet"
+      },
+      "cancel": {
+        "button": "Annuler la demande",
+        "title": "Annuler la demande",
+        "description": "Annuler cette demande de maintenance.",
+        "confirm": "Annuler la demande",
+        "done": "Demande annulée",
+        "reason": "Raison de l'annulation"
+      },
+      "errors": {
+        "changed": "Ce n'est plus possible : la demande a changé.",
+        "forbidden": "Vous n'êtes pas autorisé à faire cela.",
+        "notFound": "Cette demande n'existe plus.",
+        "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+        "rateLimited": "Trop de tentatives. Patientez un instant puis réessayez.",
+        "generic": "La demande n'a pas pu être mise à jour. Réessayez."
+      },
+      "start_work": {
+        "button": "Démarrer les travaux",
+        "title": "Démarrer les travaux",
+        "description": "Commencer les travaux sur cette demande de maintenance.",
+        "confirm": "Démarrer les travaux",
+        "done": "Travaux démarrés"
+      },
+      "require_follow_up": {
+        "button": "Nécessite un suivi",
+        "title": "Nécessite un suivi",
+        "description": "Marquer cette demande comme nécessitant des travaux de suivi supplémentaires.",
+        "confirm": "Nécessite un suivi",
+        "done": "Suivi demandé",
+        "reason": "Raison du suivi"
+      },
+      "assign": {
+        "button": "Assigner"
+      },
+      "complete": {
+        "button": "Compléter"
+      }
+    },
+    "create": {
+      "back": "Retour",
+      "title": "Créer une demande de maintenance",
+      "renterSection": "Identification du locataire",
+      "renterHelp": "Recherchez le locataire pour soumettre cette demande en son nom.",
+      "renter": "Locataire",
+      "renterPlaceholder": "Rechercher par nom, e-mail ou code locataire...",
+      "clearRenter": "Supprimer le locataire",
+      "leaseSection": "Propriété et bail",
+      "leaseHelp": "Sélectionnez le bail actif associé à cette demande de maintenance.",
+      "chooseRenterFirst": "Choisissez d'abord un locataire.",
+      "noLeases": "Aucun bail actif trouvé pour ce locataire. Vérifiez le locataire ou sélectionnez-en un autre.",
+      "leasesError": "Les baux n'ont pas pu être chargés.",
+      "unit": "Unité",
+      "noUnit": "Aucune unité précise",
+      "unitHelp": "Pré-rempli depuis le bail. Vous pouvez ajuster si le problème concerne une sous-unité spécifique.",
+      "photos": "Joindre des photos",
+      "photosHelp": "Ajoutez des photos du problème (optionnel)",
+      "drop": "Choisissez un fichier ou glissez-le ici.",
+      "photoRules": "JPEG, PNG, 10 Mo maximum. 5 photos au plus.",
+      "browse": "Parcourir",
+      "removePhoto": "Retirer {name}",
+      "photoRefused": {
+        "type": "Seules les photos JPEG et PNG peuvent être ajoutées.",
+        "size": "Chaque photo doit faire 10 Mo au plus.",
+        "count": "Vous pouvez ajouter 5 photos au plus."
+      },
+      "detailsSection": "Détails de la demande",
+      "optionsSection": "Options supplémentaires",
+      "select": "Sélectionner",
+      "fields": {
+        "title": "Titre de la demande",
+        "description": "Description",
+        "location": "Emplacement spécifique",
+        "category": "Catégorie",
+        "priority": "Priorité",
+        "preferredDate": "Date préférée",
+        "emergencyContact": "Contact d'urgence",
+        "warranty": "Problème de garantie"
+      },
+      "placeholders": {
+        "title": "ex: Robinet qui fuit dans la cuisine",
+        "description": "Fournissez une description détaillée du problème de maintenance...",
+        "location": "ex: Évier de cuisine, Salle de bain principale",
+        "emergencyContact": "Numéro de téléphone pour contact urgent"
+      },
+      "required": "Ce champ est obligatoire.",
+      "tooLong": "Ce texte est trop long.",
+      "renterRequired": "Choisissez un locataire.",
+      "leaseRequired": "Choisissez un bail.",
+      "done": "Demande créée",
+      "photosFailed": "La demande a été créée, mais les photos n'ont pas pu être envoyées.",
+      "errors": {
+        "invalid": "Veuillez vérifier tous les champs obligatoires et réessayer.",
+        "forbidden": "Vous n'êtes pas autorisé à créer des demandes.",
+        "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+        "rateLimited": "Trop de tentatives. Patientez un instant puis réessayez.",
+        "generic": "Échec de la création de la demande. Réessayez."
+      }
+    },
+    "assign": {
+      "title": "Assigner un prestataire",
+      "description": "Assigner cette demande à un prestataire pour exécution.",
+      "select": "Sélectionner un prestataire",
+      "none": "Aucun prestataire disponible. Enregistrez d'abord un prestataire.",
+      "loadError": "Les prestataires n'ont pas pu être chargés.",
+      "notes": "Notes d'assignation",
+      "required": "Choisissez un prestataire.",
+      "confirm": "Assigner le prestataire",
+      "done": "Prestataire assigné"
+    },
+    "complete": {
+      "title": "Compléter la demande",
+      "description": "Marquer cette demande de maintenance comme complétée.",
+      "notes": "Notes de complétion",
+      "notesPlaceholder": "Décrivez les travaux effectués...",
+      "notesRequired": "Décrivez les travaux effectués.",
+      "actualCost": "Coût réel ({currency}, optionnel)",
+      "confirm": "Marquer comme complétée",
+      "done": "Demande complétée"
+    },
+    "contractor": {
+      "title": "Enregistrer un prestataire",
+      "description": "Ajoutez un prestataire à qui confier ce travail.",
+      "company": "Entreprise",
+      "contact": "Nom du contact",
+      "businessType": "Type d'entreprise",
+      "types": {
+        "individual": "Individuel",
+        "corporation": "Société"
+      },
+      "email": "E-mail",
+      "phone": "Téléphone",
+      "specialties": "Spécialités",
+      "emergency": "Disponible pour les urgences 24h/24",
+      "emailInvalid": "Saisissez une adresse e-mail valide.",
+      "specialtyRequired": "Choisissez au moins une spécialité.",
+      "register": "Enregistrer",
+      "done": "Prestataire enregistré",
+      "errors": {
+        "exists": "Ce prestataire existe déjà.",
+        "generic": "Le prestataire n'a pas pu être enregistré. Vérifiez les informations et réessayez."
+      }
+    },
+    "attachments": {
+      "add": "Ajouter une pièce jointe",
+      "done": "Pièces jointes ajoutées",
+      "failed": "Les fichiers n'ont pas pu être envoyés. Réessayez.",
+      "type": "Seuls les fichiers JPEG, PNG et PDF peuvent être ajoutés.",
+      "size": "Chaque fichier doit faire 10 Mo au plus.",
+      "count": "Ajoutez 5 fichiers au plus à la fois."
+    }
+  },
+  "viewDetails": "Voir les détails",
+  "categoriesSummary": "{requests} demandes dans {categories} catégories",
+  "statusBreakdown": {
+    "title": "Demandes par statut",
+    "summary": "{done} demandes terminées sur {total}",
+    "submitted": "Soumises",
+    "inReview": "En cours d’examen",
+    "approved": "Approuvées",
+    "completed": "Terminées",
+    "other": "Autres",
+    "total": "Total des demandes"
+  }
+}
