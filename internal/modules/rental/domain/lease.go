@@ -962,7 +962,7 @@ func (l *Lease) AllPartiesSigned() bool {
 // HasParty checks if a renter is already a party to this lease
 func (l *Lease) HasParty(renterID domain.ID) bool {
 	for _, party := range l.Parties {
-		if party.RenterID == renterID && party.IsActive {
+		if !renterID.IsEmpty() && party.RenterID == renterID && party.IsActive {
 			return true
 		}
 	}

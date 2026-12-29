@@ -14,6 +14,7 @@ import (
 	taxRepositories "maagi/internal/modules/tax/infrastructure/repositories"
 	tenantDomain "maagi/internal/modules/tenant/domain"
 	sharedDomain "maagi/internal/shared/domain"
+	"maagi/internal/shared/infrastructure/database"
 )
 
 // withholding_request_wiring.go — the renter withholding proof service (property tax redesign §6.2) with
@@ -112,7 +113,14 @@ func buildWithholdingProofService(app *bootstrap.Application) *taxServices.Withh
 		taxRepositories.NewSqlcWithholdingProofRepository(app.PilotPgxPool),
 		taxRepositories.NewSqlcRentWithholdingReader(app.PilotPgxPool),
 		tenantCountryResolver(app),
-	).WithCredits(taxRepositories.NewSqlcTaxCreditRepository(app.PilotPgxPool))
+	).WithCredits(taxRepositories.NewSqlcTaxCreditRepository(app.PilotPgxPool)).
+		// Proofs listed in Part 3 of a recorded DGI statement are flagged (P0.5d2). The reader decrypts nothing, so
+		// the statement repository needs no encryptor here.
+		WithAppliedWithholdings(taxRepositories.NewSqlcDgiStatementRepository(app.PilotPgxPool, nil))
+	// A verified withholding credit takes over the opening payment a DGI account statement wrote for the same tax.
+	dossiers := taxRepositories.NewSqlcDossierRepository(app.PilotPgxPool)
+	svc = svc.WithOpeningPaymentReplacer(taxServices.NewTaxPaymentRecordService(dossiers, taxRepositories.NewSqlcTaxPaymentRecordRepository(app.PilotPgxPool),
+		taxRepositories.NewSqlcTaxPaymentAllocationRepository(app.PilotPgxPool), database.NewPgxTxManager(app.PilotPgxPool), nil))
 
 	tenantRepo, ok := app.RepositoryRegistry.Get("tenant.tenant").(tenantDomain.TenantRepository)
 	templates, tok := app.RepositoryRegistry.Get("documents.template").(documentsDomain.TemplateRepository)

@@ -28,4 +28,8 @@ type TaskTask struct {
 	UpdatedBy         pgtype.UUID        `json:"updated_by"`
 	ReminderSentAt    pgtype.Timestamptz `json:"reminder_sent_at"`
 	OverdueNotifiedAt pgtype.Timestamptz `json:"overdue_notified_at"`
+	Source            pgtype.Text        `json:"source"`
+	SourceKey         pgtype.Text        `json:"source_key"`
+	SourceParams      []byte             `json:"source_params"`
+	TimeSpentMinutes  pgtype.Int4        `json:"time_spent_minutes"`
 }

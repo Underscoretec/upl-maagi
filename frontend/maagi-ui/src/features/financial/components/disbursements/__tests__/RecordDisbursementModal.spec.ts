@@ -228,20 +228,17 @@ describe('RecordDisbursementModal', () => {
     expect(find(w, 'destination-option-va').attributes('aria-checked')).toBe('true')
   })
 
-  it('pays the tax authority an amount, with one id for the payee', async () => {
+  it('sends a payment to the tax authority to Pay tax instead of creating it itself', async () => {
     const w = mountModal()
     await flushPromises()
     await click(w, 'payee-type-tax_authority')
-    expect(enabled(w, 'disbursement-continue')).toBe(true)
-    await click(w, 'disbursement-continue')
-    expect(find(w, 'disbursement-funding-note').exists()).toBe(true)
-    await find(w, 'disbursement-amount').setValue(312000)
-    await click(w, 'method-check')
-    await click(w, 'disbursement-continue')
-    await click(w, 'disbursement-submit')
-    const input = mockCreate.mock.calls[0][0]
-    expect(input).toMatchObject({ payeeType: 'tax_authority', amount: { amount: 312000, currency: 'XOF' }, method: 'check' })
-    expect(input.payeeId).toMatch(/^[0-9a-f-]{36}$/)
+    expect(find(w, 'tax-authority-use-pay-tax').exists()).toBe(true)
+    // The generic form cannot continue or submit a tax authority payment.
+    expect(enabled(w, 'disbursement-continue')).toBe(false)
+    await click(w, 'open-pay-tax')
+    expect(w.emitted('payTax')).toHaveLength(1)
+    expect(w.emitted('update:modelValue')?.[0]).toEqual([false])
+    expect(mockCreate).not.toHaveBeenCalled()
   })
 
   it('needs a reason to pay anyone else', async () => {

@@ -59,7 +59,7 @@ const engagementJoinCols = `COALESCE(p.title, '') AS property_title, ` +
 	`COALESCE(p.district, '') AS property_district, ` +
 	`COALESCE(p.city, '') AS property_city, ` +
 	`COALESCE(NULLIF(o.company_name, ''), CONCAT(o.first_name, ' ', o.last_name)) AS owner_name, ` +
-	`COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') = 'individual' THEN NULLIF(o.salutation, '') END, '') AS owner_salutation`
+	`COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') IN ('individual', 'individual_enterprise') THEN NULLIF(o.salutation, '') END, '') AS owner_salutation`
 
 const engagementJoins = `LEFT JOIN property.properties p ON p.id = e.property_id ` +
 	`LEFT JOIN owner.owners o ON o.id = e.owner_id`

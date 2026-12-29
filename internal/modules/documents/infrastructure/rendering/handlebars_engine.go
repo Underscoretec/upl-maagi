@@ -2,6 +2,7 @@ package rendering
 
 import (
 	"fmt"
+	"reflect"
 	"regexp"
 	"strings"
 	"sync"
@@ -841,6 +842,10 @@ func (e *HandlebarsEngine) registerHelpers() {
 		case map[string]interface{}:
 			return len(v)
 		default:
+			// Typed slices and maps (the assemblers hand over []map[string]interface{}).
+			if rv := reflect.ValueOf(arr); rv.IsValid() && (rv.Kind() == reflect.Slice || rv.Kind() == reflect.Map) {
+				return rv.Len()
+			}
 			return 0
 		}
 	})

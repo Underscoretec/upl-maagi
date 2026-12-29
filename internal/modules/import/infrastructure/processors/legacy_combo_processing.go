@@ -20,6 +20,11 @@ func (p *LegacyComboImportProcessor) ProcessRecord(
 	tenantID, userID domain.ID,
 	options importDomain.ProcessOptions,
 ) (*importDomain.ProcessResult, error) {
+	// The agency's country vocabulary (categories, legal forms, labels) for this row's parsing.
+	ctx, err := p.vocabularyContext(ctx, tenantID)
+	if err != nil {
+		return nil, err
+	}
 	result := &importDomain.ProcessResult{
 		Success:  false,
 		Action:   importDomain.ImportActionFailed,
@@ -309,12 +314,6 @@ func (p *LegacyComboImportProcessor) processFullLease(
 					result.Metadata["tax_engagement_id"] = taxEngagementID.String()
 					p.noteEngagementCommission(*taxEngagementID, taxSpec)
 				}
-				if taxID := strings.TrimSpace(record["owner_tax_id"]); taxID != "" {
-					taxAccountID := p.ensurePropertyTaxAccountExists(ctx, ownerID, taxID, tenantID, userID)
-					if taxAccountID != nil {
-						result.Metadata["tax_account_id"] = taxAccountID.String()
-					}
-				}
 			}
 			if explicitTypes["sales"] {
 				salesEngagementID := p.ensureEngagementExists(ctx, ownerID, propertyID, engagementDomain.EngagementTypeSales, tenantID, userID, nil, engagementDomain.EngagementStatusActive)
@@ -322,6 +321,8 @@ func (p *LegacyComboImportProcessor) processFullLease(
 					result.Metadata["sales_engagement_id"] = salesEngagementID.String()
 				}
 			}
+			// The owner's tax number goes to its tax profile whatever the engagements.
+			p.recordOwnerTaxProfile(ctx, record, ownerID, tenantID, userID, result)
 		} else {
 			// Auto-derive engagement types (legacy behavior)
 			engagementID = p.ensureEngagementExists(ctx, ownerID, propertyID, engagementDomain.EngagementTypeRental, tenantID, userID, nil, fullLeaseRentalTargetStatus)
@@ -427,14 +428,14 @@ func (p *LegacyComboImportProcessor) processFullLease(
 			}
 		}
 
-		// Build display name with company-type awareness: companies/associations/
-		// governments store their identity in renter_company_name; first_name+last_name
+		// Build display name with company-type awareness: organisations store their
+		// identity in renter_company_name; first_name+last_name
 		// is blank for them. Without this branch, the renter_account row gets a blank
 		// renter_name and the Account Ledger UI shows an empty name. Bug observed in
 		// Butler Homes prod (2026-05-16).
-		renterType := strings.ToLower(strings.TrimSpace(record["renter_type"]))
+		renterType, _ := importRenterCategory(ctx, record["renter_type"])
 		var renterName string
-		if renterType == "company" || renterType == "association" || renterType == "government" {
+		if isOrganizationCategory(renterType) {
 			renterName = strings.TrimSpace(record["renter_company_name"])
 		}
 		if renterName == "" {

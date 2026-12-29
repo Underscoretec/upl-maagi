@@ -59,7 +59,7 @@
 
         <section v-if="advance.reason || advance.agreement_note">
           <h3 class="mb-2 text-sm font-semibold text-gray-900">{{ t('owner.advances.table.reason') }}</h3>
-          <p class="whitespace-pre-line text-sm text-gray-700">{{ advance.reason }}</p>
+          <p class="whitespace-pre-line text-sm text-gray-700">{{ advanceReason(advance) }}</p>
           <template v-if="advance.agreement_note">
             <h3 class="mb-2 mt-4 text-sm font-semibold text-gray-900">{{ t('owner.advances.record.agreementNote') }}</h3>
             <p class="whitespace-pre-line text-sm text-gray-700">{{ advance.agreement_note }}</p>
@@ -142,7 +142,7 @@ const props = defineProps<{ advance: OwnerAdvance | null; canAct: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'changed'): void }>()
 
 const { t, te } = useI18n()
-const { statusClass, statusLabel, kindLabel, fundingLabel, recoveryLabel, recoupmentLabel } = useAdvanceLabels()
+const { advanceReason, statusClass, statusLabel, kindLabel, fundingLabel, recoveryLabel, recoupmentLabel } = useAdvanceLabels()
 
 const recoveries = ref<AdvanceRecoupment[]>([])
 const loadingRecoveries = ref(false)

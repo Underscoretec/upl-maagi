@@ -12,6 +12,36 @@
       paid and posts the bill's payment; cancelling or failing it releases the bills. It is paid in one go
       (`POST /disbursements/{id}/payments` is refused with DISBURSEMENT_PAYS_BILLS_IN_FULL).
 
+      The tax authority is paid at one of its accounting posts (`accounting_post`, a code from `GET /tax/authority`).
+      The server sets `payee_id` to the post's stable payee id (derived from the agency and the post code; without
+      a post, the authority's own), whatever id was sent, so every payment to a post shares one payee and its saved
+      account. The payee snapshot carries `accounting_post` and `accounting_post_name`. `accounting_post` is refused
+      for any other payee (ACCOUNTING_POST_ONLY_FOR_TAX_AUTHORITY); a code the country pack does not list is
+      TAX_AUTHORITY_POST_UNKNOWN.
+
+      A payment to the tax authority is made on the owners' behalf: `tax_allocations` is required for payee_type
+      `tax_authority` (TAX_ALLOCATIONS_REQUIRED) and refused for any other payee (TAX_ALLOCATIONS_ONLY_FOR_TAX_AUTHORITY).
+      Each allocation names one instalment (`obligation_id`, from `GET /tax/obligations?payable=true`), the part paid
+      from that owner's tax reserve (`from_reserve`) and the part the agency advances beyond it (`advance`, P0.4c;
+      TAX_PAYMENT_ADVANCE_NOT_AVAILABLE when advances are not wired). With an advance part, the draft requests one owner
+      advance per owner (agency-funded, approved like any advance, listed with `source` `tax_payment`); sending the
+      payment (`mark_deposited`) is refused while one waits for approval (TAX_PAYMENT_ADVANCE_PENDING, 409) or was
+      rejected (TAX_PAYMENT_ADVANCE_REJECTED, 409), pays them when it goes, and cancelling or failing the draft withdraws
+      them. `amount` must equal the sum (TAX_PAYMENT_AMOUNT_MISMATCH). In one
+      transaction the server locks the instalments (id order), then each owner's account (owner id order), and refuses
+      an instalment allocated above what it still owes after other open drafts (TAX_PAYMENT_OBLIGATION_OVERALLOCATED),
+      an instalment paid, cancelled or waived (TAX_PAYMENT_OBLIGATION_NOT_PAYABLE) or not found
+      (TAX_PAYMENT_OBLIGATION_NOT_FOUND), one in another currency (TAX_PAYMENT_CURRENCY_MISMATCH) or paid at another
+      accounting post than `accounting_post` (TAX_PAYMENT_MIXED_POSTS), and an owner's `from_reserve` total above that
+      owner's tax reserve less what other open drafts hold (TAX_PAYMENT_RESERVE_INSUFFICIENT). One payment per
+      accounting post. Sending it (`mark_deposited`) pays each allocation's reserve part out of the owner's reserve
+      (one owner ledger leg per allocation, category `owner_tax_reserve_payment`, keyed on the allocation), marks the
+      instalments paid or partial and posts the payment's ledger legs (category `tax_payment`, `from_reserve_amount`
+      in its metadata): agency cash out, and no agency cost for the part drawn from the reserves. A draft created
+      before allocations existed (none) still posts the whole amount as the agency's own cost. Cancelling or failing
+      it before it is sent releases the allocations. It is paid in one go (`POST /disbursements/{id}/payments` is
+      refused with DISBURSEMENT_PAYS_TAX_IN_FULL); its amount cannot be edited (TAX_PAYMENT_AMOUNT_MISMATCH).
+
       **Access**: Agency staff only. Operators with the `disbursements:write` permission.
 
       Spec source of truth: `docs/proposals/agency/payments/payment-center-disbursements.md` + `internal/modules/financial/domain/disbursement.go`.
@@ -52,6 +82,13 @@
                 description: "Approved bills (expenses) a vendor payment pays. Required for payee_type vendor; amount = their total."
               notes: {type: string}
               payee_name_hint: {type: string, description: "Display name for a payee with no record (tax_authority, other)."}
+              accounting_post: {type: string, maxLength: 64, description: "payee_type tax_authority only: the authority's accounting post paid (country pack code). The server derives payee_id from it."}
+              tax_allocations:
+                type: array
+                maxItems: 500
+                description: "payee_type tax_authority only (required for it): the instalments paid, on the owners' behalf. amount = the sum of from_reserve + advance."
+                items:
+                  $ref: ../components/schemas/financial.yaml#/TaxAllocationInput
     responses:
       '201':
         description: Created
@@ -59,8 +96,8 @@
           application/json:
             schema:
               $ref: ../components/schemas/common.yaml#/APIResponse
-      '400': {description: "Validation failed — INVALID_PAYEE_TYPE / INVALID_METHOD / AMOUNT_INVALID / CURRENCY_MISMATCH / DESTINATION_PAYEE_MISMATCH / VENDOR_BILLS_REQUIRED / BILLS_ONLY_FOR_VENDORS / BILL_NOT_FOUND / BILL_VENDOR_MISMATCH / BILL_CURRENCY_MISMATCH / BILL_AMOUNT_MISMATCH"}
-      '409': {description: "BILL_NOT_APPROVED / BILL_PAYMENT_IN_PROGRESS / INSUFFICIENT_CLEARED_FUNDS"}
+      '400': {description: "Validation failed — INVALID_PAYEE_TYPE / INVALID_METHOD / AMOUNT_INVALID / CURRENCY_MISMATCH / DESTINATION_PAYEE_MISMATCH / VENDOR_BILLS_REQUIRED / BILLS_ONLY_FOR_VENDORS / BILL_NOT_FOUND / BILL_VENDOR_MISMATCH / BILL_CURRENCY_MISMATCH / BILL_AMOUNT_MISMATCH / ACCOUNTING_POST_ONLY_FOR_TAX_AUTHORITY / TAX_AUTHORITY_POST_UNKNOWN / TAX_AUTHORITY_POSTS_UNAVAILABLE / TAX_ALLOCATIONS_REQUIRED / TAX_ALLOCATIONS_ONLY_FOR_TAX_AUTHORITY / TAX_PAYMENT_INVALID_ALLOCATION / TAX_PAYMENT_AMOUNT_MISMATCH / TAX_PAYMENT_ADVANCE_NOT_AVAILABLE / TAX_PAYMENT_OBLIGATION_NOT_FOUND / TAX_PAYMENT_CURRENCY_MISMATCH / TAX_PAYMENT_MIXED_POSTS / TAX_PAYMENT_UNAVAILABLE / INVALID_OBLIGATION_ID"}
+      '409': {description: "BILL_NOT_APPROVED / BILL_PAYMENT_IN_PROGRESS / INSUFFICIENT_CLEARED_FUNDS / TAX_PAYMENT_OBLIGATION_OVERALLOCATED / TAX_PAYMENT_OBLIGATION_NOT_PAYABLE / TAX_PAYMENT_RESERVE_INSUFFICIENT"}
       '401': {description: Unauthorized}
       '403': {description: Forbidden}
       '404': {description: "DESTINATION_NOT_FOUND"}
@@ -69,7 +106,7 @@
 
   get:
     summary: List disbursements
-    description: "Filter by payee_type, payee_id, status (one, or several separated by commas: the Payment Center asks for draft,pending_signature,deposited on Payables and confirmed,cancelled,failed on History; confirmed is Paid, the end of a payout), method, date range, amount range, q (notes substring). Paginated (page_size capped at 100). The response adds `amount_total` (minor units, every row matching the filters, not just the page) and `currency`. Each item carries `funding` (DisbursementFunding): where the money comes from (owner_funds for an owner, deposit for a renter refund, tax_withheld for the tax authority, agency_funds otherwise), the agency advance paid with it and its batch. A vendor payment also carries `bills`: the bills it pays (expense_id, reference, description, amount in minor units, currency, expense_status, released — true once the payment was cancelled or failed)."
+    description: "Filter by payee_type, payee_id, status (one, or several separated by commas: the Payment Center asks for draft,pending_signature,deposited on Payables and confirmed,cancelled,failed on History; confirmed is Paid, the end of a payout), method, date range, amount range, q (notes substring). Paginated (page_size capped at 100). The response adds `amount_total` (minor units, every row matching the filters, not just the page) and `currency`. Each item carries `funding` (DisbursementFunding): where the money comes from (owner_funds for an owner, deposit for a renter refund, tax_reserve for the tax authority (the owners' tax reserves), agency_funds otherwise), the agency advance paid with it and its batch. A vendor payment also carries `bills`: the bills it pays (expense_id, reference, description, amount in minor units, currency, expense_status, released — true once the payment was cancelled or failed)."
     parameters:
     - {name: payee_type, in: query, schema: {type: string, enum: [owner, vendor, renter, tax_authority, other]}}
     - {name: payee_id, in: query, schema: {type: string, format: uuid}}
@@ -99,7 +136,7 @@
 /disbursements/{id}:
   get:
     summary: Get disbursement
-    description: "The disbursement with its `funding` (DisbursementFunding), proof of payment (`deposit_reference`, `confirmation_reference`), `ledger_entries` (DisbursementLedgerEntry: the legs it and its partial payments posted) and `owner_statement` (DisbursementOwnerStatement: the owner's statement whose period contains the day the money left, or absent)."
+    description: "A payment to the tax authority also carries `tax_allocations` (TaxPaymentAllocation: the instalments it pays, released ones included, each with receipt_status and the DGI receipt that proves it: receipt_id, receipt_number). The disbursement with its `funding` (DisbursementFunding), proof of payment (`deposit_reference`, `confirmation_reference`), `ledger_entries` (DisbursementLedgerEntry: the legs it and its partial payments posted) and `owner_statement` (DisbursementOwnerStatement: the owner's statement whose period contains the day the money left, or absent)."
     parameters:
     - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
     responses:
@@ -139,6 +176,8 @@
       Reaching Paid raises `disbursement.paid`: an owner gets the agency's payout notice (email, SMS, WhatsApp).
 
       The `mark_deposited` transition emits exactly one `financial.transactions` row (category derived from `payee_type`: owner→`owner_period_payout`, vendor→`vendor_payment`, renter→`renter_refund`, tax_authority→`tax_payment`, other→`manual_adjustment`).
+
+      Payouts to a succession owner are held until its succession case is verified and its primary legal representative is verified: `mark_deposited` (and recording a payment) then gives `400` with `code: financial.disbursement.payout_held` and the reason (`succession_not_verified`, `representative_not_verified`) as message.
     parameters:
     - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
     requestBody:

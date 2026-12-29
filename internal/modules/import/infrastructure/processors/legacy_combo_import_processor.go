@@ -26,6 +26,8 @@ type PropertyTaxAccountService interface {
 	CreateAccount(ctx context.Context, req taxServices.CreatePropertyTaxAccountRequest, userID, tenantID domain.ID) (*taxServices.PropertyTaxAccountResponse, error)
 	ListByOwner(ctx context.Context, ownerID, tenantID domain.ID) ([]*taxServices.PropertyTaxAccountResponse, error)
 	SetAccountNumber(ctx context.Context, accountID, tenantID, userID domain.ID, req taxServices.SetAccountNumberRequest) (*taxServices.PropertyTaxAccountResponse, error)
+	// SetOwnerTaxSubcategory sets the owner's taxpayer subcategory (the kind of SCI), by code or label.
+	SetOwnerTaxSubcategory(ctx context.Context, tenantID, userID, ownerID domain.ID, subcategory string) error
 }
 
 // RenterAccountService interface for creating renter financial accounts
@@ -81,6 +83,7 @@ const (
 // This processor handles importing owners, properties with units, renters, and leases
 // from a single denormalized CSV file with free-form legacy identifiers
 type LegacyComboImportProcessor struct {
+	partyVocabularyAware
 	// Service dependencies
 	ownerServiceProvider      OwnerServiceProvider
 	ownerService              *ownerServices.OwnerServiceFacade

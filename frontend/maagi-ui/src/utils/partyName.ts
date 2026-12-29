@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { withSalutation } from '@/utils/salutation'
+import { isNaturalPersonCategory } from '@/utils/partyCategory'
 
 /**
  * How a renter, owner or prospect is named on screen. One rule everywhere:
@@ -41,7 +42,7 @@ type Translate = (key: string) => string
 /** True for a company, a trust or any party that is not one person. */
 export function isCompanyParty(p: PartyLike): boolean {
   const type = (p.renter_type ?? p.renterType ?? p.owner_type ?? p.ownerType ?? '').toLowerCase()
-  if (type) return type !== 'individual'
+  if (type) return !isNaturalPersonCategory(type)
   return !!(p.company_name ?? p.companyName)?.trim()
 }
 

@@ -15,6 +15,9 @@ import (
 const (
 	ErrCodeRentWithholdingNotAllowed  = "rental.lease.withholding_not_allowed"
 	ErrCodeRentWithholdingInvalidDate = "rental.lease.withholding_dates_invalid"
+	// ErrCodeRentWithholdingNeedsTaxNumber: the country requires the renter's tax number before the
+	// renter withholds.
+	ErrCodeRentWithholdingNeedsTaxNumber = "rental.lease.withholding_needs_tax_number"
 )
 
 // RentWithholding is the period during which the renter withholds. To is optional (open-ended).

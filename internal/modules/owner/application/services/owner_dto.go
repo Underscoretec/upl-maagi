@@ -1,6 +1,7 @@
 package services
 
 import (
+	ownerDomain "maagi/internal/modules/owner/domain"
 	"maagi/internal/shared/domain"
 	"time"
 )
@@ -14,10 +15,27 @@ type CreateOwnerRequest struct {
 	// Salutation / ManagerSalutation are title codes (mr, mrs, miss, dr, me, pr); empty = none.
 	Salutation        string `json:"salutation,omitempty"`
 	ManagerSalutation string `json:"manager_salutation,omitempty"`
+	// LegalForm is an organisation's legal form code (country pack legal forms); ignored for a person.
+	LegalForm string `json:"legal_form,omitempty"`
+	// PostalAddress is where mail is sent: the country pack's parts, or only the line (read with the
+	// pack's one-line reading). Optional.
+	PostalAddress *domain.PostalAddress `json:"postal_address,omitempty"`
+	// DisplayName is a curated name for screens; the legal name is kept for documents. Optional.
+	DisplayName string `json:"display_name,omitempty"`
+	// ManagerCapacity is in which capacity the manager (the legal representative) acts: a code of the
+	// country's representative_capacity list, or its label. Optional.
+	ManagerCapacity string `json:"manager_capacity,omitempty"`
+	// SuccessionImport is set by the imports for a succession owner: its case opens verified with its
+	// representative verified (no checks for migrated estates), with the deceased when given. Not exposed.
+	SuccessionImport *SuccessionOpening `json:"-"`
+	// TaxpayerSubcategory is the subcategory of the owner's tax profile (Côte d'Ivoire: the kind of SCI),
+	// checked by the country's tax rules.
+	TaxpayerSubcategory string `json:"taxpayer_subcategory,omitempty"`
 	Email          string                 `json:"email" validate:"required,email"`
 	Phone          string                 `json:"phone"`
 	SecondaryPhone string                 `json:"secondary_phone"`
-	OwnerType      string                 `json:"owner_type" validate:"required,oneof=individual company trust partnership joint_tenancy"`
+	// OwnerType is the owner's category: a code, an old code or a label of the agency's country.
+	OwnerType      string                 `json:"owner_type" validate:"required"`
 	Status         string                 `json:"status" validate:"required,oneof=active inactive pending"`
 	Address        *AddressRequest        `json:"address,omitempty"`
 	TaxInfo        *TaxInfoRequest        `json:"tax_info,omitempty"`
@@ -45,10 +63,30 @@ type UpdateOwnerRequest struct {
 	// nil leaves the value unchanged; "" clears it.
 	Salutation        *string `json:"salutation,omitempty"`
 	ManagerSalutation *string `json:"manager_salutation,omitempty"`
+	// LegalForm: nil leaves it unchanged; "" clears it.
+	LegalForm *string `json:"legal_form,omitempty"`
+	// PostalAddress: nil leaves it unchanged; an empty object clears it.
+	PostalAddress *domain.PostalAddress `json:"postal_address,omitempty"`
+	// DisplayName: nil leaves it unchanged; "" clears it.
+	DisplayName *string `json:"display_name,omitempty"`
+	// ManagerCapacity: nil leaves it unchanged; "" clears it.
+	ManagerCapacity *string `json:"manager_capacity,omitempty"`
+	// TaxManagementPreference is who handles the owner's property tax: owner, agency or exempt.
+	TaxManagementPreference *string `json:"tax_management_preference,omitempty"`
+	// DefaultCommissionType (percentage, fixed or tiered) and DefaultCommissionValue are the owner's
+	// default commission. nil leaves each unchanged.
+	DefaultCommissionType  *string  `json:"default_commission_type,omitempty"`
+	DefaultCommissionValue *float64 `json:"default_commission_value,omitempty"`
 	Email          *string                `json:"email,omitempty"`
 	Phone          *string                `json:"phone,omitempty"`
 	SecondaryPhone *string                `json:"secondary_phone,omitempty"`
 	Status         *string                `json:"status,omitempty"`
+	// OwnerType changes the owner's category; nil leaves it unchanged.
+	OwnerType      *string                `json:"owner_type,omitempty"`
+	// TaxID is the owner's tax number, kept on its tax profile; nil leaves it unchanged, "" clears it.
+	TaxID          *string                `json:"tax_id,omitempty"`
+	// TaxpayerSubcategory sets the tax profile's subcategory (the kind of SCI); nil leaves it, "" clears it.
+	TaxpayerSubcategory *string `json:"taxpayer_subcategory,omitempty"`
 	Address        *AddressRequest        `json:"address,omitempty"`
 	TaxInfo        *TaxInfoRequest        `json:"tax_info,omitempty"`
 	Metadata       map[string]interface{} `json:"metadata,omitempty"`
@@ -97,6 +135,13 @@ type OwnerResponse struct {
 	ManagerName        string                 `json:"manager_name,omitempty"`
 	Salutation         *string                `json:"salutation"`
 	ManagerSalutation  *string                `json:"manager_salutation"`
+	LegalForm          string                 `json:"legal_form"`
+	PostalAddress      *domain.PostalAddress  `json:"postal_address,omitempty"`
+	DisplayName        string                 `json:"display_name,omitempty"`
+	// TaxManagementPreference (owner, agency, exempt) and the default commission.
+	TaxManagementPreference string  `json:"tax_management_preference,omitempty"`
+	DefaultCommissionType   string  `json:"default_commission_type,omitempty"`
+	DefaultCommissionValue  float64 `json:"default_commission_value"`
 	Email              string                 `json:"email"`
 	Phone              string                 `json:"phone"`
 	SecondaryPhone     string                 `json:"secondary_phone,omitempty"`
@@ -111,6 +156,14 @@ type OwnerResponse struct {
 	InvitationError string `json:"invitation_error,omitempty"`
 	HasLinkedUser      bool                   `json:"has_linked_user"`
 	PropertiesCount    int64                  `json:"properties_count"`
+	// PrimaryContact is set by the owner directory list.
+	PrimaryContact *ownerDomain.PrimaryContact `json:"primary_contact,omitempty"`
+	// Set by the owner directory list (its optional columns): the owner's active engagement types
+	// (rental, tax, sales), its tax profile state (complete, incomplete, missing) and whether it has a payout
+	// account. Absent elsewhere.
+	EngagementTypes  []string `json:"engagement_types,omitempty"`
+	TaxProfileState  string   `json:"tax_profile_state,omitempty"`
+	HasPayoutAccount *bool    `json:"has_payout_account,omitempty"`
 	Address            *AddressResponse       `json:"address,omitempty"`
 	TaxInfo            *TaxInfoResponse       `json:"tax_info,omitempty"`
 	Metadata           map[string]interface{} `json:"metadata,omitempty"`
@@ -163,6 +216,8 @@ type CreateBankAccountRequest struct {
 	Currency          string `json:"currency,omitempty"`
 	IsPrimary         bool   `json:"is_primary"`
 	Notes             string `json:"notes,omitempty"`
+	// Label helps staff recognise the account ("Main account"); optional.
+	Label string `json:"label,omitempty"`
 }
 
 // UpdateBankAccountRequest represents the request to update a bank account
@@ -177,6 +232,7 @@ type UpdateBankAccountRequest struct {
 	Currency          *string `json:"currency,omitempty"`
 	IsPrimary         *bool   `json:"is_primary,omitempty"`
 	Notes             *string `json:"notes,omitempty"`
+	Label             *string `json:"label,omitempty"`
 }
 
 // BulkStatusUpdateRequest represents the request to update status for multiple owners
@@ -216,6 +272,7 @@ type BankAccountResponse struct {
 	IsVerified        bool      `json:"is_verified"`
 	Currency          string    `json:"currency"`
 	Notes             string    `json:"notes,omitempty"`
+	Label             string    `json:"label,omitempty"`
 	CreatedAt         time.Time `json:"created_at"`
 	UpdatedAt         time.Time `json:"updated_at"`
 }

@@ -74,7 +74,7 @@ test('the record form lists the pack tax centres and files the centre on the dec
   const centre = authority!.tax_centres[0]
 
   await signIn(page, session)
-  await page.goto('/property-tax/declarations')
+  await page.goto('/property-tax/declarations/records')
   await page.getByTestId('create-tax-record').click()
 
   const centres = page.getByTestId('record-tax-centre').locator('option:not([value=""])')

@@ -8,10 +8,14 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	rentalDomain "maagi/internal/modules/rental/domain"
+	rentalsqlc "maagi/internal/modules/rental/infrastructure/sqlc"
+	rentaldb "maagi/internal/modules/rental/infrastructure/sqlc/gen"
 	"maagi/internal/shared/domain"
 	"maagi/internal/shared/infrastructure/database"
+	"maagi/internal/shared/infrastructure/database/pgconv"
 )
 
 // lease_pgx_queries.go — completes the GORM-exit for LeaseRepositoryImpl. Reads
@@ -137,10 +141,11 @@ func (r *LeaseRepositoryImpl) oneLeaseBaseWithParties(ctx context.Context, tenan
 // leasePartyColumns is the explicit projection for rental.lease_parties; order
 // matches scanLeaseParty.
 const leasePartyColumns = `
-	id::text, tenant_id::text, lease_id::text, renter_id::text, role,
+	id::text, tenant_id::text, lease_id::text, COALESCE(renter_id::text, ''), role,
 	responsible_share, is_active, joined_at, left_at, COALESCE(leave_reason,''),
 	has_signed, signed_at, COALESCE(signature_url,''), COALESCE(notes,''),
-	created_by::text, updated_by::text, created_at, updated_at`
+	created_by::text, updated_by::text, created_at, updated_at,
+	COALESCE(salutation,''), COALESCE(full_name,''), COALESCE(phone,''), COALESCE(email,'')`
 
 // loadLeaseParties loads all parties for a lease (active or not), matching
 // GORM's Preload("Parties").
@@ -168,6 +173,7 @@ func scanLeaseParty(rows pgx.Rows) (rentalDomain.LeaseParty, error) {
 		idStr, tenantIDStr, leaseIDStr, renterIDStr, createdByStr string
 		updatedByStr                                              sql.NullString
 		role, leaveReason, signatureURL, notes                    string
+		salutation, fullName, phone, email                        string
 		responsibleShare                                          sql.NullInt32
 		isActive, hasSigned                                       bool
 		joinedAt, createdAt, updatedAt                            time.Time
@@ -178,6 +184,7 @@ func scanLeaseParty(rows pgx.Rows) (rentalDomain.LeaseParty, error) {
 		&responsibleShare, &isActive, &joinedAt, &leftAt, &leaveReason,
 		&hasSigned, &signedAt, &signatureURL, &notes,
 		&createdByStr, &updatedByStr, &createdAt, &updatedAt,
+		&salutation, &fullName, &phone, &email,
 	); err != nil {
 		return rentalDomain.LeaseParty{}, err
 	}
@@ -191,6 +198,10 @@ func scanLeaseParty(rows pgx.Rows) (rentalDomain.LeaseParty, error) {
 		Notes:        notes,
 		CreatedAt:    createdAt,
 		UpdatedAt:    updatedAt,
+		Salutation:   salutation,
+		FullName:     fullName,
+		Phone:        phone,
+		Email:        email,
 	}
 	var err error
 	if p.ID, err = domain.ParseID(idStr); err != nil {
@@ -202,8 +213,10 @@ func scanLeaseParty(rows pgx.Rows) (rentalDomain.LeaseParty, error) {
 	if p.LeaseID, err = domain.ParseID(leaseIDStr); err != nil {
 		return rentalDomain.LeaseParty{}, err
 	}
-	if p.RenterID, err = domain.ParseID(renterIDStr); err != nil {
-		return rentalDomain.LeaseParty{}, err
+	if renterIDStr != "" { // a named person party has no renter
+		if p.RenterID, err = domain.ParseID(renterIDStr); err != nil {
+			return rentalDomain.LeaseParty{}, err
+		}
 	}
 	if p.CreatedBy, err = domain.ParseID(createdByStr); err != nil {
 		return rentalDomain.LeaseParty{}, err
@@ -544,4 +557,49 @@ func (r *LeaseRepositoryImpl) Search(ctx context.Context, criteria rentalDomain.
 			return r.hydrateLeaseOverridesFromStore(ctx, tx, out)
 		})
 	return out, err
+}
+
+// CreateLeaseParty inserts a party of a lease: a renter or a named person.
+func (r *LeaseRepositoryImpl) CreateLeaseParty(ctx context.Context, p *rentalDomain.LeaseParty) error {
+	return database.InTenantTx(ctx, r.pilotPool, p.TenantID.String(), database.UserRoleFromContext(ctx),
+		func(ctx context.Context, tx pgx.Tx) error {
+			params := rentaldb.InsertLeasePartyParams{
+				ID: pgconv.IDToPgUUID(p.ID), TenantID: pgconv.IDToPgUUID(p.TenantID), LeaseID: pgconv.IDToPgUUID(p.LeaseID),
+				Role: string(p.Role), IsActive: p.IsActive, JoinedAt: pgconv.PgTimestamptz(p.JoinedAt), CreatedBy: pgconv.IDToPgUUID(p.CreatedBy),
+				Notes: pgconv.PgText(p.Notes), Salutation: pgconv.PgText(p.Salutation), FullName: pgconv.PgText(p.FullName),
+				Phone: pgconv.PgText(p.Phone), Email: pgconv.PgText(p.Email),
+			}
+			if !p.RenterID.IsEmpty() {
+				params.RenterID = pgconv.IDToPgUUID(p.RenterID)
+			}
+			if p.ResponsibleShare != nil {
+				params.ResponsibleShare = pgtype.Int4{Int32: int32(*p.ResponsibleShare), Valid: true}
+			}
+			return rentalsqlc.NewQuerier(tx).InsertLeaseParty(ctx, params)
+		})
+}
+
+// UpdateLeasePartyDetails replaces a party's role, share, notes and person fields (found=false when the
+// party is not on the lease).
+func (r *LeaseRepositoryImpl) UpdateLeasePartyDetails(ctx context.Context, p *rentalDomain.LeaseParty) (bool, error) {
+	var found bool
+	err := database.InTenantTx(ctx, r.pilotPool, p.TenantID.String(), database.UserRoleFromContext(ctx),
+		func(ctx context.Context, tx pgx.Tx) error {
+			params := rentaldb.UpdateLeasePartyDetailsParams{
+				TenantID: pgconv.IDToPgUUID(p.TenantID), LeaseID: pgconv.IDToPgUUID(p.LeaseID), ID: pgconv.IDToPgUUID(p.ID),
+				Role: string(p.Role), UpdatedBy: pgconv.IDPtrToPgUUID(p.UpdatedBy), Notes: pgconv.PgText(p.Notes),
+				Salutation: pgconv.PgText(p.Salutation), FullName: pgconv.PgText(p.FullName), Phone: pgconv.PgText(p.Phone), Email: pgconv.PgText(p.Email),
+				HasSigned: p.HasSigned, SignatureUrl: pgconv.PgText(p.SignatureURL),
+			}
+			if p.SignedAt != nil {
+				params.SignedAt = pgconv.PgTimestamptz(*p.SignedAt)
+			}
+			if p.ResponsibleShare != nil {
+				params.ResponsibleShare = pgtype.Int4{Int32: int32(*p.ResponsibleShare), Valid: true}
+			}
+			n, err := rentalsqlc.NewQuerier(tx).UpdateLeasePartyDetails(ctx, params)
+			found = n > 0
+			return err
+		})
+	return found, err
 }

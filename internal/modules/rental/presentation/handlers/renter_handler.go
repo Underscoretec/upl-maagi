@@ -145,7 +145,7 @@ func (h *RenterProfileHandler) SetPublicInvitationDeps(
 var renterFilterConfig = query.FilterConfig{
 	Fields: map[string]query.FieldConfig{
 		"status":                 {Column: "status", Type: query.TypeString, Ops: []query.Operator{query.OpEq}},
-		"type":                   {Column: "renter_type", Type: query.TypeEnum, Ops: []query.Operator{query.OpEq}, EnumValues: []string{"individual", "company", "association", "government"}},
+		"type":                   {Column: "renter_type", Type: query.TypeEnum, Ops: []query.Operator{query.OpEq}, EnumValues: domain.RenterCategories},
 		"verification_status":    {Column: "verification_status", Type: query.TypeString, Ops: []query.Operator{query.OpEq}},
 		"id_verification_status": {Column: "id_verification_status", Type: query.TypeString, Ops: []query.Operator{query.OpEq}},
 	},

@@ -35,6 +35,26 @@ TaxFundingPlanVersion:
     superseded_at: {type: string, format: date-time}
     terminated_at: {type: string, format: date-time}
     termination_reason: {type: string}
+    reserve_release:
+      $ref: '#/TaxFundingPlanReserveRelease'
+TaxFundingPlanReserveRelease:
+  type: object
+  description: What a year close (release_reserve) or a termination released from the plan's tax reserve to the owner's available funds. Present only on the response of those actions.
+  properties:
+    kind: {type: string, enum: [year_close, termination]}
+    released_amount: {type: integer, format: int64, description: "Minor units given back to the owner's available funds"}
+    held_back_amount: {type: integer, format: int64, description: "Minor units that stay reserved because they cover obligations still unpaid"}
+    currency: {type: string, example: XOF}
+    replayed: {type: boolean, description: "The release had already been posted"}
+TaxFundingPlanPeriod:
+  type: object
+  description: One month of one plan version under the deduction run.
+  properties:
+    version_id: {type: string, format: uuid}
+    period_start: {type: string, format: date, description: First day of the month}
+    planned_amount: {type: integer, format: int64, description: "What the plan targeted for the month (including a gap carried in under carry_forward)"}
+    set_aside_amount: {type: integer, format: int64, description: Put in the owner's tax reserve in the month}
+    shortfall_amount: {type: integer, format: int64, description: "The gap the month's last decision left: wanted but not funded by the owner's share. Caps and the reserve ceiling are not shortfalls"}
 TaxFundingPlan:
   type: object
   description: The owner-approved deduction plan for one owner and one tax mandate, with its versions (newest first).
@@ -46,6 +66,11 @@ TaxFundingPlan:
     created_at: {type: string, format: date-time}
     active_version_id: {type: string, format: uuid, description: "The version deductions run under; absent while the plan awaits the owner"}
     awaiting_owner: {type: boolean, description: A version is proposed and waits for the owner's sign-off}
+    reserve_held_amount: {type: integer, format: int64, description: "What the plan holds in the owner's tax reserve (single plan read only)"}
+    periods:
+      type: array
+      description: "Months the deduction ran or was missed, newest first, with the gap each left (single plan read only)"
+      items: {$ref: '#/TaxFundingPlanPeriod'}
     versions:
       type: array
       items: {$ref: '#/TaxFundingPlanVersion'}
@@ -66,3 +91,83 @@ TaxFundingPlanTerms:
     shortfall_rule: {type: string, enum: [request_funds, carry_forward, advance, owner_pays]}
     termination_handling: {type: string, enum: [release_to_owner, apply_to_obligations]}
     notes: {type: string}
+OwnerTaxPaid:
+  type: object
+  description: What is paid on an owner's tax file, by source. Minor units of the file's currency; total is their sum.
+  properties:
+    from_reserve: {type: integer, format: int64, description: "Paid by the agency from the owner's tax reserve (Payment Center payments sent)"}
+    by_owner: {type: integer, format: int64, description: "Paid by the owner directly"}
+    renter_withholding: {type: integer, format: int64, description: "Tax the renters withheld on the rent and paid for the owner (verified proofs, applied)"}
+    statement: {type: integer, format: int64, description: "What the DGI account statement or the opening position shows paid"}
+    total: {type: integer, format: int64}
+OwnerTaxPayment:
+  type: object
+  description: One payment on an owner's tax file, newest first.
+  properties:
+    id: {type: string, format: uuid}
+    date: {type: string, format: date-time}
+    amount: {type: integer, format: int64}
+    source: {type: string, enum: [agency, owner, renter_withholding, statement]}
+    instalment_number: {type: integer, description: "The instalment the payment paid, when it names one"}
+    receipt_status: {type: string, enum: [missing, received, verified, statement], description: "statement: backed by the DGI account statement"}
+    receipt_id: {type: string, format: uuid, description: "Present only when the receipt is verified; opens with GET /owners/me/tax/receipts/{id}/file"}
+OwnerTaxFile:
+  type: object
+  description: One of the authenticated owner's tax files, for a property (or taxable asset) and a fiscal year.
+  properties:
+    id: {type: string, format: uuid}
+    fiscal_year: {type: integer}
+    asset_label: {type: string}
+    property_label: {type: string, description: "The first property of the asset, else the asset's label"}
+    currency: {type: string, example: XOF}
+    assessed: {type: integer, format: int64, description: "What the DGI assessed (its notices, not cancelled), minor units"}
+    paid: {$ref: '#/OwnerTaxPaid'}
+    remaining: {type: integer, format: int64, description: "What is still owed, minor units"}
+    next_due:
+      type: object
+      description: The next instalment to pay; absent when nothing is left.
+      properties:
+        due_date: {type: string, format: date-time}
+        amount: {type: integer, format: int64}
+    payments:
+      type: array
+      items: {$ref: '#/OwnerTaxPayment'}
+OwnerTaxReceiptFile:
+  type: object
+  properties:
+    url: {type: string, description: "Presigned link to the receipt's file, as GET /files/{id}/url gives it"}
+    expires_in: {type: integer, description: Seconds}
+    number: {type: string, description: "The receipt's number as printed"}
+StatementPreviewMoney:
+  type: object
+  properties:
+    amount: {type: integer, format: int64, description: Minor units}
+    currency: {type: string, example: XOF}
+StatementPreviewPropertyTax:
+  type: object
+  description: The Property tax section of an owner statement preview. It only reports; the totals do not depend on it.
+  properties:
+    reserve:
+      type: object
+      description: "The owner's tax reserve over the period: opening + set_aside - paid - released = closing."
+      properties:
+        opening: {$ref: '#/StatementPreviewMoney'}
+        set_aside: {$ref: '#/StatementPreviewMoney'}
+        paid: {$ref: '#/StatementPreviewMoney'}
+        released: {$ref: '#/StatementPreviewMoney'}
+        closing: {$ref: '#/StatementPreviewMoney'}
+    payments:
+      type: array
+      description: One per tax payment of the period, oldest first.
+      items:
+        type: object
+        properties:
+          date: {type: string, description: DD/MM/YYYY}
+          paid_by: {type: string, enum: [agency, owner], description: "agency: from the owner's reserve; owner: paid by the owner"}
+          fiscal_year: {type: integer}
+          instalment_number: {type: integer}
+          instalment_count: {type: integer}
+          property: {type: string}
+          amount: {$ref: '#/StatementPreviewMoney'}
+          receipt_status: {type: string, enum: [missing, received, verified, statement]}
+          receipt_number: {type: string}

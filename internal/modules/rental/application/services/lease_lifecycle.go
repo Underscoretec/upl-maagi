@@ -332,20 +332,47 @@ func (s *LeaseService) RenewLease(ctx context.Context, leaseID domain.ID, req Re
 		return nil, fmt.Errorf("failed to create renewal lease: %w", err)
 	}
 
+	newLease.UnitID = existingLease.UnitID
+
+	// The renewal is a live lease: its property must still be under an active rental engagement, which it is
+	// linked to, as at creation.
+	if s.engagementChecker != nil {
+		status, found, err := s.engagementChecker.GetEngagementStatus(ctx, existingLease.PropertyID, tenantID, "rental")
+		if err != nil {
+			return nil, fmt.Errorf("failed to check engagement status: %w", err)
+		}
+		if !found {
+			return nil, ErrNoRentalEngagement
+		}
+		if status != "active" {
+			return nil, ErrCannotAttachLiveLeaseToClosedEngagement
+		}
+	}
+	if err := s.linkRentalEngagement(ctx, newLease, nil, true, tenantID); err != nil {
+		return nil, err
+	}
+
 	// Link the leases
-	existingLease.Renew(newLease.ID, renewedBy, req.NewEndDate)
+	if err := existingLease.Renew(renewedBy, newLease.ID, req.NewEndDate); err != nil {
+		return nil, err
+	}
 	newLease.RenewedFromLeaseID = &existingLease.ID
 
-	// Save both leases
-	if err := s.leaseRepo.Create(ctx, newLease); err != nil {
-		return nil, fmt.Errorf("failed to create renewal lease: %w", err)
+	// Both leases and rental.lease.created of the new one are saved together.
+	if err := s.persistLeaseWithOverrideSync(ctx, tenantID, newLease, func(c context.Context) error {
+		if err := s.leaseRepo.Create(c, newLease); err != nil {
+			return fmt.Errorf("failed to create renewal lease: %w", err)
+		}
+		if err := s.leaseRepo.Update(c, existingLease); err != nil {
+			return fmt.Errorf("failed to update existing lease: %w", err)
+		}
+		if s.outboxStore == nil {
+			return nil
+		}
+		return s.outboxStore.SaveEventCtx(c, buildLeaseCreatedEvent(newLease, renewedBy))
+	}); err != nil {
+		return nil, err
 	}
-
-	if err := s.leaseRepo.Update(ctx, existingLease); err != nil {
-		return nil, fmt.Errorf("failed to update existing lease: %w", err)
-	}
-
-	// TODO: Publish lease renewed event when event interface is properly implemented
 
 	return &LeaseResponse{Lease: newLease}, nil
 }

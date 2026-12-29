@@ -73,7 +73,7 @@ func NewOwnerServiceWithCodeService(ownerRepo ownerDomain.OwnerRepository, owner
 func (s *OwnerService) CreateOwner(ctx context.Context, owner *ownerDomain.Owner) error {
 	// Validate domain rules
 	if err := owner.Validate(); err != nil {
-		return fmt.Errorf("validation failed: %w", err)
+		return fmt.Errorf("validation failed: %w: %w", ownerDomain.ErrInvalidOwner, err)
 	}
 
 	// Enforce the tenant's subscription-plan owner cap before creating. List with
@@ -251,7 +251,7 @@ func (s *OwnerService) GetOwnerWithRelations(ctx context.Context, tenantID, owne
 func (s *OwnerService) UpdateOwner(ctx context.Context, owner *ownerDomain.Owner) error {
 	// Validate domain rules
 	if err := owner.Validate(); err != nil {
-		return fmt.Errorf("validation failed: %w", err)
+		return fmt.Errorf("validation failed: %w: %w", ownerDomain.ErrInvalidOwner, err)
 	}
 
 	// Check if owner exists
@@ -343,6 +343,15 @@ func (s *OwnerService) DeleteOwner(ctx context.Context, tenantID, ownerID domain
 }
 
 // ListOwners retrieves a paginated list of owners
+// OwnerSummary counts the agency's whole owner portfolio.
+func (s *OwnerService) OwnerSummary(ctx context.Context, tenantID domain.ID) (*ownerDomain.OwnerSummary, error) {
+	repo, ok := s.ownerRepo.(ownerDomain.OwnerDirectoryRepository)
+	if !ok {
+		return nil, fmt.Errorf("owner portfolio counts are not available")
+	}
+	return repo.Summary(ctx, tenantID)
+}
+
 func (s *OwnerService) ListOwners(ctx context.Context, tenantID domain.ID, filters ownerDomain.OwnerFilters) (*ownerDomain.PaginatedOwners, error) {
 	// Set default values for pagination
 	if filters.Page <= 0 {
@@ -565,7 +574,7 @@ func (s *OwnerService) ValidateOwnerBankAccountSetup(ctx context.Context, tenant
 
 // isSameOwnerIdentity checks if two owners have the same identity based on name
 // For individual owners: first_name + last_name must match
-// For company/joint_tenancy: company_name must match
+// For an organisation: company_name must match
 func (s *OwnerService) isSameOwnerIdentity(existing, new *ownerDomain.Owner) bool {
 	// Normalize strings for comparison (case-insensitive, trimmed)
 	normalizeStr := func(str string) string {
@@ -573,7 +582,7 @@ func (s *OwnerService) isSameOwnerIdentity(existing, new *ownerDomain.Owner) boo
 	}
 
 	// Determine if the new owner is individual or non-individual
-	isIndividual := new.OwnerType == "" || new.OwnerType == "individual"
+	isIndividual := new.IsPerson()
 
 	if isIndividual {
 		// For individual owners: match on first_name + last_name
@@ -581,6 +590,6 @@ func (s *OwnerService) isSameOwnerIdentity(existing, new *ownerDomain.Owner) boo
 			normalizeStr(existing.LastName) == normalizeStr(new.LastName)
 	}
 
-	// For company, trust, partnership, joint_tenancy: match on company_name
+	// For an organisation: match on company_name
 	return normalizeStr(existing.CompanyName) == normalizeStr(new.CompanyName)
 }

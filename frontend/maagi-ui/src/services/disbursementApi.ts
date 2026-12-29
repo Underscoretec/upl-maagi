@@ -13,6 +13,7 @@
 
 import { apiClient, handleApiResponse } from './apiClient'
 import type { ApiResponse } from '@/types/api'
+import type { TaxAllocationInput, TaxPaymentAllocation } from './taxPaymentApi'
 
 // ─── Enum types ───────────────────────────────────────────────────────────────
 
@@ -63,7 +64,7 @@ export interface MoneyLike {
 
 /** Where the money for a disbursement comes from; filled on list reads. Advance is minor units. */
 export interface DisbursementFunding {
-  source: 'owner_funds' | 'agency_funds' | 'deposit' | 'tax_withheld'
+  source: 'owner_funds' | 'agency_funds' | 'deposit' | 'tax_reserve'
   advance: number
   advanceStatus: string
   batchId: string | null
@@ -131,6 +132,8 @@ export interface Disbursement {
   ownerStatement: DisbursementOwnerStatement | null
   /** Bills a vendor payment pays (released ones included, flagged). */
   bills: DisbursementBill[]
+  /** Tax instalments a payment to the tax authority pays (released ones included). */
+  taxAllocations: TaxPaymentAllocation[]
 }
 
 /** A bill a vendor payment pays. `amount` in minor units. */
@@ -159,6 +162,10 @@ export interface CreateDisbursementInput {
   payeeNameHint?: string
   /** Approved bills a vendor payment pays (required for a vendor); amount = their total. */
   billIds?: string[]
+  /** Tax authority only: the accounting post paid (country pack code); the server derives the payee from it. */
+  accountingPost?: string
+  /** Tax authority only: the instalments paid and what each takes from the owner's reserve. */
+  taxAllocations?: TaxAllocationInput[]
 }
 
 export interface DisbursementFilters {
@@ -336,6 +343,7 @@ function toDisbursement(raw: Record<string, unknown>): Disbursement {
           released: b.released === true,
         }))
       : [],
+    taxAllocations: (raw.tax_allocations as TaxPaymentAllocation[] | null | undefined) ?? [],
     ownerStatement: raw.owner_statement
       ? {
           id: ((raw.owner_statement as Record<string, unknown>).id as string) ?? '',
@@ -425,6 +433,8 @@ class DisbursementApi {
     if (input.notes !== undefined) wireBody.notes = input.notes
     if (input.payeeNameHint !== undefined) wireBody.payee_name_hint = input.payeeNameHint
     if (input.billIds?.length) wireBody.bill_ids = input.billIds
+    if (input.accountingPost) wireBody.accounting_post = input.accountingPost
+    if (input.taxAllocations?.length) wireBody.tax_allocations = input.taxAllocations
 
     const response = await apiClient.post<ApiResponse<Record<string, unknown>>>(
       this.baseUrl,

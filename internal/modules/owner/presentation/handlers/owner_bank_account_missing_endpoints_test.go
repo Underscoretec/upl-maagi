@@ -15,6 +15,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	ownerDomain "maagi/internal/modules/owner/domain"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -81,7 +82,13 @@ func (s *stubOwnerService) UpdateOwner(_ context.Context, _ domain.ID, _ service
 func (s *stubOwnerService) DeleteOwner(_ context.Context, _ domain.ID, _ string, _, _ domain.ID) error {
 	return nil
 }
-func (s *stubOwnerService) ListOwnersByType(_ context.Context, _ domain.ID, _, _ int, _, _, _, _, _ string) (*services.OwnersResponse, error) {
+func (s *stubOwnerService) ListOwnerDirectory(_ context.Context, _ domain.ID, _ services.OwnerDirectoryQuery) (*services.OwnersResponse, error) {
+	return nil, nil
+}
+func (s *stubOwnerService) OwnerSummary(_ context.Context, _ domain.ID) (*ownerDomain.OwnerSummary, error) {
+	return nil, nil
+}
+func (s *stubOwnerService) ListOwners(_ context.Context, _ domain.ID, _, _ int, _, _, _, _ string) (*services.OwnersResponse, error) {
 	return &services.OwnersResponse{}, nil
 }
 func (s *stubOwnerService) SendOwnerInvitation(_ context.Context, _, _, _ domain.ID) error {
@@ -334,4 +341,8 @@ func TestDeleteOwner_ActiveProperties_Returns409(t *testing.T) {
 
 	require.Equal(t, http.StatusConflict, w.Code,
 		"owner delete with active properties must be 409, not 500")
+}
+
+func (s *stubOwnerService) ListOwnersByType(_ context.Context, _ domain.ID, _, _ int, _, _, _, _, _ string) (*services.OwnersResponse, error) {
+	return nil, nil
 }

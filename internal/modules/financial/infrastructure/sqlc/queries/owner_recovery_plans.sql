@@ -48,7 +48,7 @@ WHERE tenant_id = sqlc.arg(tenant_id) AND id = sqlc.arg(id) AND status IN ('requ
 -- Plans, newest first (where each stands is worked out from its instalments in the service).
 SELECT p.id, p.owner_id,
        COALESCE(oa.owner_name, '')::text AS owner_name,
-       COALESCE(CASE WHEN COALESCE(NULLIF(own.owner_type, ''), 'individual') = 'individual' THEN NULLIF(own.salutation, '') END, '')::text AS owner_salutation,
+       COALESCE(CASE WHEN COALESCE(NULLIF(own.owner_type, ''), 'individual') IN ('individual', 'individual_enterprise') THEN NULLIF(own.salutation, '') END, '')::text AS owner_salutation,
        p.currency, p.total_amount, p.debt_amount, p.agreement_ref, p.notes,
        p.status::text AS status,
        p.created_at,

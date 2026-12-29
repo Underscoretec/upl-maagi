@@ -176,3 +176,80 @@ func TestCommissionResolver_Commission_UsesLeaseRent(t *testing.T) {
 		t.Fatalf("tiered, no lease: got %d, want 24000", got)
 	}
 }
+
+type fakeLeaseScope struct{ unitID, engagementID *sharedDomain.ID }
+
+func (f fakeLeaseScope) LeaseScope(context.Context, sharedDomain.ID, sharedDomain.ID) (*sharedDomain.ID, *sharedDomain.ID, error) {
+	return f.unitID, f.engagementID, nil
+}
+
+type fakeLeasePropertyReader struct{ propertyID *sharedDomain.ID }
+
+func (f fakeLeasePropertyReader) LeasePropertyID(context.Context, sharedDomain.ID, sharedDomain.ID) (*sharedDomain.ID, error) {
+	return f.propertyID, nil
+}
+
+// TestCommissionResolver_CompletesTheChainFromTheLease pins that a caller passing only the lease (the credit,
+// deposit and schedule-mode paths) matches the lease's unit and engagement rules like the rent poster.
+func TestCommissionResolver_CompletesTheChainFromTheLease(t *testing.T) {
+	tenantID, leaseID, unitID, engagementID, propertyID := sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.NewID(), sharedDomain.NewID()
+	agency := rule(domain.CommissionScopeTenant, nil, 0)
+	engagement := rule(domain.CommissionScopeEngagement, pid(engagementID), 800)
+	unit := rule(domain.CommissionScopeUnit, pid(unitID), 500)
+	ctx, now := context.Background(), time.Now()
+
+	plain := NewCommissionResolver(staticReader{agency, engagement})
+	got, err := plain.Resolve(ctx, tenantID, domain.CommissionScopeChain{LeaseID: &leaseID}, domain.CommissionKindManagement, now)
+	if err != nil || got != agency {
+		t.Fatalf("without the lease lookups only the agency rule matches: got %+v, %v", got, err)
+	}
+
+	completing := NewCommissionResolver(staticReader{agency, engagement}).
+		WithLeaseScope(fakeLeaseScope{unitID: &unitID, engagementID: &engagementID}, fakeLeasePropertyReader{propertyID: &propertyID})
+	if got, _ := completing.Resolve(ctx, tenantID, domain.CommissionScopeChain{LeaseID: &leaseID}, domain.CommissionKindManagement, now); got != engagement {
+		t.Fatalf("the lease's engagement rule wins over the agency default: got %+v", got)
+	}
+
+	withUnit := NewCommissionResolver(staticReader{agency, engagement, unit}).
+		WithLeaseScope(fakeLeaseScope{unitID: &unitID, engagementID: &engagementID}, nil)
+	if got, _ := withUnit.Resolve(ctx, tenantID, domain.CommissionScopeChain{LeaseID: &leaseID}, domain.CommissionKindManagement, now); got != unit {
+		t.Fatalf("the unit rule wins over the engagement rule: got %+v", got)
+	}
+
+	property := rule(domain.CommissionScopeProperty, pid(propertyID), 700)
+	withProperty := NewCommissionResolver(staticReader{agency, property}).WithLeaseScope(nil, fakeLeasePropertyReader{propertyID: &propertyID})
+	if got, _ := withProperty.Resolve(ctx, tenantID, domain.CommissionScopeChain{LeaseID: &leaseID}, domain.CommissionKindManagement, now); got != property {
+		t.Fatalf("the lease's property rule matches: got %+v", got)
+	}
+}
+
+// TestCommissionResolver_CommissionForInvoice pins fixed proration on the invoice's own monthly rent and the cap.
+func TestCommissionResolver_CommissionForInvoice(t *testing.T) {
+	tenantID, leaseID := sharedDomain.NewID(), sharedDomain.NewID()
+	ctx := context.Background()
+	fixed := &domain.CommissionRule{CalcType: domain.CommissionCalcFixed, Amount: &sharedDomain.Money{Amount: 40_000, Currency: "XOF"}}
+	// The lease's rent today differs from what the invoice billed: the invoice decides.
+	r := NewCommissionResolver(&fakeCommissionRuleReader{}).WithLeaseRent(fakeLeaseRent{rent: 800_000, ok: true})
+
+	start, end := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, 3, 31, 0, 0, 0, 0, time.UTC)
+	quarter := &domain.Invoice{Type: domain.InvoiceTypeRental, LeaseID: &leaseID, PeriodStart: &start, PeriodEnd: &end,
+		Items: []domain.InvoiceItem{{Kind: domain.LineKindRent, TotalPrice: sharedDomain.Money{Amount: 1_500_000, Currency: "XOF"}}}}
+	if got := r.CommissionForInvoice(ctx, tenantID, fixed, quarter, 1_500_000); got != 120_000 {
+		t.Fatalf("a quarter paid in full earns three fees: got %d, want 120000", got)
+	}
+	if got := r.CommissionForInvoice(ctx, tenantID, fixed, quarter, 250_000); got != 20_000 {
+		t.Fatalf("half a month of that quarter earns half a fee: got %d, want 20000", got)
+	}
+
+	small := &domain.Invoice{Type: domain.InvoiceTypeRental, LeaseID: &leaseID,
+		Items: []domain.InvoiceItem{{Kind: domain.LineKindRent, TotalPrice: sharedDomain.Money{Amount: 30_000, Currency: "XOF"}}}}
+	if got := r.CommissionForInvoice(ctx, tenantID, fixed, small, 30_000); got != 30_000 {
+		t.Fatalf("the fee never exceeds the rent collected: got %d, want 30000", got)
+	}
+
+	// No invoice rent and an unknown lease rent: a small partial payment no longer earns the whole fee.
+	noRent := NewCommissionResolver(&fakeCommissionRuleReader{})
+	if got := noRent.Commission(ctx, tenantID, fixed, &leaseID, 10_000); got != 10_000 {
+		t.Fatalf("capped at the amount recovered: got %d, want 10000", got)
+	}
+}

@@ -73,6 +73,81 @@ PaginatedData:
       type: boolean
       description: Whether there is a previous page
       example: false
+TaxNumber:
+  type: [string, "null"]
+  maxLength: 40
+  description: |
+    Tax number of an owner or renter (Côte d'Ivoire: the NCC). Its label and format come from the agency's
+    country pack (UI schema `party_tax_identity`, field `tax_number`); a country without it accepts any
+    number up to 40 characters. Stored trimmed, upper case, with single spaces. A number that does not match
+    the country's format gives `400` with `code: invalid_tax_number`. On an update, omit it to leave it
+    unchanged and send an empty string to clear it.
+PostalAddress:
+  type: [object, "null"]
+  description: |
+    Where mail is sent: a post office box or a street address. `fields` are the parts the agency's
+    country pack names (UI schema `postal_address`; Côte d'Ivoire: kind po_box|street, line1, line2,
+    locality, and for an address abroad region, postal_code and country), `line` the printed address
+    built from the pack's format for the kind, one printed line per line ("\n"), empty lines dropped. A request sends
+    the parts, or only `line`, which is read with the pack's one-line reading. Parts the country does not
+    have, a missing required part, a part that does not match its pattern or a line that does not read give
+    `400` with `code: invalid_postal_address`. On an update, omit it to leave it unchanged and send `{}`
+    to clear it. Optional: the pack's `parties` say who is asked for it (Côte d'Ivoire: owners and
+    organisation renters).
+  properties:
+    fields:
+      type: object
+      additionalProperties: {type: string}
+      example: {kind: po_box, line1: 01 BP 2456, locality: Abidjan 01}
+    line:
+      type: string
+      example: 01 BP 2456 Abidjan 01
+LegalForm:
+  type: [string, "null"]
+  pattern: '^[a-z][a-z0-9_]{0,39}$'
+  description: |
+    Legal form of an organisation owner or renter: a code of the country pack's legal forms (UI schema
+    `business_registration`, field `legal_form`), such as `sarl`, `sas`, `gie`, `sci` or `other`. Requests
+    also accept labels ("S.C.I", "SARL", "Entreprise individuelle"). Always empty for a natural person. A
+    value that cannot be a code gives `400` with `code: invalid_legal_form`. On an update, omit it to leave
+    it unchanged and send an empty string to clear it.
+PartyCategory:
+  type: string
+  enum:
+  - individual
+  - individual_enterprise
+  - company
+  - nonprofit
+  - public_body
+  - other_organization
+  description: |
+    Category of a renter or prospect, shared with owners: a private individual, a sole proprietor
+    (entreprise individuelle; named like a person), a company, an association or NGO, a public institution,
+    or another organisation. Requests also accept the old codes `association` (nonprofit), `government`
+    (public_body) and `corporate` (company), and the French labels ("Particulier", "Société"...). An unknown
+    value gives `400` with `code: invalid_party_category`. The labels offered in a country come from the
+    `owner_category` and `renter_category` UI schemas.
+OwnerCategory:
+  type: string
+  enum:
+  - individual
+  - individual_enterprise
+  - company
+  - nonprofit
+  - public_body
+  - other_organization
+  - succession
+  - trust
+  - partnership
+  - joint_tenancy
+  description: |
+    Category of an owner: the party categories (see PartyCategory), plus `succession` (an estate: named by
+    its label in `company_name`, acting through its representative `manager_name`, which is required; it
+    gets a succession case and its payouts are held until the case and the representative are verified),
+    `joint_tenancy` (joint ownership, indivision — offered again, a category of its own beside succession),
+    and `trust` and `partnership`, kept for existing owners and not offered in Côte d'Ivoire. Natural persons
+    (`individual`, `individual_enterprise`) need first and last names; every other category needs
+    `company_name`. An unknown value gives `400` with `code: invalid_party_category`.
 Salutation:
   type: [string, "null"]
   enum:

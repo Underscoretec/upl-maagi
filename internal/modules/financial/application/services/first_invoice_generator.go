@@ -332,6 +332,10 @@ func buildFirstInvoiceDraft(in GenerateFirstInvoiceInput) (*domain.Invoice, erro
 	period := in.PeriodStart
 	inv.BillingRole = domain.BillingRoleFirst
 	inv.LeaseID = &lease
+	if !in.PropertyID.IsEmpty() {
+		propertyID := in.PropertyID
+		inv.PropertyID = &propertyID
+	}
 	inv.LeaseType = in.LeaseType
 	inv.Country = in.Country
 	inv.PeriodStart = &period

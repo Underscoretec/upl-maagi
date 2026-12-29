@@ -3,6 +3,8 @@ package services
 import (
 	"context"
 	"fmt"
+	"maagi/internal/shared/application/persistence"
+	"maagi/internal/shared/infrastructure/messaging/outbox"
 	"time"
 
 	salesDomain "maagi/internal/modules/sales/domain"
@@ -56,6 +58,14 @@ type CompleteViewingRequest struct {
 type SalesViewingService struct {
 	viewingRepo salesDomain.SalesViewingRepository
 	listingRepo salesDomain.SalesListingRepository
+	events      salesEvents // the aggregates' events go to the outbox with each save
+}
+
+// WithEvents wires the outbox the viewings' domain events are written to, in
+// the same transaction as each save. Returns the receiver.
+func (s *SalesViewingService) WithEvents(tx persistence.TxManager, w outbox.Writer) *SalesViewingService {
+	s.events = salesEvents{tx: tx, outbox: w}
+	return s
 }
 
 // NewSalesViewingService creates a new SalesViewingService.
@@ -107,13 +117,13 @@ func (s *SalesViewingService) ScheduleViewing(ctx context.Context, tenantID, use
 	}
 
 	// Save viewing
-	if err := s.viewingRepo.Create(ctx, viewing); err != nil {
+	if err := s.events.save(ctx, viewing, func(ctx context.Context) error { return s.viewingRepo.Create(ctx, viewing) }); err != nil {
 		return nil, fmt.Errorf("failed to create viewing: %w", err)
 	}
 
 	// Increment listing viewing count
 	listing.IncrementViewingCount()
-	if err := s.listingRepo.Update(ctx, listing); err != nil {
+	if err := s.events.save(ctx, listing, func(ctx context.Context) error { return s.listingRepo.Update(ctx, listing) }); err != nil {
 		return nil, fmt.Errorf("failed to update listing: %w", err)
 	}
 
@@ -140,7 +150,7 @@ func (s *SalesViewingService) ConfirmViewing(ctx context.Context, tenantID, view
 		return nil, err
 	}
 
-	if err := s.viewingRepo.Update(ctx, viewing); err != nil {
+	if err := s.events.save(ctx, viewing, func(ctx context.Context) error { return s.viewingRepo.Update(ctx, viewing) }); err != nil {
 		return nil, fmt.Errorf("failed to update viewing: %w", err)
 	}
 	return toViewingResponse(viewing), nil
@@ -157,7 +167,7 @@ func (s *SalesViewingService) CompleteViewing(ctx context.Context, tenantID, vie
 		return nil, err
 	}
 
-	if err := s.viewingRepo.Update(ctx, viewing); err != nil {
+	if err := s.events.save(ctx, viewing, func(ctx context.Context) error { return s.viewingRepo.Update(ctx, viewing) }); err != nil {
 		return nil, fmt.Errorf("failed to update viewing: %w", err)
 	}
 	return toViewingResponse(viewing), nil
@@ -174,7 +184,7 @@ func (s *SalesViewingService) CancelViewing(ctx context.Context, tenantID, viewi
 		return nil, err
 	}
 
-	if err := s.viewingRepo.Update(ctx, viewing); err != nil {
+	if err := s.events.save(ctx, viewing, func(ctx context.Context) error { return s.viewingRepo.Update(ctx, viewing) }); err != nil {
 		return nil, fmt.Errorf("failed to update viewing: %w", err)
 	}
 	return toViewingResponse(viewing), nil
@@ -191,7 +201,7 @@ func (s *SalesViewingService) MarkNoShow(ctx context.Context, tenantID, viewingI
 		return nil, err
 	}
 
-	if err := s.viewingRepo.Update(ctx, viewing); err != nil {
+	if err := s.events.save(ctx, viewing, func(ctx context.Context) error { return s.viewingRepo.Update(ctx, viewing) }); err != nil {
 		return nil, fmt.Errorf("failed to update viewing: %w", err)
 	}
 	return toViewingResponse(viewing), nil

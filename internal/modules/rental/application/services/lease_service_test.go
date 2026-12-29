@@ -39,6 +39,7 @@ type stubEngagementChecker struct {
 	statusResult string
 	foundResult  bool
 	statusErr    error
+	engagementID *domain.ID // what EngagementID returns when found
 }
 
 func (s *stubEngagementChecker) HasActiveEngagement(ctx context.Context, propertyID, tenantID domain.ID, engagementType string) (bool, error) {
@@ -50,6 +51,13 @@ func (s *stubEngagementChecker) HasActiveEngagement(ctx context.Context, propert
 
 func (s *stubEngagementChecker) GetEngagementStatus(_ context.Context, _, _ domain.ID, _ string) (string, bool, error) {
 	return s.statusResult, s.foundResult, s.statusErr
+}
+
+func (s *stubEngagementChecker) EngagementID(_ context.Context, _, _ domain.ID, _ string) (*domain.ID, error) {
+	if !s.foundResult {
+		return nil, s.statusErr
+	}
+	return s.engagementID, s.statusErr
 }
 
 // idPtr returns a pointer to the given domain.ID (helper for tests)
@@ -64,6 +72,7 @@ type LeaseServiceTestSuite struct {
 	suite.Suite
 	service      *LeaseService
 	leaseRepo    *MockLeaseRepository
+	partyWriter  *memoryLeasePartyWriter
 	renterRepo   *MockRenterProfileRepository
 	ctx          context.Context
 	tenantID     domain.ID
@@ -76,6 +85,8 @@ func (suite *LeaseServiceTestSuite) SetupTest() {
 	suite.leaseRepo = new(MockLeaseRepository)
 	suite.renterRepo = new(MockRenterProfileRepository)
 	suite.service = NewLeaseService(suite.leaseRepo, suite.renterRepo, nil, nil, nil)
+	suite.partyWriter = &memoryLeasePartyWriter{}
+	suite.service.WithLeasePartyWriter(suite.partyWriter)
 	suite.ctx = context.Background()
 	suite.tenantID = domain.NewID()
 	suite.userID = domain.NewID()
@@ -546,7 +557,6 @@ func (suite *LeaseServiceTestSuite) TestAddLeaseParty_CoRenter_DoesNotSyncRenter
 	coRenterID := domain.NewID()
 
 	suite.leaseRepo.On("GetByID", suite.ctx, lease.ID).Return(lease, nil)
-	suite.leaseRepo.On("Update", suite.ctx, mock.AnythingOfType("*domain.Lease")).Return(nil)
 
 	req := AddLeasePartyRequest{
 		RenterID: coRenterID,
@@ -560,7 +570,8 @@ func (suite *LeaseServiceTestSuite) TestAddLeaseParty_CoRenter_DoesNotSyncRenter
 	assert.NoError(suite.T(), err)
 	assert.NotNil(suite.T(), result)
 	assert.Nil(suite.T(), lease.RenterID, "RenterID should remain nil when adding non-primary party")
-	suite.leaseRepo.AssertExpectations(suite.T())
+	assert.Len(suite.T(), suite.partyWriter.created, 1, "the party is saved in its own table")
+	suite.leaseRepo.AssertNotCalled(suite.T(), "Update", mock.Anything, mock.Anything)
 }
 
 func (suite *LeaseServiceTestSuite) TestUpdateLeaseParty_PromoteToPrimary_SyncsRenterID() {
@@ -1688,4 +1699,22 @@ func (suite *LeaseServiceTestSuite) TestActivateLease_InvoiceMode_NoReaderWired_
 
 	assert.NoError(suite.T(), err)
 	require.NotNil(suite.T(), result)
+}
+
+func (suite *LeaseServiceTestSuite) TestAddLeaseParty_NamedPersonWhoIsNotARenter() {
+	lease := createDraftLeaseWithoutRenter(suite.propertyID, suite.tenantID, suite.userID)
+	suite.leaseRepo.On("GetByID", suite.ctx, lease.ID).Return(lease, nil)
+
+	result, err := suite.service.AddLeaseParty(suite.ctx, lease.ID, AddLeasePartyRequest{
+		Role: rentalDomain.PartyRoleOccupant, Salutation: "mr", FullName: "  Paul   Yao ", Phone: "+2250701020304",
+	}, suite.tenantID, suite.userID)
+	assert.NoError(suite.T(), err)
+	assert.Equal(suite.T(), "Paul Yao", result.Party.FullName)
+	assert.True(suite.T(), result.Party.RenterID.IsEmpty())
+	assert.Len(suite.T(), suite.partyWriter.created, 1)
+
+	_, err = suite.service.AddLeaseParty(suite.ctx, lease.ID, AddLeasePartyRequest{Role: rentalDomain.PartyRoleCoRenter, FullName: "Awa"}, suite.tenantID, suite.userID)
+	assert.Error(suite.T(), err, "a co-renter owes the rent: it must be a renter")
+	_, err = suite.service.AddLeaseParty(suite.ctx, lease.ID, AddLeasePartyRequest{Role: rentalDomain.PartyRoleAuthorizedSignatory}, suite.tenantID, suite.userID)
+	assert.Error(suite.T(), err, "a person needs a name")
 }

@@ -37,7 +37,7 @@
           :data-testid="`task-card-${task.id}`"
         >
           <div class="flex items-start justify-between gap-2">
-            <p class="text-sm font-medium text-gray-900 leading-snug">{{ task.title }}</p>
+            <p class="text-sm font-medium text-gray-900 leading-snug">{{ taskTitle(task, t) }}</p>
             <span
               v-if="priorityBadge(task)"
               class="shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide rounded px-1.5 py-0.5 border"
@@ -48,6 +48,18 @@
           </div>
 
           <p v-if="task.description" class="text-xs text-gray-500 line-clamp-2">{{ task.description }}</p>
+          <p
+            v-if="isSourcedTask(task) && task.status !== 'done'"
+            class="text-xs text-gray-500"
+            :data-testid="`task-closes-when-${task.id}`"
+          >
+            {{ taskClosesWhen(task, t) }}
+            <router-link
+              v-if="taskRecordLink(task)"
+              :to="taskRecordLink(task)!"
+              class="ml-1 font-medium text-blue-700 hover:text-blue-800"
+            >{{ t('home.myWork.taxTasks.open') }}</router-link>
+          </p>
 
           <div class="flex items-center flex-wrap gap-1.5">
             <span class="inline-flex items-center text-[11px] font-medium text-gray-600 bg-gray-100 rounded px-1.5 py-0.5">
@@ -95,6 +107,7 @@ import { useI18n } from 'vue-i18n'
 import { formatCalendarDate } from '@/utils/date'
 import type { Task, TaskStatus, TaskPriority } from '@/services/tasksApi'
 import Icon from '@/components/BaseIcon.vue'
+import { isSourcedTask, taskClosesWhen, taskRecordLink, taskTitle } from '../utils/taskDisplay'
 
 const props = defineProps<{
   tasks: Task[]
@@ -163,7 +176,13 @@ const isOverdue = (task: Task): boolean => {
 
 type Action = 'start' | 'complete' | 'snooze' | 'cancel' | 'reassign'
 
+// A task a module opened is completed and cancelled by that module only (its record decides when the work is done).
 const actionsFor = (task: Task): Action[] => {
+  const all = actionsByStatus(task)
+  return isSourcedTask(task) ? all.filter((a) => a !== 'complete' && a !== 'cancel') : all
+}
+
+const actionsByStatus = (task: Task): Action[] => {
   switch (task.status) {
     case 'open':
       return ['start', 'complete', 'reassign', 'snooze', 'cancel']

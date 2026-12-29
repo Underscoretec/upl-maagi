@@ -12,7 +12,8 @@ import (
 )
 
 // lease_rent_withholding_import.go — the lease imports read renter withholding at source (property tax
-// redesign §6.2) from two optional columns: withholds_tax (yes/no) and withholding_from (YYYY-MM-DD,
+// redesign §6.2) from two optional columns: withholds_tax (true/false; yes/no, oui/non and the VRAI/FAUX French
+// Excel writes are read too) and withholding_from (YYYY-MM-DD,
 // defaults to the lease start), also accepted with the lease_ prefix the combined import uses. Which renters may withhold is the country's rule; a row the rule refuses
 // still creates its lease, without withholding, and says why.
 
@@ -29,14 +30,14 @@ func importedRentWithholding(record map[string]string, leaseStart time.Time) (*r
 	}
 	raw := strings.ToLower(col("withholds_tax"))
 	switch raw {
-	case "", "no", "non", "n", "false", "0":
+	case "", "false", "no", "non", "n", "faux", "0":
 		if col("withholding_from") != "" {
-			return nil, fmt.Errorf("withholding_from is set but withholds_tax is not yes")
+			return nil, fmt.Errorf("withholding_from is set but withholds_tax is not true")
 		}
 		return nil, nil
-	case "yes", "oui", "y", "o", "true", "1":
+	case "true", "yes", "oui", "y", "o", "vrai", "1":
 	default:
-		return nil, fmt.Errorf("withholds_tax must be yes or no, got %q", col("withholds_tax"))
+		return nil, fmt.Errorf("withholds_tax must be true or false, got %q", col("withholds_tax"))
 	}
 	from := leaseStart
 	if v := col("withholding_from"); v != "" {
@@ -74,5 +75,6 @@ func createLeaseWithWithholding(ctx context.Context, svc leaseCreator, req renta
 
 func isRentWithholdingError(err error) bool {
 	var de *domain.DomainError
-	return errors.As(err, &de) && (de.Type == rentalServices.ErrCodeRentWithholdingNotAllowed || de.Type == rentalServices.ErrCodeRentWithholdingInvalidDate)
+	return errors.As(err, &de) && (de.Type == rentalServices.ErrCodeRentWithholdingNotAllowed || de.Type == rentalServices.ErrCodeRentWithholdingInvalidDate ||
+		de.Type == rentalServices.ErrCodeRentWithholdingNeedsTaxNumber)
 }

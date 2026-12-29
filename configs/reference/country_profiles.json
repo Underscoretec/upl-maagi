@@ -1035,6 +1035,1012 @@
                         "verified_by": null,
                         "verified_at": null,
                         "recorded_at": "2026-12-20T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.taxpayer.categories.v2",
+                        "rule_key": "taxpayer.categories",
+                        "applies_to": {},
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": null,
+                        "version": 2,
+                        "supersedes": "ci.taxpayer.categories.v1",
+                        "value": {
+                            "categories": [
+                                {
+                                    "code": "individual",
+                                    "labels": {
+                                        "en": "Individual",
+                                        "fr": "Particulier"
+                                    },
+                                    "legal_identities": [
+                                        "natural_person"
+                                    ],
+                                    "default_for": "natural_person",
+                                    "declaration_category": "individual",
+                                    "instalment_category": "individual",
+                                    "rate_categories": {
+                                        "personal": "individual"
+                                    },
+                                    "default_asset_holding": "personal"
+                                },
+                                {
+                                    "code": "individual_enterprise",
+                                    "labels": {
+                                        "en": "Individual business",
+                                        "fr": "Entreprise individuelle"
+                                    },
+                                    "legal_identities": [
+                                        "natural_person"
+                                    ],
+                                    "declaration_category": "legal_entity",
+                                    "instalment_category": "individual_enterprise",
+                                    "rate_categories": {
+                                        "personal": "individual",
+                                        "enterprise": "individual_enterprise"
+                                    }
+                                },
+                                {
+                                    "code": "legal_entity",
+                                    "labels": {
+                                        "en": "Company (legal entity)",
+                                        "fr": "Société (personne morale)"
+                                    },
+                                    "default_for": "legal_entity",
+                                    "subcategories": [
+                                        {
+                                            "code": "sci_location",
+                                            "labels": {
+                                                "en": "Property-letting SCI",
+                                                "fr": "SCI de location immobilière"
+                                            },
+                                            "declaration_category": "legal_entity"
+                                        },
+                                        {
+                                            "code": "sci_construction_vente",
+                                            "labels": {
+                                                "en": "Build-and-sell SCI",
+                                                "fr": "SCI de construction-vente"
+                                            },
+                                            "declaration_category": "legal_entity"
+                                        },
+                                        {
+                                            "code": "sci_copropriete",
+                                            "labels": {
+                                                "en": "Co-ownership SCI",
+                                                "fr": "SCI de copropriété"
+                                            },
+                                            "declaration_category": "legal_entity"
+                                        },
+                                        {
+                                            "code": "sci_gestion",
+                                            "labels": {
+                                                "en": "Property management SCI",
+                                                "fr": "SCI de gestion"
+                                            },
+                                            "declaration_category": "legal_entity"
+                                        }
+                                    ],
+                                    "declaration_category": "legal_entity",
+                                    "instalment_category": "legal_entity",
+                                    "rate_categories": {
+                                        "enterprise": "legal_entity"
+                                    },
+                                    "default_asset_holding": "enterprise"
+                                },
+                                {
+                                    "code": "large_enterprise",
+                                    "labels": {
+                                        "en": "Large enterprise",
+                                        "fr": "Grande entreprise"
+                                    },
+                                    "subcategories": [
+                                        {
+                                            "code": "industrial",
+                                            "labels": {
+                                                "en": "Industrial",
+                                                "fr": "Industriel"
+                                            },
+                                            "declaration_category": "dge_dme_industrial"
+                                        },
+                                        {
+                                            "code": "commercial",
+                                            "labels": {
+                                                "en": "Commercial",
+                                                "fr": "Commercial"
+                                            },
+                                            "declaration_category": "dge_dme_commercial"
+                                        },
+                                        {
+                                            "code": "services",
+                                            "labels": {
+                                                "en": "Services",
+                                                "fr": "Services"
+                                            },
+                                            "declaration_category": "dge_dme_services"
+                                        }
+                                    ],
+                                    "declaration_category": "legal_entity",
+                                    "instalment_category": "legal_entity",
+                                    "rate_categories": {
+                                        "enterprise": "legal_entity"
+                                    },
+                                    "default_asset_holding": "enterprise"
+                                },
+                                {
+                                    "code": "medium_enterprise",
+                                    "labels": {
+                                        "en": "Medium enterprise",
+                                        "fr": "Moyenne entreprise"
+                                    },
+                                    "subcategories": [
+                                        {
+                                            "code": "industrial",
+                                            "labels": {
+                                                "en": "Industrial",
+                                                "fr": "Industriel"
+                                            },
+                                            "declaration_category": "dge_dme_industrial"
+                                        },
+                                        {
+                                            "code": "commercial",
+                                            "labels": {
+                                                "en": "Commercial",
+                                                "fr": "Commercial"
+                                            },
+                                            "declaration_category": "dge_dme_commercial"
+                                        },
+                                        {
+                                            "code": "services",
+                                            "labels": {
+                                                "en": "Services",
+                                                "fr": "Services"
+                                            },
+                                            "declaration_category": "dge_dme_services"
+                                        }
+                                    ],
+                                    "declaration_category": "legal_entity",
+                                    "instalment_category": "legal_entity",
+                                    "rate_categories": {
+                                        "enterprise": "legal_entity"
+                                    },
+                                    "default_asset_holding": "enterprise"
+                                }
+                            ]
+                        },
+                        "source": "DGI communique of 27 October 2023; DGI fiscal calendar; SCI kinds from DGI note 035 of 8 July 2024",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-20T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.withholding.rent_at_source.v2",
+                        "rule_key": "withholding.rent_at_source",
+                        "applies_to": {},
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": null,
+                        "version": 2,
+                        "supersedes": "ci.withholding.rent_at_source.v1",
+                        "value": {
+                            "rate_bps_by_rate_category": {
+                                "individual": 1200,
+                                "individual_enterprise": 1500,
+                                "legal_entity": 1500
+                            },
+                            "rate_category_by_subcategory": {
+                                "sci_location": "individual"
+                            },
+                            "base": "rent",
+                            "renter_types": [
+                                "company",
+                                "association",
+                                "government"
+                            ],
+                            "labels": {
+                                "en": "Rental income tax withheld at source ({rate})",
+                                "fr": "Acompte IRL retenu à la source ({rate})"
+                            },
+                            "proofs": [
+                                {
+                                    "code": "payment_receipt",
+                                    "labels": {
+                                        "en": "Tax authority payment receipt",
+                                        "fr": "Quittance de paiement DGI"
+                                    }
+                                },
+                                {
+                                    "code": "withholding_certificate",
+                                    "labels": {
+                                        "en": "Withholding certificate",
+                                        "fr": "Attestation de retenue à la source"
+                                    }
+                                }
+                            ],
+                            "declaration_form": "D-111/RL",
+                            "credits_components": [
+                                "irf",
+                                "ipf"
+                            ]
+                        },
+                        "source": "CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner or an SCI letting its own property (SCI de location immobilière), 15% for a company, an individual business or another kind of SCI; product owner decision 2026-12-20",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-20T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.taxpayer.categories.v3",
+                        "rule_key": "taxpayer.categories",
+                        "applies_to": {},
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": null,
+                        "version": 3,
+                        "supersedes": "ci.taxpayer.categories.v2",
+                        "value": {
+                            "categories": [
+                                {
+                                    "code": "individual",
+                                    "labels": {
+                                        "en": "Individual",
+                                        "fr": "Particulier"
+                                    },
+                                    "legal_identities": [
+                                        "natural_person"
+                                    ],
+                                    "default_for": "natural_person",
+                                    "declaration_category": "individual",
+                                    "instalment_category": "individual",
+                                    "rate_categories": {
+                                        "personal": "individual"
+                                    },
+                                    "default_asset_holding": "personal"
+                                },
+                                {
+                                    "code": "individual_enterprise",
+                                    "labels": {
+                                        "en": "Individual business",
+                                        "fr": "Entreprise individuelle"
+                                    },
+                                    "legal_identities": [
+                                        "natural_person"
+                                    ],
+                                    "default_for_party_categories": [
+                                        "individual_enterprise"
+                                    ],
+                                    "declaration_category": "legal_entity",
+                                    "instalment_category": "individual_enterprise",
+                                    "rate_categories": {
+                                        "personal": "individual",
+                                        "enterprise": "individual_enterprise"
+                                    }
+                                },
+                                {
+                                    "code": "legal_entity",
+                                    "labels": {
+                                        "en": "Company (legal entity)",
+                                        "fr": "Société (personne morale)"
+                                    },
+                                    "default_for": "legal_entity",
+                                    "subcategories": [
+                                        {
+                                            "code": "sci_location",
+                                            "labels": {
+                                                "en": "Property-letting SCI",
+                                                "fr": "SCI de location immobilière"
+                                            },
+                                            "declaration_category": "legal_entity"
+                                        },
+                                        {
+                                            "code": "sci_construction_vente",
+                                            "labels": {
+                                                "en": "Build-and-sell SCI",
+                                                "fr": "SCI de construction-vente"
+                                            },
+                                            "declaration_category": "legal_entity"
+                                        },
+                                        {
+                                            "code": "sci_copropriete",
+                                            "labels": {
+                                                "en": "Co-ownership SCI",
+                                                "fr": "SCI de copropriété"
+                                            },
+                                            "declaration_category": "legal_entity"
+                                        },
+                                        {
+                                            "code": "sci_gestion",
+                                            "labels": {
+                                                "en": "Property management SCI",
+                                                "fr": "SCI de gestion"
+                                            },
+                                            "declaration_category": "legal_entity"
+                                        }
+                                    ],
+                                    "declaration_category": "legal_entity",
+                                    "instalment_category": "legal_entity",
+                                    "rate_categories": {
+                                        "enterprise": "legal_entity"
+                                    },
+                                    "default_asset_holding": "enterprise"
+                                },
+                                {
+                                    "code": "large_enterprise",
+                                    "labels": {
+                                        "en": "Large enterprise",
+                                        "fr": "Grande entreprise"
+                                    },
+                                    "subcategories": [
+                                        {
+                                            "code": "industrial",
+                                            "labels": {
+                                                "en": "Industrial",
+                                                "fr": "Industriel"
+                                            },
+                                            "declaration_category": "dge_dme_industrial"
+                                        },
+                                        {
+                                            "code": "commercial",
+                                            "labels": {
+                                                "en": "Commercial",
+                                                "fr": "Commercial"
+                                            },
+                                            "declaration_category": "dge_dme_commercial"
+                                        },
+                                        {
+                                            "code": "services",
+                                            "labels": {
+                                                "en": "Services",
+                                                "fr": "Services"
+                                            },
+                                            "declaration_category": "dge_dme_services"
+                                        }
+                                    ],
+                                    "declaration_category": "legal_entity",
+                                    "instalment_category": "legal_entity",
+                                    "rate_categories": {
+                                        "enterprise": "legal_entity"
+                                    },
+                                    "default_asset_holding": "enterprise"
+                                },
+                                {
+                                    "code": "medium_enterprise",
+                                    "labels": {
+                                        "en": "Medium enterprise",
+                                        "fr": "Moyenne entreprise"
+                                    },
+                                    "subcategories": [
+                                        {
+                                            "code": "industrial",
+                                            "labels": {
+                                                "en": "Industrial",
+                                                "fr": "Industriel"
+                                            },
+                                            "declaration_category": "dge_dme_industrial"
+                                        },
+                                        {
+                                            "code": "commercial",
+                                            "labels": {
+                                                "en": "Commercial",
+                                                "fr": "Commercial"
+                                            },
+                                            "declaration_category": "dge_dme_commercial"
+                                        },
+                                        {
+                                            "code": "services",
+                                            "labels": {
+                                                "en": "Services",
+                                                "fr": "Services"
+                                            },
+                                            "declaration_category": "dge_dme_services"
+                                        }
+                                    ],
+                                    "declaration_category": "legal_entity",
+                                    "instalment_category": "legal_entity",
+                                    "rate_categories": {
+                                        "enterprise": "legal_entity"
+                                    },
+                                    "default_asset_holding": "enterprise"
+                                }
+                            ]
+                        },
+                        "source": "DGI communique of 27 October 2023; DGI fiscal calendar; SCI kinds from DGI note 035 of 8 July 2024; a sole proprietor owner defaults to Entreprise individuelle (onboarding redesign O1)",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-20T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.withholding.rent_at_source.v3",
+                        "rule_key": "withholding.rent_at_source",
+                        "applies_to": {},
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": null,
+                        "version": 3,
+                        "supersedes": "ci.withholding.rent_at_source.v2",
+                        "value": {
+                            "rate_bps_by_rate_category": {
+                                "individual": 1200,
+                                "individual_enterprise": 1500,
+                                "legal_entity": 1500
+                            },
+                            "rate_category_by_subcategory": {
+                                "sci_location": "individual"
+                            },
+                            "base": "rent",
+                            "renter_types": [
+                                "company",
+                                "individual_enterprise",
+                                "nonprofit",
+                                "public_body",
+                                "other_organization"
+                            ],
+                            "labels": {
+                                "en": "Rental income tax withheld at source ({rate})",
+                                "fr": "Acompte IRL retenu à la source ({rate})"
+                            },
+                            "proofs": [
+                                {
+                                    "code": "payment_receipt",
+                                    "labels": {
+                                        "en": "Tax authority payment receipt",
+                                        "fr": "Quittance de paiement DGI"
+                                    }
+                                },
+                                {
+                                    "code": "withholding_certificate",
+                                    "labels": {
+                                        "en": "Withholding certificate",
+                                        "fr": "Attestation de retenue à la source"
+                                    }
+                                }
+                            ],
+                            "declaration_form": "D-111/RL",
+                            "credits_components": [
+                                "irf",
+                                "ipf"
+                            ]
+                        },
+                        "source": "CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner or an SCI letting its own property (SCI de location immobilière), 15% for a company, an individual business or another kind of SCI; product owner decision 2026-12-20; withholders follow the party categories: every renter that is not a private individual, sole proprietors included (product owner, 2026-12-20)",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-20T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.taxpayer.categories.v4",
+                        "rule_key": "taxpayer.categories",
+                        "applies_to": {},
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": null,
+                        "version": 4,
+                        "supersedes": "ci.taxpayer.categories.v3",
+                        "value": {
+                            "categories": [
+                                {
+                                    "code": "individual",
+                                    "labels": {
+                                        "en": "Individual",
+                                        "fr": "Particulier"
+                                    },
+                                    "legal_identities": [
+                                        "natural_person"
+                                    ],
+                                    "default_for": "natural_person",
+                                    "declaration_category": "individual",
+                                    "instalment_category": "individual",
+                                    "rate_categories": {
+                                        "personal": "individual"
+                                    },
+                                    "default_asset_holding": "personal"
+                                },
+                                {
+                                    "code": "individual_enterprise",
+                                    "labels": {
+                                        "en": "Individual business",
+                                        "fr": "Entreprise individuelle"
+                                    },
+                                    "legal_identities": [
+                                        "natural_person"
+                                    ],
+                                    "default_for_party_categories": [
+                                        "individual_enterprise"
+                                    ],
+                                    "declaration_category": "legal_entity",
+                                    "instalment_category": "individual_enterprise",
+                                    "rate_categories": {
+                                        "personal": "individual",
+                                        "enterprise": "individual_enterprise"
+                                    }
+                                },
+                                {
+                                    "code": "legal_entity",
+                                    "labels": {
+                                        "en": "Company (legal entity)",
+                                        "fr": "Société (personne morale)"
+                                    },
+                                    "default_for": "legal_entity",
+                                    "subcategories": [
+                                        {
+                                            "code": "sci_location",
+                                            "labels": {
+                                                "en": "Property-letting SCI",
+                                                "fr": "SCI de location immobilière"
+                                            },
+                                            "declaration_category": "legal_entity",
+                                            "legal_forms": [
+                                                "sci"
+                                            ]
+                                        },
+                                        {
+                                            "code": "sci_construction_vente",
+                                            "labels": {
+                                                "en": "Build-and-sell SCI",
+                                                "fr": "SCI de construction-vente"
+                                            },
+                                            "declaration_category": "legal_entity",
+                                            "legal_forms": [
+                                                "sci"
+                                            ]
+                                        },
+                                        {
+                                            "code": "sci_copropriete",
+                                            "labels": {
+                                                "en": "Co-ownership SCI",
+                                                "fr": "SCI de copropriété"
+                                            },
+                                            "declaration_category": "legal_entity",
+                                            "legal_forms": [
+                                                "sci"
+                                            ]
+                                        },
+                                        {
+                                            "code": "sci_gestion",
+                                            "labels": {
+                                                "en": "Property management SCI",
+                                                "fr": "SCI de gestion"
+                                            },
+                                            "declaration_category": "legal_entity",
+                                            "legal_forms": [
+                                                "sci"
+                                            ]
+                                        }
+                                    ],
+                                    "declaration_category": "legal_entity",
+                                    "instalment_category": "legal_entity",
+                                    "rate_categories": {
+                                        "enterprise": "legal_entity"
+                                    },
+                                    "default_asset_holding": "enterprise"
+                                },
+                                {
+                                    "code": "large_enterprise",
+                                    "labels": {
+                                        "en": "Large enterprise",
+                                        "fr": "Grande entreprise"
+                                    },
+                                    "subcategories": [
+                                        {
+                                            "code": "industrial",
+                                            "labels": {
+                                                "en": "Industrial",
+                                                "fr": "Industriel"
+                                            },
+                                            "declaration_category": "dge_dme_industrial"
+                                        },
+                                        {
+                                            "code": "commercial",
+                                            "labels": {
+                                                "en": "Commercial",
+                                                "fr": "Commercial"
+                                            },
+                                            "declaration_category": "dge_dme_commercial"
+                                        },
+                                        {
+                                            "code": "services",
+                                            "labels": {
+                                                "en": "Services",
+                                                "fr": "Services"
+                                            },
+                                            "declaration_category": "dge_dme_services"
+                                        }
+                                    ],
+                                    "declaration_category": "legal_entity",
+                                    "instalment_category": "legal_entity",
+                                    "rate_categories": {
+                                        "enterprise": "legal_entity"
+                                    },
+                                    "default_asset_holding": "enterprise"
+                                },
+                                {
+                                    "code": "medium_enterprise",
+                                    "labels": {
+                                        "en": "Medium enterprise",
+                                        "fr": "Moyenne entreprise"
+                                    },
+                                    "subcategories": [
+                                        {
+                                            "code": "industrial",
+                                            "labels": {
+                                                "en": "Industrial",
+                                                "fr": "Industriel"
+                                            },
+                                            "declaration_category": "dge_dme_industrial"
+                                        },
+                                        {
+                                            "code": "commercial",
+                                            "labels": {
+                                                "en": "Commercial",
+                                                "fr": "Commercial"
+                                            },
+                                            "declaration_category": "dge_dme_commercial"
+                                        },
+                                        {
+                                            "code": "services",
+                                            "labels": {
+                                                "en": "Services",
+                                                "fr": "Services"
+                                            },
+                                            "declaration_category": "dge_dme_services"
+                                        }
+                                    ],
+                                    "declaration_category": "legal_entity",
+                                    "instalment_category": "legal_entity",
+                                    "rate_categories": {
+                                        "enterprise": "legal_entity"
+                                    },
+                                    "default_asset_holding": "enterprise"
+                                }
+                            ]
+                        },
+                        "source": "DGI communique of 27 October 2023; DGI fiscal calendar; SCI kinds from DGI note 035 of 8 July 2024; a sole proprietor owner defaults to Entreprise individuelle (onboarding redesign O1); the SCI kinds are for owners whose legal form is SCI (onboarding redesign O2)",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-20T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.withholding.rent_at_source.v4",
+                        "rule_key": "withholding.rent_at_source",
+                        "applies_to": {},
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": null,
+                        "version": 4,
+                        "supersedes": "ci.withholding.rent_at_source.v3",
+                        "value": {
+                            "rate_bps_by_rate_category": {
+                                "individual": 1200,
+                                "individual_enterprise": 1500,
+                                "legal_entity": 1500
+                            },
+                            "rate_category_by_subcategory": {
+                                "sci_location": "individual"
+                            },
+                            "base": "rent",
+                            "renter_types": [
+                                "company",
+                                "individual_enterprise",
+                                "nonprofit",
+                                "public_body",
+                                "other_organization"
+                            ],
+                            "requires_renter_tax_number": true,
+                            "labels": {
+                                "en": "Rental income tax withheld at source ({rate})",
+                                "fr": "Acompte IRL retenu à la source ({rate})"
+                            },
+                            "proofs": [
+                                {
+                                    "code": "payment_receipt",
+                                    "labels": {
+                                        "en": "Tax authority payment receipt",
+                                        "fr": "Quittance de paiement DGI"
+                                    }
+                                },
+                                {
+                                    "code": "withholding_certificate",
+                                    "labels": {
+                                        "en": "Withholding certificate",
+                                        "fr": "Attestation de retenue à la source"
+                                    }
+                                }
+                            ],
+                            "declaration_form": "D-111/RL",
+                            "credits_components": [
+                                "irf",
+                                "ipf"
+                            ]
+                        },
+                        "source": "CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner or an SCI letting its own property (SCI de location immobilière), 15% for a company, an individual business or another kind of SCI; product owner decision 2026-12-20; withholders follow the party categories: every renter that is not a private individual, sole proprietors included (product owner, 2026-12-20); a renter withholds only once its NCC is recorded (product owner, 2026-12-20)",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-20T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.taxpayer.categories.v5",
+                        "rule_key": "taxpayer.categories",
+                        "applies_to": {},
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": null,
+                        "version": 5,
+                        "supersedes": "ci.taxpayer.categories.v4",
+                        "value": {
+                            "categories": [
+                                {
+                                    "code": "individual",
+                                    "labels": {
+                                        "en": "Individual",
+                                        "fr": "Particulier"
+                                    },
+                                    "legal_identities": [
+                                        "natural_person"
+                                    ],
+                                    "default_for": "natural_person",
+                                    "declaration_category": "individual",
+                                    "instalment_category": "individual",
+                                    "rate_categories": {
+                                        "personal": "individual"
+                                    },
+                                    "default_asset_holding": "personal"
+                                },
+                                {
+                                    "code": "individual_enterprise",
+                                    "labels": {
+                                        "en": "Individual business",
+                                        "fr": "Entreprise individuelle"
+                                    },
+                                    "legal_identities": [
+                                        "natural_person"
+                                    ],
+                                    "default_for_party_categories": [
+                                        "individual_enterprise"
+                                    ],
+                                    "declaration_category": "legal_entity",
+                                    "instalment_category": "individual_enterprise",
+                                    "rate_categories": {
+                                        "personal": "individual",
+                                        "enterprise": "individual_enterprise"
+                                    }
+                                },
+                                {
+                                    "code": "legal_entity",
+                                    "labels": {
+                                        "en": "Company (legal entity)",
+                                        "fr": "Société (personne morale)"
+                                    },
+                                    "default_for": "legal_entity",
+                                    "subcategories": [
+                                        {
+                                            "code": "sci_location",
+                                            "labels": {
+                                                "en": "Property-letting SCI",
+                                                "fr": "SCI de location immobilière"
+                                            },
+                                            "declaration_category": "legal_entity",
+                                            "legal_forms": [
+                                                "sci"
+                                            ],
+                                            "descriptions": {
+                                                "en": "Rents out properties",
+                                                "fr": "Loue des biens immobiliers"
+                                            }
+                                        },
+                                        {
+                                            "code": "sci_construction_vente",
+                                            "labels": {
+                                                "en": "Build-and-sell SCI",
+                                                "fr": "SCI de construction-vente"
+                                            },
+                                            "declaration_category": "legal_entity",
+                                            "legal_forms": [
+                                                "sci"
+                                            ],
+                                            "descriptions": {
+                                                "en": "Builds properties for sale",
+                                                "fr": "Construit des biens pour les vendre"
+                                            }
+                                        },
+                                        {
+                                            "code": "sci_copropriete",
+                                            "labels": {
+                                                "en": "Co-ownership SCI",
+                                                "fr": "SCI de copropriété"
+                                            },
+                                            "declaration_category": "legal_entity",
+                                            "legal_forms": [
+                                                "sci"
+                                            ],
+                                            "descriptions": {
+                                                "en": "Holds property jointly",
+                                                "fr": "Détient un bien en commun"
+                                            }
+                                        },
+                                        {
+                                            "code": "sci_gestion",
+                                            "labels": {
+                                                "en": "Property management SCI",
+                                                "fr": "SCI de gestion"
+                                            },
+                                            "declaration_category": "legal_entity",
+                                            "legal_forms": [
+                                                "sci"
+                                            ],
+                                            "descriptions": {
+                                                "en": "Manages real estate assets",
+                                                "fr": "Gère un patrimoine immobilier"
+                                            }
+                                        }
+                                    ],
+                                    "declaration_category": "legal_entity",
+                                    "instalment_category": "legal_entity",
+                                    "rate_categories": {
+                                        "enterprise": "legal_entity"
+                                    },
+                                    "default_asset_holding": "enterprise"
+                                },
+                                {
+                                    "code": "large_enterprise",
+                                    "labels": {
+                                        "en": "Large enterprise",
+                                        "fr": "Grande entreprise"
+                                    },
+                                    "subcategories": [
+                                        {
+                                            "code": "industrial",
+                                            "labels": {
+                                                "en": "Industrial",
+                                                "fr": "Industriel"
+                                            },
+                                            "declaration_category": "dge_dme_industrial"
+                                        },
+                                        {
+                                            "code": "commercial",
+                                            "labels": {
+                                                "en": "Commercial",
+                                                "fr": "Commercial"
+                                            },
+                                            "declaration_category": "dge_dme_commercial"
+                                        },
+                                        {
+                                            "code": "services",
+                                            "labels": {
+                                                "en": "Services",
+                                                "fr": "Services"
+                                            },
+                                            "declaration_category": "dge_dme_services"
+                                        }
+                                    ],
+                                    "declaration_category": "legal_entity",
+                                    "instalment_category": "legal_entity",
+                                    "rate_categories": {
+                                        "enterprise": "legal_entity"
+                                    },
+                                    "default_asset_holding": "enterprise"
+                                },
+                                {
+                                    "code": "medium_enterprise",
+                                    "labels": {
+                                        "en": "Medium enterprise",
+                                        "fr": "Moyenne entreprise"
+                                    },
+                                    "subcategories": [
+                                        {
+                                            "code": "industrial",
+                                            "labels": {
+                                                "en": "Industrial",
+                                                "fr": "Industriel"
+                                            },
+                                            "declaration_category": "dge_dme_industrial"
+                                        },
+                                        {
+                                            "code": "commercial",
+                                            "labels": {
+                                                "en": "Commercial",
+                                                "fr": "Commercial"
+                                            },
+                                            "declaration_category": "dge_dme_commercial"
+                                        },
+                                        {
+                                            "code": "services",
+                                            "labels": {
+                                                "en": "Services",
+                                                "fr": "Services"
+                                            },
+                                            "declaration_category": "dge_dme_services"
+                                        }
+                                    ],
+                                    "declaration_category": "legal_entity",
+                                    "instalment_category": "legal_entity",
+                                    "rate_categories": {
+                                        "enterprise": "legal_entity"
+                                    },
+                                    "default_asset_holding": "enterprise"
+                                }
+                            ]
+                        },
+                        "source": "DGI communique of 27 October 2023; DGI fiscal calendar; SCI kinds from DGI note 035 of 8 July 2024; a sole proprietor owner defaults to Entreprise individuelle (onboarding redesign O1); the SCI kinds are for owners whose legal form is SCI (onboarding redesign O2); short descriptions of the SCI kinds for agency staff (owner onboarding design v2)",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-20T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.notice.dgi_codes.v1",
+                        "rule_key": "notice.dgi_codes",
+                        "applies_to": {},
+                        "value": {
+                            "codes": [
+                                {
+                                    "code": "000",
+                                    "label": "Patrimoine foncier non bâti sans revenu",
+                                    "labels": {
+                                        "en": "Unbuilt land without income",
+                                        "fr": "Patrimoine foncier non bâti sans revenu"
+                                    }
+                                }
+                            ]
+                        },
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": null,
+                        "version": 1,
+                        "source": "DGI property tax notice of 2026 (sample, one line: code 000, 1% of the base); no pack component fits it, so it is left unmapped until more notices are seen",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-21T00:00:00Z"
+                    },
+                    {
+                        "id": "ci.notice.dgi_codes.v2",
+                        "rule_key": "notice.dgi_codes",
+                        "applies_to": {},
+                        "value": {
+                            "codes": [
+                                {
+                                    "code": "000",
+                                    "label": "Patrimoine foncier non bâti sans revenu",
+                                    "labels": {
+                                        "en": "Unbuilt land without income",
+                                        "fr": "Patrimoine foncier non bâti sans revenu"
+                                    },
+                                    "component": "ipf"
+                                },
+                                {
+                                    "code": "001",
+                                    "label": "Patrimoine foncier bâti sans revenu",
+                                    "labels": {
+                                        "en": "Built property without income",
+                                        "fr": "Patrimoine foncier bâti sans revenu"
+                                    },
+                                    "component": "ipf"
+                                },
+                                {
+                                    "code": "005",
+                                    "label": "Patrimoine foncier bâti avec revenu",
+                                    "labels": {
+                                        "en": "Built property with income",
+                                        "fr": "Patrimoine foncier bâti avec revenu"
+                                    },
+                                    "component": "ipf"
+                                },
+                                {
+                                    "code": "014",
+                                    "label": "Revenu foncier bâti",
+                                    "labels": {
+                                        "en": "Income from built property",
+                                        "fr": "Revenu foncier bâti"
+                                    },
+                                    "component": "irf"
+                                }
+                            ]
+                        },
+                        "effective_from_fiscal_year": 2025,
+                        "effective_to_fiscal_year": null,
+                        "version": 2,
+                        "supersedes": "ci.notice.dgi_codes.v1",
+                        "source": "DGI property tax notices of 2022, 2024 and 2026 (samples): 014 and 005 together on a let property at 3% and 9% (individual), matching the IRF and IPF rates; 000 and 001 are the property tax (IPF) on unbuilt land and on built property without income, at their own bases and rates (1%; 3% individual, 4% company)",
+                        "verification_status": "unverified",
+                        "verified_by": null,
+                        "verified_at": null,
+                        "recorded_at": "2026-12-21T00:00:00Z"
                     }
                 ],
                 "rules_context": {
@@ -1143,11 +2149,11 @@
                     {
                         "id": "ci-2025",
                         "country_code": "CI",
-                        "rule_version": 2,
+                        "rule_version": 5,
                         "fiscal_year": 2025,
                         "effective_from": "2025-01-01",
                         "effective_to": "2025-12-31",
-                        "source": "Resolved from the CI fiscal rules catalog: DGI communique of 27 October 2023; DGI fiscal calendar; DGI fiscal calendar; operational specification, not a legal opinion; Decree n° 2024-1115 of 19 December 2024, article 9; African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.; African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025.; TVHA before the 2026 fiscal annex: 2% on the rental value; product owner research 2026; to be confirmed by a CI tax specialist; CGI articles 177 to 179; no rolling statutory deadline (unconfirmed); DGI fiscal calendar: remitted by the 15th of the following month; CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner, 15% for a company; product owner decision 2026-12-20",
+                        "source": "Resolved from the CI fiscal rules catalog: DGI communique of 27 October 2023; DGI fiscal calendar; DGI fiscal calendar; operational specification, not a legal opinion; Decree n° 2024-1115 of 19 December 2024, article 9; DGI property tax notices of 2022, 2024 and 2026 (samples): 014 and 005 together on a let property at 3% and 9% (individual), matching the IRF and IPF rates; 000 and 001 are the property tax (IPF) on unbuilt land and on built property without income, at their own bases and rates (1%; 3% individual, 4% company); African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.; African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025.; TVHA before the 2026 fiscal annex: 2% on the rental value; product owner research 2026; to be confirmed by a CI tax specialist; CGI articles 177 to 179; no rolling statutory deadline (unconfirmed); DGI communique of 27 October 2023; DGI fiscal calendar; SCI kinds from DGI note 035 of 8 July 2024; a sole proprietor owner defaults to Entreprise individuelle (onboarding redesign O1); the SCI kinds are for owners whose legal form is SCI (onboarding redesign O2); short descriptions of the SCI kinds for agency staff (owner onboarding design v2); DGI fiscal calendar: remitted by the 15th of the following month; CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner or an SCI letting its own property (SCI de location immobilière), 15% for a company, an individual business or another kind of SCI; product owner decision 2026-12-20; withholders follow the party categories: every renter that is not a private individual, sole proprietors included (product owner, 2026-12-20); a renter withholds only once its NCC is recorded (product owner, 2026-12-20)",
                         "verification_status": "unverified",
                         "categories": [
                             {
@@ -1461,6 +2467,11 @@
                                 "version": 1
                             },
                             {
+                                "rule_key": "notice.dgi_codes",
+                                "entry_id": "ci.notice.dgi_codes.v2",
+                                "version": 2
+                            },
+                            {
                                 "rule_key": "rate.ipf",
                                 "entry_id": "ci.rate.ipf.enterprise.v1",
                                 "version": 1,
@@ -1511,8 +2522,8 @@
                             },
                             {
                                 "rule_key": "taxpayer.categories",
-                                "entry_id": "ci.taxpayer.categories.v1",
-                                "version": 1
+                                "entry_id": "ci.taxpayer.categories.v5",
+                                "version": 5
                             },
                             {
                                 "rule_key": "withholding.remittance",
@@ -1521,8 +2532,8 @@
                             },
                             {
                                 "rule_key": "withholding.rent_at_source",
-                                "entry_id": "ci.withholding.rent_at_source.v1",
-                                "version": 1
+                                "entry_id": "ci.withholding.rent_at_source.v4",
+                                "version": 4
                             }
                         ],
                         "fee_scale": {
@@ -1639,6 +2650,9 @@
                                 "legal_identities": [
                                     "natural_person"
                                 ],
+                                "default_for_party_categories": [
+                                    "individual_enterprise"
+                                ],
                                 "declaration_category": "legal_entity",
                                 "instalment_category": "individual_enterprise",
                                 "rate_categories": {
@@ -1653,6 +2667,68 @@
                                     "fr": "Société (personne morale)"
                                 },
                                 "default_for": "legal_entity",
+                                "subcategories": [
+                                    {
+                                        "code": "sci_location",
+                                        "labels": {
+                                            "en": "Property-letting SCI",
+                                            "fr": "SCI de location immobilière"
+                                        },
+                                        "declaration_category": "legal_entity",
+                                        "legal_forms": [
+                                            "sci"
+                                        ],
+                                        "descriptions": {
+                                            "en": "Rents out properties",
+                                            "fr": "Loue des biens immobiliers"
+                                        }
+                                    },
+                                    {
+                                        "code": "sci_construction_vente",
+                                        "labels": {
+                                            "en": "Build-and-sell SCI",
+                                            "fr": "SCI de construction-vente"
+                                        },
+                                        "declaration_category": "legal_entity",
+                                        "legal_forms": [
+                                            "sci"
+                                        ],
+                                        "descriptions": {
+                                            "en": "Builds properties for sale",
+                                            "fr": "Construit des biens pour les vendre"
+                                        }
+                                    },
+                                    {
+                                        "code": "sci_copropriete",
+                                        "labels": {
+                                            "en": "Co-ownership SCI",
+                                            "fr": "SCI de copropriété"
+                                        },
+                                        "declaration_category": "legal_entity",
+                                        "legal_forms": [
+                                            "sci"
+                                        ],
+                                        "descriptions": {
+                                            "en": "Holds property jointly",
+                                            "fr": "Détient un bien en commun"
+                                        }
+                                    },
+                                    {
+                                        "code": "sci_gestion",
+                                        "labels": {
+                                            "en": "Property management SCI",
+                                            "fr": "SCI de gestion"
+                                        },
+                                        "declaration_category": "legal_entity",
+                                        "legal_forms": [
+                                            "sci"
+                                        ],
+                                        "descriptions": {
+                                            "en": "Manages real estate assets",
+                                            "fr": "Gère un patrimoine immobilier"
+                                        }
+                                    }
+                                ],
                                 "declaration_category": "legal_entity",
                                 "instalment_category": "legal_entity",
                                 "rate_categories": {
@@ -1745,12 +2821,18 @@
                                 "individual_enterprise": 1500,
                                 "legal_entity": 1500
                             },
+                            "rate_category_by_subcategory": {
+                                "sci_location": "individual"
+                            },
                             "base": "rent",
                             "renter_types": [
                                 "company",
-                                "association",
-                                "government"
+                                "individual_enterprise",
+                                "nonprofit",
+                                "public_body",
+                                "other_organization"
                             ],
+                            "requires_renter_tax_number": true,
                             "labels": {
                                 "en": "Rental income tax withheld at source ({rate})",
                                 "fr": "Acompte IRL retenu à la source ({rate})"
@@ -1776,19 +2858,61 @@
                                 "irf",
                                 "ipf"
                             ],
-                            "source": "CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner, 15% for a company; product owner decision 2026-12-20",
-                            "catalog_entry_id": "ci.withholding.rent_at_source.v1",
-                            "catalog_version": 1
-                        }
+                            "source": "CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner or an SCI letting its own property (SCI de location immobilière), 15% for a company, an individual business or another kind of SCI; product owner decision 2026-12-20; withholders follow the party categories: every renter that is not a private individual, sole proprietors included (product owner, 2026-12-20); a renter withholds only once its NCC is recorded (product owner, 2026-12-20)",
+                            "catalog_entry_id": "ci.withholding.rent_at_source.v4",
+                            "catalog_version": 4
+                        },
+                        "dgi_codes": [
+                            {
+                                "code": "000",
+                                "label": "Patrimoine foncier non bâti sans revenu",
+                                "labels": {
+                                    "en": "Unbuilt land without income",
+                                    "fr": "Patrimoine foncier non bâti sans revenu"
+                                },
+                                "component": "ipf",
+                                "source": "DGI property tax notices of 2022, 2024 and 2026 (samples): 014 and 005 together on a let property at 3% and 9% (individual), matching the IRF and IPF rates; 000 and 001 are the property tax (IPF) on unbuilt land and on built property without income, at their own bases and rates (1%; 3% individual, 4% company)"
+                            },
+                            {
+                                "code": "001",
+                                "label": "Patrimoine foncier bâti sans revenu",
+                                "labels": {
+                                    "en": "Built property without income",
+                                    "fr": "Patrimoine foncier bâti sans revenu"
+                                },
+                                "component": "ipf",
+                                "source": "DGI property tax notices of 2022, 2024 and 2026 (samples): 014 and 005 together on a let property at 3% and 9% (individual), matching the IRF and IPF rates; 000 and 001 are the property tax (IPF) on unbuilt land and on built property without income, at their own bases and rates (1%; 3% individual, 4% company)"
+                            },
+                            {
+                                "code": "005",
+                                "label": "Patrimoine foncier bâti avec revenu",
+                                "labels": {
+                                    "en": "Built property with income",
+                                    "fr": "Patrimoine foncier bâti avec revenu"
+                                },
+                                "component": "ipf",
+                                "source": "DGI property tax notices of 2022, 2024 and 2026 (samples): 014 and 005 together on a let property at 3% and 9% (individual), matching the IRF and IPF rates; 000 and 001 are the property tax (IPF) on unbuilt land and on built property without income, at their own bases and rates (1%; 3% individual, 4% company)"
+                            },
+                            {
+                                "code": "014",
+                                "label": "Revenu foncier bâti",
+                                "labels": {
+                                    "en": "Income from built property",
+                                    "fr": "Revenu foncier bâti"
+                                },
+                                "component": "irf",
+                                "source": "DGI property tax notices of 2022, 2024 and 2026 (samples): 014 and 005 together on a let property at 3% and 9% (individual), matching the IRF and IPF rates; 000 and 001 are the property tax (IPF) on unbuilt land and on built property without income, at their own bases and rates (1%; 3% individual, 4% company)"
+                            }
+                        ]
                     },
                     {
                         "id": "ci-2026",
                         "country_code": "CI",
-                        "rule_version": 2,
+                        "rule_version": 5,
                         "fiscal_year": 2026,
                         "effective_from": "2026-01-01",
                         "effective_to": "2026-12-31",
-                        "source": "Resolved from the CI fiscal rules catalog: DGI communique of 27 October 2023; DGI fiscal calendar; DGI fiscal calendar; operational specification, not a legal opinion; Decree n° 2024-1115 of 19 December 2024, article 9; African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.; African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025.; 2026 fiscal annex: TVHA 0.2% on the market value; product owner research 2026; to be confirmed by a CI tax specialist; CGI articles 177 to 179; no rolling statutory deadline (unconfirmed); DGI fiscal calendar: remitted by the 15th of the following month; CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner, 15% for a company; product owner decision 2026-12-20",
+                        "source": "Resolved from the CI fiscal rules catalog: DGI communique of 27 October 2023; DGI fiscal calendar; DGI fiscal calendar; operational specification, not a legal opinion; Decree n° 2024-1115 of 19 December 2024, article 9; DGI property tax notices of 2022, 2024 and 2026 (samples): 014 and 005 together on a let property at 3% and 9% (individual), matching the IRF and IPF rates; 000 and 001 are the property tax (IPF) on unbuilt land and on built property without income, at their own bases and rates (1%; 3% individual, 4% company); African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.; African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025.; 2026 fiscal annex: TVHA 0.2% on the market value; product owner research 2026; to be confirmed by a CI tax specialist; CGI articles 177 to 179; no rolling statutory deadline (unconfirmed); DGI communique of 27 October 2023; DGI fiscal calendar; SCI kinds from DGI note 035 of 8 July 2024; a sole proprietor owner defaults to Entreprise individuelle (onboarding redesign O1); the SCI kinds are for owners whose legal form is SCI (onboarding redesign O2); short descriptions of the SCI kinds for agency staff (owner onboarding design v2); DGI fiscal calendar: remitted by the 15th of the following month; CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner or an SCI letting its own property (SCI de location immobilière), 15% for a company, an individual business or another kind of SCI; product owner decision 2026-12-20; withholders follow the party categories: every renter that is not a private individual, sole proprietors included (product owner, 2026-12-20); a renter withholds only once its NCC is recorded (product owner, 2026-12-20)",
                         "verification_status": "unverified",
                         "categories": [
                             {
@@ -2102,6 +3226,11 @@
                                 "version": 1
                             },
                             {
+                                "rule_key": "notice.dgi_codes",
+                                "entry_id": "ci.notice.dgi_codes.v2",
+                                "version": 2
+                            },
+                            {
                                 "rule_key": "rate.ipf",
                                 "entry_id": "ci.rate.ipf.enterprise.v1",
                                 "version": 1,
@@ -2152,8 +3281,8 @@
                             },
                             {
                                 "rule_key": "taxpayer.categories",
-                                "entry_id": "ci.taxpayer.categories.v1",
-                                "version": 1
+                                "entry_id": "ci.taxpayer.categories.v5",
+                                "version": 5
                             },
                             {
                                 "rule_key": "withholding.remittance",
@@ -2162,8 +3291,8 @@
                             },
                             {
                                 "rule_key": "withholding.rent_at_source",
-                                "entry_id": "ci.withholding.rent_at_source.v1",
-                                "version": 1
+                                "entry_id": "ci.withholding.rent_at_source.v4",
+                                "version": 4
                             }
                         ],
                         "fee_scale": {
@@ -2280,6 +3409,9 @@
                                 "legal_identities": [
                                     "natural_person"
                                 ],
+                                "default_for_party_categories": [
+                                    "individual_enterprise"
+                                ],
                                 "declaration_category": "legal_entity",
                                 "instalment_category": "individual_enterprise",
                                 "rate_categories": {
@@ -2294,6 +3426,68 @@
                                     "fr": "Société (personne morale)"
                                 },
                                 "default_for": "legal_entity",
+                                "subcategories": [
+                                    {
+                                        "code": "sci_location",
+                                        "labels": {
+                                            "en": "Property-letting SCI",
+                                            "fr": "SCI de location immobilière"
+                                        },
+                                        "declaration_category": "legal_entity",
+                                        "legal_forms": [
+                                            "sci"
+                                        ],
+                                        "descriptions": {
+                                            "en": "Rents out properties",
+                                            "fr": "Loue des biens immobiliers"
+                                        }
+                                    },
+                                    {
+                                        "code": "sci_construction_vente",
+                                        "labels": {
+                                            "en": "Build-and-sell SCI",
+                                            "fr": "SCI de construction-vente"
+                                        },
+                                        "declaration_category": "legal_entity",
+                                        "legal_forms": [
+                                            "sci"
+                                        ],
+                                        "descriptions": {
+                                            "en": "Builds properties for sale",
+                                            "fr": "Construit des biens pour les vendre"
+                                        }
+                                    },
+                                    {
+                                        "code": "sci_copropriete",
+                                        "labels": {
+                                            "en": "Co-ownership SCI",
+                                            "fr": "SCI de copropriété"
+                                        },
+                                        "declaration_category": "legal_entity",
+                                        "legal_forms": [
+                                            "sci"
+                                        ],
+                                        "descriptions": {
+                                            "en": "Holds property jointly",
+                                            "fr": "Détient un bien en commun"
+                                        }
+                                    },
+                                    {
+                                        "code": "sci_gestion",
+                                        "labels": {
+                                            "en": "Property management SCI",
+                                            "fr": "SCI de gestion"
+                                        },
+                                        "declaration_category": "legal_entity",
+                                        "legal_forms": [
+                                            "sci"
+                                        ],
+                                        "descriptions": {
+                                            "en": "Manages real estate assets",
+                                            "fr": "Gère un patrimoine immobilier"
+                                        }
+                                    }
+                                ],
                                 "declaration_category": "legal_entity",
                                 "instalment_category": "legal_entity",
                                 "rate_categories": {
@@ -2386,12 +3580,18 @@
                                 "individual_enterprise": 1500,
                                 "legal_entity": 1500
                             },
+                            "rate_category_by_subcategory": {
+                                "sci_location": "individual"
+                            },
                             "base": "rent",
                             "renter_types": [
                                 "company",
-                                "association",
-                                "government"
+                                "individual_enterprise",
+                                "nonprofit",
+                                "public_body",
+                                "other_organization"
                             ],
+                            "requires_renter_tax_number": true,
                             "labels": {
                                 "en": "Rental income tax withheld at source ({rate})",
                                 "fr": "Acompte IRL retenu à la source ({rate})"
@@ -2417,19 +3617,61 @@
                                 "irf",
                                 "ipf"
                             ],
-                            "source": "CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner, 15% for a company; product owner decision 2026-12-20",
-                            "catalog_entry_id": "ci.withholding.rent_at_source.v1",
-                            "catalog_version": 1
-                        }
+                            "source": "CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner or an SCI letting its own property (SCI de location immobilière), 15% for a company, an individual business or another kind of SCI; product owner decision 2026-12-20; withholders follow the party categories: every renter that is not a private individual, sole proprietors included (product owner, 2026-12-20); a renter withholds only once its NCC is recorded (product owner, 2026-12-20)",
+                            "catalog_entry_id": "ci.withholding.rent_at_source.v4",
+                            "catalog_version": 4
+                        },
+                        "dgi_codes": [
+                            {
+                                "code": "000",
+                                "label": "Patrimoine foncier non bâti sans revenu",
+                                "labels": {
+                                    "en": "Unbuilt land without income",
+                                    "fr": "Patrimoine foncier non bâti sans revenu"
+                                },
+                                "component": "ipf",
+                                "source": "DGI property tax notices of 2022, 2024 and 2026 (samples): 014 and 005 together on a let property at 3% and 9% (individual), matching the IRF and IPF rates; 000 and 001 are the property tax (IPF) on unbuilt land and on built property without income, at their own bases and rates (1%; 3% individual, 4% company)"
+                            },
+                            {
+                                "code": "001",
+                                "label": "Patrimoine foncier bâti sans revenu",
+                                "labels": {
+                                    "en": "Built property without income",
+                                    "fr": "Patrimoine foncier bâti sans revenu"
+                                },
+                                "component": "ipf",
+                                "source": "DGI property tax notices of 2022, 2024 and 2026 (samples): 014 and 005 together on a let property at 3% and 9% (individual), matching the IRF and IPF rates; 000 and 001 are the property tax (IPF) on unbuilt land and on built property without income, at their own bases and rates (1%; 3% individual, 4% company)"
+                            },
+                            {
+                                "code": "005",
+                                "label": "Patrimoine foncier bâti avec revenu",
+                                "labels": {
+                                    "en": "Built property with income",
+                                    "fr": "Patrimoine foncier bâti avec revenu"
+                                },
+                                "component": "ipf",
+                                "source": "DGI property tax notices of 2022, 2024 and 2026 (samples): 014 and 005 together on a let property at 3% and 9% (individual), matching the IRF and IPF rates; 000 and 001 are the property tax (IPF) on unbuilt land and on built property without income, at their own bases and rates (1%; 3% individual, 4% company)"
+                            },
+                            {
+                                "code": "014",
+                                "label": "Revenu foncier bâti",
+                                "labels": {
+                                    "en": "Income from built property",
+                                    "fr": "Revenu foncier bâti"
+                                },
+                                "component": "irf",
+                                "source": "DGI property tax notices of 2022, 2024 and 2026 (samples): 014 and 005 together on a let property at 3% and 9% (individual), matching the IRF and IPF rates; 000 and 001 are the property tax (IPF) on unbuilt land and on built property without income, at their own bases and rates (1%; 3% individual, 4% company)"
+                            }
+                        ]
                     },
                     {
                         "id": "ci-2027",
                         "country_code": "CI",
-                        "rule_version": 2,
+                        "rule_version": 5,
                         "fiscal_year": 2027,
                         "effective_from": "2027-01-01",
                         "effective_to": "2027-12-31",
-                        "source": "Resolved from the CI fiscal rules catalog: DGI communique of 27 October 2023; DGI fiscal calendar; DGI fiscal calendar; operational specification, not a legal opinion; Decree n° 2024-1115 of 19 December 2024, article 9; African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.; African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025.; 2026 fiscal annex: TVHA 0.2% on the market value; product owner research 2026; to be confirmed by a CI tax specialist; CGI articles 177 to 179; no rolling statutory deadline (unconfirmed); DGI fiscal calendar: remitted by the 15th of the following month; CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner, 15% for a company; product owner decision 2026-12-20",
+                        "source": "Resolved from the CI fiscal rules catalog: DGI communique of 27 October 2023; DGI fiscal calendar; DGI fiscal calendar; operational specification, not a legal opinion; Decree n° 2024-1115 of 19 December 2024, article 9; DGI property tax notices of 2022, 2024 and 2026 (samples): 014 and 005 together on a let property at 3% and 9% (individual), matching the IRF and IPF rates; 000 and 001 are the property tax (IPF) on unbuilt land and on built property without income, at their own bases and rates (1%; 3% individual, 4% company); African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. The CGI distinguishes enterprises from ordinary individuals for property taxation even though an individual enterprise has no separate legal personality. Carried back to 2025 with the same values, unconfirmed for 2025.; African Tax Legislation Atlas, product owner research 2026; to be confirmed by a CI tax specialist. Carried back to 2025 with the same values, unconfirmed for 2025.; 2026 fiscal annex: TVHA 0.2% on the market value; product owner research 2026; to be confirmed by a CI tax specialist; CGI articles 177 to 179; no rolling statutory deadline (unconfirmed); DGI communique of 27 October 2023; DGI fiscal calendar; SCI kinds from DGI note 035 of 8 July 2024; a sole proprietor owner defaults to Entreprise individuelle (onboarding redesign O1); the SCI kinds are for owners whose legal form is SCI (onboarding redesign O2); short descriptions of the SCI kinds for agency staff (owner onboarding design v2); DGI fiscal calendar: remitted by the 15th of the following month; CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner or an SCI letting its own property (SCI de location immobilière), 15% for a company, an individual business or another kind of SCI; product owner decision 2026-12-20; withholders follow the party categories: every renter that is not a private individual, sole proprietors included (product owner, 2026-12-20); a renter withholds only once its NCC is recorded (product owner, 2026-12-20)",
                         "verification_status": "unverified",
                         "categories": [
                             {
@@ -2743,6 +3985,11 @@
                                 "version": 1
                             },
                             {
+                                "rule_key": "notice.dgi_codes",
+                                "entry_id": "ci.notice.dgi_codes.v2",
+                                "version": 2
+                            },
+                            {
                                 "rule_key": "rate.ipf",
                                 "entry_id": "ci.rate.ipf.enterprise.v1",
                                 "version": 1,
@@ -2793,8 +4040,8 @@
                             },
                             {
                                 "rule_key": "taxpayer.categories",
-                                "entry_id": "ci.taxpayer.categories.v1",
-                                "version": 1
+                                "entry_id": "ci.taxpayer.categories.v5",
+                                "version": 5
                             },
                             {
                                 "rule_key": "withholding.remittance",
@@ -2803,8 +4050,8 @@
                             },
                             {
                                 "rule_key": "withholding.rent_at_source",
-                                "entry_id": "ci.withholding.rent_at_source.v1",
-                                "version": 1
+                                "entry_id": "ci.withholding.rent_at_source.v4",
+                                "version": 4
                             }
                         ],
                         "fee_scale": {
@@ -2921,6 +4168,9 @@
                                 "legal_identities": [
                                     "natural_person"
                                 ],
+                                "default_for_party_categories": [
+                                    "individual_enterprise"
+                                ],
                                 "declaration_category": "legal_entity",
                                 "instalment_category": "individual_enterprise",
                                 "rate_categories": {
@@ -2935,6 +4185,68 @@
                                     "fr": "Société (personne morale)"
                                 },
                                 "default_for": "legal_entity",
+                                "subcategories": [
+                                    {
+                                        "code": "sci_location",
+                                        "labels": {
+                                            "en": "Property-letting SCI",
+                                            "fr": "SCI de location immobilière"
+                                        },
+                                        "declaration_category": "legal_entity",
+                                        "legal_forms": [
+                                            "sci"
+                                        ],
+                                        "descriptions": {
+                                            "en": "Rents out properties",
+                                            "fr": "Loue des biens immobiliers"
+                                        }
+                                    },
+                                    {
+                                        "code": "sci_construction_vente",
+                                        "labels": {
+                                            "en": "Build-and-sell SCI",
+                                            "fr": "SCI de construction-vente"
+                                        },
+                                        "declaration_category": "legal_entity",
+                                        "legal_forms": [
+                                            "sci"
+                                        ],
+                                        "descriptions": {
+                                            "en": "Builds properties for sale",
+                                            "fr": "Construit des biens pour les vendre"
+                                        }
+                                    },
+                                    {
+                                        "code": "sci_copropriete",
+                                        "labels": {
+                                            "en": "Co-ownership SCI",
+                                            "fr": "SCI de copropriété"
+                                        },
+                                        "declaration_category": "legal_entity",
+                                        "legal_forms": [
+                                            "sci"
+                                        ],
+                                        "descriptions": {
+                                            "en": "Holds property jointly",
+                                            "fr": "Détient un bien en commun"
+                                        }
+                                    },
+                                    {
+                                        "code": "sci_gestion",
+                                        "labels": {
+                                            "en": "Property management SCI",
+                                            "fr": "SCI de gestion"
+                                        },
+                                        "declaration_category": "legal_entity",
+                                        "legal_forms": [
+                                            "sci"
+                                        ],
+                                        "descriptions": {
+                                            "en": "Manages real estate assets",
+                                            "fr": "Gère un patrimoine immobilier"
+                                        }
+                                    }
+                                ],
                                 "declaration_category": "legal_entity",
                                 "instalment_category": "legal_entity",
                                 "rate_categories": {
@@ -3027,12 +4339,18 @@
                                 "individual_enterprise": 1500,
                                 "legal_entity": 1500
                             },
+                            "rate_category_by_subcategory": {
+                                "sci_location": "individual"
+                            },
                             "base": "rent",
                             "renter_types": [
                                 "company",
-                                "association",
-                                "government"
+                                "individual_enterprise",
+                                "nonprofit",
+                                "public_body",
+                                "other_organization"
                             ],
+                            "requires_renter_tax_number": true,
                             "labels": {
                                 "en": "Rental income tax withheld at source ({rate})",
                                 "fr": "Acompte IRL retenu à la source ({rate})"
@@ -3058,10 +4376,52 @@
                                 "irf",
                                 "ipf"
                             ],
-                            "source": "CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner, 15% for a company; product owner decision 2026-12-20",
-                            "catalog_entry_id": "ci.withholding.rent_at_source.v1",
-                            "catalog_version": 1
-                        }
+                            "source": "CGI art. 168 et seq. (form D-111/RL): instalment on rental income tax withheld by company-type renters, 12% of the rent for an individual owner or an SCI letting its own property (SCI de location immobilière), 15% for a company, an individual business or another kind of SCI; product owner decision 2026-12-20; withholders follow the party categories: every renter that is not a private individual, sole proprietors included (product owner, 2026-12-20); a renter withholds only once its NCC is recorded (product owner, 2026-12-20)",
+                            "catalog_entry_id": "ci.withholding.rent_at_source.v4",
+                            "catalog_version": 4
+                        },
+                        "dgi_codes": [
+                            {
+                                "code": "000",
+                                "label": "Patrimoine foncier non bâti sans revenu",
+                                "labels": {
+                                    "en": "Unbuilt land without income",
+                                    "fr": "Patrimoine foncier non bâti sans revenu"
+                                },
+                                "component": "ipf",
+                                "source": "DGI property tax notices of 2022, 2024 and 2026 (samples): 014 and 005 together on a let property at 3% and 9% (individual), matching the IRF and IPF rates; 000 and 001 are the property tax (IPF) on unbuilt land and on built property without income, at their own bases and rates (1%; 3% individual, 4% company)"
+                            },
+                            {
+                                "code": "001",
+                                "label": "Patrimoine foncier bâti sans revenu",
+                                "labels": {
+                                    "en": "Built property without income",
+                                    "fr": "Patrimoine foncier bâti sans revenu"
+                                },
+                                "component": "ipf",
+                                "source": "DGI property tax notices of 2022, 2024 and 2026 (samples): 014 and 005 together on a let property at 3% and 9% (individual), matching the IRF and IPF rates; 000 and 001 are the property tax (IPF) on unbuilt land and on built property without income, at their own bases and rates (1%; 3% individual, 4% company)"
+                            },
+                            {
+                                "code": "005",
+                                "label": "Patrimoine foncier bâti avec revenu",
+                                "labels": {
+                                    "en": "Built property with income",
+                                    "fr": "Patrimoine foncier bâti avec revenu"
+                                },
+                                "component": "ipf",
+                                "source": "DGI property tax notices of 2022, 2024 and 2026 (samples): 014 and 005 together on a let property at 3% and 9% (individual), matching the IRF and IPF rates; 000 and 001 are the property tax (IPF) on unbuilt land and on built property without income, at their own bases and rates (1%; 3% individual, 4% company)"
+                            },
+                            {
+                                "code": "014",
+                                "label": "Revenu foncier bâti",
+                                "labels": {
+                                    "en": "Income from built property",
+                                    "fr": "Revenu foncier bâti"
+                                },
+                                "component": "irf",
+                                "source": "DGI property tax notices of 2022, 2024 and 2026 (samples): 014 and 005 together on a let property at 3% and 9% (individual), matching the IRF and IPF rates; 000 and 001 are the property tax (IPF) on unbuilt land and on built property without income, at their own bases and rates (1%; 3% individual, 4% company)"
+                            }
+                        ]
                     }
                 ]
             },
@@ -3405,6 +4765,532 @@
                 }
             },
             "ui_schemas": {
+                "representative_capacity": {
+                    "fields": [
+                        {
+                            "key": "capacity",
+                            "input": "select",
+                            "required": false,
+                            "label_key": "representative_capacity.label",
+                            "options": [
+                                {
+                                    "value": "gerant",
+                                    "label_key": "representative_capacity.gerant",
+                                    "translations": {
+                                        "en": "Manager (gérant)",
+                                        "fr": "Gérant"
+                                    },
+                                    "aliases": [
+                                        "Gérante"
+                                    ]
+                                },
+                                {
+                                    "value": "cogerant",
+                                    "label_key": "representative_capacity.cogerant",
+                                    "translations": {
+                                        "en": "Co-manager",
+                                        "fr": "Co-gérant"
+                                    },
+                                    "aliases": [
+                                        "Co-gérante",
+                                        "Cogérant"
+                                    ]
+                                },
+                                {
+                                    "value": "president",
+                                    "label_key": "representative_capacity.president",
+                                    "translations": {
+                                        "en": "President",
+                                        "fr": "Président"
+                                    },
+                                    "aliases": [
+                                        "Présidente"
+                                    ]
+                                },
+                                {
+                                    "value": "president_directeur_general",
+                                    "label_key": "representative_capacity.president_directeur_general",
+                                    "translations": {
+                                        "en": "Chairman and CEO",
+                                        "fr": "Président-directeur général"
+                                    },
+                                    "aliases": [
+                                        "PDG",
+                                        "Présidente-directrice générale"
+                                    ]
+                                },
+                                {
+                                    "value": "directeur_general",
+                                    "label_key": "representative_capacity.directeur_general",
+                                    "translations": {
+                                        "en": "Managing director",
+                                        "fr": "Directeur général"
+                                    },
+                                    "aliases": [
+                                        "DG",
+                                        "Directrice générale"
+                                    ]
+                                },
+                                {
+                                    "value": "administrateur_general",
+                                    "label_key": "representative_capacity.administrateur_general",
+                                    "translations": {
+                                        "en": "General administrator",
+                                        "fr": "Administrateur général"
+                                    },
+                                    "aliases": [
+                                        "Administratrice générale"
+                                    ]
+                                },
+                                {
+                                    "value": "mandataire",
+                                    "label_key": "representative_capacity.mandataire",
+                                    "translations": {
+                                        "en": "Authorised agent",
+                                        "fr": "Mandataire"
+                                    }
+                                },
+                                {
+                                    "value": "other",
+                                    "label_key": "representative_capacity.other",
+                                    "translations": {
+                                        "en": "Other",
+                                        "fr": "Autre"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "postal_address": {
+                    "fields": [
+                        {
+                            "key": "kind",
+                            "input": "select",
+                            "required": true,
+                            "label_key": "country_forms.postal_address.kind",
+                            "options": [
+                                {
+                                    "value": "po_box",
+                                    "label_key": "country_forms.postal_address.kind_po_box",
+                                    "translations": {
+                                        "en": "PO box",
+                                        "fr": "Boîte postale"
+                                    }
+                                },
+                                {
+                                    "value": "street",
+                                    "label_key": "country_forms.postal_address.kind_street",
+                                    "translations": {
+                                        "en": "Street address",
+                                        "fr": "Adresse physique"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "key": "line1",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.postal_address.line1",
+                            "hint_key": "country_forms.postal_address.line1_hint",
+                            "validation": {
+                                "max_length": 120
+                            }
+                        },
+                        {
+                            "key": "line2",
+                            "input": "text",
+                            "required": false,
+                            "label_key": "country_forms.postal_address.line2",
+                            "hint_key": "country_forms.postal_address.line2_hint",
+                            "validation": {
+                                "max_length": 120
+                            }
+                        },
+                        {
+                            "key": "locality",
+                            "input": "text",
+                            "required": true,
+                            "label_key": "country_forms.postal_address.locality",
+                            "hint_key": "country_forms.postal_address.locality_hint",
+                            "validation": {
+                                "max_length": 80
+                            }
+                        },
+                        {
+                            "key": "region",
+                            "input": "text",
+                            "required": false,
+                            "label_key": "country_forms.postal_address.region",
+                            "validation": {
+                                "max_length": 80
+                            },
+                            "applies_when": {
+                                "abroad": true
+                            }
+                        },
+                        {
+                            "key": "postal_code",
+                            "input": "text",
+                            "required": false,
+                            "label_key": "country_forms.postal_address.postal_code",
+                            "validation": {
+                                "max_length": 20
+                            },
+                            "applies_when": {
+                                "abroad": true
+                            }
+                        },
+                        {
+                            "key": "country",
+                            "input": "country",
+                            "required": false,
+                            "label_key": "country_forms.postal_address.country",
+                            "hint_key": "country_forms.postal_address.country_hint",
+                            "validation": {
+                                "pattern": "^[A-Z]{2}$"
+                            }
+                        }
+                    ],
+                    "format": "{line1}\n{line2}\n{postal_code} {locality}\n{region}",
+                    "format_by": "kind",
+                    "formats": {
+                        "po_box": "{line2}\n{line1} {postal_code} {locality}\n{region}",
+                        "street": "{line1}\n{line2}\n{postal_code} {locality}\n{region}"
+                    },
+                    "parse": "(?i)^(?P<line1>(?:[0-9]{1,2} )?B\\.? ?P\\.? ?[0-9]{1,6}) (?P<locality>\\pL[\\pL0-9 '’.-]*)$",
+                    "parse_values": {
+                        "kind": "po_box"
+                    },
+                    "parties": [
+                        "owner",
+                        "renter_organization"
+                    ]
+                },
+                "party_tax_identity": {
+                    "fields": [
+                        {
+                            "key": "tax_number",
+                            "input": "text",
+                            "required": false,
+                            "label_key": "country_forms.business.ncc_ci",
+                            "hint_key": "country_forms.business.ncc_ci_hint",
+                            "validation": {
+                                "pattern": "^[0-9]{7} ?[A-Z]$"
+                            }
+                        }
+                    ]
+                },
+                "party_name_prefixes": {
+                    "fields": [
+                        {
+                            "key": "prefix",
+                            "input": "select",
+                            "required": false,
+                            "label_key": "party_name_prefixes.label",
+                            "options": [
+                                {
+                                    "value": "ayants_droit",
+                                    "translations": {
+                                        "en": "AYANTS DROIT",
+                                        "fr": "AYANTS DROIT"
+                                    },
+                                    "aliases": [
+                                        "AYANTS DROIT",
+                                        "AYANT DROIT",
+                                        "AYANTS-DROIT",
+                                        "AYANT-DROIT",
+                                        "AYANTS DROITS"
+                                    ]
+                                },
+                                {
+                                    "value": "succession",
+                                    "translations": {
+                                        "en": "SUCCESSION",
+                                        "fr": "SUCCESSION"
+                                    },
+                                    "aliases": [
+                                        "SUCCESSION",
+                                        "SUCC."
+                                    ]
+                                },
+                                {
+                                    "value": "hoirie",
+                                    "translations": {
+                                        "en": "HOIRIE",
+                                        "fr": "HOIRIE"
+                                    },
+                                    "aliases": [
+                                        "HOIRIE"
+                                    ]
+                                },
+                                {
+                                    "value": "indivision",
+                                    "translations": {
+                                        "en": "INDIVISION",
+                                        "fr": "INDIVISION"
+                                    },
+                                    "aliases": [
+                                        "INDIVISION"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "owner_category": {
+                    "fields": [
+                        {
+                            "key": "category",
+                            "input": "select",
+                            "required": true,
+                            "label_key": "party_categories.label",
+                            "options": [
+                                {
+                                    "value": "individual",
+                                    "label_key": "party_categories.individual",
+                                    "translations": {
+                                        "en": "Private individual",
+                                        "fr": "Particulier"
+                                    },
+                                    "aliases": [
+                                        "Individuel",
+                                        "Personne physique"
+                                    ],
+                                    "short_translations": {
+                                        "en": "Individual",
+                                        "fr": "Particulier"
+                                    }
+                                },
+                                {
+                                    "value": "individual_enterprise",
+                                    "label_key": "party_categories.individual_enterprise",
+                                    "translations": {
+                                        "en": "Sole proprietorship",
+                                        "fr": "Entreprise individuelle"
+                                    },
+                                    "aliases": [
+                                        "EI",
+                                        "Entrepreneur individuel"
+                                    ],
+                                    "short_translations": {
+                                        "en": "Sole proprietor",
+                                        "fr": "Entreprise individuelle"
+                                    }
+                                },
+                                {
+                                    "value": "company",
+                                    "label_key": "party_categories.company",
+                                    "translations": {
+                                        "en": "Company",
+                                        "fr": "Société"
+                                    },
+                                    "aliases": [
+                                        "Entreprise",
+                                        "Personne morale"
+                                    ],
+                                    "short_translations": {
+                                        "en": "Company",
+                                        "fr": "Société"
+                                    }
+                                },
+                                {
+                                    "value": "nonprofit",
+                                    "label_key": "party_categories.nonprofit",
+                                    "translations": {
+                                        "en": "Association / NGO",
+                                        "fr": "Association / ONG"
+                                    },
+                                    "aliases": [
+                                        "Association",
+                                        "ONG"
+                                    ],
+                                    "short_translations": {
+                                        "en": "Association",
+                                        "fr": "Association"
+                                    }
+                                },
+                                {
+                                    "value": "public_body",
+                                    "label_key": "party_categories.public_body",
+                                    "translations": {
+                                        "en": "Public institution",
+                                        "fr": "Organisme public"
+                                    },
+                                    "aliases": [
+                                        "Gouvernement",
+                                        "État",
+                                        "Administration",
+                                        "Ambassade"
+                                    ],
+                                    "short_translations": {
+                                        "en": "Public institution",
+                                        "fr": "Organisme public"
+                                    }
+                                },
+                                {
+                                    "value": "other_organization",
+                                    "label_key": "party_categories.other_organization",
+                                    "translations": {
+                                        "en": "Other organization",
+                                        "fr": "Autre organisation"
+                                    },
+                                    "aliases": [
+                                        "Autre"
+                                    ],
+                                    "short_translations": {
+                                        "en": "Other organization",
+                                        "fr": "Autre organisation"
+                                    }
+                                },
+                                {
+                                    "value": "succession",
+                                    "label_key": "party_categories.succession",
+                                    "translations": {
+                                        "en": "Succession / Estate",
+                                        "fr": "Succession / Ayants droit"
+                                    },
+                                    "aliases": [
+                                        "Succession",
+                                        "Ayants droit",
+                                        "Ayant droit",
+                                        "Hoirie"
+                                    ],
+                                    "short_translations": {
+                                        "en": "Succession",
+                                        "fr": "Succession"
+                                    }
+                                },
+                                {
+                                    "value": "joint_tenancy",
+                                    "label_key": "party_categories.joint_tenancy",
+                                    "translations": {
+                                        "en": "Joint ownership (indivision)",
+                                        "fr": "Indivision"
+                                    },
+                                    "aliases": [
+                                        "Indivision successorale",
+                                        "Copropriété indivise"
+                                    ],
+                                    "short_translations": {
+                                        "en": "Joint ownership",
+                                        "fr": "Indivision"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "renter_category": {
+                    "fields": [
+                        {
+                            "key": "category",
+                            "input": "select",
+                            "required": true,
+                            "label_key": "party_categories.label",
+                            "options": [
+                                {
+                                    "value": "individual",
+                                    "label_key": "party_categories.individual",
+                                    "translations": {
+                                        "en": "Private individual",
+                                        "fr": "Particulier"
+                                    },
+                                    "aliases": [
+                                        "Individuel",
+                                        "Personne physique"
+                                    ],
+                                    "short_translations": {
+                                        "en": "Individual",
+                                        "fr": "Particulier"
+                                    }
+                                },
+                                {
+                                    "value": "individual_enterprise",
+                                    "label_key": "party_categories.individual_enterprise",
+                                    "translations": {
+                                        "en": "Sole proprietorship",
+                                        "fr": "Entreprise individuelle"
+                                    },
+                                    "aliases": [
+                                        "EI",
+                                        "Entrepreneur individuel"
+                                    ],
+                                    "short_translations": {
+                                        "en": "Sole proprietor",
+                                        "fr": "Entreprise individuelle"
+                                    }
+                                },
+                                {
+                                    "value": "company",
+                                    "label_key": "party_categories.company",
+                                    "translations": {
+                                        "en": "Company",
+                                        "fr": "Société"
+                                    },
+                                    "aliases": [
+                                        "Entreprise",
+                                        "Personne morale"
+                                    ],
+                                    "short_translations": {
+                                        "en": "Company",
+                                        "fr": "Société"
+                                    }
+                                },
+                                {
+                                    "value": "nonprofit",
+                                    "label_key": "party_categories.nonprofit",
+                                    "translations": {
+                                        "en": "Association / NGO",
+                                        "fr": "Association / ONG"
+                                    },
+                                    "aliases": [
+                                        "Association",
+                                        "ONG"
+                                    ],
+                                    "short_translations": {
+                                        "en": "Association",
+                                        "fr": "Association"
+                                    }
+                                },
+                                {
+                                    "value": "public_body",
+                                    "label_key": "party_categories.public_body",
+                                    "translations": {
+                                        "en": "Public institution",
+                                        "fr": "Organisme public"
+                                    },
+                                    "aliases": [
+                                        "Gouvernement",
+                                        "État",
+                                        "Administration",
+                                        "Ambassade"
+                                    ],
+                                    "short_translations": {
+                                        "en": "Public institution",
+                                        "fr": "Organisme public"
+                                    }
+                                },
+                                {
+                                    "value": "other_organization",
+                                    "label_key": "party_categories.other_organization",
+                                    "translations": {
+                                        "en": "Other organization",
+                                        "fr": "Autre organisation"
+                                    },
+                                    "aliases": [
+                                        "Autre"
+                                    ],
+                                    "short_translations": {
+                                        "en": "Other organization",
+                                        "fr": "Autre organisation"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
                 "business_registration": {
                     "fields": [
                         {
@@ -3419,6 +5305,10 @@
                                     "translations": {
                                         "en": "Sole proprietorship",
                                         "fr": "Entreprise individuelle"
+                                    },
+                                    "descriptions": {
+                                        "en": "Entreprise individuelle",
+                                        "fr": "Entreprise individuelle"
                                     }
                                 },
                                 {
@@ -3427,6 +5317,10 @@
                                     "translations": {
                                         "en": "SARL",
                                         "fr": "SARL"
+                                    },
+                                    "descriptions": {
+                                        "en": "Société à responsabilité limitée",
+                                        "fr": "Société à responsabilité limitée"
                                     }
                                 },
                                 {
@@ -3435,6 +5329,10 @@
                                     "translations": {
                                         "en": "SARLU",
                                         "fr": "SARLU"
+                                    },
+                                    "descriptions": {
+                                        "en": "Société à responsabilité limitée unipersonnelle",
+                                        "fr": "Société à responsabilité limitée unipersonnelle"
                                     }
                                 },
                                 {
@@ -3443,6 +5341,15 @@
                                     "translations": {
                                         "en": "SA with a board of directors",
                                         "fr": "SA avec Conseil d'Administration"
+                                    },
+                                    "descriptions": {
+                                        "en": "Société anonyme",
+                                        "fr": "Société anonyme"
+                                    },
+                                    "group": "sa",
+                                    "variant_translations": {
+                                        "en": "Board of directors",
+                                        "fr": "Conseil d’administration"
                                     }
                                 },
                                 {
@@ -3451,6 +5358,15 @@
                                     "translations": {
                                         "en": "SA with a general administrator",
                                         "fr": "SA avec Administrateur Général"
+                                    },
+                                    "descriptions": {
+                                        "en": "Société anonyme",
+                                        "fr": "Société anonyme"
+                                    },
+                                    "group": "sa",
+                                    "variant_translations": {
+                                        "en": "General administrator",
+                                        "fr": "Administrateur général"
                                     }
                                 },
                                 {
@@ -3459,6 +5375,10 @@
                                     "translations": {
                                         "en": "SAS",
                                         "fr": "SAS"
+                                    },
+                                    "descriptions": {
+                                        "en": "Société par actions simplifiée",
+                                        "fr": "Société par actions simplifiée"
                                     }
                                 },
                                 {
@@ -3467,6 +5387,10 @@
                                     "translations": {
                                         "en": "SASU",
                                         "fr": "SASU"
+                                    },
+                                    "descriptions": {
+                                        "en": "Société par actions simplifiée unipersonnelle",
+                                        "fr": "Société par actions simplifiée unipersonnelle"
                                     }
                                 },
                                 {
@@ -3475,6 +5399,26 @@
                                     "translations": {
                                         "en": "GIE",
                                         "fr": "GIE"
+                                    },
+                                    "descriptions": {
+                                        "en": "Groupement d’intérêt économique",
+                                        "fr": "Groupement d’intérêt économique"
+                                    }
+                                },
+                                {
+                                    "value": "sci",
+                                    "label_key": "country_forms.business.legal_forms.sci",
+                                    "translations": {
+                                        "en": "SCI",
+                                        "fr": "SCI"
+                                    },
+                                    "aliases": [
+                                        "S.C.I",
+                                        "Société civile immobilière"
+                                    ],
+                                    "descriptions": {
+                                        "en": "Société civile immobilière",
+                                        "fr": "Société civile immobilière"
                                     }
                                 },
                                 {
@@ -3483,7 +5427,26 @@
                                     "translations": {
                                         "en": "Other",
                                         "fr": "Autre"
+                                    },
+                                    "descriptions": {
+                                        "en": "Specify another legal form",
+                                        "fr": "Préciser une autre forme juridique"
                                     }
+                                }
+                            ],
+                            "option_groups": [
+                                {
+                                    "value": "sa",
+                                    "label_key": "party_legal_form.sa",
+                                    "translations": {
+                                        "en": "SA",
+                                        "fr": "SA"
+                                    },
+                                    "descriptions": {
+                                        "en": "Société anonyme",
+                                        "fr": "Société anonyme"
+                                    },
+                                    "variant_label_key": "party_legal_form.governance"
                                 }
                             ]
                         },

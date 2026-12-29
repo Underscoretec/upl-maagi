@@ -3,6 +3,7 @@ package documentgen
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"time"
 
 	"maagi/internal/modules/documents/application/services"
@@ -28,6 +29,7 @@ type OwnerStatementAssembler struct {
 	leaseRepo       rentalDomain.LeaseRepository
 	renterRepo      rentalDomain.RenterProfileRepository
 	expenseRepo     financialDomain.ExpenseRepository // Phase 1: new expense table
+	agencyDetails   services.AgencyDetailsProvider    // the agency's city for the date line; nil: none
 	reviewReader    reviewTotals                      // lines still under review, for the statement note
 	// aggregator computes the statement's figures; required.
 	aggregator aggPkg.OwnerStatementAggregator
@@ -60,6 +62,24 @@ func NewOwnerStatementAssembler(
 // legacy owner.owner_expenses path if this is nil (backward compat).
 func (a *OwnerStatementAssembler) SetExpenseRepo(repo financialDomain.ExpenseRepository) {
 	a.expenseRepo = repo
+}
+
+// SetAgencyDetails wires the agency details, whose city the statement's date line prints. Without it (or without
+// a known city) the statement carries no city.
+func (a *OwnerStatementAssembler) SetAgencyDetails(p services.AgencyDetailsProvider) {
+	a.agencyDetails = p
+}
+
+// agencyCity is the agency's city, or "" when unknown: there is no default city.
+func (a *OwnerStatementAssembler) agencyCity(ctx context.Context, tenantID sharedDomain.ID, lang string) string {
+	if a.agencyDetails == nil {
+		return ""
+	}
+	d, err := a.agencyDetails.AgencyDocumentDetails(ctx, tenantID, lang)
+	if err != nil || d == nil {
+		return ""
+	}
+	return d.City
 }
 
 // SetAggregator wires the Phase A aggregator. When set, AssembleData delegates
@@ -197,8 +217,14 @@ func (a *OwnerStatementAssembler) projectSnapshotToTemplateData(
 	// advance_recovery), so the payable subtracts both.
 	expensesList := make([]map[string]interface{}, 0, len(snap.Expenses))
 	var totalExpenses int64 = 0
+	lang := "fr"
+	if l, ok := options["language"].(string); ok && l != "" {
+		lang = l
+	}
 	for _, line := range snap.Expenses {
-		expensesList = append(expensesList, expenseLineTemplateItem(line))
+		item := expenseLineTemplateItem(line)
+		localizeReserveLine(lang, line, item)
+		expensesList = append(expensesList, item)
 		totalExpenses += line.Amount
 	}
 
@@ -220,15 +246,21 @@ func (a *OwnerStatementAssembler) projectSnapshotToTemplateData(
 	}
 
 	// Period display strings
-	periodLabel := fmt.Sprintf("%s au %s", periodStart.Format("02/01/2006"), periodEnd.Format("02/01/2006"))
+	rangeWord := "au"
+	if lang == "en" {
+		rangeWord = "to"
+	}
+	periodLabel := fmt.Sprintf("%s %s %s", periodStart.Format("02/01/2006"), rangeWord, periodEnd.Format("02/01/2006"))
 	statementDate := periodEnd.Format("02/01/2006")
 
 	// Build template data — same keys as the legacy path
 	data := map[string]interface{}{
 		"period":        periodLabel,
 		"statementDate": statementDate,
-		"city":          "Abidjan",
-		"currency":      snap.Currency,
+		// The period's bounds on their own, so a template words the range itself in its language ("period" is French).
+		"periodStart": periodStart.Format("02/01/2006"),
+		"periodEnd":   periodEnd.Format("02/01/2006"),
+		"currency":    snap.Currency,
 		"owner": map[string]interface{}{
 			"name":                    snap.Owner.Name,
 			"code":                    snap.Owner.Code,
@@ -256,6 +288,16 @@ func (a *OwnerStatementAssembler) projectSnapshotToTemplateData(
 		// Renter withholding: the rent a renter withheld and paid to the tax authority for the owner.
 		"hasRentWithholding": snap.Totals.TotalWithheld > 0,
 		"totalWithheld":      snap.Totals.TotalWithheld,
+	}
+
+	// Property tax section: the tax reserve and the tax payments of the period. Its own block, left out of the
+	// expenses and of the balance to remit above; absent when the owner has no reserve activity and paid no tax.
+	if section := propertyTaxTemplateData(lang, snap.PropertyTax); section != nil {
+		data["propertyTax"] = section
+	}
+
+	if city := a.agencyCity(ctx, tenantID, lang); city != "" {
+		data["city"] = city
 	}
 
 	// Revision header (same logic as legacy path)
@@ -358,6 +400,28 @@ func expenseLineTemplateItem(l aggPkg.ExpenseLine) map[string]interface{} {
 		"channel_detail": l.ChannelDetail,
 		"recipient_name": l.RecipientName,
 	}
+}
+
+// reserveVersionPattern finds the plan version in the description the ledger stores for a tax reserve line
+// ("Set aside for property tax (plan v3)").
+var reserveVersionPattern = regexp.MustCompile(`\(plan v(\d+)\)`)
+
+// localizeReserveLine words a tax reserve line (purpose reserve_held) in the statement language: "Set aside
+// for property tax (plan vN)" for money put in the reserve, "Tax reserve released (plan vN)" for money given
+// back (a negative amount). The ledger keeps one English description; the statement words it per language.
+func localizeReserveLine(lang string, l aggPkg.ExpenseLine, item map[string]interface{}) {
+	if l.Purpose != string(financialDomain.PurposeReserveHeld) || l.Category != "tax_reserve" {
+		return
+	}
+	m := reserveVersionPattern.FindStringSubmatch(l.Description)
+	if m == nil {
+		return
+	}
+	key := "StatementTaxReserveSetAside"
+	if l.Amount < 0 {
+		key = "StatementTaxReserveReleased"
+	}
+	item["description"] = i18n.T(lang, key, map[string]interface{}{"Version": m[1]})
 }
 
 // reviewTotals reads an owner's lines still under review.

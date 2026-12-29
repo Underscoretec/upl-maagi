@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	engagementDomain "maagi/internal/modules/engagement/domain"
@@ -54,7 +55,7 @@ type OwnerAccountService struct {
 	ledgerRepo       domain.LedgerRepository
 	eventBus         sharedDomain.EventBus
 	logger           sharedDomain.Logger
-	outboxStore outbox.Writer
+	outboxStore      outbox.Writer
 
 	// Optional repos injected via setters to avoid circular dependency at construction.
 	// Used by HasNoManagedProperties (P2) and consumed by P7's owner-list badge.
@@ -86,6 +87,32 @@ type OwnerAccountService struct {
 	// methods fail closed.
 	tx        persistence.TxManager
 	pgxWriter ownerAccountTxWriter
+
+	// tenantCurrency resolves the agency's currency (Settings → Localization); an
+	// account opened without a currency takes it. Nil leaves the domain default.
+	tenantCurrency TenantCurrencyResolver
+}
+
+// TenantCurrencyResolver returns an agency's currency (Settings → Localization,
+// filled from its country).
+type TenantCurrencyResolver func(ctx context.Context, tenantID sharedDomain.ID) (string, error)
+
+// WithTenantCurrency wires the agency currency resolver. Returns the receiver.
+func (s *OwnerAccountService) WithTenantCurrency(r TenantCurrencyResolver) *OwnerAccountService {
+	s.tenantCurrency = r
+	return s
+}
+
+// currencyFor returns the given currency, else the agency's, else "" (the domain
+// default applies).
+func currencyFor(ctx context.Context, r TenantCurrencyResolver, tenantID sharedDomain.ID, given string) string {
+	if given != "" || r == nil {
+		return given
+	}
+	if c, err := r(ctx, tenantID); err == nil {
+		return c
+	}
+	return ""
 }
 
 // WithOwnerAccountPgxWriter wires the ctx-only owner-account write port. Returns
@@ -216,7 +243,7 @@ func (s *OwnerAccountService) OpenAccount(ctx context.Context, req CreateOwnerAc
 
 	account, err := domain.NewOwnerAccount(
 		req.OwnerID, tenantID, userID,
-		req.Currency,
+		currencyFor(ctx, s.tenantCurrency, tenantID, req.Currency),
 		commissionType,
 		req.CommissionRate,
 		req.OwnerName, req.OwnerEmail, req.OwnerPhone,
@@ -255,6 +282,66 @@ func (s *OwnerAccountService) OpenAccount(ctx context.Context, req CreateOwnerAc
 	}
 
 	return &OwnerAccountResponse{Account: account}, nil
+}
+
+// DefaultOwnerCommissionRate is the owner account's fallback commission rate, in
+// percent. The account rate is the last fallback behind the commission rules and
+// the engagement's rate, so it rarely applies.
+const DefaultOwnerCommissionRate = 5.0
+
+// EnsureAccount makes sure an owner with an active engagement has an open ledger
+// account: it opens one when the owner has none (in the agency's currency) and
+// reopens a closed one. It is idempotent, and a concurrent open of the same owner's
+// account is resolved by re-reading it. created reports whether it opened or
+// reopened an account.
+// EnsureAccountOptions tunes an account EnsureAccount opens: CommissionRate (percent)
+// replaces DefaultOwnerCommissionRate.
+type EnsureAccountOptions struct {
+	CommissionRate *float64
+}
+
+func (s *OwnerAccountService) EnsureAccount(ctx context.Context, ownerID, tenantID, userID sharedDomain.ID, reason string, opts ...EnsureAccountOptions) (*domain.OwnerAccount, bool, error) {
+	existing, err := s.ownerAccountRepo.GetByOwnerID(ctx, ownerID, tenantID)
+	if err != nil && !sharedDomain.IsNotFoundError(err) {
+		return nil, false, err
+	}
+	if existing != nil {
+		// Closed is a status (the import closes the account of an owner without an
+		// active engagement); closed_at is not set.
+		if existing.Status != domain.OwnerAccountStatusClosed {
+			return existing, false, nil
+		}
+		if err := s.ReopenAccount(ctx, existing.ID, tenantID, reason); err != nil {
+			return nil, false, err
+		}
+		reopened, err := s.ownerAccountRepo.GetByOwnerID(ctx, ownerID, tenantID)
+		return reopened, err == nil, err
+	}
+	req := CreateOwnerAccountRequest{OwnerID: ownerID, CommissionRate: DefaultOwnerCommissionRate}
+	for _, o := range opts {
+		if o.CommissionRate != nil {
+			req.CommissionRate = *o.CommissionRate
+		}
+	}
+	// The account carries the owner's name and contact details (the account lists show them).
+	if s.ownerRepo != nil {
+		if owner, oErr := s.ownerRepo.GetByID(ctx, tenantID, ownerID); oErr == nil && owner != nil {
+			req.OwnerName = strings.TrimSpace(owner.CompanyName)
+			if req.OwnerName == "" {
+				req.OwnerName = strings.TrimSpace(owner.FirstName + " " + owner.LastName)
+			}
+			req.OwnerEmail, req.OwnerPhone = owner.Email, owner.Phone
+		}
+	}
+	resp, err := s.OpenAccount(ctx, req, tenantID, userID)
+	if err == nil {
+		return resp.Account, true, nil
+	}
+	// Opened meanwhile by another request (one open account per owner): use it.
+	if again, gErr := s.ownerAccountRepo.GetByOwnerID(ctx, ownerID, tenantID); gErr == nil && again != nil && again.Status != domain.OwnerAccountStatusClosed {
+		return again, false, nil
+	}
+	return nil, false, err
 }
 
 // GetAccount retrieves an owner account by ID.
@@ -800,9 +887,10 @@ func (s *OwnerAccountService) UpdateAccountStatus(
 	})
 }
 
-// ReopenAccount transitions a closed owner account back to active. This is
-// reserved for the legacy-import PostProcess reconciliation sweep (Bug E) and
-// must not be used for arbitrary status changes. It calls the dedicated domain
+// ReopenAccount transitions a closed owner account back to active. It is used by
+// the legacy-import PostProcess reconciliation sweep (Bug E) and by EnsureAccount
+// when an owner's engagement activates; it must not be used for arbitrary status
+// changes. It calls the dedicated domain
 // Reopen method which enforces the closed-only precondition.
 func (s *OwnerAccountService) ReopenAccount(
 	ctx context.Context,
@@ -925,4 +1013,51 @@ func (s *OwnerAccountService) GetOwnerLifecycle(ctx context.Context, ownerID, te
 		}
 	}
 	return domain.ProjectOwnerLifecycle(counts), nil
+}
+
+// TenantOwner names an owner within their agency.
+type TenantOwner struct {
+	TenantID sharedDomain.ID
+	OwnerID  sharedDomain.ID
+}
+
+// OwnersWithoutAccountLister lists owners with an active engagement and no open
+// ledger account, across agencies.
+type OwnersWithoutAccountLister interface {
+	OwnersWithoutAccount(ctx context.Context, limit int) ([]TenantOwner, error)
+}
+
+// OpenMissingAccounts opens the ledger account of every owner who has an active
+// engagement and none (owners created in the app before an engagement activation
+// opened their account). It runs at startup, is idempotent, and returns how many it
+// opened; an owner whose account cannot be opened is logged and skipped.
+func (s *OwnerAccountService) OpenMissingAccounts(ctx context.Context, lister OwnersWithoutAccountLister) (int, error) {
+	const page = 200
+	opened := 0
+	seen := map[TenantOwner]bool{}
+	for {
+		owners, err := lister.OwnersWithoutAccount(ctx, page)
+		if err != nil {
+			return opened, err
+		}
+		progress := false
+		for _, o := range owners {
+			if seen[o] {
+				continue // failed earlier in this pass
+			}
+			seen[o] = true
+			progress = true
+			if _, created, err := s.EnsureAccount(ctx, o.OwnerID, o.TenantID, o.TenantID, "owner with an active engagement had no account"); err != nil {
+				s.logger.Warn("could not open a missing owner account",
+					sharedDomain.Field{Key: "tenant_id", Value: o.TenantID.String()},
+					sharedDomain.Field{Key: "owner_id", Value: o.OwnerID.String()},
+					sharedDomain.Field{Key: "error", Value: err.Error()})
+			} else if created {
+				opened++
+			}
+		}
+		if len(owners) < page || !progress {
+			return opened, nil
+		}
+	}
 }

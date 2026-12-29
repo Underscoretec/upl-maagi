@@ -222,6 +222,16 @@ SELECT pg_temp.tenant_count('Tax declarations    : ', 'tax.tax_declarations', '$
 SELECT pg_temp.tenant_count('Tax notices         : ', 'tax.tax_notices', '$TENANT_ID');
 SELECT 'Property tax accts  : ' || COUNT(*) FROM tax.property_tax_accounts WHERE owner_id IN (SELECT id FROM owner.owners WHERE tenant_id = '$TENANT_ID');
 SELECT pg_temp.tenant_count('Tax accounts        : ', 'tax.tax_accounts', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Fiscal years        : ', 'tax.fiscal_years', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Tax files           : ', 'tax.annual_dossiers', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Taxable assets      : ', 'tax.taxable_assets', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Tax instalments     : ', 'tax.tax_installments', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Tax payments        : ', 'tax.tax_payments', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Tax receipts        : ', 'tax.tax_receipts', '$TENANT_ID');
+SELECT pg_temp.tenant_count('DGI statements      : ', 'tax.dgi_account_statements', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Tax funding plans   : ', 'tax.funding_plans', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Tax expense links   : ', 'tax.tax_expense_links', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Tax arrears plans   : ', 'tax.tax_arrears_plans', '$TENANT_ID');
 
 \echo '── ENGAGEMENT ──'
 SELECT pg_temp.tenant_count('Engagements         : ', 'engagement.engagements', '$TENANT_ID');
@@ -480,32 +490,55 @@ SELECT pg_temp.tenant_delete('rental.prospects', '$TENANT_ID');
 -- ============================================================
 -- 6. TAX MODULE
 -- ============================================================
-DELETE FROM tax.tax_documents WHERE tax_account_id IN (
-    SELECT id FROM tax.tax_accounts WHERE tenant_id = '$TENANT_ID'
-);
-DELETE FROM tax.tax_reminders WHERE tax_account_id IN (
-    SELECT id FROM tax.tax_accounts WHERE tenant_id = '$TENANT_ID'
-);
-DELETE FROM tax.tax_installments WHERE schedule_id IN (
-    SELECT id FROM tax.tax_payment_schedules WHERE tax_account_id IN (
-        SELECT id FROM tax.tax_accounts WHERE tenant_id = '$TENANT_ID'
-    )
-);
-DELETE FROM tax.tax_payment_schedules WHERE tax_account_id IN (
-    SELECT id FROM tax.tax_accounts WHERE tenant_id = '$TENANT_ID'
-);
-DELETE FROM tax.tax_payments WHERE tax_account_id IN (
-    SELECT id FROM tax.tax_accounts WHERE tenant_id = '$TENANT_ID'
-);
-DELETE FROM tax.tax_legal_proceedings WHERE tax_account_id IN (
-    SELECT id FROM tax.tax_accounts WHERE tenant_id = '$TENANT_ID'
-);
-DELETE FROM tax.tax_exemptions WHERE tax_account_id IN (
-    SELECT id FROM tax.tax_accounts WHERE tenant_id = '$TENANT_ID'
-);
+-- Every tax table, children before parents (from the schema's foreign keys; nothing outside tax refers to it).
+-- Instalments and payments refer to each other: the instalments' payment link is cleared first.
+UPDATE tax.tax_installments SET payment_id = NULL WHERE tenant_id = '$TENANT_ID' AND payment_id IS NOT NULL;
+SELECT pg_temp.tenant_delete('tax.tax_documents', '$TENANT_ID');
 SELECT pg_temp.tenant_delete('tax.tax_declarations', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_expense_links', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_receipt_lines', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_payment_allocations', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_payments', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_installments', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_notice_lines', '$TENANT_ID');
 SELECT pg_temp.tenant_delete('tax.tax_notices', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.annual_dossiers', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.dgi_account_statement_payments', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.dgi_account_statement_rows', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.dgi_account_statement_withholdings', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.dgi_account_statements', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.fiscal_years', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.funding_plan_set_asides', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.funding_plan_versions', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.funding_plans', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.owner_tax_notices', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.owner_tax_reports', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_payment_schedules', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_reminders', '$TENANT_ID');
 SELECT pg_temp.tenant_delete('tax.property_assessments', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.property_fiscal_profiles', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_account_management_periods', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_arrears_plan_dates', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_arrears_plans', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_authorizations', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_certificates', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_document_items', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_document_requests', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_receipts', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.property_tax_accounts', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_exemptions', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_legal_proceedings', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_accounts', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_credits', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_owner_services', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_service_items', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.tax_service_prices', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.taxable_asset_properties', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.taxable_assets', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.withholding_proof_documents', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.withholding_proof_requests', '$TENANT_ID');
+SELECT pg_temp.tenant_delete('tax.withholding_proofs', '$TENANT_ID');
+-- Taxpayer profiles of old rows without a tenant id: by their owner.
 DELETE FROM tax.tax_account_management_periods WHERE tax_account_id IN (
     SELECT id FROM tax.property_tax_accounts WHERE owner_id IN (
         SELECT id FROM owner.owners WHERE tenant_id = '$TENANT_ID'
@@ -514,7 +547,6 @@ DELETE FROM tax.tax_account_management_periods WHERE tax_account_id IN (
 DELETE FROM tax.property_tax_accounts WHERE owner_id IN (
     SELECT id FROM owner.owners WHERE tenant_id = '$TENANT_ID'
 );
-SELECT pg_temp.tenant_delete('tax.tax_accounts', '$TENANT_ID');
 
 -- ============================================================
 -- 7. ENGAGEMENT MODULE
@@ -770,6 +802,11 @@ SELECT pg_temp.tenant_count('Owners              : ', 'owner.owners', '$TENANT_I
 SELECT pg_temp.tenant_count('Engagements         : ', 'engagement.engagements', '$TENANT_ID');
 SELECT pg_temp.tenant_count('Sales listings      : ', 'sales.listings', '$TENANT_ID');
 SELECT pg_temp.tenant_count('Tax accounts        : ', 'tax.tax_accounts', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Tax files           : ', 'tax.annual_dossiers', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Tax instalments     : ', 'tax.tax_installments', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Tax payments        : ', 'tax.tax_payments', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Taxable assets      : ', 'tax.taxable_assets', '$TENANT_ID');
+SELECT pg_temp.tenant_count('Fiscal years        : ', 'tax.fiscal_years', '$TENANT_ID');
 \echo '— Documents / Messaging / Notifications / Files / Counters —'
 SELECT pg_temp.tenant_count('Documents           : ', 'documents.documents', '$TENANT_ID');
 SELECT pg_temp.tenant_count('Doc templates       : ', 'documents.templates', '$TENANT_ID');

@@ -56,7 +56,7 @@ func scanPaymentBatch(row pgx.Row) (*financialServices.PaymentBatchRecord, error
 const batchRowSelectColumns = `
 	id::text, batch_id::text, tenant_id::text, owner_id::text, owner_name, state,
 	amount_amount, amount_currency, error_code, created_at, updated_at,
-	COALESCE((SELECT CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') = 'individual'
+	COALESCE((SELECT CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') IN ('individual', 'individual_enterprise')
 	                      THEN NULLIF(o.salutation, '') END
 	            FROM owner.owners o
 	           WHERE o.id = payment_batch_rows.owner_id AND o.tenant_id = payment_batch_rows.tenant_id), '') AS owner_salutation`

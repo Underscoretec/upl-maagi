@@ -329,9 +329,13 @@ func buildLeaseContractData(
 	}
 
 	// ── Execution / signature ──
-	executionPlace := "ABIDJAN"
+	// The place of signing: the property's city, else the agency's; left empty when neither is known (the
+	// contract then omits the place).
+	executionPlace := ""
 	if property != nil && property.City != "" {
 		executionPlace = property.City
+	} else if agencyDetails != nil {
+		executionPlace = agencyDetails.City
 	}
 	execution := map[string]interface{}{
 		"place":   executionPlace,

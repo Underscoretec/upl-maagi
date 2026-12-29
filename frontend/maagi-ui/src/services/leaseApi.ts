@@ -1,3 +1,4 @@
+import { postalAddressToWire, type PostalAddress } from '@/utils/postalAddress'
 import {
   createApiClient,
   handleApiResponse,
@@ -124,15 +125,23 @@ export function buildCreateLeasePayload(leaseData: CreateLeaseRequest): Record<s
       ? {
           // Mode B: create the party inline
           renter_type: leaseData.newRenter.renterType,
+          legal_form: leaseData.newRenter.legalForm || undefined,
           first_name: leaseData.newRenter.firstName || undefined,
           last_name: leaseData.newRenter.lastName || undefined,
           company_name: leaseData.newRenter.companyName || undefined,
           registration_number: leaseData.newRenter.registrationNumber || undefined,
+          tax_number: leaseData.newRenter.taxNumber || undefined,
           contact_person_name: leaseData.newRenter.contactPersonName || undefined,
           salutation: leaseData.newRenter.salutation || undefined,
           email: leaseData.newRenter.email,
           phone: leaseData.newRenter.phone,
           secondary_phone: leaseData.newRenter.secondaryPhone || undefined,
+          postal_address: leaseData.newRenter.postalAddress
+            ? (() => {
+                const wire = postalAddressToWire(leaseData.newRenter.postalAddress as PostalAddress)
+                return 'fields' in wire ? wire : undefined
+              })()
+            : undefined,
           id_type: leaseData.newRenter.idType || undefined,
           id_number: leaseData.newRenter.idNumber || undefined,
         }

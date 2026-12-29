@@ -231,3 +231,17 @@ func buildTaxReserveLegs(accountID sharedDomain.ID, m TaxReserveMovement, setAsi
 	}
 	return []*domain.LedgerEntry{leg0, leg1}, nil
 }
+
+// ReservedForAccount is the owner account's tax reserve, read from the ledger.
+func (s *OwnerTaxReserveService) ReservedForAccount(ctx context.Context, ownerAccountID, tenantID sharedDomain.ID) (sharedDomain.Money, error) {
+	return s.ledger.SumOwnerTaxReserved(ctx, ownerAccountID, tenantID)
+}
+
+// ReservedForOwner is the owner's tax reserve, read from the ledger; zero when the owner has no account.
+func (s *OwnerTaxReserveService) ReservedForOwner(ctx context.Context, ownerID, tenantID sharedDomain.ID) (sharedDomain.Money, error) {
+	acct, err := s.accounts.GetActiveByOwner(ctx, ownerID, tenantID)
+	if err != nil {
+		return sharedDomain.Money{}, fmt.Errorf("owner account: %w", err)
+	}
+	return s.ledger.SumOwnerTaxReserved(ctx, acct.ID, tenantID)
+}

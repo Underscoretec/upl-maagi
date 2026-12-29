@@ -86,6 +86,9 @@ func (r *ownerRepository) CreateOnTx(ctx context.Context, tx pgx.Tx, o *ownerDom
 		Metadata:                ownerMetadataOrEmpty(o.Metadata),
 		Salutation:              pgconv.PgText(o.Salutation),
 		ManagerSalutation:       pgconv.PgText(o.ManagerSalutation),
+		LegalForm:               pgconv.PgText(o.LegalForm),
+		PostalAddress:           encodePostalAddress(o.PostalAddress),
+		DisplayName:             pgconv.PgText(o.DisplayName),
 	}); err != nil {
 		return fmt.Errorf("create owner (pgx): %w", err)
 	}
@@ -142,6 +145,9 @@ func (r *ownerRepository) UpdateOnTx(ctx context.Context, tx pgx.Tx, o *ownerDom
 		Metadata:                ownerMetadataOrEmpty(o.Metadata),
 		Salutation:              pgconv.PgText(o.Salutation),
 		ManagerSalutation:       pgconv.PgText(o.ManagerSalutation),
+		LegalForm:               pgconv.PgText(o.LegalForm),
+		PostalAddress:           encodePostalAddress(o.PostalAddress),
+		DisplayName:             pgconv.PgText(o.DisplayName),
 		TenantID:                pgconv.IDToPgUUID(o.TenantID),
 	})
 	if err != nil {

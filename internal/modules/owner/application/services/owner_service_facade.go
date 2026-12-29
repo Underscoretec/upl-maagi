@@ -1,9 +1,12 @@
 package services
 
 import (
+	"fmt"
 	"context"
+	"strings"
 
 	ownerDomain "maagi/internal/modules/owner/domain"
+	"maagi/internal/shared/customizations"
 	"maagi/internal/shared/domain"
 )
 
@@ -19,6 +22,150 @@ type OwnerServiceFacade struct {
 	invitationService OwnerInvitationService          // Optional: for sending owner portal invitations
 	encryptionService OwnerEncryptionServiceInterface // Optional: for encrypting identity data
 	logger            domain.Logger
+	// vocabulary resolves the agency's country vocabulary (categories, legal forms, labels); nil accepts
+	// the platform codes only.
+	vocabulary customizations.PartyVocabularyResolver
+	// taxIdentity writes an owner's tax number to its tax profile, the owner's only tax identity.
+	taxIdentity OwnerTaxIdentity
+	// representatives keeps the owner's representatives in step with the form's manager fields.
+	representatives *OwnerRepresentativesService
+	// successions opens the case of an owner created as, or changed into, a succession.
+	successions *OwnerSuccessionService
+	// directory gives the owners list its cross-module filters (engagements, tax profiles, payout accounts).
+	directory OwnerDirectoryLookups
+}
+
+// WithSuccessions wires the succession cases opened for succession owners.
+func (f *OwnerServiceFacade) WithSuccessions(s *OwnerSuccessionService) *OwnerServiceFacade {
+	f.successions = s
+	return f
+}
+
+// WithRepresentatives wires the representatives the owner form's manager fields feed.
+func (f *OwnerServiceFacade) WithRepresentatives(r *OwnerRepresentativesService) *OwnerServiceFacade {
+	f.representatives = r
+	return f
+}
+
+// OwnerTaxIdentity writes an owner's tax number (Côte d'Ivoire: the NCC) to the owner's tax profile in the
+// agency's country, creating the profile when needed; an empty number clears it. Implemented over the tax
+// module.
+type OwnerTaxIdentity interface {
+	SetOwnerTaxNumber(ctx context.Context, tenantID, userID, ownerID domain.ID, taxNumber string) error
+	// SetOwnerTaxSubcategory sets the taxpayer subcategory of the owner's tax profile (Côte d'Ivoire: the
+	// kind of SCI), checked by the country's tax rules; "" clears it. A refusal is a domain error carrying
+	// the tax rule's code.
+	SetOwnerTaxSubcategory(ctx context.Context, tenantID, userID, ownerID domain.ID, subcategory string) error
+}
+
+// WithTaxIdentity wires where an owner's tax number is kept.
+func (f *OwnerServiceFacade) WithTaxIdentity(t OwnerTaxIdentity) *OwnerServiceFacade {
+	f.taxIdentity = t
+	return f
+}
+
+// setTaxNumber writes the owner's tax number to its tax profile. Without the tax module wired a tax number
+// cannot be kept, which is an error rather than a silent loss.
+func (f *OwnerServiceFacade) setTaxNumber(ctx context.Context, tenantID, userID, ownerID domain.ID, taxNumber string) error {
+	if f.taxIdentity == nil {
+		return domain.NewDomainError(customizations.ErrCodeInvalidTaxNumber, "tax numbers cannot be recorded (tax module not wired)")
+	}
+	return f.taxIdentity.SetOwnerTaxNumber(ctx, tenantID, userID, ownerID, taxNumber)
+}
+
+// setTaxSubcategory sets the owner's taxpayer subcategory on its tax profile.
+func (f *OwnerServiceFacade) setTaxSubcategory(ctx context.Context, tenantID, userID, ownerID domain.ID, subcategory string) error {
+	if f.taxIdentity == nil {
+		return domain.NewDomainError(customizations.ErrCodeInvalidTaxNumber, "tax profiles cannot be recorded (tax module not wired)")
+	}
+	return f.taxIdentity.SetOwnerTaxSubcategory(ctx, tenantID, userID, ownerID, strings.TrimSpace(subcategory))
+}
+
+// parseTaxNumber checks a tax number against the country's format.
+func parseTaxNumber(v customizations.PartyVocabulary, raw string) (string, error) {
+	n, ok := v.TaxNumber(raw)
+	if !ok {
+		return "", domain.NewDomainError(customizations.ErrCodeInvalidTaxNumber, "the tax number does not match the country's format")
+	}
+	return n, nil
+}
+
+// WithPartyVocabulary wires the country vocabulary used to parse and check owner categories and legal forms.
+func (f *OwnerServiceFacade) WithPartyVocabulary(r customizations.PartyVocabularyResolver) *OwnerServiceFacade {
+	f.vocabulary = r
+	return f
+}
+
+// parseOwnerCategory maps an input to an owner category the agency's country accepts; current (the
+// stored category) is always kept, even one the country no longer offers.
+func parseOwnerCategory(v customizations.PartyVocabulary, raw, current string) (string, error) {
+	if current != "" && strings.TrimSpace(raw) == current {
+		return current, nil
+	}
+	code, ok := v.OwnerCategory(raw)
+	if !ok || code == "" {
+		return "", domain.NewDomainError(domain.ErrCodeInvalidPartyCategory, "the owner type is not a category of the agency's country")
+	}
+	return code, nil
+}
+
+// applyOwnerSettings applies the tax management preference and default commission of an update,
+// checked against the values the owner record accepts.
+func applyOwnerSettings(owner *ownerDomain.Owner, req UpdateOwnerRequest) error {
+	invalid := func(msg string) error { return fmt.Errorf("%w: %s", ownerDomain.ErrInvalidOwner, msg) }
+	if req.TaxManagementPreference != nil {
+		switch v := strings.TrimSpace(*req.TaxManagementPreference); v {
+		case "owner", "agency", "exempt":
+			owner.TaxManagementPreference = v
+		default:
+			return invalid("tax management preference must be owner, agency or exempt")
+		}
+	}
+	if req.DefaultCommissionType != nil {
+		switch v := strings.TrimSpace(*req.DefaultCommissionType); v {
+		case "percentage", "fixed", "tiered":
+			owner.DefaultCommissionType = v
+		default:
+			return invalid("default commission type must be percentage, fixed or tiered")
+		}
+	}
+	if req.DefaultCommissionValue != nil {
+		if *req.DefaultCommissionValue < 0 {
+			return invalid("default commission value cannot be negative")
+		}
+		owner.DefaultCommissionValue = *req.DefaultCommissionValue
+	}
+	return nil
+}
+
+// nonEmpty is nil for an empty string (a create field left out), else its address.
+func nonEmpty(s string) *string {
+	if strings.TrimSpace(s) == "" {
+		return nil
+	}
+	return &s
+}
+
+// parsePostalAddress checks a postal address against the agency's country (nil for none).
+func parsePostalAddress(v customizations.PartyVocabulary, in *domain.PostalAddress) (*domain.PostalAddress, error) {
+	a, ok := v.PostalAddress(in)
+	if !ok {
+		return nil, domain.NewDomainError(domain.ErrCodeInvalidPostalAddress, "the postal address does not match the agency's country")
+	}
+	return a, nil
+}
+
+// parseLegalForm maps an input to a legal form the agency's country offers ("" for none); current is
+// always kept.
+func parseLegalForm(v customizations.PartyVocabulary, raw, current string) (string, error) {
+	if current != "" && strings.TrimSpace(raw) == current {
+		return current, nil
+	}
+	code, ok := v.LegalForm(raw)
+	if !ok {
+		return "", domain.NewDomainError(domain.ErrCodeInvalidLegalForm, "the legal form is not one of the agency's country")
+	}
+	return code, nil
 }
 
 // NewOwnerServiceFacade creates a new owner service facade
@@ -58,26 +205,48 @@ func NewOwnerServiceFacadeWithEncryption(
 
 // CreateOwner creates a new owner using DTOs
 func (f *OwnerServiceFacade) CreateOwner(ctx context.Context, req CreateOwnerRequest, userID, tenantID domain.ID) (*OwnerResponse, error) {
-	// Normalize owner type: map "corporate" to "company" for database compatibility
-	// The database constraint accepts: individual, company, trust, partnership, joint_tenancy
-	ownerType := req.OwnerType
-	if ownerType == "corporate" {
-		ownerType = "company"
+	// The owner type and legal form are read with the agency's country vocabulary (codes, old codes,
+	// the country's labels and aliases).
+	vocabulary, err := customizations.ResolvePartyVocabulary(ctx, f.vocabulary, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	ownerType, err := parseOwnerCategory(vocabulary, req.OwnerType, "")
+	if err != nil {
+		return nil, err
+	}
+	postalAddress, err := parsePostalAddress(vocabulary, req.PostalAddress)
+	if err != nil {
+		return nil, err
+	}
+	legalForm, err := parseLegalForm(vocabulary, req.LegalForm, "")
+	if err != nil {
+		return nil, err
+	}
+	taxNumber, err := parseTaxNumber(vocabulary, req.TaxID)
+	if err != nil {
+		return nil, err
 	}
 
 	// Create owner domain entity with appropriate fields based on owner type
 	var owner *ownerDomain.Owner
-	if ownerType == "company" || ownerType == "trust" || ownerType == "partnership" || ownerType == "joint_tenancy" {
+	if domain.IsOrganizationCategory(ownerType) {
 		owner = ownerDomain.NewOwner(tenantID, userID, "", "", req.Email, ownerType)
 		owner.CompanyName = req.CompanyName
 		owner.ManagerName = req.ManagerName
 		owner.ManagerSalutation = req.ManagerSalutation
+		owner.LegalForm = legalForm
 	} else {
 		owner = ownerDomain.NewOwner(tenantID, userID, req.FirstName, req.LastName, req.Email, ownerType)
 		owner.Salutation = req.Salutation
+		// A person's optional designated contact, who receives routine communications (the contact role).
+		owner.ManagerName = req.ManagerName
+		owner.ManagerSalutation = req.ManagerSalutation
 	}
 
 	// Set optional fields
+	owner.PostalAddress = postalAddress
+	owner.DisplayName = strings.Join(strings.Fields(req.DisplayName), " ")
 	owner.Phone = req.Phone
 	owner.SecondaryPhone = req.SecondaryPhone
 	owner.Status = req.Status
@@ -87,16 +256,16 @@ func (f *OwnerServiceFacade) CreateOwner(ctx context.Context, req CreateOwnerReq
 	// Store plaintext temporarily for masking in response
 	plaintextPassport := req.PassportNumber
 	plaintextNationalID := req.NationalID
-	plaintextTaxID := req.TaxID
+	plaintextTaxID := taxNumber
 
-	if req.PassportNumber != "" || req.NationalID != "" || req.TaxID != "" {
+	// The tax number is not an identity document: it goes to the owner's tax profile once the owner exists.
+	if req.PassportNumber != "" || req.NationalID != "" {
 		// DEBUG: Log identity document processing
 		if f.logger != nil {
 			f.logger.Info("Processing identity documents for owner",
 				domain.Field{Key: "has_encryption_service", Value: f.encryptionService != nil},
 				domain.Field{Key: "passport_len", Value: len(req.PassportNumber)},
 				domain.Field{Key: "national_id_len", Value: len(req.NationalID)},
-				domain.Field{Key: "tax_id_len", Value: len(req.TaxID)},
 			)
 		}
 		if f.encryptionService != nil {
@@ -104,7 +273,6 @@ func (f *OwnerServiceFacade) CreateOwner(ctx context.Context, req CreateOwnerReq
 			identityData := &ownerDomain.OwnerIdentityData{
 				PassportNumber: req.PassportNumber,
 				NationalID:     req.NationalID,
-				TaxID:          req.TaxID,
 			}
 
 			// Encrypt identity data
@@ -134,7 +302,6 @@ func (f *OwnerServiceFacade) CreateOwner(ctx context.Context, req CreateOwnerReq
 				f.logger.Warn("encryption service not available, identity data will not be stored",
 					domain.Field{Key: "has_passport", Value: req.PassportNumber != ""},
 					domain.Field{Key: "has_national_id", Value: req.NationalID != ""},
-					domain.Field{Key: "has_tax_id", Value: req.TaxID != ""},
 				)
 			}
 			// Clear plaintext fields - they cannot be persisted without encryption
@@ -171,6 +338,36 @@ func (f *OwnerServiceFacade) CreateOwner(ctx context.Context, req CreateOwnerReq
 	// Create owner through domain service
 	if err := f.ownerService.CreateOwner(ctx, owner); err != nil {
 		return nil, err
+	}
+	if taxNumber != "" {
+		if err := f.setTaxNumber(ctx, tenantID, userID, owner.ID, taxNumber); err != nil {
+			return nil, err
+		}
+	}
+	if strings.TrimSpace(req.TaxpayerSubcategory) != "" {
+		if err := f.setTaxSubcategory(ctx, tenantID, userID, owner.ID, req.TaxpayerSubcategory); err != nil {
+			return nil, err
+		}
+	}
+	// The manager becomes the primary legal representative and contact (the contact of a natural person).
+	if f.representatives != nil {
+		if err := f.representatives.SyncFromManager(ctx, owner, userID, true, nonEmpty(req.ManagerCapacity)); err != nil {
+			return nil, err
+		}
+	}
+	if f.successions != nil {
+		opening := SuccessionOpening{}
+		if req.SuccessionImport != nil {
+			opening = *req.SuccessionImport
+		}
+		if err := f.successions.EnsureCase(ctx, owner, userID, opening); err != nil {
+			return nil, err
+		}
+		if opening.Verified && f.representatives != nil {
+			if err := f.representatives.VerifyMirror(ctx, owner, userID); err != nil {
+				return nil, err
+			}
+		}
 	}
 
 	// The portal invitation outcome, returned to the caller: "pending" when it
@@ -365,6 +562,45 @@ func (f *OwnerServiceFacade) UpdateOwner(ctx context.Context, ownerID domain.ID,
 	if req.ManagerSalutation != nil {
 		owner.ManagerSalutation = *req.ManagerSalutation
 	}
+	if err := applyOwnerSettings(owner, req); err != nil {
+		return nil, err
+	}
+	if req.DisplayName != nil {
+		owner.DisplayName = strings.Join(strings.Fields(*req.DisplayName), " ")
+	}
+	var taxNumber *string
+	if req.OwnerType != nil || req.LegalForm != nil || req.TaxID != nil || req.PostalAddress != nil {
+		vocabulary, err := customizations.ResolvePartyVocabulary(ctx, f.vocabulary, tenantID)
+		if err != nil {
+			return nil, err
+		}
+		if req.OwnerType != nil {
+			if owner.OwnerType, err = parseOwnerCategory(vocabulary, *req.OwnerType, owner.OwnerType); err != nil {
+				return nil, err
+			}
+		}
+		if req.LegalForm != nil {
+			if owner.LegalForm, err = parseLegalForm(vocabulary, *req.LegalForm, owner.LegalForm); err != nil {
+				return nil, err
+			}
+		}
+		if req.PostalAddress != nil {
+			if owner.PostalAddress, err = parsePostalAddress(vocabulary, req.PostalAddress); err != nil {
+				return nil, err
+			}
+		}
+		if req.TaxID != nil {
+			n, err := parseTaxNumber(vocabulary, *req.TaxID)
+			if err != nil {
+				return nil, err
+			}
+			taxNumber = &n
+		}
+	}
+	// A natural person has no legal form (it is cleared when the owner becomes one).
+	if owner.IsPerson() {
+		owner.LegalForm = ""
+	}
 	// Handle contact info updates
 	if req.Email != nil || req.Phone != nil || req.SecondaryPhone != nil {
 		email := owner.Email
@@ -406,7 +642,27 @@ func (f *OwnerServiceFacade) UpdateOwner(ctx context.Context, ownerID domain.ID,
 	if err := f.ownerService.UpdateOwner(ctx, owner); err != nil {
 		return nil, err
 	}
-	
+	if taxNumber != nil {
+		if err := f.setTaxNumber(ctx, tenantID, userID, owner.ID, *taxNumber); err != nil {
+			return nil, err
+		}
+	}
+	if req.TaxpayerSubcategory != nil {
+		if err := f.setTaxSubcategory(ctx, tenantID, userID, owner.ID, *req.TaxpayerSubcategory); err != nil {
+			return nil, err
+		}
+	}
+	if f.representatives != nil && (req.ManagerName != nil || req.ManagerSalutation != nil || req.ManagerCapacity != nil) {
+		if err := f.representatives.SyncFromManager(ctx, owner, userID, false, req.ManagerCapacity); err != nil {
+			return nil, err
+		}
+	}
+	if f.successions != nil {
+		if err := f.successions.EnsureCase(ctx, owner, userID, SuccessionOpening{}); err != nil {
+			return nil, err
+		}
+	}
+
 	return f.domainOwnerToResponse(owner), nil
 }
 
@@ -593,6 +849,12 @@ func (f *OwnerServiceFacade) domainOwnerToResponse(owner *ownerDomain.Owner) *Ow
 		ManagerName:        owner.ManagerName,
 		Salutation:         domain.SalutationPtr(owner.Salutation),
 		ManagerSalutation:  domain.SalutationPtr(owner.ManagerSalutation),
+		LegalForm:          owner.LegalForm,
+		PostalAddress:      owner.PostalAddress,
+		DisplayName:        owner.DisplayName,
+		TaxManagementPreference: owner.TaxManagementPreference,
+		DefaultCommissionType:   owner.DefaultCommissionType,
+		DefaultCommissionValue:  owner.DefaultCommissionValue,
 		Email:              owner.Email,
 		Phone:              owner.Phone,
 		SecondaryPhone:     owner.SecondaryPhone,
@@ -604,6 +866,7 @@ func (f *OwnerServiceFacade) domainOwnerToResponse(owner *ownerDomain.Owner) *Ow
 		InvitationStatus:     owner.InvitationStatus,
 		HasLinkedUser:        owner.HasLinkedUser(),
 		PropertiesCount:      owner.PropertiesCount,
+		PrimaryContact:       owner.PrimaryContact,
 		// Identity documents - full values (for /full endpoint)
 		PassportNumber:  owner.PassportNumber,
 		NationalID:      owner.NationalID,
@@ -740,6 +1003,12 @@ func OwnerToResponse(owner *ownerDomain.Owner) *OwnerResponse {
 		ManagerName:        owner.ManagerName,
 		Salutation:         domain.SalutationPtr(owner.Salutation),
 		ManagerSalutation:  domain.SalutationPtr(owner.ManagerSalutation),
+		LegalForm:          owner.LegalForm,
+		PostalAddress:      owner.PostalAddress,
+		DisplayName:        owner.DisplayName,
+		TaxManagementPreference: owner.TaxManagementPreference,
+		DefaultCommissionType:   owner.DefaultCommissionType,
+		DefaultCommissionValue:  owner.DefaultCommissionValue,
 		Email:              owner.Email,
 		Phone:              owner.Phone,
 		SecondaryPhone:     owner.SecondaryPhone,
@@ -751,6 +1020,7 @@ func OwnerToResponse(owner *ownerDomain.Owner) *OwnerResponse {
 		InvitationStatus:     owner.InvitationStatus,
 		HasLinkedUser:        owner.HasLinkedUser(),
 		PropertiesCount:      owner.PropertiesCount,
+		PrimaryContact:       owner.PrimaryContact,
 		// Identity documents - full values (for /full endpoint)
 		PassportNumber:  owner.PassportNumber,
 		NationalID:      owner.NationalID,

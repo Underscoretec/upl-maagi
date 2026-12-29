@@ -119,6 +119,10 @@ type ownerAdvanceResponse struct {
 	FundingSource             string                `json:"funding_source"`
 	RecoveryStart             string                `json:"recovery_start,omitempty"` // YYYY-MM
 	AgreementNote             string                `json:"agreement_note,omitempty"`
+	// Source is "tax_payment" for an advance of a tax payment's shortfall (paid when that payment is sent), with the
+	// payment in TaxPaymentID.
+	Source       string `json:"source,omitempty"`
+	TaxPaymentID string `json:"tax_payment_id,omitempty"`
 }
 
 func advanceToResponse(a *domain.OwnerAdvance) ownerAdvanceResponse {
@@ -141,6 +145,10 @@ func advanceToResponse(a *domain.OwnerAdvance) ownerAdvanceResponse {
 		Kind:              string(a.Kind),
 		FundingSource:     string(a.FundingSource),
 		AgreementNote:     a.AgreementNote,
+	}
+	if a.PaidWithTaxPayment() {
+		resp.Source = domain.AdvanceSourceTaxPayment
+		resp.TaxPaymentID, _ = a.Metadata["disbursement_id"].(string)
 	}
 	if a.RecoveryStart != nil {
 		resp.RecoveryStart = a.RecoveryStart.Format("2006-01")
@@ -744,7 +752,7 @@ func handleAdvanceDomainError(c *gin.Context, err error) {
 		case "advance_approval_required":
 			presentation.SendErrorResponseWithCode(c, http.StatusForbidden, string(domainErr.Type), domainErr.Message, nil)
 			return
-		case "trust_funding_not_allowed":
+		case "trust_funding_not_allowed", "advance_paid_with_tax_payment":
 			presentation.SendErrorResponseWithCode(c, http.StatusConflict, string(domainErr.Type), domainErr.Message, nil)
 			return
 		}

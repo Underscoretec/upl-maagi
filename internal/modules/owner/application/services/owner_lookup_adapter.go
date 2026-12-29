@@ -34,17 +34,14 @@ func (a *OwnerLookupAdapter) GetOwnerNameByID(ctx context.Context, tenantID, own
 
 	ownerType = owner.OwnerType
 
-	switch owner.OwnerType {
-	case string(ownerDomain.OwnerTypeIndividual):
-		// Individual owner: use first_name and last_name directly
+	switch {
+	case domain.IsNaturalPersonCategory(owner.OwnerType):
+		// Individual or sole proprietor: use first_name and last_name directly
 		firstName = owner.FirstName
 		lastName = owner.LastName
 
-	case string(ownerDomain.OwnerTypeCompany),
-		string(ownerDomain.OwnerTypeJointTenancy),
-		string(ownerDomain.OwnerTypeTrust),
-		string(ownerDomain.OwnerTypePartnership):
-		// Non-individual owner: use manager_name, split into first/last
+	case domain.IsOrganizationCategory(owner.OwnerType):
+		// Organisation: use manager_name, split into first/last
 		if owner.ManagerName != "" {
 			firstName, lastName = splitName(owner.ManagerName)
 		}

@@ -1,0 +1,292 @@
+{
+  "addOwner": "Add owner",
+  "tabs": {
+    "owners": "Owners",
+    "groups": "Owner groups"
+  },
+  "options": {
+    "label": "List options",
+    "select": "Select owners",
+    "exitSelect": "Exit selection",
+    "import": "Import owners",
+    "export": "Export owners (CSV)"
+  },
+  "kpi": {
+    "all": "All owners",
+    "active": "Active",
+    "inactive": "Inactive",
+    "breakdown": "Owner breakdown",
+    "breakdownShort": "Types",
+    "scopeLabel": "{label}: {count}",
+    "allShort": "All"
+  },
+  "breakdown": {
+    "title": "Owner breakdown",
+    "subtitle": "All {count} owners",
+    "hint": "Select a category to filter",
+    "showAll": "Show all owners",
+    "filterBy": "Filter by {label}: {count}"
+  },
+  "toolbar": {
+    "search": "Search name, owner ID, email, phone or representative",
+    "filters": "Filters",
+    "filtersCount": "Filters ({count})",
+    "columns": "Columns",
+    "searchShort": "Search owners"
+  },
+  "count": "{count} owner | {count} owners",
+  "chips": {
+    "clear": "Clear filters",
+    "remove": "Remove filter: {label}",
+    "contactPerson": "Contact: {name}",
+    "value": {
+      "contact_assigned": "Assigned",
+      "contact_missing": "Missing",
+      "properties_with": "With properties",
+      "properties_without": "Without properties",
+      "engagement_rental": "Rental",
+      "engagement_tax": "Tax",
+      "engagement_sales": "Sales",
+      "engagement_none": "None",
+      "tax_complete": "Complete",
+      "tax_incomplete": "Incomplete",
+      "tax_missing": "Missing",
+      "payout_configured": "Configured",
+      "payout_missing": "Missing",
+      "documents_complete": "Complete",
+      "documents_incomplete": "Incomplete"
+    }
+  },
+  "filters": {
+    "title": "Filters",
+    "criteria": "{count} criteria selected | {count} criteria selected",
+    "pending": "Changes pending",
+    "category": "Owner category",
+    "contact": "Primary contact",
+    "contactName": "Contact name",
+    "properties": "Properties",
+    "engagement": "Engagement",
+    "taxProfile": "Tax profile",
+    "payoutAccount": "Payout account",
+    "documents": "Documents",
+    "documentsNote": "Expired documents cannot be filtered yet.",
+    "reset": "Reset",
+    "apply": "Apply filters",
+    "options": {
+      "contactAll": "All contacts",
+      "contactAssigned": "Assigned",
+      "contactMissing": "Missing",
+      "contactPerson": "A specific person",
+      "propertiesAny": "Any",
+      "propertiesWith": "With properties",
+      "propertiesWithout": "Without properties",
+      "engagementAny": "All engagements",
+      "engagementRental": "Rental",
+      "engagementTax": "Tax",
+      "engagementSales": "Sales",
+      "engagementNone": "None",
+      "taxAny": "Any profile",
+      "taxComplete": "Complete",
+      "taxIncomplete": "Incomplete",
+      "taxMissing": "Missing",
+      "payoutAny": "Any account",
+      "payoutConfigured": "Configured",
+      "payoutMissing": "Missing",
+      "documentsAny": "Any status",
+      "documentsComplete": "Complete",
+      "documentsIncomplete": "Incomplete"
+    },
+    "chips": {
+      "engagement": {
+        "rental": "Rental",
+        "tax": "Tax",
+        "sales": "Sales"
+      }
+    }
+  },
+  "columns": {
+    "title": "Columns",
+    "subtitle": "Choose and reorder visible columns",
+    "fixed": "Fixed",
+    "restore": "Restore defaults",
+    "save": "Save columns",
+    "saved": "Columns saved",
+    "moveUp": "Move {column} up",
+    "moveDown": "Move {column} down",
+    "hiddenByWidth": "Too wide for this screen. Kept for wider screens."
+  },
+  "table": {
+    "caption": "Owners",
+    "owner": "Owner",
+    "type": "Type",
+    "contact": "Primary contact",
+    "properties": "Properties",
+    "status": "Status",
+    "actions": "Actions",
+    "email": "Email",
+    "engagements": "Engagements",
+    "taxProfile": "Tax profile",
+    "payoutStatus": "Payout account status",
+    "created": "Created"
+  },
+  "row": {
+    "noContact": "No primary contact",
+    "phoneUnavailable": "Phone unavailable",
+    "propertiesCount": "{count} property | {count} properties",
+    "select": "Select {name}",
+    "selectAll": "Select all owners on this page",
+    "openQuickView": "Open details of {name}",
+    "openProperties": "Show the {count} properties of {name}",
+    "menuLabel": "Actions for {name} ({reference})",
+    "copyReference": "Copy reference {reference}",
+    "copied": "Copied"
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive"
+  },
+  "menu": {
+    "view": "View owner details",
+    "edit": "Edit owner",
+    "addProperty": "Add property",
+    "createEngagement": "Create engagement",
+    "statements": "View statements",
+    "payout": "Manage payout accounts",
+    "representatives": "Manage representatives",
+    "deactivate": "Deactivate owner",
+    "activate": "Activate owner"
+  },
+  "quick": {
+    "title": "Owner details",
+    "legalName": "Legal name",
+    "displayName": "Display name",
+    "category": "Category",
+    "legalForm": "Legal form",
+    "reference": "Reference",
+    "email": "Email",
+    "phone": "Phone",
+    "contact": "Primary contact",
+    "address": "Postal address",
+    "properties": "Properties",
+    "notProvided": "Not provided",
+    "openFull": "Open full page"
+  },
+  "bulk": {
+    "label": "Actions for the selected owners",
+    "selected": "{count} selected",
+    "export": "Export",
+    "assignContact": "Assign contact",
+    "addToGroup": "Add to group",
+    "deactivate": "Deactivate",
+    "activate": "Activate",
+    "clear": "Clear selection"
+  },
+  "assign": {
+    "title": "Assign contact",
+    "subtitle": "Set one person as the primary contact of {count} owner | Set one person as the primary contact of {count} owners",
+    "nameRequired": "Enter the contact's name.",
+    "preview": "Affected owners",
+    "more": "and {count} more",
+    "submit": "Assign contact"
+  },
+  "group": {
+    "title": "Add to group",
+    "subtitle": "Add {count} owner to an owner group | Add {count} owners to an owner group",
+    "pick": "Owner group",
+    "placeholder": "Choose a group",
+    "none": "There is no owner group yet. Create one in the Owner groups tab.",
+    "loadFailed": "The groups could not be loaded.",
+    "submit": "Add to group"
+  },
+  "confirm": {
+    "deactivateTitle": "Deactivate owner",
+    "activateTitle": "Activate owner",
+    "deactivateOne": "Deactivate {owner}? The owner stays in the portfolio but is shown as inactive.",
+    "activateOne": "Activate {owner}?",
+    "deactivateMany": "Deactivate {count} owner? | Deactivate {count} owners?",
+    "activateMany": "Activate {count} owner? | Activate {count} owners?",
+    "deactivateDone": "{owner} was deactivated.",
+    "activateDone": "{owner} was activated.",
+    "deactivateFailed": "{owner} could not be deactivated.",
+    "activateFailed": "{owner} could not be activated."
+  },
+  "reasons": {
+    "alreadyActive": "Already active",
+    "alreadyInactive": "Already inactive",
+    "alreadyContact": "Already the primary contact",
+    "alreadyInGroup": "Already in the group",
+    "failed": "Could not be updated"
+  },
+  "result": {
+    "title": {
+      "assignContact": "Assign contact",
+      "addToGroup": "Add to group",
+      "deactivate": "Deactivate",
+      "activate": "Activate"
+    },
+    "summary": "{done} done, {skipped} skipped, {failed} failed",
+    "skipped": "Skipped ({count})",
+    "failed": "Failed ({count})",
+    "keptSelected": "The owners that failed stay selected so you can try again.",
+    "announce": "{action}: {done} done, {skipped} skipped, {failed} failed."
+  },
+  "export": {
+    "name": "Display name",
+    "legalName": "Legal name",
+    "reference": "Reference",
+    "category": "Category",
+    "email": "Email",
+    "phone": "Phone",
+    "contact": "Primary contact",
+    "contactPhone": "Contact phone",
+    "status": "Status",
+    "done": "{count} owner exported | {count} owners exported"
+  },
+  "empty": {
+    "title": "No owners here",
+    "hint": "There are no owners in this view.",
+    "noMatchTitle": "No owners match",
+    "noMatchHint": "Change the search or clear the filters to see more owners."
+  },
+  "errors": {
+    "loadFailed": "The owners could not be loaded.",
+    "filterInvalid": "One of the filters is not valid. Clear the filters and try again.",
+    "retry": "Retry",
+    "exportFailed": "The export did not work. Try again."
+  },
+  "pager": {
+    "range": "{from}–{to} of {total}",
+    "perPage": "{count} per page",
+    "pageSize": "Owners per page",
+    "previous": "Previous page",
+    "next": "Next page"
+  },
+  "announce": {
+    "results": "{count} owner | {count} owners"
+  },
+  "displayName": {
+    "label": "Display name",
+    "hint": "Shown in lists and headers. Optional.",
+    "placeholderHint": "Leave empty to show: {name}",
+    "review": "Display name"
+  },
+  "groupsCount": "{count} group | {count} groups",
+  "profile": {
+    "none": "None",
+    "tax": {
+      "complete": "Complete",
+      "incomplete": "Incomplete",
+      "missing": "Missing"
+    },
+    "payout": {
+      "configured": "Configured",
+      "missing": "Missing"
+    },
+    "engagements": "Engagements"
+  },
+  "sort": {
+    "by": "Sort by {column}",
+    "asc": "sorted ascending",
+    "desc": "sorted descending"
+  }
+}

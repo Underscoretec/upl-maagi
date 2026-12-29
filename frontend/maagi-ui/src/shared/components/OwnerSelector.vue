@@ -189,6 +189,7 @@
 <script setup lang="ts">
 import { titledPartyName } from '@/utils/partyName'
 import { matchesSearch } from '@/utils/searchKey'
+import { isNaturalPersonCategory, isOrganizationCategory } from '@/utils/partyCategory'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { debounce } from '@/utils/debounce'
@@ -295,8 +296,8 @@ const filteredFavorites = computed(() => sortedOwners.value.filter(o => o.isFavo
 const filteredRecent = computed(() => sortedOwners.value.filter(o => o.isRecent && !o.isFavorite))
 const filteredNeedsAttention = computed(() => sortedOwners.value.filter(o => o.needsAttention))
 const filteredHighActivity = computed(() => sortedOwners.value.filter(o => o.isHighActivity))
-const filteredCorporate = computed(() => sortedOwners.value.filter(o => o.owner_type === 'corporate'))
-const filteredIndividual = computed(() => sortedOwners.value.filter(o => o.owner_type === 'individual'))
+const filteredCorporate = computed(() => sortedOwners.value.filter(o => isOrganizationCategory(o.owner_type)))
+const filteredIndividual = computed(() => sortedOwners.value.filter(o => isNaturalPersonCategory(o.owner_type)))
 const filteredNewOwners = computed(() => sortedOwners.value.filter(o => o.isNew))
 
 const hasNoResults = computed(() => {

@@ -24,6 +24,7 @@ package events
 //     - vendor_payment              (P4 Wave 3 — accrual / payment / void shapes)
 //     - renter_refund               (P4 Wave 3)
 //     - manual_adjustment           (P4 Wave 3 — explicit debit/credit required)
+//     - tax_payment                 (property tax P0.4a — agency legs of a payment to the tax authority)
 //
 //   Silently skipped:
 //     - unknown (legacy backfill default — no derivation possible)
@@ -220,9 +221,10 @@ func (p *LedgerProjector) resolveAccountIDs(ctx context.Context, t financialDoma
 		// account and stamped with the cash bucket. (Phase 3: owner advances were
 		// previously unresolved → placeholder ids, no balance movement.)
 		return p.resolveOwnerPeriodPayoutAccounts(ctx, t, entries)
-	case financialDomain.CategoryReviewHold, financialDomain.CategoryReviewRelease:
+	case financialDomain.CategoryReviewHold, financialDomain.CategoryReviewRelease, financialDomain.CategoryTaxPayment:
 		// Agency-only legs: route them to the tenant's agency account (buckets
-		// are already stamped in the derive).
+		// are already stamped in the derive). A tax payment's owner legs are
+		// posted per allocation by the tax reserve service, not here.
 		return p.resolveAgencyOnlyAccounts(ctx, t, entries)
 	case financialDomain.CategoryRenterCharge, financialDomain.CategoryRenterPayment:
 		return p.resolveRenterLegAccounts(t, entries)
@@ -1029,7 +1031,6 @@ func ptrInt16(p *int16) int16 {
 }
 
 // RegisterLedgerProjector wires the LedgerProjector into the event bus.
-// Mirror of RegisterEngagementClosedFinancialHandlers.
 func RegisterLedgerProjector(
 	eventBus domain.EventBus,
 	ledgerRepo financialDomain.LedgerRepository,

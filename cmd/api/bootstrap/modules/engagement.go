@@ -50,6 +50,11 @@ func (m *EngagementModule) Startup(ctx context.Context, app *bootstrap.Applicati
 	// job activates the scheduled ones on their start date, closing the engagement
 	// each replaces and moving its current leases over in one transaction.
 	m.service.WithPropertyListing(m.repo)
+	// The engagement's domain events go to the outbox with each change, so the
+	// sales and financial handlers on engagement.* receive them.
+	if app.OutboxStore != nil {
+		m.service.WithOutbox(app.OutboxStore)
+	}
 	if app.PilotPgxPool != nil {
 		m.service.WithHandover(m.repo, database.NewPgxTxManager(app.PilotPgxPool),
 			engagementLeaseTransferAdapter{pool: app.PilotPgxPool})

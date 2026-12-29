@@ -150,6 +150,16 @@
         <button
           v-if="(activeTab === 'funds' && !fundsAsOf) || activeTab === 'payables'"
           type="button"
+          class="inline-flex items-center gap-2 px-4 py-2 border border-gray-300 text-sm font-medium rounded-md bg-white text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+          data-testid="pay-tax-btn"
+          @click="showPayTax = true"
+        >
+          {{ t('paymentCenter.payTax.action') }}
+        </button>
+
+        <button
+          v-if="(activeTab === 'funds' && !fundsAsOf) || activeTab === 'payables'"
+          type="button"
           class="inline-flex items-center gap-2 px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
           @click="showModal = true"
           data-testid="new-disbursement-btn"
@@ -547,7 +557,10 @@
       :prefill="modalPrefill"
       @created="onDisbursementCreated"
       @batch-created="onModalBatch"
+      @pay-tax="showPayTax = true"
     />
+
+    <PayTaxDialog v-model:open="showPayTax" @created="onTaxPaymentsCreated" />
 
     <!-- Detail drawer (row click → slide-over) -->
     <PaymentCenterStatementPanel
@@ -599,6 +612,7 @@ import type { DisbursementStatus } from '@/services/disbursementApi'
 import type { DisbursementPayeeType } from '@/services/disbursementApi'
 import { formatMoney } from '@/utils/currency'
 import { debounce } from '@/utils/debounce'
+import PayTaxDialog from '../components/tax/PayTaxDialog.vue'
 import RecordDisbursementModal from '../components/disbursements/RecordDisbursementModal.vue'
 import DisbursementTransitionMenu from '../components/disbursements/DisbursementTransitionMenu.vue'
 import PaymentCenterStatementPanel from '../components/statements/PaymentCenterStatementPanel.vue'
@@ -673,6 +687,7 @@ async function onApprovalsChanged(): Promise<void> {
 // ─── State ────────────────────────────────────────────────────────────────────
 
 const showModal = ref(false)
+const showPayTax = ref(false)
 const showWaveDrawer = ref(false)
 const batchOwners = ref<OwnerFundsSummary[]>([])
 const batchesTab = ref<InstanceType<typeof PaymentCenterBatchesTab> | null>(null)
@@ -1194,6 +1209,14 @@ function onDetailTransitioned(): void {
   void refreshCounts()
   void store.fetchList()
   void store.fetchKPIs()
+}
+
+function onTaxPaymentsCreated(): void {
+  // New drafts reserve tax money: lists, counters and the Funds tab change.
+  void refreshCounts()
+  void store.fetchList()
+  void store.fetchKPIs()
+  void fundsTab.value?.reload()
 }
 
 function onDisbursementCreated(_disbursement: Disbursement): void {

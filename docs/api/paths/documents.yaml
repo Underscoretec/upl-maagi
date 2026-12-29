@@ -43,6 +43,7 @@
                 - contract
                 - notice
                 - statement
+                - tax_statement
               name:
                 type: string
                 description: Template name
@@ -217,6 +218,7 @@
                 - proposal_invoice
                 - receipt
                 - statement
+                - tax_statement
                 - renter_account_statement
                 - work_order
                 - inspection
@@ -1228,7 +1230,7 @@
       cheque scans are not listed. With `entity_type` and `entity_id`, all of that entity's files are listed.
 
       Type groups: `rent_notices` (rent_notice), `invoices` (invoice, proposal_invoice), `receipts` (receipt),
-      `statements` (statement, renter_account_statement), and `other` (files that are none of these).
+      `statements` (statement, tax_statement, renter_account_statement), and `other` (files that are none of these).
       Unparseable `limit` or `offset` values are ignored (defaults apply).
     tags:
     - File Management

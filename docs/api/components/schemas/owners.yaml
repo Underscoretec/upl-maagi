@@ -35,7 +35,7 @@ Owner:
       description: Title of the owner when a person
     manager_name:
       type: string
-      description: Manager or representative of a company, trust, partnership or joint ownership
+      description: Manager or representative of an organisation owner (company, association, public body, trust, partnership or joint ownership)
     manager_salutation:
       $ref: ./common.yaml#/Salutation
       description: Title of the owner's manager or representative (`manager_name`)
@@ -50,10 +50,11 @@ Owner:
       type: string
       example: +221 77 987 65 43
     owner_type:
-      type: string
-      enum:
-      - individual
-      - company
+      $ref: ./common.yaml#/OwnerCategory
+    legal_form:
+      $ref: ./common.yaml#/LegalForm
+    postal_address:
+      $ref: ./common.yaml#/PostalAddress
     status:
       type: string
       enum:
@@ -345,6 +346,14 @@ OwnerAdvance:
       type: string
     notes:
       type: [string, "null"]
+    source:
+      type: string
+      enum: [tax_payment]
+      description: "tax_payment for an advance of a tax payment's shortfall (property tax redesign P0.4c): approving it does not pay it (paid when the payment is sent; paying it on its own is refused with advance_paid_with_tax_payment, 409); withdrawn (rejected) if the payment is cancelled. Absent otherwise."
+    tax_payment_id:
+      type: string
+      format: uuid
+      description: The payment to the tax authority the advance funds (with source tax_payment).
 GenerateStatementRequest:
   type: object
   description: Request body for POST /owners/{id}/statements.

@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	rentalDomain "maagi/internal/modules/rental/domain"
 	"maagi/internal/modules/rental/infrastructure/repositories"
 	tenantDomain "maagi/internal/modules/tenant/domain"
+	"maagi/internal/shared/customizations"
 	"maagi/internal/shared/domain"
 )
 
@@ -26,6 +28,7 @@ var (
 )
 
 type RenterProfileService struct {
+	representatives   *RenterRepresentativesService // fed by the contact person fields
 	renterRepo        rentalDomain.RenterProfileRepository
 	tenantRepo        tenantDomain.TenantRepository
 	renterCodeService *RenterCodeService
@@ -39,6 +42,10 @@ type RenterProfileService struct {
 	// quotaChecker enforces the tenant's subscription-plan renter count quota at
 	// create. Optional / nil-safe — unset = not plan-gated.
 	quotaChecker QuotaChecker
+
+	// vocabulary resolves the agency's country vocabulary (categories, legal forms, labels); nil accepts
+	// the platform codes only.
+	vocabulary customizations.PartyVocabularyResolver
 }
 
 // QuotaChecker enforces the tenant's subscription-plan count quota. Driver-free
@@ -51,92 +58,6 @@ type QuotaChecker interface {
 // SetQuotaChecker wires the subscription-plan quota enforcer. Optional; nil-safe.
 func (s *RenterProfileService) SetQuotaChecker(q QuotaChecker) {
 	s.quotaChecker = q
-}
-
-// Request/Response DTOs
-type CreateRenterProfileRequest struct {
-	UserID *domain.ID `json:"user_id,omitempty"` // Optional: ID of the linked user account (nil for bulk imports)
-
-	// Renter type (defaults to individual)
-	RenterType string `json:"renter_type,omitempty"` // individual, company, association, government
-
-	// Individual renter fields (required for individual type)
-	FirstName string `json:"first_name"`
-	LastName  string `json:"last_name"`
-
-	// Company renter fields (required for non-individual types)
-	CompanyName        string `json:"company_name,omitempty"`
-	RegistrationNumber string `json:"registration_number,omitempty"`
-	ContactPersonName  string `json:"contact_person_name,omitempty"`
-
-	// Salutation: title code (mr, mrs, miss, dr, me, pr) of the renter, or of the contact person for a company.
-	Salutation string `json:"salutation,omitempty"`
-
-	// Common fields
-	Email          string     `json:"email" binding:"required,email"`
-	Phone          string     `json:"phone" binding:"required"`
-	SecondaryPhone string     `json:"secondary_phone,omitempty"`
-	DateOfBirth    *time.Time `json:"date_of_birth,omitempty"`
-
-	// Government ID fields
-	IDType   string `json:"id_type,omitempty"`   // Government ID type (e.g. passport, national_id)
-	IDNumber string `json:"id_number,omitempty"` // Government ID number
-
-	// Employment fields
-	EmployerName     string `json:"employer_name,omitempty"`     // Current employer name
-	JobTitle         string `json:"job_title,omitempty"`         // Current job title
-	EmploymentStatus string `json:"employment_status,omitempty"` // Employment status (e.g. employed, self_employed, unemployed)
-
-	// Financial fields
-	MonthlyIncome  int64  `json:"monthly_income,omitempty"`  // Monthly income amount (in smallest currency unit)
-	IncomeCurrency string `json:"income_currency,omitempty"` // ISO 4217 currency code (e.g. XOF, USD, EUR)
-
-	// Emergency contact fields
-	EmergencyContactName         string `json:"emergency_contact_name,omitempty"`         // Emergency contact full name
-	EmergencyContactPhone        string `json:"emergency_contact_phone,omitempty"`        // Emergency contact phone number
-	EmergencyContactRelationship string `json:"emergency_contact_relationship,omitempty"` // Relationship to renter (e.g. spouse, parent, sibling)
-
-	// BornUpcoming is an internal flag (not settable via the public API) set by
-	// the unified New-Lease orchestrator's inline new_renter path: the renter is
-	// being created for a lease that is not yet active, so it must be born
-	// Upcoming rather than Active — RenterStatusEventHandler promotes it to
-	// Active on rental.lease.activated. Mirrors the prospect-conversion path,
-	// which already births Upcoming (see ProspectService.ConvertToRenter).
-	// Standalone renter creation (POST /renters, no lease context) leaves this
-	// false and keeps the pre-existing Active-on-create behaviour.
-	BornUpcoming bool `json:"-"`
-}
-
-type UpdateRenterProfileRequest struct {
-	// Renter type cannot be changed after creation
-
-	// Individual renter fields
-	FirstName *string `json:"first_name,omitempty"`
-	LastName  *string `json:"last_name,omitempty"`
-
-	// Company renter fields
-	CompanyName        *string `json:"company_name,omitempty"`
-	RegistrationNumber *string `json:"registration_number,omitempty"`
-	ContactPersonName  *string `json:"contact_person_name,omitempty"`
-
-	// Salutation: nil leaves it unchanged; "" clears it.
-	Salutation *string `json:"salutation,omitempty"`
-
-	// Common fields
-	Email          *string    `json:"email,omitempty"`
-	Phone          *string    `json:"phone,omitempty"`
-	SecondaryPhone *string    `json:"secondary_phone,omitempty"`
-	DateOfBirth    *time.Time `json:"date_of_birth,omitempty"`
-}
-
-// SalutationValid reports whether the salutation code is valid (or empty).
-func (r CreateRenterProfileRequest) SalutationValid() bool {
-	return domain.IsValidSalutationCode(r.Salutation)
-}
-
-// SalutationValid reports whether the provided salutation code is valid (or empty).
-func (r UpdateRenterProfileRequest) SalutationValid() bool {
-	return r.Salutation == nil || domain.IsValidSalutationCode(*r.Salutation)
 }
 
 type SetEmploymentInfoRequest struct {
@@ -355,9 +276,28 @@ func (s *RenterProfileService) CreateRenterProfile(ctx context.Context, req Crea
 	}
 
 	// Determine renter type (default to individual)
-	renterType := rentalDomain.RenterType(req.RenterType)
+	vocabulary, err := customizations.ResolvePartyVocabulary(ctx, s.vocabulary, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	renterType, err := renterCategory(vocabulary, req.RenterType, "")
+	if err != nil {
+		return nil, err
+	}
 	if renterType == "" {
 		renterType = rentalDomain.RenterTypeIndividual
+	}
+	legalForm, err := renterLegalForm(vocabulary, renterType, req.LegalForm, nil)
+	if err != nil {
+		return nil, err
+	}
+	taxNumber, err := renterTaxNumber(vocabulary, renterType, req.TaxNumber)
+	if err != nil {
+		return nil, err
+	}
+	postalAddress, err := renterPostalAddress(vocabulary, req.PostalAddress)
+	if err != nil {
+		return nil, err
 	}
 
 	var profile *rentalDomain.Renter
@@ -424,6 +364,9 @@ func (s *RenterProfileService) CreateRenterProfile(ctx context.Context, req Crea
 	}
 
 	profile.Salutation = domain.SalutationPtr(req.Salutation)
+	profile.LegalForm = legalForm
+	profile.PostalAddress = postalAddress
+	profile.TaxNumber = taxNumber
 
 	// Born Upcoming when created inline for a not-yet-active lease (unified
 	// New-Lease new_renter path) — mirrors the prospect-conversion path.
@@ -484,6 +427,9 @@ func (s *RenterProfileService) CreateRenterProfile(ctx context.Context, req Crea
 	// Save the renter profile
 	if err := s.renterRepo.Create(ctx, profile); err != nil {
 		return nil, fmt.Errorf("failed to save renter profile: %w", err)
+	}
+	if err := s.syncRepresentatives(ctx, profile, createdBy, true); err != nil {
+		return nil, err
 	}
 
 	// Auto-generate renter code (non-fatal: profile is still valid without a code)
@@ -551,6 +497,20 @@ func (s *RenterProfileService) UpdateRenterProfile(ctx context.Context, profileI
 	profile, err := s.renterRepo.GetByIDWithTenant(ctx, profileID, tenantID)
 	if err != nil {
 		return nil, ErrRenterProfileNotFound
+	}
+	var vocabulary customizations.PartyVocabulary
+	if req.RenterType != nil || req.LegalForm != nil || req.TaxNumber != nil || req.PostalAddress != nil {
+		if vocabulary, err = customizations.ResolvePartyVocabulary(ctx, s.vocabulary, tenantID); err != nil {
+			return nil, err
+		}
+	}
+	if req.RenterType != nil {
+		if strings.TrimSpace(*req.RenterType) == "" {
+			return nil, domain.NewDomainError(domain.ErrCodeInvalidPartyCategory, "the renter type cannot be emptied")
+		}
+		if profile.RenterType, err = renterCategory(vocabulary, *req.RenterType, profile.RenterType); err != nil {
+			return nil, err
+		}
 	}
 
 	// Check if it's a company type renter
@@ -650,10 +610,32 @@ func (s *RenterProfileService) UpdateRenterProfile(ctx context.Context, profileI
 	if req.Salutation != nil {
 		profile.Salutation = domain.SalutationPtr(*req.Salutation)
 	}
+	if req.LegalForm != nil {
+		if profile.LegalForm, err = renterLegalForm(vocabulary, profile.RenterType, *req.LegalForm, profile.LegalForm); err != nil {
+			return nil, err
+		}
+	} else if !profile.RenterType.IsCompanyType() {
+		profile.LegalForm = nil // a natural person has no legal form
+	}
+	if req.TaxNumber != nil {
+		if profile.TaxNumber, err = renterTaxNumber(vocabulary, profile.RenterType, *req.TaxNumber); err != nil {
+			return nil, err
+		}
+	} else if profile.RenterType == rentalDomain.RenterTypeIndividual {
+		profile.TaxNumber = nil // a private individual has none
+	}
+	if req.PostalAddress != nil {
+		if profile.PostalAddress, err = renterPostalAddress(vocabulary, req.PostalAddress); err != nil {
+			return nil, err
+		}
+	}
 
 	// Save updates
 	if err := s.renterRepo.Update(ctx, profile); err != nil {
 		return nil, fmt.Errorf("failed to update renter profile: %w", err)
+	}
+	if err := s.syncRepresentatives(ctx, profile, updatedBy, false); err != nil {
+		return nil, err
 	}
 
 	return &RenterProfileResponse{RenterProfile: profile}, nil

@@ -113,7 +113,7 @@
                   class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
                   :class="getTypeBadgeClass(renter.renter_type)"
                 >
-                  {{ t(`renter.type.${renter.renter_type}`, renter.renter_type) }}
+                  {{ t(partyCategoryLabelKey(renter.renter_type)) }}
                 </span>
                 <span
                   class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
@@ -152,6 +152,24 @@
                   <dt class="text-sm font-medium text-gray-500">Phone</dt>
                   <dd class="text-sm text-gray-900">{{ renter.phone || '-' }}</dd>
                 </div>
+                <div v-if="postalLines.length" data-testid="renter-postal-address-detail">
+                  <dt class="text-sm font-medium text-gray-500">{{ t('country_forms.postal_address.mailing_label_title') }}</dt>
+                  <dd class="mt-1 text-sm">
+                    <PostalMailingLabel :addressee="partyName(renter)" :lines="postalLines" :country="postalAddress?.fields.country" />
+                    <button v-if="asksPostalAddress" type="button" class="mt-2 font-medium text-primary-700 hover:text-primary-800" data-testid="renter-postal-address-edit" @click="postalDialogOpen = true">
+                      {{ t('country_forms.postal_address.edit') }}
+                    </button>
+                  </dd>
+                </div>
+                <div v-else-if="asksPostalAddress" data-testid="renter-postal-address-pending">
+                  <dt class="text-sm font-medium text-gray-500">{{ t('country_forms.postal_address.group') }}</dt>
+                  <dd class="mt-1 flex flex-wrap items-center gap-3 text-sm">
+                    <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">{{ t('country_forms.postal_address.pending') }}</span>
+                    <button type="button" class="font-medium text-primary-700 hover:text-primary-800" data-testid="renter-postal-address-complete" @click="postalDialogOpen = true">
+                      {{ t('country_forms.postal_address.complete') }}
+                    </button>
+                  </dd>
+                </div>
                 <div v-if="renter.secondary_phone">
                   <dt class="text-sm font-medium text-gray-500">Secondary Phone</dt>
                   <dd class="text-sm text-gray-900">{{ renter.secondary_phone }}</dd>
@@ -173,11 +191,19 @@
               <dl class="space-y-3">
                 <div>
                   <dt class="text-sm font-medium text-gray-500">Renter Type</dt>
-                  <dd class="text-sm text-gray-900 capitalize">{{ renter.renter_type }}</dd>
+                  <dd class="text-sm text-gray-900">{{ t(partyCategoryLabelKey(renter.renter_type)) }}</dd>
                 </div>
-                <div v-if="renter.renter_type !== 'individual' && renter.registration_number">
+                <div v-if="!isNaturalPersonCategory(renter.renter_type) && legalFormLabel" data-testid="renter-legal-form-detail">
+                  <dt class="text-sm font-medium text-gray-500">{{ t('legal_form.label') }}</dt>
+                  <dd class="text-sm text-gray-900">{{ legalFormLabel }}</dd>
+                </div>
+                <div v-if="!isNaturalPersonCategory(renter.renter_type) && renter.registration_number">
                   <dt class="text-sm font-medium text-gray-500">Registration Number</dt>
                   <dd class="text-sm text-gray-900">{{ renter.registration_number }}</dd>
+                </div>
+                <div v-if="renter.tax_number" data-testid="renter-tax-number-detail">
+                  <dt class="text-sm font-medium text-gray-500">{{ taxNumberField.label.value }}</dt>
+                  <dd class="text-sm text-gray-900 font-mono">{{ renter.tax_number }}</dd>
                 </div>
                 <div v-if="renter.date_of_birth">
                   <dt class="text-sm font-medium text-gray-500">Date of Birth</dt>
@@ -196,8 +222,16 @@
           </div>
         </div>
 
+        <!-- Representatives: contact person follows the primary legal representative -->
+        <RenterRepresentativesCard
+          :renter-id="renterId"
+          :renter-type="renter.renter_type"
+          :can-edit="canEditRenter"
+          @changed="refreshRenter"
+        />
+
         <!-- Employment Information (for individuals) -->
-        <div v-if="renter.renter_type === 'individual' && (renter.employer_name || renter.job_title || renter.monthly_income)" class="card p-6">
+        <div v-if="isNaturalPersonCategory(renter.renter_type) && (renter.employer_name || renter.job_title || renter.monthly_income)" class="card p-6">
           <h3 class="text-lg font-medium text-gray-900 mb-4">Employment Information</h3>
           <dl class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div v-if="renter.employer_name">
@@ -357,11 +391,21 @@
         </div>
       </div>
     </div>
+    <RenterPostalAddressDialog
+      v-if="renter"
+      :open="postalDialogOpen"
+      :renter-id="renter.id"
+      :initial="postalAddress"
+      @close="postalDialogOpen = false"
+      @saved="loadRenter"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { partyName, titledPartyName } from '@/utils/partyName'
+import { isNaturalPersonCategory, normalizePartyCategory, partyCategoryLabelKey } from '@/utils/partyCategory'
+import { useLegalForms } from '@/composables/useLegalForms'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -382,16 +426,31 @@ import {
   ClockIcon
 } from '@heroicons/vue/24/outline'
 import { renterService } from '@/services/renterService'
+import { useTaxNumberField } from '@/composables/useTaxNumberField'
 import RenterLeaseSection from '../components/RenterLeaseSection.vue'
+import RenterRepresentativesCard from '../components/RenterRepresentativesCard.vue'
+import RenterPostalAddressDialog from '../components/RenterPostalAddressDialog.vue'
+import PostalMailingLabel from '@/shared/components/PostalMailingLabel.vue'
+import { usePostalAddressSchema } from '@/composables/usePostalAddressSchema'
+import { postalAddressFromWire, postalLinesOf } from '@/utils/postalAddress'
+import { useRolePermissions } from '@/composables/useRolePermissions'
 import { useToast } from '@/composables/useToast'
 import { formatMoney, getDefaultCurrency } from '@/utils/currency'
 
 const { t } = useI18n()
+const taxNumberField = useTaxNumberField()
+const { labelFor: legalFormLabelFor } = useLegalForms()
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 
 const renter = ref<any>(null)
+// An organisation renter's postal address (when the agency's country asks it): shown as a mailing label, else pending.
+const { asks: asksPostal } = usePostalAddressSchema()
+const asksPostalAddress = computed(() => !!renter.value && asksPostal('renter', !isNaturalPersonCategory(renter.value.renter_type)))
+const postalAddress = computed(() => postalAddressFromWire(renter.value?.postal_address))
+const postalLines = computed(() => postalLinesOf(postalAddress.value?.line))
+const postalDialogOpen = ref(false)
 const isLoading = ref(true)
 const error = ref<string | null>(null)
 const showDeleteConfirmation = ref(false)
@@ -400,6 +459,19 @@ const isSendingInvitation = ref(false)
 const isVerifying = ref(false)
 
 const renterId = computed(() => route.params.id as string)
+const { hasPermission } = useRolePermissions()
+const canEditRenter = computed(() => hasPermission('renters', 'write'))
+
+// Re-fetch the renter quietly: the contact person mirrors the primary legal representative.
+async function refreshRenter() {
+  if (!renterId.value) return
+  try {
+    renter.value = await renterService.getRenter(renterId.value)
+  } catch {
+    // keep the page as it was
+  }
+}
+const legalFormLabel = computed(() => legalFormLabelFor(renter.value?.legal_form))
 
 async function loadRenter() {
   if (!renterId.value) return
@@ -457,21 +529,25 @@ function getInitials(renter: any): string {
 function getTypeColor(type: string): string {
   const colors: Record<string, string> = {
     individual: 'bg-green-500',
+    individual_enterprise: 'bg-teal-500',
     company: 'bg-blue-500',
-    association: 'bg-purple-500',
-    government: 'bg-amber-500'
+    nonprofit: 'bg-purple-500',
+    public_body: 'bg-amber-500',
+    other_organization: 'bg-gray-500'
   }
-  return colors[type] || 'bg-gray-500'
+  return colors[normalizePartyCategory(type)] || 'bg-gray-500'
 }
 
 function getTypeBadgeClass(type: string): string {
   const classes: Record<string, string> = {
     individual: 'bg-green-100 text-green-800',
+    individual_enterprise: 'bg-teal-100 text-teal-800',
     company: 'bg-blue-100 text-blue-800',
-    association: 'bg-purple-100 text-purple-800',
-    government: 'bg-amber-100 text-amber-800'
+    nonprofit: 'bg-purple-100 text-purple-800',
+    public_body: 'bg-amber-100 text-amber-800',
+    other_organization: 'bg-gray-100 text-gray-800'
   }
-  return classes[type] || 'bg-gray-100 text-gray-800'
+  return classes[normalizePartyCategory(type)] || 'bg-gray-100 text-gray-800'
 }
 
 function getStatusBadgeClass(status: string): string {

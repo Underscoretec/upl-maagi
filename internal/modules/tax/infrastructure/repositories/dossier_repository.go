@@ -140,6 +140,26 @@ func (r *SqlcDossierRepository) ListTaxMandates(ctx context.Context, tenantID sh
 	return out, err
 }
 
+// ListYearFileCoverage returns the eligible properties of the year with whether each has its tax file.
+func (r *SqlcDossierRepository) ListYearFileCoverage(ctx context.Context, tenantID, fiscalYearID sharedDomain.ID, year int) ([]interfaces.YearFileCoverage, error) {
+	out := []interfaces.YearFileCoverage{}
+	err := r.inTx(ctx, tenantID, func(ctx context.Context, q *taxdb.Queries) error {
+		rows, err := q.ListYearFileCoverage(ctx, taxdb.ListYearFileCoverageParams{TenantID: idToPgUUID(tenantID), FiscalYearID: idToPgUUID(fiscalYearID), FiscalYear: int32(year)})
+		if err != nil {
+			return err
+		}
+		for _, row := range rows {
+			out = append(out, interfaces.YearFileCoverage{
+				EngagementID: pgUUIDToID(row.EngagementID), PropertyID: pgUUIDToID(row.PropertyID), OwnerID: pgUUIDToID(row.OwnerID),
+				PropertyLabel: row.PropertyLabel, PropertyCode: row.PropertyCode, OwnerName: row.OwnerName,
+				OwnerSalutation: row.OwnerSalutation, HasFile: row.HasFile,
+			})
+		}
+		return nil
+	})
+	return out, err
+}
+
 // SaveYearDossiers stores the fiscal year when new and every missing tax file in one transaction.
 func (r *SqlcDossierRepository) SaveYearDossiers(ctx context.Context, fy *domain.FiscalYear, isNew bool, dossiers []*domain.AnnualDossier) (int, error) {
 	created := 0
@@ -204,7 +224,8 @@ func (r *SqlcDossierRepository) ListDossiers(ctx context.Context, tenantID share
 				MutationStatus: row.MutationStatus, Origin: row.Origin, Currency: row.Currency,
 				Totals: interfaces.DossierTotals{
 					Assessed: row.Assessed, Obligations: row.ObligationsTotal, Paid: row.PaidTotal,
-					CarriedForward: row.CarriedForwardArrears, Credits: row.CreditsTotal, NoticeCount: row.NoticeCount, OverdueCount: row.OverdueCount,
+					CarriedForward: row.CarriedForwardArrears, Credits: row.CreditsTotal, CreditsHeld: row.CreditsHeld,
+					NoticeCount: row.NoticeCount, LinesToComplete: row.LinesToCompleteCount, OverdueCount: row.OverdueCount,
 					NextDueDate: utcPtr(tstzToTimePtr(row.NextDueDate)),
 				},
 				CreatedAt: row.CreatedAt.Time,
@@ -216,14 +237,52 @@ func (r *SqlcDossierRepository) ListDossiers(ctx context.Context, tenantID share
 }
 
 func assessmentFrom(tenantID sharedDomain.ID, id, dossierID, profileID pgtype.UUID, number, status string, issue, due pgtype.Timestamptz,
-	doc, notes pgtype.Text, currency, source, verification string, createdBy pgtype.UUID, createdAt pgtype.Timestamptz) *domain.Assessment {
+	doc, notes pgtype.Text, currency, source, verification string, createdBy pgtype.UUID, createdAt pgtype.Timestamptz,
+	article pgtype.Text, accountingPost string, linesStatus string, total int64) *domain.Assessment {
 	return &domain.Assessment{
 		ID: pgUUIDToID(id), TenantID: tenantID, DossierID: pgUUIDToID(dossierID), TaxpayerProfileID: pgUUIDToID(profileID),
-		NoticeNumber: number, IssueDate: issue.Time.UTC(), DueDate: utcPtr(tstzToTimePtr(due)), Lines: []domain.AssessmentLine{},
+		NoticeNumber: number, ArticleNumber: textVal(article), AccountingPost: accountingPost, IssueDate: issue.Time.UTC(), DueDate: utcPtr(tstzToTimePtr(due)),
+		Lines: []domain.AssessmentLine{}, Amount: total, LinesStatus: linesStatus,
 		Currency: currency, DocumentURL: textVal(doc), Notes: textVal(notes),
 		Source: domain.AssessmentSource(source), Verification: domain.AssessmentVerification(verification), Status: status,
 		CreatedBy: pgUUIDToID(createdBy), CreatedAt: createdAt.Time,
 	}
+}
+
+// assessmentFromWithTerms sets the instalment terms printed on a notice (P0.2e).
+func assessmentFromWithTerms(terms string, a *domain.Assessment) *domain.Assessment {
+	a.InstalmentTerms = terms
+	return a
+}
+
+func int64PtrFromPg(v pgtype.Int8) *int64 {
+	if !v.Valid {
+		return nil
+	}
+	x := v.Int64
+	return &x
+}
+
+func intPtrFromPg(v pgtype.Int4) *int {
+	if !v.Valid {
+		return nil
+	}
+	x := int(v.Int32)
+	return &x
+}
+
+// insertNoticeLines stores a notice's lines in their order.
+func insertNoticeLines(ctx context.Context, q *taxdb.Queries, a *domain.Assessment) error {
+	for i, l := range a.Lines {
+		if err := q.InsertNoticeLine(ctx, taxdb.InsertNoticeLineParams{
+			TenantID: idToPgUUID(a.TenantID), NoticeID: idToPgUUID(a.ID), Position: int32(i + 1),
+			ComponentCode: optText(l.Component), NatureCode: optText(l.NatureCode), NatureLabel: optText(l.NatureLabel),
+			BaseAmount: pgInt8FromPtr(l.Base), RateBps: pgInt4FromIntPtr(l.RateBps), Amount: l.Amount,
+		}); err != nil {
+			return fmt.Errorf("insert notice line: %w", err)
+		}
+	}
+	return nil
 }
 
 // loadNoticeLines fills the lines of the given notices in one query.
@@ -243,7 +302,10 @@ func loadNoticeLines(ctx context.Context, q *taxdb.Queries, tenantID sharedDomai
 	}
 	for _, row := range rows {
 		if n := byID[pgUUIDToID(row.NoticeID)]; n != nil {
-			n.Lines = append(n.Lines, domain.AssessmentLine{Component: row.ComponentCode, Amount: row.Amount})
+			n.Lines = append(n.Lines, domain.AssessmentLine{
+				Component: textVal(row.ComponentCode), NatureCode: textVal(row.NatureCode), NatureLabel: textVal(row.NatureLabel),
+				Base: int64PtrFromPg(row.BaseAmount), RateBps: intPtrFromPg(row.RateBps), Amount: row.Amount,
+			})
 		}
 	}
 	return nil
@@ -253,11 +315,27 @@ func obligationFrom(row taxdb.ListObligationsRow) interfaces.ObligationView {
 	return interfaces.ObligationView{
 		ID: pgUUIDToID(row.ID), DossierID: pgUUIDToID(row.DossierID), AssessmentID: pgUUIDToIDPtr(row.AssessmentID),
 		Number: int(row.InstallmentNumber), Quarter: int(row.Quarter.Int32), DueDate: row.DueDate.Time.UTC(),
-		Status: row.PaymentStatus, Amount: row.Amount, Paid: row.Paid, Currency: row.Currency,
+		Status: row.PaymentStatus, Amount: row.Amount, Paid: row.Paid, Currency: row.Currency, Kind: row.Kind,
 		PaymentDate: utcPtr(tstzToTimePtr(row.PaymentDate)), Source: row.Source, TaxableAssetID: pgUUIDToID(row.TaxableAssetID),
-		AssetLabel: row.AssetLabel,
-		Taxpayer:   interfaces.DossierParty{OwnerID: pgUUIDToID(row.TaxpayerOwnerID), Name: row.OwnerName, Salutation: row.OwnerSalutation},
+		AssetLabel: row.AssetLabel, FiscalYear: int(row.FiscalYear), AccountingPost: row.AccountingPost, Allocated: row.Allocated,
+		Taxpayer: interfaces.DossierParty{OwnerID: pgUUIDToID(row.TaxpayerOwnerID), Name: row.OwnerName, Salutation: row.OwnerSalutation},
 	}
+}
+
+// SetOwnerNote stores the note for the owner on a tax file (tax.dossier.not_found when there is none).
+func (r *SqlcDossierRepository) SetOwnerNote(ctx context.Context, tenantID, id sharedDomain.ID, note string, by sharedDomain.ID, at time.Time) error {
+	return r.inTx(ctx, tenantID, func(ctx context.Context, q *taxdb.Queries) error {
+		n, err := q.SetDossierOwnerNote(ctx, taxdb.SetDossierOwnerNoteParams{
+			OwnerNote: note, UpdatedBy: idToPgUUID(by), UpdatedAt: pgTimestamptz(at), TenantID: idToPgUUID(tenantID), ID: idToPgUUID(id),
+		})
+		if err != nil {
+			return fmt.Errorf("set owner note: %w", err)
+		}
+		if n == 0 {
+			return domain.NewFiscalError(domain.ErrCodeDossierNotFound, "tax file not found")
+		}
+		return nil
+	})
 }
 
 // GetDossier returns the tax file with its properties, notices and instalments, or nil when not found.
@@ -282,8 +360,10 @@ func (r *SqlcDossierRepository) GetDossier(ctx context.Context, tenantID, id sha
 			FiscalYear: int(row.FiscalYear), CountryCode: row.CountryCode, RuleSetID: row.RuleSetID, FiscalYearStatus: row.FiscalYearStatus,
 			AssetLabel: row.AssetLabel, AssetKind: row.AssetKind, AssetAuthorityRef: row.AssetAuthorityReference,
 			Taxpayer:     interfaces.DossierParty{OwnerID: pgUUIDToID(row.TaxpayerOwnerID), Name: row.OwnerName, Salutation: row.OwnerSalutation, Code: row.OwnerCode},
-			TaxpayerType: row.TaxpayerType,
-			Properties:   []interfaces.DossierProperty{}, Assessments: []*domain.Assessment{}, Obligations: []interfaces.ObligationView{},
+			TaxpayerType: row.TaxpayerType, ProfileAccountingPost: row.ProfileAccountingPost,
+			OwnerNote: row.OwnerNote, OwnerNoteUpdatedAt: tstzToTimePtr(row.OwnerNoteUpdatedAt),
+			EstimatedTotal: int64PtrFromPg(row.EstimatedTotal), PreviousYearTotal: int64PtrFromPg(row.PreviousYearTotal), InternalNote: row.InternalNote,
+			Properties: []interfaces.DossierProperty{}, Assessments: []*domain.Assessment{}, Obligations: []interfaces.ObligationView{},
 		}
 		props, err := q.ListDossierProperties(ctx, taxdb.ListDossierPropertiesParams{TenantID: idToPgUUID(tenantID), AssetID: row.TaxableAssetID})
 		if err != nil {
@@ -297,8 +377,9 @@ func (r *SqlcDossierRepository) GetDossier(ctx context.Context, tenantID, id sha
 			return err
 		}
 		for _, n := range notices {
-			d.Assessments = append(d.Assessments, assessmentFrom(tenantID, n.ID, n.DossierID, row.TaxpayerProfileID, n.NoticeNumber, n.Status,
-				n.IssueDate, n.DueDate, n.DocumentUrl, n.Notes, n.Currency, n.Source, n.Verification, n.CreatedBy, n.CreatedAt))
+			d.Assessments = append(d.Assessments, assessmentFromWithTerms(n.InstalmentTerms, assessmentFrom(tenantID, n.ID, n.DossierID, row.TaxpayerProfileID, n.NoticeNumber, n.Status,
+				n.IssueDate, n.DueDate, n.DocumentUrl, n.Notes, n.Currency, n.Source, n.Verification, n.CreatedBy, n.CreatedAt,
+				n.ArticleNumber, n.AccountingPost, n.LinesStatus, n.Total)))
 		}
 		if err := loadNoticeLines(ctx, q, tenantID, d.Assessments); err != nil {
 			return err
@@ -346,33 +427,62 @@ func (r *SqlcDossierRepository) RecordAssessment(ctx context.Context, a *domain.
 			DossierID: idToPgUUID(a.DossierID), NoticeNumber: a.NoticeNumber, Status: a.Status, IssueDate: pgTimestamptz(a.IssueDate),
 			DueDate: pgTimestamptzFromPtr(a.DueDate), Title: a.NoticeNumber, Total: a.Total(), Currency: a.Currency,
 			DocumentUrl: optText(a.DocumentURL), Notes: optText(a.Notes), Source: string(a.Source), Verification: string(a.Verification),
-			CreatedBy: idToPgUUID(a.CreatedBy), CreatedAt: pgTimestamptz(a.CreatedAt),
+			ArticleNumber: optText(a.ArticleNumber), AccountingPost: a.AccountingPost, LinesStatus: linesStatusOf(a),
+			InstalmentTerms: a.InstalmentTerms, CreatedBy: idToPgUUID(a.CreatedBy), CreatedAt: pgTimestamptz(a.CreatedAt),
 		}); err != nil {
+			if database.IsUniqueViolation(err, "idx_tax_notices_notice_number") {
+				return domain.NewFiscalError(domain.ErrCodeNoticeNumberTaken, "the agency already has a notice with this number")
+			}
 			return fmt.Errorf("insert notice: %w", err)
 		}
-		for _, l := range a.Lines {
-			if err := q.InsertNoticeLine(ctx, taxdb.InsertNoticeLineParams{
-				TenantID: idToPgUUID(a.TenantID), NoticeID: idToPgUUID(a.ID), ComponentCode: l.Component, Amount: l.Amount,
-			}); err != nil {
-				return fmt.Errorf("insert notice line: %w", err)
-			}
+		if err := insertNoticeLines(ctx, q, a); err != nil {
+			return err
 		}
-		source := "assessment"
-		if a.Source == domain.AssessmentSourceImport {
-			source = "import"
+		return insertObligations(ctx, q, a, taxYear, lines)
+	})
+}
+
+// insertObligations stores a notice's instalments.
+func insertObligations(ctx context.Context, q *taxdb.Queries, a *domain.Assessment, taxYear int, lines []domain.ObligationLine) error {
+	source := "assessment"
+	if a.Source == domain.AssessmentSourceImport {
+		source = "import"
+	}
+	for _, l := range lines {
+		if err := q.InsertObligation(ctx, taxdb.InsertObligationParams{
+			ID: idToPgUUID(sharedDomain.NewID()), TenantID: idToPgUUID(a.TenantID), TaxAccountID: idToPgUUID(a.TaxpayerProfileID),
+			DossierID: idToPgUUID(a.DossierID), AssessmentID: idToPgUUID(a.ID), Source: pgText(source),
+			InstallmentNumber: int32(l.Number), TaxYear: int32(taxYear), Quarter: pgInt4(l.Quarter),
+			DueDate: pgTimestamptz(l.DueDate), Amount: l.Amount, Currency: a.Currency,
+			CreatedAt: pgTimestamptz(a.CreatedAt), CreatedBy: idToPgUUID(a.CreatedBy),
+		}); err != nil {
+			return fmt.Errorf("insert instalment: %w", err)
 		}
-		for _, l := range lines {
-			if err := q.InsertObligation(ctx, taxdb.InsertObligationParams{
-				ID: idToPgUUID(sharedDomain.NewID()), TenantID: idToPgUUID(a.TenantID), TaxAccountID: idToPgUUID(a.TaxpayerProfileID),
-				DossierID: idToPgUUID(a.DossierID), AssessmentID: idToPgUUID(a.ID), Source: pgText(source),
-				InstallmentNumber: int32(l.Number), TaxYear: int32(taxYear), Quarter: pgInt4(l.Quarter),
-				DueDate: pgTimestamptz(l.DueDate), Amount: l.Amount, Currency: a.Currency,
-				CreatedAt: pgTimestamptz(a.CreatedAt), CreatedBy: idToPgUUID(a.CreatedBy),
-			}); err != nil {
-				return fmt.Errorf("insert instalment: %w", err)
-			}
+	}
+	return nil
+}
+
+func linesStatusOf(a *domain.Assessment) string {
+	if a.LinesStatus == "" {
+		return domain.NoticeLinesComplete
+	}
+	return a.LinesStatus
+}
+
+// CompleteAssessmentLines stores the lines of a notice recorded by its total and marks it complete, in one
+// transaction. A notice cancelled or completed meanwhile is refused (tax.assessment.lines_already_complete).
+func (r *SqlcDossierRepository) CompleteAssessmentLines(ctx context.Context, a *domain.Assessment, by sharedDomain.ID) error {
+	return r.inTx(ctx, a.TenantID, func(ctx context.Context, q *taxdb.Queries) error {
+		n, err := q.CompleteAssessmentLines(ctx, taxdb.CompleteAssessmentLinesParams{
+			ArticleNumber: optText(a.ArticleNumber), UpdatedBy: idToPgUUID(by), TenantID: idToPgUUID(a.TenantID), ID: idToPgUUID(a.ID),
+		})
+		if err != nil {
+			return fmt.Errorf("complete notice: %w", err)
 		}
-		return nil
+		if n == 0 {
+			return domain.NewFiscalError(domain.ErrCodeNoticeLinesComplete, "the notice is cancelled or its lines are already entered")
+		}
+		return insertNoticeLines(ctx, q, a)
 	})
 }
 
@@ -385,7 +495,8 @@ func (r *SqlcDossierRepository) GetAssessment(ctx context.Context, tenantID, id 
 			return err
 		}
 		out = assessmentFrom(tenantID, n.ID, n.DossierID, n.TaxAccountID, n.NoticeNumber, n.Status, n.IssueDate, n.DueDate,
-			n.DocumentUrl, n.Notes, n.Currency, n.Source, n.Verification, n.CreatedBy, n.CreatedAt)
+			n.DocumentUrl, n.Notes, n.Currency, n.Source, n.Verification, n.CreatedBy, n.CreatedAt, n.ArticleNumber, n.AccountingPost, n.LinesStatus, n.Total)
+		out.InstalmentTerms = n.InstalmentTerms
 		return loadNoticeLines(ctx, q, tenantID, []*domain.Assessment{out})
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -429,7 +540,8 @@ func (r *SqlcDossierRepository) ListObligations(ctx context.Context, tenantID sh
 	err := r.inTx(ctx, tenantID, func(ctx context.Context, q *taxdb.Queries) error {
 		rows, err := q.ListObligations(ctx, taxdb.ListObligationsParams{
 			TenantID: idToPgUUID(tenantID), FiscalYearID: optPgUUID(f.FiscalYearID), DossierID: optPgUUID(f.DossierID),
-			Status: optText(f.Status), DueBefore: dueBefore, PageOffset: offset, PageLimit: limit,
+			Status: optText(f.Status), DueBefore: dueBefore, OwnerID: optPgUUID(f.OwnerID), AccountingPost: optText(f.AccountingPost),
+			Payable: f.Payable, PageOffset: offset, PageLimit: limit,
 		})
 		if err != nil {
 			return err
@@ -441,4 +553,68 @@ func (r *SqlcDossierRepository) ListObligations(ctx context.Context, tenantID sh
 		return nil
 	})
 	return out, total, err
+}
+
+// AddObligation stores one instalment on a tax file outside a notice's schedule.
+func (r *SqlcDossierRepository) AddObligation(ctx context.Context, o interfaces.NewObligation) error {
+	return r.inTx(ctx, o.TenantID, func(ctx context.Context, q *taxdb.Queries) error {
+		return q.InsertObligation(ctx, taxdb.InsertObligationParams{
+			ID: idToPgUUID(o.ID), TenantID: idToPgUUID(o.TenantID), TaxAccountID: idToPgUUID(o.ProfileID), DossierID: idToPgUUID(o.DossierID),
+			Source: pgText(o.Source), Kind: pgText(o.Kind), InstallmentNumber: int32(o.Number), TaxYear: int32(o.TaxYear),
+			Quarter: pgInt4((int(o.DueDate.Month())-1)/3 + 1), DueDate: pgTimestamptz(o.DueDate), Amount: o.Amount, Currency: o.Currency,
+			CreatedAt: pgTimestamptz(o.CreatedAt), CreatedBy: idToPgUUID(o.CreatedBy),
+		})
+	})
+}
+
+// SetNoticeAccountingPost sets the accounting post of a notice that is not cancelled.
+// RescheduleAssessment sets a notice's instalment terms and replaces its instalments (P0.2e). The notice is locked;
+// instalments nothing refers to are deleted, the others (with released allocations only) cancelled.
+func (r *SqlcDossierRepository) RescheduleAssessment(ctx context.Context, tenantID, id sharedDomain.ID, terms string, taxYear int, lines []domain.ObligationLine, by sharedDomain.ID) error {
+	return r.inTx(ctx, tenantID, func(ctx context.Context, q *taxdb.Queries) error {
+		if _, err := q.LockActiveAssessment(ctx, taxdb.LockActiveAssessmentParams{TenantID: idToPgUUID(tenantID), ID: idToPgUUID(id)}); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return domain.NewFiscalError(domain.ErrCodeAssessmentNotFound, "notice not found or cancelled")
+			}
+			return err
+		}
+		inUse, err := q.CountInstalmentsInUseOfAssessment(ctx, taxdb.CountInstalmentsInUseOfAssessmentParams{TenantID: idToPgUUID(tenantID), AssessmentID: idToPgUUID(id)})
+		if err != nil {
+			return err
+		}
+		if inUse > 0 {
+			return domain.NewFiscalError(domain.ErrCodeInstalmentsInUse, "an instalment of the notice is already paid or being paid")
+		}
+		if _, err := q.DeleteUnreferencedInstalmentsOfAssessment(ctx, taxdb.DeleteUnreferencedInstalmentsOfAssessmentParams{TenantID: idToPgUUID(tenantID), AssessmentID: idToPgUUID(id)}); err != nil {
+			return err
+		}
+		if _, err := q.CancelUnpaidObligationsOfAssessment(ctx, taxdb.CancelUnpaidObligationsOfAssessmentParams{
+			TenantID: idToPgUUID(tenantID), AssessmentID: idToPgUUID(id), UpdatedBy: idToPgUUID(by),
+		}); err != nil {
+			return err
+		}
+		if _, err := q.SetNoticeInstalmentTerms(ctx, taxdb.SetNoticeInstalmentTermsParams{
+			InstalmentTerms: terms, UpdatedBy: idToPgUUID(by), TenantID: idToPgUUID(tenantID), ID: idToPgUUID(id),
+		}); err != nil {
+			return err
+		}
+		n, err := q.GetAssessment(ctx, taxdb.GetAssessmentParams{TenantID: idToPgUUID(tenantID), ID: idToPgUUID(id)})
+		if err != nil {
+			return err
+		}
+		a := &domain.Assessment{ID: id, TenantID: tenantID, DossierID: pgUUIDToID(n.DossierID), TaxpayerProfileID: pgUUIDToID(n.TaxAccountID),
+			Currency: n.Currency, Source: domain.AssessmentSource(n.Source), CreatedBy: by, CreatedAt: time.Now().UTC()}
+		return insertObligations(ctx, q, a, taxYear, lines)
+	})
+}
+
+func (r *SqlcDossierRepository) SetNoticeAccountingPost(ctx context.Context, tenantID, id sharedDomain.ID, post string, by sharedDomain.ID) (bool, error) {
+	var n int64
+	err := r.inTx(ctx, tenantID, func(ctx context.Context, q *taxdb.Queries) error {
+		var err error
+		n, err = q.SetNoticeAccountingPost(ctx, taxdb.SetNoticeAccountingPostParams{
+			AccountingPost: post, UpdatedBy: idToPgUUID(by), TenantID: idToPgUUID(tenantID), ID: idToPgUUID(id)})
+		return err
+	})
+	return n > 0, err
 }

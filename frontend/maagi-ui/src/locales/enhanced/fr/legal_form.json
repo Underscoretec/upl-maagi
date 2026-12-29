@@ -1,0 +1,8 @@
+{
+  "subcategory_label": "Type de {form}",
+  "subcategory_unknown": "Non précisé",
+  "subcategory_unknown_hint": "À confirmer plus tard",
+  "search": "Rechercher une forme juridique",
+  "no_match": "Aucune forme juridique correspondante",
+  "governance": "Structure de gouvernance"
+}

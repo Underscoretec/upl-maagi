@@ -49,10 +49,14 @@
     "deprecationBody": "The recommended way to add a renter is the unified New Lease workflow, which links the renter to a lease in one step. This standalone form still works for now.",
     "deprecationCta": "Go to New Lease",
     "renterType": "Renter Type",
-    "individual": "Individual",
+    "individual": "Private individual",
+    "individual_enterprise": "Sole proprietorship",
     "company": "Company",
-    "association": "Association",
-    "government": "Government",
+    "association": "Association / NGO",
+    "government": "Public institution",
+    "nonprofit": "Association / NGO",
+    "public_body": "Public institution",
+    "other_organization": "Other organization",
     "personalInfo": "Personal Information",
     "organizationInfo": "Organization Information",
     "firstName": "First Name",
@@ -120,5 +124,47 @@
       "phoneRequired": "Phone number is required",
       "submitFailed": "Failed to create renter"
     }
+  },
+  "representatives": {
+    "title": "Representatives",
+    "subtitle": "The people who act for this renter.",
+    "empty": "No representative recorded yet.",
+    "add": "Add a representative",
+    "edit": "Edit",
+    "makePrimary": "Make primary",
+    "verify": "Verify",
+    "reject": "Reject",
+    "remove": "Remove",
+    "primary": "Primary",
+    "since": "since {date}",
+    "until": "until {date}",
+    "roles": {
+      "legal_representative": "Legal representative",
+      "authorized_signatory": "Authorized signatory",
+      "contact": "Contact"
+    },
+    "status": {
+      "unverified": "Unverified",
+      "verified": "Verified",
+      "rejected": "Rejected"
+    },
+    "form": {
+      "role": "Role",
+      "salutation": "Title",
+      "fullName": "Full name",
+      "phone": "Phone",
+      "email": "Email",
+      "primary": "Primary for this role",
+      "from": "Start date",
+      "to": "End date",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "confirmRemove": "Remove {name} from this renter's representatives?",
+    "saved": "Representative saved.",
+    "removed": "Representative removed.",
+    "updated": "Representative updated.",
+    "loadError": "Could not load the representatives.",
+    "saveError": "Could not save the representative."
   }
 }

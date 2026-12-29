@@ -130,6 +130,9 @@ type RuleSet struct {
 	// RentWithholding is renter withholding at source that year (catalog entry withholding.rent_at_source);
 	// nil when the country has none.
 	RentWithholding *RentWithholdingRule `json:"rent_withholding,omitempty"`
+	// NatureCodes are the authority's notice line nature codes that year and the component each maps to
+	// (catalog entry notice.dgi_codes); empty when the country has none.
+	NatureCodes NatureCodes `json:"dgi_codes,omitempty"`
 }
 
 // CanDriveAutomation is the activation guard: only a verified rule set, with who verified it and when,
@@ -213,6 +216,31 @@ func (rs *RuleSet) Validate() error {
 				if !known[rc] {
 					return NewFiscalError(ErrCodeInvalidCatalog, "rent withholding rate for "+rc+" is not a rate category of the taxpayer categories")
 				}
+			}
+			for sub := range rs.RentWithholding.RateCategoryBySubcategory {
+				found := false
+				for _, c := range rs.TaxpayerCategories {
+					if _, ok := c.Subcategory(sub); ok {
+						found = true
+					}
+				}
+				if !found {
+					return NewFiscalError(ErrCodeInvalidCatalog, "rent withholding subcategory "+sub+" is not a subcategory of the taxpayer categories")
+				}
+			}
+		}
+	}
+	if len(rs.NatureCodes) > 0 {
+		if err := rs.NatureCodes.validate(); err != nil {
+			return err
+		}
+		known := map[string]bool{}
+		for _, c := range NoticeComponents(rs) {
+			known[c] = true
+		}
+		for _, c := range rs.NatureCodes {
+			if c.Component != "" && !known[c.Component] {
+				return NewFiscalError(ErrCodeInvalidCatalog, "nature code "+c.Code+" maps to "+c.Component+", which is not a component of the year")
 			}
 		}
 	}

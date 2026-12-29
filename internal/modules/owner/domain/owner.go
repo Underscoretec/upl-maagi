@@ -11,21 +11,31 @@ import (
 // OwnerType represents the type of owner
 type OwnerType string
 
+// The owner type is the owner's party category (shared domain PartyCategory*): individual and
+// individual_enterprise are natural persons, every other category an organisation. Trust, partnership and
+// joint tenancy are kept for stored records and not offered in Côte d'Ivoire.
 const (
-	OwnerTypeIndividual   OwnerType = "individual"
-	OwnerTypeCompany      OwnerType = "company" // Changed from "corporate" to match database constraint
-	OwnerTypeTrust        OwnerType = "trust"
-	OwnerTypePartnership  OwnerType = "partnership"
-	OwnerTypeJointTenancy OwnerType = "joint_tenancy" // For succession/co-ownership (French: "Indivision")
+	OwnerTypeIndividual           OwnerType = domain.PartyCategoryIndividual
+	OwnerTypeIndividualEnterprise OwnerType = domain.PartyCategoryIndividualEnterprise
+	OwnerTypeCompany              OwnerType = domain.PartyCategoryCompany
+	OwnerTypeNonprofit            OwnerType = domain.PartyCategoryNonprofit
+	OwnerTypePublicBody           OwnerType = domain.PartyCategoryPublicBody
+	OwnerTypeOtherOrganization    OwnerType = domain.PartyCategoryOtherOrganization
+	OwnerTypeTrust                OwnerType = domain.PartyCategoryTrust
+	OwnerTypePartnership          OwnerType = domain.PartyCategoryPartnership
+	OwnerTypeJointTenancy         OwnerType = domain.PartyCategoryJointTenancy // indivision, reviewed into a succession
+	OwnerTypeSuccession           OwnerType = domain.PartyCategorySuccession   // estate: label + representative
 )
 
-// IsValid reports whether t is one of the owner types.
+// IsValid reports whether t is one of the owner categories.
 func (t OwnerType) IsValid() bool {
-	switch t {
-	case OwnerTypeIndividual, OwnerTypeCompany, OwnerTypeTrust, OwnerTypePartnership, OwnerTypeJointTenancy:
-		return true
-	}
-	return false
+	return domain.IsOwnerCategory(string(t))
+}
+
+// IsPerson reports whether the owner is a natural person (an individual or a sole proprietor), named by
+// first and last name with their own title. An owner without a type is taken as a person.
+func (o *Owner) IsPerson() bool {
+	return o.OwnerType == "" || domain.IsNaturalPersonCategory(o.OwnerType)
 }
 
 // Owner represents a property owner - matches existing database schema with version
@@ -46,11 +56,21 @@ type Owner struct {
 	ManagerName string `json:"manager_name,omitempty"`
 	// Salutation is the owner's title code when a person; ManagerSalutation is the
 	// manager / representative's (see shared domain.ParseSalutation). Empty = none.
-	Salutation        string `json:"salutation,omitempty"`
-	ManagerSalutation string `json:"manager_salutation,omitempty"`
-	Email             string `json:"email"`
-	Phone             string `json:"phone"`
-	SecondaryPhone    string `json:"secondary_phone,omitempty"`
+	Salutation string `json:"salutation,omitempty"`
+	// LegalForm is an organisation's legal form, a code of the country pack's legal forms (sarl, sas,
+	// sci, ...); empty when unknown and always empty for a natural person.
+	LegalForm string `json:"legal_form,omitempty"`
+	// PostalAddress is where mail is sent (a post office box in some countries); nil when unknown.
+	PostalAddress *domain.PostalAddress `json:"postal_address,omitempty"`
+	// DisplayName is the agency's curated name for screens ("Dosso" for "AYANTS DROIT Dosso"); the legal
+	// name stays as recorded. Empty when not set.
+	DisplayName string `json:"display_name,omitempty"`
+	// PrimaryContact is filled by the owner directory list (nil elsewhere).
+	PrimaryContact    *PrimaryContact `json:"primary_contact,omitempty"`
+	ManagerSalutation string          `json:"manager_salutation,omitempty"`
+	Email             string          `json:"email"`
+	Phone             string          `json:"phone"`
+	SecondaryPhone    string          `json:"secondary_phone,omitempty"`
 	// Email tracking for bulk imports
 	OriginalEmail    string `json:"original_email,omitempty"`
 	EmailIsSynthetic bool   `json:"email_is_synthetic"`
@@ -168,8 +188,8 @@ func (o *Owner) IncrementVersion() {
 
 // Validate validates the owner entity
 func (o *Owner) Validate() error {
-	// For individuals, first_name and last_name are required
-	if o.OwnerType == "individual" {
+	// For natural persons (individuals and sole proprietors), first_name and last_name are required
+	if domain.IsNaturalPersonCategory(o.OwnerType) {
 		if o.FirstName == "" {
 			return domain.NewDomainError("NAME_REQUIRED", "first name is required for individuals")
 		}
@@ -178,44 +198,38 @@ func (o *Owner) Validate() error {
 		}
 	}
 
-	// For non-individual owners (company, trust, partnership, joint_tenancy), company_name is required
-	// Note: "corporate" is normalized to "company" in the service layer
-	if o.OwnerType == "company" || o.OwnerType == "trust" || o.OwnerType == "partnership" || o.OwnerType == "joint_tenancy" {
+	// For organisations (company, nonprofit, public body, ...), company_name is required
+	if domain.IsOrganizationCategory(o.OwnerType) {
 		if o.CompanyName == "" {
 			return domain.NewDomainError("NAME_REQUIRED", "company name is required for non-individual owners")
 		}
 		// Manager name is required for joint_tenancy (primary contact/representative)
-		if o.OwnerType == "joint_tenancy" && o.ManagerName == "" {
-			return domain.NewDomainError("MANAGER_NAME_REQUIRED", "manager name (primary contact) is required for joint tenancy")
+		if (o.OwnerType == string(OwnerTypeJointTenancy) || o.OwnerType == string(OwnerTypeSuccession)) && o.ManagerName == "" {
+			return domain.NewDomainError("MANAGER_NAME_REQUIRED", "manager name (representative) is required for a joint tenancy or a succession")
 		}
 	}
 
 	if o.Email == "" {
 		return domain.NewDomainError("EMAIL_REQUIRED", "email is required")
 	}
-	// Validate owner type against allowed database values
-	// Note: "corporate" is mapped to "company" at the service layer
-	validOwnerTypes := map[string]bool{
-		"individual":    true,
-		"company":       true,
-		"trust":         true,
-		"partnership":   true,
-		"joint_tenancy": true,
+	if o.LegalForm != "" && (!domain.IsOrganizationCategory(o.OwnerType) || !domain.IsValidLegalFormCode(o.LegalForm)) {
+		return errors.New("legal form must be a legal form code, for an organisation only")
 	}
-	if !validOwnerTypes[o.OwnerType] {
-		return domain.NewDomainError("INVALID_OWNER_TYPE", "owner type must be one of: individual, company, trust, partnership, joint_tenancy")
+
+	// Validate owner type against the owner categories (the database CHECK accepts the same codes)
+	if !domain.IsOwnerCategory(o.OwnerType) {
+		return domain.NewDomainError("INVALID_OWNER_TYPE", "owner type must be one of: "+strings.Join(domain.OwnerCategories, ", "))
 	}
 	return nil
 }
 
-// GetFullName returns the display name of the owner — CompanyName for
-// non-individual types (company, trust, partnership, joint_tenancy), and
-// "FirstName LastName" for individuals. Falls back to whichever field is
-// populated when the expected one is empty, so callers always get something
-// usable rather than a bare space.
+// GetFullName returns the display name of the owner — CompanyName for an
+// organisation, and "FirstName LastName" for a natural person (individual or
+// sole proprietor). Falls back to whichever field is populated when the
+// expected one is empty, so callers always get something usable rather than a
+// bare space.
 func (o *Owner) GetFullName() string {
-	individual := o.OwnerType == "" || o.OwnerType == string(OwnerTypeIndividual)
-	if !individual && o.CompanyName != "" {
+	if !o.IsPerson() && o.CompanyName != "" {
 		return o.CompanyName
 	}
 	name := strings.TrimSpace(o.FirstName + " " + o.LastName)

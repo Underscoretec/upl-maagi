@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"maagi/internal/modules/owner/application/interfaces"
@@ -120,6 +121,7 @@ func (s *BankAccountService) CreateBankAccount(ctx context.Context, req CreateBa
 		IsPrimary:     req.IsPrimary,
 		Currency:      "XOF",
 		Notes:         req.Notes,
+		Label:         strings.TrimSpace(req.Label),
 	}
 	if req.Currency != "" {
 		bankAccount.Currency = req.Currency
@@ -188,6 +190,9 @@ func (s *BankAccountService) UpdateBankAccount(ctx context.Context, tenantID, ow
 	if req.Currency != nil && *req.Currency != "" {
 		account.Currency = *req.Currency
 	}
+	if req.Label != nil {
+		account.Label = strings.TrimSpace(*req.Label)
+	}
 	if req.Notes != nil {
 		account.Notes = *req.Notes
 	}
@@ -227,6 +232,7 @@ func (s *BankAccountService) toResponse(account *ownerDomain.OwnerFinancialAccou
 		IsVerified:        false, // Not implemented yet
 		Currency:          account.Currency,
 		Notes:             account.Notes,
+		Label:             account.Label,
 		CreatedAt:         account.CreatedAt,
 		UpdatedAt:         account.UpdatedAt,
 	}

@@ -210,6 +210,23 @@
         "deposit_application": "Imputation du dépôt",
         "other": "Paiement"
       }
+    },
+    "taxAllocations": {
+      "title": "Échéances d'impôt payées",
+      "instalment": "Échéance {number} · {year}",
+      "total": "Total depuis les réserves :",
+      "status": {
+        "planned": "Prévu",
+        "sent": "Payé",
+        "released": "Libéré"
+      },
+      "receipt": {
+        "missing": "Quittance manquante",
+        "received": "Quittance reçue",
+        "verified": "Quittance vérifiée"
+      },
+      "receiptNo": "Quittance n° {number}",
+      "recordReceipt": "Enregistrer une quittance"
     }
   },
   "actions": {
@@ -372,7 +389,26 @@
     "BILL_CURRENCY_MISMATCH": "Toutes les factures doivent être dans la devise du paiement.",
     "BILL_AMOUNT_MISMATCH": "Le montant doit être le total des factures.",
     "BILL_PAYMENT_UNAVAILABLE": "Les factures ne peuvent pas être payées pour le moment. Réessayez.",
-    "DISBURSEMENT_PAYS_BILLS_IN_FULL": "Un paiement de factures part en une seule fois."
+    "DISBURSEMENT_PAYS_BILLS_IN_FULL": "Un paiement de factures part en une seule fois.",
+    "ACCOUNTING_POST_ONLY_FOR_TAX_AUTHORITY": "Seul un paiement à l'administration fiscale indique un poste comptable.",
+    "TAX_AUTHORITY_POST_UNKNOWN": "Ce poste comptable ne figure pas dans la liste de votre pays. Choisissez un autre poste.",
+    "TAX_AUTHORITY_POSTS_UNAVAILABLE": "Les postes comptables de l'administration fiscale ne peuvent pas être vérifiés pour le moment. Réessayez dans un instant.",
+    "TAX_ALLOCATIONS_ONLY_FOR_TAX_AUTHORITY": "Les échéances d'impôt ne peuvent être payées qu'à l'administration fiscale.",
+    "TAX_ALLOCATIONS_REQUIRED": "Un paiement à l'administration fiscale règle des échéances des propriétaires. Utilisez « Payer l'impôt » pour les choisir.",
+    "TAX_PAYMENT_OBLIGATION_NOT_FOUND": "L'une des échéances n'existe plus. Rouvrez « Payer l'impôt » et réessayez.",
+    "TAX_PAYMENT_OBLIGATION_NOT_PAYABLE": "L'une des échéances ne peut plus être payée. Rouvrez « Payer l'impôt » pour voir ce qui reste à payer.",
+    "TAX_PAYMENT_OBLIGATION_OVERALLOCATED": "Un montant dépasse ce que l'échéance doit encore, compte tenu des paiements déjà préparés. Diminuez-le et réessayez.",
+    "TAX_PAYMENT_RESERVE_INSUFFICIENT": "La réserve d'impôt d'un propriétaire ne suffit pas pour ce paiement, compte tenu des paiements déjà préparés. Diminuez les montants.",
+    "TAX_PAYMENT_CURRENCY_MISMATCH": "Les échéances ne sont pas toutes dans la devise du paiement.",
+    "TAX_PAYMENT_MIXED_POSTS": "Les échéances d'un même paiement doivent toutes être réglées au même poste comptable.",
+    "TAX_PAYMENT_AMOUNT_MISMATCH": "Le montant du paiement ne correspond pas aux échéances choisies. Rouvrez « Payer l'impôt » et réessayez.",
+    "TAX_PAYMENT_ADVANCE_NOT_AVAILABLE": "Une avance pour le manque n'est pas possible pour le moment. Diminuez le montant à ce que contient la réserve.",
+    "TAX_PAYMENT_INVALID_ALLOCATION": "Un montant n'est pas valide. Saisissez un montant supérieur à zéro, sans dépasser ce que l'échéance doit encore.",
+    "TAX_PAYMENT_UNAVAILABLE": "Le paiement de l'impôt depuis la réserve n'est pas disponible pour le moment. Réessayez dans un instant.",
+    "DISBURSEMENT_PAYS_TAX_IN_FULL": "Ce paiement règle des échéances d'impôt : son montant ne peut pas être modifié ici.",
+    "TAX_RESERVE_INSUFFICIENT": "La réserve d'impôt d'un propriétaire ne couvre plus ce paiement : il ne peut pas être envoyé.",
+    "TAX_PAYMENT_ADVANCE_PENDING": "L'avance d'un propriétaire pour ce paiement attend son approbation. Envoyez le paiement une fois l'avance approuvée.",
+    "TAX_PAYMENT_ADVANCE_REJECTED": "L'avance d'un propriétaire pour ce paiement a été refusée. Annulez ce paiement et préparez-le de nouveau depuis Payer la taxe."
   },
   "funds": {
     "kpi": {
@@ -653,6 +689,7 @@
       "waiting_clearance": "En attente d'encaissement",
       "owes_agency": "Doit à l'agence",
       "recovery_plan": "Plan d'apurement à valider",
+      "payout_held": "Versement bloqué",
       "statement_line": "Ligne de relevé à traiter"
     },
     "hint": {
@@ -663,6 +700,7 @@
       "waiting_clearance": "Encaissements enregistrés mais pas encore crédités",
       "owes_agency": "Récupéré sur les prochains encaissements",
       "recovery_plan": "Dette du propriétaire en {count} échéance | Dette du propriétaire en {count} échéances",
+      "payout_held": "Le propriétaire ne peut pas encore être payé",
       "statement_line": ""
     },
     "actions": {
@@ -671,6 +709,11 @@
       "confirmReject": "Refuser l'avance",
       "cancel": "Annuler",
       "open": "Ouvrir"
+    },
+    "heldReason": {
+      "succession_not_verified": "Bloqué jusqu'à la vérification de la succession",
+      "representative_not_verified": "Bloqué jusqu'à la vérification du représentant légal",
+      "other": "Bloqué jusqu'à la vérification du dossier du propriétaire"
     },
     "errors": {
       "assignFailed": "L'élément n'a pas pu être attribué. Réessayez.",
@@ -711,6 +754,7 @@
       "waiting_clearance": "Voir les fonds",
       "owes_agency": "Voir les fonds",
       "recovery_plan": "Examiner",
+      "payout_held": "Ouvrir le propriétaire",
       "statement_line": "Traiter"
     },
     "status": {
@@ -721,6 +765,7 @@
       "waiting_clearance": "Pas encore encaissé",
       "owes_agency": "Récupération en cours",
       "recovery_plan": "En attente de validation",
+      "payout_held": "Versement bloqué",
       "statement_line": "À traiter"
     },
     "resolution": {
@@ -767,7 +812,7 @@
     "owner_funds": "Fonds du propriétaire",
     "agency_funds": "Fonds propres",
     "deposit": "Dépôt de garantie",
-    "tax_withheld": "Retenue fiscale",
+    "tax_reserve": "Réserve d'impôt des propriétaires",
     "advance": "Avance de l'agence",
     "renter": "Refacturé au locataire",
     "passthrough": "Payé pour le compte de"
@@ -977,5 +1022,42 @@
     "searchError": "Impossible de charger les propriétaires. Veuillez réessayer.",
     "change": "Changer de propriétaire",
     "selected": "Propriétaire"
+  },
+  "payTax": {
+    "action": "Payer l'impôt",
+    "title": "Payer l'impôt",
+    "subtitle": "Payez les échéances d'impôt foncier des propriétaires depuis leur réserve d'impôt.",
+    "loading": "Chargement des échéances à payer…",
+    "loadFailed": "Les échéances n'ont pas pu être chargées. Réessayez dans un instant.",
+    "emptyTitle": "Aucun impôt à payer",
+    "emptyHint": "Aucune échéance n'attend de paiement.",
+    "method": "Mode de paiement",
+    "reserveTitle": "Réserve d'impôt des propriétaires",
+    "reserveAvailable": "Disponible dans la réserve :",
+    "reservePlanned": "à payer dessus :",
+    "shortfall": "{amount} de plus que ce que la réserve contient.",
+    "shortfallHint": "Diminuez les montants à ce que contient la réserve de chaque propriétaire, ou laissez l'agence avancer le reste.",
+    "useReserve": "Utiliser ce que contient la réserve",
+    "groupTotal": "Paiement :",
+    "total": "Total à payer depuis les réserves :",
+    "select": "Payer l'échéance de {owner}",
+    "instalment": "Échéance {number} · {year}",
+    "arrears": "Arriérés {year}",
+    "overdue": "En retard",
+    "dueOn": "Échéance le {date}",
+    "stillToPay": "Reste à payer",
+    "fromReserve": "Depuis la réserve",
+    "amountInvalid": "Saisissez un montant supérieur à zéro, dans la limite de ce qui reste à payer.",
+    "authorityFallback": "Administration fiscale",
+    "cancel": "Annuler",
+    "submit": "Créer les brouillons de paiement",
+    "created": "Aucun paiement créé | {count} paiement créé en brouillon | {count} paiements créés en brouillon",
+    "useDialogNotice": "Un paiement à l'administration fiscale règle des échéances des propriétaires. Utilisez « Payer l'impôt » pour les choisir.",
+    "errors": {
+      "generic": "Le paiement n'a pas pu être créé. Réessayez dans un instant."
+    },
+    "advance": "L'agence avance {amount}, récupérés sur les loyers du propriétaire",
+    "advanceNote": "Avancé par l'agence : {amount}. Chaque avance est approuvée comme les autres, et le paiement ne peut être envoyé qu'une fois approuvée.",
+    "amountToPay": "Montant à payer"
   }
 }

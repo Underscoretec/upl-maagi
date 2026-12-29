@@ -108,6 +108,7 @@ func ownerAccount(pa *financialDomain.PartyAccount) *ownerDomain.OwnerFinancialA
 		IsActive:  pa.Active,
 		Currency:  pa.Currency,
 		Notes:     pa.Notes,
+		Label:     pa.Label,
 		CreatedAt: pa.CreatedAt,
 		UpdatedAt: pa.UpdatedAt,
 	}
@@ -226,6 +227,7 @@ func (a *OwnerPartyAccounts) CreateWithPrimary(ctx context.Context, account *own
 		IsPrimary:       makePrimary,
 		Currency:        account.Currency,
 		Notes:           account.Notes,
+		DisplayLabel:    account.Label,
 		Details:         details,
 	}, tenantID, userID)
 	if err != nil {
@@ -255,9 +257,10 @@ func (a *OwnerPartyAccounts) UpdateWithPrimary(ctx context.Context, account *own
 	}
 	_, details := partyDetails(account)
 	edits := financialServices.UpdatePartyAccountRequest{
-		Details:  details,
-		Notes:    &account.Notes,
-		Currency: &account.Currency,
+		Details:      details,
+		Notes:        &account.Notes,
+		DisplayLabel: &account.Label,
+		Currency:     &account.Currency,
 	}
 	if makePrimary {
 		primary := true

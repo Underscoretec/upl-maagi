@@ -40,6 +40,7 @@ export function api(request: APIRequestContext, session: LiveSession) {
   return {
     get: (path: string) => request.get(`${API}/api/v1${path}`, { headers }),
     post: (path: string, data: unknown) => request.post(`${API}/api/v1${path}`, { headers, data }),
+    put: (path: string, data: unknown) => request.put(`${API}/api/v1${path}`, { headers, data }),
     patch: (path: string, data: unknown) => request.patch(`${API}/api/v1${path}`, { headers, data }),
     del: (path: string) => request.delete(`${API}/api/v1${path}`, { headers }),
   }

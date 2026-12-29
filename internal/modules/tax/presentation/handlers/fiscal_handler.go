@@ -51,6 +51,10 @@ func (h *FiscalHandler) userAndTenant(c *gin.Context) (sharedDomain.ID, sharedDo
 func (h *FiscalHandler) fail(c *gin.Context, err error) {
 	var fe *domain.FiscalError
 	if errors.As(err, &fe) {
+		if len(fe.Data) > 0 {
+			presentation.SendErrorResponseWithDetails(c, fiscalStatus(fe.Code), fe.Code, fe.Code, fe.Data)
+			return
+		}
 		presentation.SendErrorResponseWithCode(c, fiscalStatus(fe.Code), fe.Code, fe.Code, err)
 		return
 	}
@@ -64,13 +68,40 @@ func (h *FiscalHandler) fail(c *gin.Context, err error) {
 func fiscalStatus(code string) int {
 	switch code {
 	case domain.ErrCodeFiscalProfileNotFound, domain.ErrCodeAssetNotFound, domain.ErrCodeAssetLinkNotFound, domain.ErrCodeRuleSetNotFound,
-		domain.ErrCodeFiscalYearNotFound, domain.ErrCodeDossierNotFound, domain.ErrCodeAssessmentNotFound, domain.ErrCodeAuthorityNotFound:
+		domain.ErrCodeFiscalYearNotFound, domain.ErrCodeDossierNotFound, domain.ErrCodeAssessmentNotFound, domain.ErrCodeAuthorityNotFound,
+		domain.ErrCodeStatementNotFound, domain.ErrCodePaymentNotFound, domain.ErrCodeReceiptNotFound, domain.ErrCodeReceiptPaymentNotFound,
+		domain.ErrCodeReceiptTaxpayerNotFound, domain.ErrCodeStatementRowNotFound, domain.ErrCodeCertificateNotFound,
+		domain.ErrCodeDocumentsTaxpayerUnknown, domain.ErrCodeAuthorizationNotFound, domain.ErrCodeDocumentFileNotFound,
+		domain.ErrCodeReportNotFound, domain.ErrCodeServiceItemNotFound, domain.ErrCodeArrearsPlanNotFound,
+		domain.ErrCodeExpenseLinkNotFound, domain.ErrCodeExpenseLinkExpenseNotFound, domain.ErrCodeDeclarationNotFound:
 		return http.StatusNotFound
 	case domain.ErrCodeFiscalProfileConflict, domain.ErrCodeAssetLinkExists, domain.ErrCodeFiscalProfileClosed, domain.ErrCodeEffectiveFromNotAfter,
-		domain.ErrCodeFiscalYearClosed, domain.ErrCodeDossierClosed, domain.ErrCodeAssessmentExists:
+		domain.ErrCodeFiscalYearClosed, domain.ErrCodeDossierClosed, domain.ErrCodeAssessmentExists, domain.ErrCodeNoticeLinesComplete,
+		domain.ErrCodeStatementAlreadyRecorded, domain.ErrCodePaymentNotCancellable, domain.ErrCodePaymentPaidToDateBelowHeld,
+		domain.ErrCodeReceiptDuplicate, domain.ErrCodeReceiptVerified, domain.ErrCodeReceiptPaymentAlreadyProven,
+		domain.ErrCodeStatementDifferenceResolved, domain.ErrCodeStatementNotRecorded, domain.ErrCodeDocumentHeld,
+		domain.ErrCodeAuthorizationExists, domain.ErrCodeAuthorizationNotProposed, domain.ErrCodeAuthorizationRevoked,
+		domain.ErrCodeDocumentNotAnswered, domain.ErrCodeDocumentAuthorizationRequired, domain.ErrCodeReportAlreadySent,
+		domain.ErrCodeReportNotReady, domain.ErrCodeServiceItemCharged, domain.ErrCodeArrearsPlanState, domain.ErrCodeInstalmentsInUse,
+		domain.ErrCodeNoticeNumberTaken, domain.ErrCodeDeclarationInvalidState, domain.ErrCodeDeclarationExists:
 		return http.StatusConflict
-	case domain.ErrCodeDossierTaxpayerRequired:
+	case domain.ErrCodeDossierTaxpayerRequired, domain.ErrCodeStatementTotalMismatch, domain.ErrCodeStatementOtherTaxpayer,
+		domain.ErrCodeStatementAccountNumberMismatch,
+		domain.ErrCodeStatementTaxpayerRequired, domain.ErrCodeStatementNoRows,
+		domain.ErrCodeReceiptOtherPost, domain.ErrCodeReceiptFileRequired, domain.ErrCodeReceiptPaymentsRequired,
+		domain.ErrCodeReceiptNumberRequired, domain.ErrCodeReceiptDateRequired, domain.ErrCodeReceiptInvalidLine,
+		domain.ErrCodeReceiptLinkNumberMismatch, domain.ErrCodeStatementFileMissing, domain.ErrCodeStatementNoDifference,
+		domain.ErrCodeStatementInvalidOutcome, domain.ErrCodeStatementUnreadable, domain.ErrCodeStatementReadingUnavailable,
+		domain.ErrCodeDocumentUnknown, domain.ErrCodeDocumentReasonRequired, domain.ErrCodeCertificateUnknownKind,
+		domain.ErrCodeCertificateInvalidYear, domain.ErrCodeAuthorizationInvalidKinds, domain.ErrCodeAuthorizationInvalidDates,
+		domain.ErrCodeCertificateFileRequired, domain.ErrCodeReportNoTaxFile, domain.ErrCodeDocumentPackEmpty,
+		domain.ErrCodeDocumentPackTooLarge, domain.ErrCodeServiceUnknown, domain.ErrCodeServiceInvalid,
+		domain.ErrCodeServiceNoProperty, domain.ErrCodeArrearsPlanInvalid, domain.ErrCodeInvalidInstalmentTerms,
+		domain.ErrCodeDeclarationInvalid, domain.ErrCodeDeclarationFilingRequired, domain.ErrCodeDeclarationReasonRequired,
+		domain.ErrCodeDeclarationNoForm:
 		return http.StatusUnprocessableEntity
+	case domain.ErrCodePaymentUnavailable, domain.ErrCodeReportUnavailable:
+		return http.StatusServiceUnavailable
 	case domain.ErrCodeCountryUnknown, domain.ErrCodeCountryCurrencyUnknown, domain.ErrCodeNoFeeScale:
 		return http.StatusUnprocessableEntity
 	}
@@ -369,7 +400,7 @@ func (h *FiscalHandler) ListRuleSets(c *gin.Context) {
 }
 
 // @Summary The tax authority of the tenant's country
-// @Description Name, short name, taxpayer identifier label, tax centres and accounting posts, from the country pack.
+// @Description Name, short name, taxpayer identifier label, tax centres and accounting posts, from the country pack. Each accounting post carries the agency's payee_id for Payment Center payments to it.
 // @Tags Tax Rule Sets
 // @Security BearerAuth
 // @Router /api/v1/tax/authority [get]
@@ -378,7 +409,7 @@ func (h *FiscalHandler) GetTaxAuthority(c *gin.Context) {
 	if !ok {
 		return
 	}
-	row, err := h.service.TaxAuthority(h.country(c, tenantID))
+	row, err := h.service.TaxAuthority(tenantID, h.country(c, tenantID))
 	if err != nil {
 		h.fail(c, err)
 		return

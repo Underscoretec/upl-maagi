@@ -63,7 +63,7 @@ export const useImportStore = defineStore('import', () => {
   /**
    * Download a CSV template
    */
-  async function downloadTemplate(type: ImportType): Promise<void> {
+  async function downloadTemplate(type: ImportType, fileName?: string): Promise<void> {
     error.value = null
 
     try {
@@ -73,7 +73,7 @@ export const useImportStore = defineStore('import', () => {
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = `maagi-${type}-template.csv`
+      link.download = fileName || `maagi-${type}-template.csv`
       link.style.visibility = 'hidden'
       document.body.appendChild(link)
       link.click()

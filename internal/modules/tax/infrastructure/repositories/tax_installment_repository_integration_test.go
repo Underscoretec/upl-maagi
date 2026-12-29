@@ -21,7 +21,7 @@ import (
 // (tax.tax_installments is FORCE RLS). Exercises CRUD, the jsonb Money round-trip
 // (amount/paid_amount/penalty_amount), the date→timestamptz conversion, the payment_status
 // filter (the GORM path queried a non-existent `status` column), batch save/update, and the
-// cross-tenant FindPendingDueWithin sweeper routed through the SECURITY DEFINER function.
+// (the cross-tenant instalment-due sweeper was retired with the old expense path, property tax P0.4e).
 func TestSqlcTaxInstallmentRepository_Integration(t *testing.T) {
 	tb, err := sit.NewTestbed(context.Background())
 	require.NoError(t, err, "start testbed")
@@ -99,18 +99,6 @@ func TestSqlcTaxInstallmentRepository_Integration(t *testing.T) {
 	dueSoon, err := repo.FindDueSoon(ctx, tenantID, 30)
 	require.NoError(t, err)
 	assert.Len(t, dueSoon, 1)
-
-	// Cross-tenant sweeper via the SECURITY DEFINER function.
-	pending, err := repo.FindPendingDueWithin(ctx, 30)
-	require.NoError(t, err)
-	found := false
-	for _, p := range pending {
-		if p.ID == inst.ID {
-			found = true
-			assert.Equal(t, int64(1000000), p.Amount.Amount, "sweeper round-trips jsonb Money")
-		}
-	}
-	assert.True(t, found, "FindPendingDueWithin should return the pending installment")
 
 	// Update changes the paid amount + status.
 	got.PaidAmount = sharedDomain.Money{Amount: 400000, Currency: "XOF"}

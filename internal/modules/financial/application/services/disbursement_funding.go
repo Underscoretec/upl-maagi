@@ -12,7 +12,10 @@ const (
 	FundingSourceOwnerFunds  = "owner_funds"  // the owner's collected rent
 	FundingSourceAgencyFunds = "agency_funds" // the agency's own money
 	FundingSourceDeposit     = "deposit"      // a deposit held for the renter
-	FundingSourceTaxWithheld = "tax_withheld" // tax withheld for the authority
+	// FundingSourceTaxReserve is the owners' tax reserves (property tax redesign P0.4): a payment to the tax
+	// authority pays owners' property tax from the money set aside for it. It replaces tax_withheld, a leftover
+	// of the dropped model in which the agency withheld tax from owners.
+	FundingSourceTaxReserve = "tax_reserve"
 )
 
 // DisbursementFunding is how one disbursement is funded: its source, the agency advance paid with
@@ -32,7 +35,7 @@ type DisbursementFundingReader interface {
 }
 
 // DisbursementFundingSource is where a payment to this payee type is paid from: an owner from their
-// funds, a renter's refund from the deposit held, the tax authority from tax withheld, anyone else
+// funds, a renter's refund from the deposit held, the tax authority from the owners' tax reserves, anyone else
 // (a supplier paid directly) from agency funds.
 func DisbursementFundingSource(payeeType string) string {
 	switch payeeType {
@@ -41,7 +44,7 @@ func DisbursementFundingSource(payeeType string) string {
 	case "renter":
 		return FundingSourceDeposit
 	case "tax_authority":
-		return FundingSourceTaxWithheld
+		return FundingSourceTaxReserve
 	default:
 		return FundingSourceAgencyFunds
 	}

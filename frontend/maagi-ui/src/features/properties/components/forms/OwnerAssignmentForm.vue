@@ -112,7 +112,7 @@
                 </p>
                 <p>
                   <span class="font-medium">{{ $t('properties.wizard.owner.type') }}:</span>
-                  {{ $t(`properties.wizard.owner.types.${selectedOwner.ownerType}`) }}
+                  {{ $t(partyCategoryLabelKey(selectedOwner.ownerType)) }}
                 </p>
               </div>
               <button
@@ -198,20 +198,16 @@
                         {{ $t('properties.wizard.owner.ownerType') }}
                         <span class="text-red-500">*</span>
                       </label>
-                      <select
+                      <PartyCategorySelect
                         id="quick-owner-type"
                         v-model="quickCreateForm.ownerType"
-                        class="input"
+                        role="owner"
                         required
-                      >
-                        <option value="">{{ $t('properties.wizard.owner.selectOwnerType') }}</option>
-                        <option value="individual">{{ $t('properties.wizard.owner.types.individual') }}</option>
-                        <option value="corporate">{{ $t('properties.wizard.owner.types.corporate') }}</option>
-                      </select>
+                      />
                     </div>
 
                     <!-- Individual Fields -->
-                    <div v-if="quickCreateForm.ownerType === 'individual'" class="grid grid-cols-2 gap-4">
+                    <div v-if="isNaturalPersonCategory(quickCreateForm.ownerType)" class="grid grid-cols-2 gap-4">
                       <div>
                         <label for="quick-first-name" class="label">
                           {{ $t('properties.wizard.owner.firstName') }}
@@ -241,7 +237,7 @@
                     </div>
 
                     <!-- Corporate Fields -->
-                    <div v-if="quickCreateForm.ownerType === 'corporate'">
+                    <div v-if="isOrganizationCategory(quickCreateForm.ownerType)">
                       <label for="quick-company-name" class="label">
                         {{ $t('properties.wizard.owner.companyName') }}
                         <span class="text-red-500">*</span>
@@ -337,6 +333,8 @@
 import { partyName, titledPartyName } from '@/utils/partyName'
 import { matchesSearch } from '@/utils/searchKey'
 import PhoneInput from '@/shared/components/PhoneInput.vue'
+import PartyCategorySelect from '@/shared/components/PartyCategorySelect.vue'
+import { isNaturalPersonCategory, isOrganizationCategory, partyCategoryLabelKey } from '@/utils/partyCategory'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -386,7 +384,7 @@ const showCreateModal = ref(false)
 const isCreatingOwner = ref(false)
 
 const quickCreateForm = ref<CreateOwnerRequest>({
-  ownerType: '' as any,
+  ownerType: 'individual' as any,
   email: '',
   firstName: '',
   lastName: '',
@@ -422,7 +420,7 @@ const isQuickCreateFormValid = computed(() => {
   const form = quickCreateForm.value
   if (!form.ownerType || !form.email || !form.phone || !quickPhoneValid.value) return false
 
-  if (form.ownerType === 'individual') {
+  if (isNaturalPersonCategory(form.ownerType)) {
     return form.firstName.trim() !== '' && form.lastName.trim() !== ''
   } else {
     return form.companyName.trim() !== ''
@@ -463,7 +461,7 @@ async function handleQuickCreate() {
 
     // Reset form and close modal
     quickCreateForm.value = {
-      ownerType: '' as any,
+      ownerType: 'individual' as any,
       email: '',
       firstName: '',
       lastName: '',

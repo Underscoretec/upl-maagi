@@ -15,6 +15,7 @@ func MapDocumentTypeToFileCategory(docType documentsDomain.DocumentType) fileSer
 		documentsDomain.TypeProposalInvoice,
 		documentsDomain.TypeReceipt,
 		documentsDomain.TypeStatement,
+		documentsDomain.TypeTaxStatement,
 		documentsDomain.TypeRentNotice,
 		documentsDomain.TypeRenterAccountStatement,
 		documentsDomain.TypeMoveOutSettlement:

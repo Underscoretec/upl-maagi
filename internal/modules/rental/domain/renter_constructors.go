@@ -107,7 +107,7 @@ func NewCompanyRenter(
 ) (*Renter, error) {
 
 	if !renterType.IsCompanyType() {
-		return nil, domain.NewDomainError("INVALID_RENTER_TYPE", "renter type must be company, association, or government")
+		return nil, domain.NewDomainError("INVALID_RENTER_TYPE", "renter type must be an organisation category")
 	}
 
 	if companyName == "" {

@@ -14,6 +14,7 @@ import (
 
 // RenterImportProcessor implements ImportProcessor for renter imports
 type RenterImportProcessor struct {
+	partyVocabularyAware
 	renterService *rentalServices.RenterProfileService
 }
 
@@ -74,10 +75,10 @@ func (p *RenterImportProcessor) GetTemplate() *importDomain.ProcessorTemplate {
 				DisplayName: "Renter Type",
 				Required:    false,
 				DataType:    "string",
-				Description: "Type of renter: individual (default), company, association, or government",
+				Description: "Renter category: individual (default), individual_enterprise, company, nonprofit, public_body, other_organization, or their labels in the agency's country (country pack).",
 				Example:     "individual",
 				Validation: &importDomain.FieldValidation{
-					AllowedValues: []string{"individual", "company", "association", "government"},
+					AllowedValues: []string{"individual", "individual_enterprise", "company", "nonprofit", "public_body", "other_organization"},
 				},
 			},
 			// Individual renter fields (required for individual type)
@@ -103,8 +104,16 @@ func (p *RenterImportProcessor) GetTemplate() *importDomain.ProcessorTemplate {
 				DisplayName: "Company Name",
 				Required:    false, // Conditionally required for company types
 				DataType:    "string",
-				Description: "Legal or trading name (required for company/association/government types)",
+				Description: "Legal or trading name (required for organisation categories)",
 				Example:     "Senegal Tech Solutions SARL",
+			},
+			{
+				Name:        "legal_form",
+				DisplayName: "Legal Form",
+				Required:    false,
+				DataType:    "string",
+				Description: "Legal form of an organisation renter: a code of the country's legal forms (sarl, sas, gie, sci, other...) or its label (SARL, S.C.I, Entreprise individuelle); ignored for a person, an unknown value is left empty with a warning",
+				Example:     "SARL",
 			},
 			{
 				Name:        "registration_number",
@@ -322,28 +331,21 @@ func (p *RenterImportProcessor) ValidateRecord(ctx context.Context, record map[s
 	var errors []importDomain.ValidationError
 
 	// Determine renter type (default to individual)
-	renterType := strings.TrimSpace(record["renter_type"])
-	if renterType == "" {
-		renterType = "individual"
-	}
+	renterType, _ := importRenterCategory(ctx, record["renter_type"])
 
 	// Validate renter type
-	validRenterTypes := map[string]bool{
-		"individual":  true,
-		"company":     true,
-		"association": true,
-		"government":  true,
-	}
-	if !validRenterTypes[renterType] {
+	var renterTypeOK bool
+	renterType, renterTypeOK = importRenterCategory(ctx, renterType)
+	if !renterTypeOK {
 		errors = append(errors, importDomain.ValidationError{
 			Column:  "renter_type",
 			Value:   renterType,
-			Message: "invalid renter_type (must be: individual, company, association, or government)",
+			Message: invalidRenterTypeMessage,
 		})
 	}
 
 	// Validate type-specific required fields
-	isCompanyType := renterType == "company" || renterType == "association" || renterType == "government"
+	isCompanyType := isOrganizationCategory(renterType)
 
 	if isCompanyType {
 		// Company types require company_name
@@ -483,6 +485,11 @@ func (p *RenterImportProcessor) ProcessRecord(
 	tenantID, userID domain.ID,
 	options importDomain.ProcessOptions,
 ) (*importDomain.ProcessResult, error) {
+	// The agency's country vocabulary (categories, legal forms, labels) for this row's parsing.
+	ctx, err := p.vocabularyContext(ctx, tenantID)
+	if err != nil {
+		return nil, err
+	}
 	record = p.normalizeRecord(record)
 
 	result := &importDomain.ProcessResult{
@@ -509,7 +516,8 @@ func (p *RenterImportProcessor) ProcessRecord(
 	salutation := importRenterSalutation(record, result)
 
 	// Convert to create request
-	createReq, err := p.convertToCreateRequest(record, userID)
+	createReq, err := p.convertToCreateRequest(ctx, record, userID)
+	createReq.LegalForm = importLegalForm(ctx, p.normalizeRecord(record), createReq.RenterType, result, "legal_form", "renter_legal_form")
 	if err != nil {
 		result.ProcessingErrors = []importDomain.ProcessingError{
 			{
@@ -595,7 +603,7 @@ func (p *RenterImportProcessor) SupportsOperation(operation importDomain.Operati
 }
 
 // convertToCreateRequest converts a CSV record to a renter create request
-func (p *RenterImportProcessor) convertToCreateRequest(record map[string]string, createdBy domain.ID) (rentalServices.CreateRenterProfileRequest, error) {
+func (p *RenterImportProcessor) convertToCreateRequest(ctx context.Context, record map[string]string, createdBy domain.ID) (rentalServices.CreateRenterProfileRequest, error) {
 	// Parse date of birth if provided
 	var dateOfBirth *time.Time
 	if dobStr := strings.TrimSpace(record["date_of_birth"]); dobStr != "" {
@@ -607,10 +615,7 @@ func (p *RenterImportProcessor) convertToCreateRequest(record map[string]string,
 	}
 
 	// Determine renter type (default to individual)
-	renterType := strings.TrimSpace(record["renter_type"])
-	if renterType == "" {
-		renterType = "individual"
-	}
+	renterType, _ := importRenterCategory(ctx, record["renter_type"])
 
 	// Get email, use phone-based placeholder if empty
 	email := strings.TrimSpace(record["email"])
@@ -632,7 +637,7 @@ func (p *RenterImportProcessor) convertToCreateRequest(record map[string]string,
 	}
 
 	// Set type-specific fields
-	if renterType == "company" || renterType == "association" || renterType == "government" {
+	if isOrganizationCategory(renterType) {
 		// Company fields
 		req.CompanyName = strings.TrimSpace(record["company_name"])
 		req.RegistrationNumber = strings.TrimSpace(record["registration_number"])

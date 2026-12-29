@@ -2,12 +2,13 @@
  * Prospect create/edit forms: the Title (civilité) select flows into the payload.
  * Create omits it when empty; edit always sends it ('' clears the stored title).
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import enProspects from '@/locales/enhanced/en/prospects.json'
 import enSalutation from '@/locales/enhanced/en/salutation.json'
 import commonEn from '@/locales/enhanced/en/common.json'
+import { chooseSelectOption, openSelectMenu } from '@/test-utils/selectMenu'
 
 const createProspect = vi.fn().mockResolvedValue({ id: 'prospect-1' })
 const updateProspect = vi.fn().mockResolvedValue({ id: 'prospect-1' })
@@ -23,6 +24,10 @@ const i18n = createI18n({
 })
 
 describe('Prospect forms — salutation', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
   beforeEach(() => vi.clearAllMocks())
 
   async function fillCreate(wrapper: any) {
@@ -35,9 +40,9 @@ describe('Prospect forms — salutation', () => {
 
   it('create sends the chosen salutation code', async () => {
     const Modal = (await import('../CreateProspectModal.vue')).default
-    const wrapper = mount(Modal, { global: { plugins: [i18n] } })
+    const wrapper = mount(Modal, { global: { plugins: [i18n] }, attachTo: document.body })
     await fillCreate(wrapper)
-    await wrapper.find('[data-testid="prospect-salutation"]').setValue('mrs')
+    await chooseSelectOption('prospect-salutation', 'mrs')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
     expect(createProspect.mock.calls[0][0].salutation).toBe('mrs')
@@ -45,7 +50,7 @@ describe('Prospect forms — salutation', () => {
 
   it('create omits the salutation when none is chosen', async () => {
     const Modal = (await import('../CreateProspectModal.vue')).default
-    const wrapper = mount(Modal, { global: { plugins: [i18n] } })
+    const wrapper = mount(Modal, { global: { plugins: [i18n] }, attachTo: document.body })
     await fillCreate(wrapper)
     await wrapper.find('form').trigger('submit')
     await flushPromises()
@@ -59,11 +64,11 @@ describe('Prospect forms — salutation', () => {
 
   it('edit pre-fills the stored salutation and sends the change', async () => {
     const Modal = (await import('../modals/EditProspectModal.vue')).default
-    const wrapper = mount(Modal, { props: { prospect: prospect as any }, global: { plugins: [i18n] } })
+    const wrapper = mount(Modal, { props: { prospect: prospect as any }, global: { plugins: [i18n] }, attachTo: document.body })
     await flushPromises()
-    const select = wrapper.find('[data-testid="prospect-salutation"]')
-    expect((select.element as HTMLSelectElement).value).toBe('dr')
-    await select.setValue('pr')
+    await openSelectMenu('prospect-salutation')
+    expect(document.querySelector('[data-testid="prospect-salutation-option-dr"]')?.getAttribute('aria-selected')).toBe('true')
+    await chooseSelectOption('prospect-salutation', 'pr')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
     expect(updateProspect.mock.calls[0][1].salutation).toBe('pr')
@@ -71,9 +76,9 @@ describe('Prospect forms — salutation', () => {
 
   it('edit sends "" to clear the salutation', async () => {
     const Modal = (await import('../modals/EditProspectModal.vue')).default
-    const wrapper = mount(Modal, { props: { prospect: prospect as any }, global: { plugins: [i18n] } })
+    const wrapper = mount(Modal, { props: { prospect: prospect as any }, global: { plugins: [i18n] }, attachTo: document.body })
     await flushPromises()
-    await wrapper.find('[data-testid="prospect-salutation"]').setValue('')
+    await chooseSelectOption('prospect-salutation', '')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
     expect(updateProspect.mock.calls[0][1].salutation).toBe('')

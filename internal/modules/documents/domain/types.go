@@ -47,6 +47,26 @@ const (
 	// the owner's instalment date passed without the proof (variants email, sms, whatsapp). Not a PDF, like
 	// the payout notice.
 	TypeWithholdingProofRequest DocumentType = "withholding_proof_request"
+	// TypeTaxPaymentNotice is the message telling an owner the agency paid their property tax from their tax reserve
+	// (variants email, sms, whatsapp). Not a PDF, like the payout notice; each agency can reword it.
+	TypeTaxPaymentNotice DocumentType = "tax_payment_notice"
+	// TypeTaxReceiptNotice is the message telling an owner their DGI receipt is verified: the email carries the receipt,
+	// the SMS and WhatsApp variants a link to the owner portal's Tax Center (variants email, sms, whatsapp).
+	TypeTaxReceiptNotice DocumentType = "tax_receipt_notice"
+	// TypeTaxDocumentRequest asks an owner for the tax documents the agency needs, with a link to the owner portal
+	// where they send each one (variants email, sms, whatsapp).
+	TypeTaxDocumentRequest DocumentType = "tax_document_request"
+	// TypeTaxDocumentReminder reminds an owner of documents asked for and not received (variants email, sms, whatsapp).
+	TypeTaxDocumentReminder DocumentType = "tax_document_reminder"
+	// TypeTaxAuthorizationRequest asks an owner to approve, in the owner portal, the agency's authorization to obtain
+	// their tax documents from the tax authority (variants email, sms, whatsapp).
+	TypeTaxAuthorizationRequest DocumentType = "tax_authorization_request"
+	// TypeTaxReportNotice carries an owner's property tax report: the PDF on the email, a link to the owner portal in
+	// the text messages (variants email, sms, whatsapp).
+	TypeTaxReportNotice DocumentType = "tax_report_notice"
+	// TypeTaxStatement is the owner's yearly property tax statement. It has its own type so its platform default
+	// template never stands in for the owner account statement (TypeStatement), and the reverse.
+	TypeTaxStatement DocumentType = "tax_statement"
 )
 
 // DocumentStatus represents the status of a document
@@ -88,7 +108,8 @@ func (dt DocumentType) IsValid() bool {
 	case TypeInvoice, TypeStatement, TypeLease, TypeContract, TypeReceipt,
 		TypeLetter, TypeNotice, TypeReport, TypeWorkOrder, TypeInspection, TypeProposalInvoice,
 		TypeRenterStatement, TypeRentNotice, TypeRenterAccountStatement, TypeMoveConditionReport, TypeMoveOutSettlement,
-		TypePayoutNotice, TypeWithholdingProofRequest:
+		TypePayoutNotice, TypeWithholdingProofRequest, TypeTaxPaymentNotice, TypeTaxReceiptNotice, TypeTaxStatement,
+		TypeTaxDocumentRequest, TypeTaxDocumentReminder, TypeTaxAuthorizationRequest, TypeTaxReportNotice:
 		return true
 	}
 	return false

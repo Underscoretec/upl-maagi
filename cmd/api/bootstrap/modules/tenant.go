@@ -221,6 +221,9 @@ func (m *TenantModule) Startup(ctx context.Context, app *bootstrap.Application) 
 	m.chargeScheduleResolver = tenantResolvers.NewChargeScheduleResolver(m.tenantRepo, m.countryPackReader)
 	app.ServiceRegistry.MustRegister("tenant.currencyResolver", m.currencyResolver)
 	app.ServiceRegistry.MustRegister("tenant.dialCodeResolver", m.dialCodeResolver)
+	// Owner and renter vocabulary of the agency's country (categories, legal forms, labels, aliases):
+	// read by the owner, rental and import modules when they parse and check a category or a legal form.
+	app.ServiceRegistry.MustRegister(PartyVocabularyResolverName, tenantResolvers.NewPartyVocabularyResolver(m.countryPackReader))
 	app.ServiceRegistry.MustRegister("tenant.feeCatalogResolver", m.feeCatalogResolver)
 	app.ServiceRegistry.MustRegister("tenant.renterDocumentCultureResolver", m.renterDocumentCultureResolver)
 	app.ServiceRegistry.MustRegister("tenant.moveInspectionTemplateResolver", m.moveInspectionTemplateResolver)
@@ -514,4 +517,19 @@ func (m *TenantModule) GetSystemAdminMigrationService() *tenantServices.SystemAd
 // GetTenantStatusCache returns the tenant status cache for middleware registration
 func (m *TenantModule) GetTenantStatusCache() *tenantServices.TenantStatusCache {
 	return m.tenantStatusCache
+}
+
+// PartyVocabularyResolverName is the registry name of the country owner and renter vocabulary resolver
+// (customizations.PartyVocabularyResolver).
+const PartyVocabularyResolverName = "tenant.partyVocabularyResolver"
+
+// mustPartyVocabularyResolver returns the country vocabulary resolver the tenant module registers in its
+// Startup (priority 0, before every other module). Missing, country rules would be skipped silently, so
+// startup fails instead.
+func mustPartyVocabularyResolver(app *bootstrap.Application) customizations.PartyVocabularyResolver {
+	r, ok := bootstrap.GetTyped[customizations.PartyVocabularyResolver](app.ServiceRegistry, PartyVocabularyResolverName)
+	if !ok || r == nil {
+		panic("bootstrap: the party vocabulary resolver is not registered (tenant module Startup)")
+	}
+	return r
 }

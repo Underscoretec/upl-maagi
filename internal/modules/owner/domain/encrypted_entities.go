@@ -43,6 +43,8 @@ type OwnerFinancialAccount struct {
 	// Additional Information
 	Currency string `json:"currency"`
 	Notes    string `json:"notes,omitempty"`
+	// Label helps staff recognise the account ("Main account"); optional.
+	Label string `json:"label,omitempty"`
 }
 
 // TableName returns the database table name

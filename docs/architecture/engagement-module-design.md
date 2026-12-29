@@ -1,6 +1,12 @@
 # Engagement Module - Design and Architecture Document
 
-## Version 1.3 - February 2026
+## Version 1.4 - December 2026
+
+### Changelog
+
+| Version | Date | Changes |
+|---|---|---|
+| 1.4 | December 2026 | **Engagement events are published.** Until now the domain events were recorded on the aggregate but never written to the outbox, so no `engagement.*` event reached the bus and every handler below had never run. `EngagementService` now writes them to the outbox in the same transaction as each change (`WithOutbox`). With that, the handlers were reviewed: the sales handlers are kept; the financial `EngagementClosedFinancialHandler` (a zero-amount ledger entry, its status change never saved) and the tax `TaxEngagementClosedHandler` (closed all the owner's taxpayer profiles, which the tax files reference, and generated a statement with the pre-redesign service) are removed; the financial `EngagementTerminatedOwnerAccountHandler` acts only when the owner's last active engagement closes. Activation opens the owner's ledger account through a direct call (see the account ledger doc). |
 
 ### Table of Contents
 1. [Executive Summary](#executive-summary)
@@ -603,10 +609,10 @@ All events implement the `sharedDomain.DomainEvent` interface with methods: `Get
 |-------|---------|---------|-----------|----------------|
 | `EngagementCreatedEvent` | `engagement.created` | `NewEngagement()` | — | engagement_id, property_id, owner_id, tenant_id, engagement_type, created_by |
 | `EngagementActivatedEvent` | `engagement.activated` | `Activate()` | `sales.EngagementActivatedHandler` (auto-creates draft listing for sales type) | engagement_id, property_id, owner_id, tenant_id, engagement_type, activated_by |
-| `EngagementPausedEvent` | `engagement.paused` | `Pause()` | — | engagement_id, property_id, tenant_id, engagement_type, paused_by |
-| `EngagementClosedEvent` | `engagement.closed` | `Close()` | — | engagement_id, property_id, tenant_id, engagement_type, closed_by |
+| `EngagementPausedEvent` | `engagement.paused` | `Pause()` | `sales.EngagementPausedHandler` (pauses the engagement's listings, cancels scheduled viewings) | engagement_id, property_id, tenant_id, engagement_type, paused_by |
+| `EngagementClosedEvent` | `engagement.closed` | `Close()` | `sales.EngagementClosedHandler` (withdraws listings, cancels viewings, rejects pending offers); `financial.EngagementTerminatedOwnerAccountHandler` (when the owner has no active engagement left: owner account closed, pending payout or overpaid from its balance) | engagement_id, property_id, tenant_id, engagement_type, closed_by |
 
-Events are added to the aggregate root via `AddEvent()` and published by the infrastructure layer's outbox pattern.
+Events are added to the aggregate root via `AddEvent()`; `EngagementService` writes them to `messaging.event_outbox` in the same transaction as the change (`create`/`update` helpers, wired with `WithOutbox`) and clears them, and the outbox relay publishes them to NATS. Every engagement change goes through the service (the hierarchy import and the daily scheduled handover included). Before December 2026 the events were never written to the outbox.
 
 ---
 
@@ -678,16 +684,16 @@ This section defines how engagement state transitions affect leases, maintenance
 
 | Capability | Status | Implementation Notes |
 |---|---|---|
-| Events published on pause/close | ✅ Implemented | Domain events fire correctly |
+| Events published | ✅ Implemented (December 2026) | Written to the outbox with each change; before, recorded but never published, so the handlers below had never run |
 | Sales auto-creates listing on activate | ✅ Implemented | `EngagementActivatedHandler` in sales module |
 | Lease creation checks engagement status | ✅ Implemented | `LeaseService.CreateLease()` validates active rental engagement via `EngagementStatusChecker` interface |
 | Sales listing auto-paused on pause | ✅ Implemented | `EngagementPausedHandler` pauses active listings; skips draft, sold, expired, withdrawn |
 | Sales listing withdrawn on close | ✅ Implemented | `EngagementClosedHandler` withdraws all non-terminal listings (active, paused, draft) |
 | Offers rejected on close | ✅ Implemented | `EngagementClosedHandler` rejects pending and countered offers; accepted offers are preserved (contractual obligation) |
 | Viewings cancelled on close | ✅ Implemented | `EngagementClosedHandler` cancels scheduled and confirmed viewings; `EngagementPausedHandler` cancels only unconfirmed (scheduled) viewings |
-| Financial settlement on close | ✅ Implemented | `EngagementClosedFinancialHandler` posts reconciliation ledger entry and transitions owner account to `pending_payout` (balance > 0) or `suspended` (balance ≤ 0) |
+| Owner account on close | ✅ Implemented | `EngagementTerminatedOwnerAccountHandler`: when the owner's last active engagement closes, the owner account becomes `closed` (balance 0), `pending_payout` (> 0) or `overpaid` (< 0); another active engagement leaves it as is |
 | Maintenance freeze on close | ✅ Implemented | `MaintenanceRequestService.CreateMaintenanceRequest()` rejects requests when rental engagement is closed; paused engagements still allow requests (duty of care) |
-| Tax handover report on close | ✅ Implemented | `TaxEngagementClosedHandler` generates owner tax statement PDF as handover report, then closes all active property tax accounts for the owner |
+| Tax on close | Not an event handler | An ended tax engagement gets no new tax files: opening a fiscal year only covers active engagements. The owner statement at the end of an engagement is planned with the property tax redesign (P1.3d). The former `TaxEngagementClosedHandler` was removed |
 
 ### Implementation Details (March 2026)
 
@@ -705,15 +711,9 @@ Both handlers use the inbox idempotency pattern and process items individually �
 - `HasActiveEngagement()` — checks for `status = 'active'` engagement of the given type
 - `IsEngagementClosed()` — checks if the engagement for the property/type has `status = 'closed'`
 
-**Financial module** — `EngagementClosedFinancialHandler` (`engagement.closed`) handles rental and tax engagements:
-- Posts a zero-amount reconciliation ledger entry (category `engagement_closure`) for the audit trail, linked to the engagement and property.
-- Transitions the owner account: if balance > 0 → `pending_payout` (triggers finance team settlement); if balance ≤ 0 → `suspended` (frozen pending review).
-- Accounts already closed or not in `active` state are gracefully skipped.
+**Financial module** — `EngagementTerminatedOwnerAccountHandler` (`engagement.closed`, rental and tax engagements): the owner account spans all the owner's properties, so it acts only when the owner has no other active engagement (`OwnerEngagementLister`, the engagement repository). The account then becomes `closed` (balance 0), `pending_payout` (> 0) or `overpaid` (< 0); an already closed account is left alone. The former `EngagementClosedFinancialHandler` (a zero-amount `engagement_closure` ledger entry, and a status change that was never saved) was removed.
 
-**Tax module** — `TaxEngagementClosedHandler` (`engagement.closed`) handles tax engagements:
-- Generates a handover report via `TaxStatementService.GenerateOwnerStatement()` — a PDF tax statement for the current year so the owner has a complete record.
-- Closes all active/suspended `PropertyTaxAccount` records for the owner, preventing new filings.
-- Non-fatal failures: if PDF generation fails, account closure still proceeds; if individual account closure fails, remaining accounts are still processed.
+**Tax module** — no handler on `engagement.closed`. The former `TaxEngagementClosedHandler` closed every taxpayer profile of the owner on any tax engagement closing (the tax files reference them, and the owner may keep other properties) and generated a statement with the pre-redesign service; it was removed. An ended tax engagement simply gets no new tax files.
 
 ---
 

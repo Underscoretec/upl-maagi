@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 
 const { createRenter, push } = vi.hoisted(() => ({
@@ -16,10 +16,12 @@ vi.mock('@/services/renterService', () => ({
   renterService: { createRenter },
 }))
 
+import { chooseSelectOption } from '@/test-utils/selectMenu'
 import RenterCreateView from '../RenterCreateView.vue'
 
 function mountView() {
   return mount(RenterCreateView, {
+    attachTo: document.body,
     global: {
       mocks: { $t: (key: string) => key },
       stubs: {
@@ -35,6 +37,10 @@ function mountView() {
 }
 
 describe('RenterCreateView title (salutation)', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
   beforeEach(() => {
     createRenter.mockReset()
     createRenter.mockResolvedValue({ id: 'r-1' })
@@ -47,7 +53,7 @@ describe('RenterCreateView title (salutation)', () => {
     await inputs[0].setValue('Affoué')
     await inputs[1].setValue('Kouamé')
     await w.find('.phone-stub').setValue('+2250701020304')
-    await w.find('[data-testid="renter-salutation"]').setValue('mrs')
+    await chooseSelectOption('renter-salutation', 'mrs')
     await w.find('form').trigger('submit.prevent')
     await flushPromises()
 
@@ -75,14 +81,14 @@ describe('RenterCreateView title (salutation)', () => {
   it('puts the title next to the contact person for a company renter', async () => {
     const w = mountView()
     // switch to the company type
-    await w.findAll('input[type="radio"]')[1].setValue(true)
+    await w.find('[data-testid="renter-category-select"]').setValue('company')
     expect(w.find('[data-testid="renter-salutation"]').exists()).toBe(false)
     expect(w.find('[data-testid="renter-contact-salutation"]').exists()).toBe(true)
 
     const inputs = w.findAll('input[type="text"]')
     await inputs[0].setValue('SCI Kncig')
     await w.find('.phone-stub').setValue('+2250701020304')
-    await w.find('[data-testid="renter-contact-salutation"]').setValue('mr')
+    await chooseSelectOption('renter-contact-salutation', 'mr')
     await w.find('form').trigger('submit.prevent')
     await flushPromises()
 

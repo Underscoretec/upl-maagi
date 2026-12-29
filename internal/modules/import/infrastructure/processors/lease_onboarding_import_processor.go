@@ -19,6 +19,7 @@ import (
 // leases with renter information in a single CSV file.
 // This creates both the renter and lease in one operation.
 type LeaseOnboardingImportProcessor struct {
+	partyVocabularyAware
 	leaseService    *rentalServices.LeaseService
 	renterService   *rentalServices.RenterProfileService
 	propertyService *propertyServices.PropertyService
@@ -83,7 +84,7 @@ func (p *LeaseOnboardingImportProcessor) GetTemplate() *importDomain.ProcessorTe
 				DisplayName: "Renter Type",
 				Required:    false,
 				DataType:    "string",
-				Description: "Type of renter: individual (default), company, association, or government",
+				Description: "Renter category: individual (default), individual_enterprise, company, nonprofit, public_body, other_organization, or their labels in the agency's country (country pack).",
 				Example:     "individual",
 			},
 			{
@@ -107,8 +108,16 @@ func (p *LeaseOnboardingImportProcessor) GetTemplate() *importDomain.ProcessorTe
 				DisplayName: "Company Name",
 				Required:    false,
 				DataType:    "string",
-				Description: "Legal or trading name (required for company/association/government types)",
+				Description: "Legal or trading name (required for organisation categories)",
 				Example:     "Senegal Tech Solutions SARL",
+			},
+			{
+				Name:        "legal_form",
+				DisplayName: "Legal Form",
+				Required:    false,
+				DataType:    "string",
+				Description: "Legal form of an organisation renter: a code of the country's legal forms (sarl, sas, gie, sci, other...) or its label (SARL, S.C.I, Entreprise individuelle); ignored for a person, an unknown value is left empty with a warning",
+				Example:     "SARL",
 			},
 			{
 				Name:        "registration_number",
@@ -196,8 +205,8 @@ func (p *LeaseOnboardingImportProcessor) GetTemplate() *importDomain.ProcessorTe
 				DisplayName: "Renter Withholds Tax",
 				Required:    false,
 				DataType:    "boolean",
-				Description: "yes when the renter keeps the owner's tax instalment out of the rent and pays the tax authority itself. Only renters the country allows (not individuals); otherwise the lease is created without it, with a warning.",
-				Example:     "no",
+				Description: "true when the renter keeps the owner's tax instalment out of the rent and pays the tax authority itself (false otherwise; yes/no is read too). Only renters the country allows (not individuals); otherwise the lease is created without it, with a warning.",
+				Example:     "false",
 			},
 			{
 				Name:        "withholding_from",
@@ -296,11 +305,11 @@ func (p *LeaseOnboardingImportProcessor) GetTemplate() *importDomain.ProcessorTe
 				"one_time_fees":        "Legal Fee:10000000:false",
 				"recurring_fees":       "Maintenance:5000000:monthly;Security:3000000:monthly",
 			},
-			// Example 4: Association renter (450,000 XOF/month rent)
+			// Example 4: Association (nonprofit) renter (450,000 XOF/month rent)
 			{
 				"property_code":        "JKL89-EF012-P",
 				"unit_number":          "",
-				"renter_type":          "association",
+				"renter_type":          "nonprofit",
 				"renter_first_name":    "",
 				"renter_last_name":     "",
 				"company_name":         "Association des Jeunes de Dakar",
@@ -341,28 +350,21 @@ func (p *LeaseOnboardingImportProcessor) ValidateRecord(ctx context.Context, rec
 	}
 
 	// Determine renter type (default to individual)
-	renterType := strings.TrimSpace(record["renter_type"])
-	if renterType == "" {
-		renterType = "individual"
-	}
+	renterType, _ := importRenterCategory(ctx, record["renter_type"])
 
 	// Validate renter type value
-	validRenterTypes := map[string]bool{
-		"individual":  true,
-		"company":     true,
-		"association": true,
-		"government":  true,
-	}
-	if !validRenterTypes[renterType] {
+	var renterTypeOK bool
+	renterType, renterTypeOK = importRenterCategory(ctx, renterType)
+	if !renterTypeOK {
 		errors = append(errors, importDomain.ValidationError{
 			Column:  "renter_type",
 			Value:   renterType,
-			Message: "invalid renter_type (must be: individual, company, association, or government)",
+			Message: invalidRenterTypeMessage,
 		})
 	}
 
 	// Validate type-specific required fields
-	isCompanyType := renterType == "company" || renterType == "association" || renterType == "government"
+	isCompanyType := isOrganizationCategory(renterType)
 	if isCompanyType {
 		// Company types require company_name
 		if companyName := strings.TrimSpace(record["company_name"]); companyName == "" {
@@ -481,6 +483,11 @@ func (p *LeaseOnboardingImportProcessor) ProcessRecord(
 	tenantID, userID domain.ID,
 	options importDomain.ProcessOptions,
 ) (*importDomain.ProcessResult, error) {
+	// The agency's country vocabulary (categories, legal forms, labels) for this row's parsing.
+	ctx, err := p.vocabularyContext(ctx, tenantID)
+	if err != nil {
+		return nil, err
+	}
 	result := &importDomain.ProcessResult{
 		Success:  false,
 		Action:   importDomain.ImportActionFailed,
@@ -702,10 +709,7 @@ func (p *LeaseOnboardingImportProcessor) findOrCreateRenter(
 	}
 
 	// Determine renter type (default to individual)
-	renterType := strings.TrimSpace(record["renter_type"])
-	if renterType == "" {
-		renterType = "individual"
-	}
+	renterType, _ := importRenterCategory(ctx, record["renter_type"])
 
 	// Build create request based on renter type
 	createReq := rentalServices.CreateRenterProfileRequest{
@@ -716,12 +720,13 @@ func (p *LeaseOnboardingImportProcessor) findOrCreateRenter(
 	}
 
 	// Set type-specific fields
-	isCompanyType := renterType == "company" || renterType == "association" || renterType == "government"
+	isCompanyType := isOrganizationCategory(renterType)
 	if isCompanyType {
 		// Company fields
 		createReq.CompanyName = strings.TrimSpace(record["company_name"])
 		createReq.RegistrationNumber = strings.TrimSpace(record["registration_number"])
 		createReq.ContactPersonName = strings.TrimSpace(record["contact_person_name"])
+		createReq.LegalForm = importLegalForm(ctx, record, renterType, result, "legal_form", "renter_legal_form")
 	} else {
 		// Individual fields
 		createReq.FirstName = strings.TrimSpace(record["renter_first_name"])

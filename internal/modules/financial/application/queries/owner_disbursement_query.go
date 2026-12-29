@@ -116,7 +116,7 @@ func BuildOwnerAdvanceSelectSQL(f OwnerAdvanceFilters) (string, []any, error) {
     oa.owner_id::text,
     COALESCE(o.owner_code, '')                           AS owner_code,
     CASE
-        WHEN o.owner_type = 'individual'
+        WHEN o.owner_type IN ('individual', 'individual_enterprise')
             THEN TRIM(BOTH ' ' FROM COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, ''))
         ELSE COALESCE(o.company_name, '')
     END                                                  AS owner_name,
@@ -187,7 +187,7 @@ func BuildOwnerLedgerSelectSQL(f OwnerLedgerFilters) (string, []any, error) {
     acc.owner_id::text,
     COALESCE(o.owner_code, '')                             AS owner_code,
     CASE
-        WHEN o.owner_type = 'individual'
+        WHEN o.owner_type IN ('individual', 'individual_enterprise')
             THEN TRIM(BOTH ' ' FROM COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, ''))
         ELSE COALESCE(o.company_name, '')
     END                                                    AS owner_name,

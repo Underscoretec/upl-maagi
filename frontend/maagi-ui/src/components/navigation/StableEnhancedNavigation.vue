@@ -122,11 +122,22 @@
           <span class="nav-label">{{ t('navigation.taxOverview') }}</span>
         </router-link>
 
+        <!-- Tax status register: every tax file of the year with what is paid, owed and missing (P0.5a) -->
+        <router-link
+          :to="{ name: 'property-tax-register' }"
+          class="nav-item nav-subitem group"
+          :class="{ 'nav-item-active': isActiveRoute('property-tax-register') }"
+          data-testid="nav-tax-register"
+        >
+          <div class="nav-icon"><TableCellsIcon class="h-5 w-5 text-gray-400" /></div>
+          <span class="nav-label">{{ t('navigation.taxRegister') }}</span>
+        </router-link>
+
         <!-- Declarations: the tax records, their payments, legal proceedings and amendments -->
         <router-link
           :to="{ name: 'property-tax-declarations' }"
           class="nav-item nav-subitem group"
-          :class="{ 'nav-item-active': isActiveRoute('property-tax-declarations') || isActiveRoute('property-tax-declaration-detail') || isActiveRoute('property-tax-payments') || isActiveRoute('property-tax-legal-proceedings') || isActiveRoute('property-tax-amending-declarations') }"
+          :class="{ 'nav-item-active': isActiveRoute('property-tax-declarations') || isActiveRoute('property-tax-declaration-records') || isActiveRoute('property-tax-property-declaration') || isActiveRoute('property-tax-declaration-detail') || isActiveRoute('property-tax-payments') || isActiveRoute('property-tax-legal-proceedings') || isActiveRoute('property-tax-amending-declarations') }"
         >
           <div class="nav-icon"><DocumentTextIcon class="h-5 w-5 text-gray-400" /></div>
           <span class="nav-label">{{ t('navigation.taxDeclarations') }}</span>
@@ -140,6 +151,28 @@
         >
           <div class="nav-icon"><FolderOpenIcon class="h-5 w-5 text-gray-400" /></div>
           <span class="nav-label">{{ t('navigation.taxFiles') }}</span>
+        </router-link>
+
+        <!-- DGI account statements: arrears, penalties and payments as the tax authority books them -->
+        <router-link
+          :to="{ name: 'property-tax-statements' }"
+          class="nav-item nav-subitem group"
+          :class="{ 'nav-item-active': isActiveRoute('property-tax-statements') || isActiveRoute('property-tax-statement') || isActiveRoute('property-tax-statement-new') }"
+          data-testid="nav-tax-statements"
+        >
+          <div class="nav-icon"><DocumentTextIcon class="h-5 w-5 text-gray-400" /></div>
+          <span class="nav-label">{{ t('navigation.taxStatements') }}</span>
+        </router-link>
+
+        <!-- DGI receipts (quittances): the proof of each payment to the tax authority -->
+        <router-link
+          :to="{ name: 'property-tax-receipts' }"
+          class="nav-item nav-subitem group"
+          :class="{ 'nav-item-active': isActiveRoute('property-tax-receipts') || isActiveRoute('property-tax-receipt') || isActiveRoute('property-tax-receipt-new') }"
+          data-testid="nav-tax-receipts"
+        >
+          <div class="nav-icon"><ReceiptPercentIcon class="h-5 w-5 text-gray-400" /></div>
+          <span class="nav-label">{{ t('navigation.taxReceipts') }}</span>
         </router-link>
 
         <!-- Renter withholding: proof that renters who withhold paid the tax authority -->
@@ -161,6 +194,17 @@
         >
           <div class="nav-icon"><UserGroupIcon class="h-5 w-5 text-gray-400" /></div>
           <span class="nav-label">{{ t('navigation.taxTaxpayers') }}</span>
+        </router-link>
+
+        <!-- The expanded tax service: prices and the agency's report (P0.5e) -->
+        <router-link
+          :to="{ name: 'property-tax-services' }"
+          class="nav-item nav-subitem group"
+          :class="{ 'nav-item-active': isActiveRoute('property-tax-services') }"
+          data-testid="nav-tax-services"
+        >
+          <div class="nav-icon"><BriefcaseIcon class="h-5 w-5 text-gray-400" /></div>
+          <span class="nav-label">{{ t('navigation.taxServices') }}</span>
         </router-link>
 
         <router-link
@@ -458,7 +502,7 @@ import { useTaxPermissions } from '@/features/property-tax/composables/useTaxPer
 import { useRolePermissions } from '@/composables/useRolePermissions'
 import { useBillingDocumentCulture } from '@/composables/useBillingDocumentCulture'
 import CollapsibleSection from '@/shared/components/CollapsibleSection.vue'
-import { HomeIcon, Squares2X2Icon, UsersIcon, BuildingOffice2Icon, ClipboardDocumentListIcon, ClipboardDocumentCheckIcon, ChartBarIcon, DocumentTextIcon, DocumentChartBarIcon, UserGroupIcon, BookOpenIcon, ReceiptPercentIcon, BuildingStorefrontIcon, CreditCardIcon, BuildingLibraryIcon, FolderOpenIcon, ChatBubbleLeftRightIcon, ClockIcon, CalendarIcon, Cog6ToothIcon, CircleStackIcon, ArrowTrendingUpIcon, BriefcaseIcon, CurrencyDollarIcon, FolderIcon, WrenchScrewdriverIcon, TagIcon, BanknotesIcon, ArrowsRightLeftIcon } from '@heroicons/vue/24/outline'
+import { HomeIcon, Squares2X2Icon, UsersIcon, BuildingOffice2Icon, ClipboardDocumentListIcon, ClipboardDocumentCheckIcon, ChartBarIcon, DocumentTextIcon, DocumentChartBarIcon, UserGroupIcon, BookOpenIcon, ReceiptPercentIcon, BuildingStorefrontIcon, CreditCardIcon, BuildingLibraryIcon, FolderOpenIcon, ChatBubbleLeftRightIcon, ClockIcon, CalendarIcon, Cog6ToothIcon, CircleStackIcon, ArrowTrendingUpIcon, BriefcaseIcon, CurrencyDollarIcon, FolderIcon, WrenchScrewdriverIcon, TagIcon, BanknotesIcon, ArrowsRightLeftIcon, TableCellsIcon } from '@heroicons/vue/24/outline'
 
 interface NavigationConfig {
   id: string

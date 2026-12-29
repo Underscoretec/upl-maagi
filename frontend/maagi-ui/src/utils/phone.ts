@@ -81,3 +81,25 @@ export function formatNational(input: string, country?: string): string {
   const parsed = e164 ? parsePhoneNumberFromString(e164) : undefined
   return parsed ? parsed.formatNational() : input
 }
+
+/** True for a placeholder number: the national part is all zeros (e.g. +2250000000000). */
+export function isPlaceholderPhone(phone: string | null | undefined): boolean {
+  const raw = (phone ?? '').trim()
+  if (!raw) return false
+  const parsed = parsePhoneNumberFromString(raw)
+  if (parsed?.nationalNumber) return /^0+$/.test(parsed.nationalNumber)
+  const digits = raw.replace(/\D/g, '')
+  if (!digits) return false
+  return /^0+$/.test(digits) || /^\d{1,3}0{6,}$/.test(digits)
+}
+
+/**
+ * The one way a stored number is shown on screens (lists, quick view, cards, owner page): the international
+ * form ("+225 07 07 08 0021"); null when absent or a placeholder, so callers show "Phone unavailable".
+ */
+export function displayPhone(phone: string | null | undefined): string | null {
+  const raw = (phone ?? '').trim()
+  if (!raw || isPlaceholderPhone(raw)) return null
+  const e164 = raw.startsWith('+') ? raw : toE164(raw)
+  return e164 ? formatInternational(e164) : raw
+}

@@ -146,6 +146,12 @@ func TestOwnerPortalFundingPlanRoutesRegistered(t *testing.T) {
 	want := map[string]bool{
 		"GET /api/v1/owners/me/tax/funding-plans":                false,
 		"PATCH /api/v1/owners/me/tax/funding-plans/versions/:id": false,
+		"GET /api/v1/owners/me/tax/documents":                    false,
+		"GET /api/v1/owners/me/tax/documents/file":               false,
+		"GET /api/v1/owners/me/tax/report":                       false,
+		"GET /api/v1/owners/me/tax/document-pack":                false,
+		"PATCH /api/v1/owners/me/tax/documents":                  false,
+		"PATCH /api/v1/owners/me/tax/authorizations/:id":         false,
 	}
 	for _, ri := range routes {
 		k := ri.Method + " " + ri.Path

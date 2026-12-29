@@ -39,7 +39,7 @@ const arrearsSelectSQL = `
             NULLIF(r.company_name, ''),
             ''
         )::text AS renter_name,
-        COALESCE(MAX(CASE WHEN COALESCE(r.renter_type, 'individual') = 'individual'
+        COALESCE(MAX(CASE WHEN COALESCE(r.renter_type, 'individual') IN ('individual', 'individual_enterprise')
                            AND TRIM(COALESCE(r.first_name, '') || ' ' || COALESCE(r.last_name, '')) <> ''
                           THEN NULLIF(r.salutation, '') END), '')::text AS renter_salutation,
         COALESCE(MAX(prop.title), MAX(prop.property_code), '')::text AS property_title,

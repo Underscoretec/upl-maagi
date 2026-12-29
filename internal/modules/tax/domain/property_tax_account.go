@@ -199,9 +199,15 @@ func (pta *PropertyTaxAccount) GetMaskedAccountNumber() string {
 	return "****" + last4
 }
 
-// SetAccountNumber sets the plaintext account number (for encryption later)
+// NormalizeTaxpayerAccount writes a taxpayer account number the way the tax office prints it on the notice:
+// digits and letter together, upper case ("1234567A"), without the spaces, dots or dashes sheets often add.
+func NormalizeTaxpayerAccount(n string) string {
+	return strings.ToUpper(strings.NewReplacer(" ", "", "\u00a0", "", "\u202f", "", ".", "", "-", "").Replace(strings.TrimSpace(n)))
+}
+
+// SetAccountNumber sets the plaintext account number (for encryption later), as printed on the notice.
 func (pta *PropertyTaxAccount) SetAccountNumber(accountNumber string, updatedBy domain.ID) {
-	pta.AccountNumber = accountNumber
+	pta.AccountNumber = NormalizeTaxpayerAccount(accountNumber)
 	pta.UpdatedBy = updatedBy
 	pta.UpdatedAt = time.Now()
 }

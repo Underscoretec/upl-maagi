@@ -1,6 +1,6 @@
 # MAAGI API Changelog
 
-## 1.66.0 — 2026-12-22 — Error codes, tenant currency, spec corrections
+## 1.66.0 (upl-maagi) — 2026-12-22 — Error codes, tenant currency, spec corrections
 
 ### Added
 
@@ -20,7 +20,7 @@
 - **Dates** — engagement `start_date` and `end_date`, and renter `date_of_birth`, are RFC 3339 date-times (`2026-03-01T00:00:00Z`). A plain `2026-03-01` is rejected, although the spec said `format: date`.
 - **`POST /renters`** — a phone number may be shared, so a `409` is for an email or a user already in use only.
 
-## 1.65.0 — 2026-12-22 — Owner statistics, owner type filter, owner fixes
+## 1.65.0 (upl-maagi) — 2026-12-22 — Owner statistics, owner type filter, owner fixes
 
 ### Added
 
@@ -33,7 +33,7 @@
 - **Single owner** — `GET /owners/{id}` includes `id_verification_status`, like the list.
 - **Address** — an owner's `address` is returned when any of its fields is set (a postal code or country alone included); before, it needed a street or a city, and the next update erased the others.
 
-## 1.64.0 — 2026-12-22 — Property list filters, drafts, address merge, unit lease summary
+## 1.64.0 (upl-maagi) — 2026-12-22 — Property list filters, drafts, address merge, unit lease summary
 
 ### Added
 
@@ -49,7 +49,7 @@
 - **Errors** — a validation or business-rule failure on property create, update and status change answers 400 with its code instead of a 500.
 
 
-## 1.63.0 — 2026-12-22 — Engagement date rules, leases by engagement, property status counts
+## 1.63.0 (upl-maagi) — 2026-12-22 — Engagement date rules, leases by engagement, property status counts
 
 ### Added
 
@@ -63,6 +63,431 @@
 - **Handover** — replacing an active engagement ends it the day before the new one starts, but never before its own start date.
 - **Commission on create** — the engagement and its commission rule are saved together; if the rule cannot be saved, the create fails and nothing is kept.
 - **Expiring filter** — `expiring=true` and the `expiring_soon` statistic include engagements ending today (compared by UTC calendar day, today to 30 days ahead).
+
+## 1.95.0 — 2026-12-28 — Tax: property declarations on the tax files
+
+### Added
+
+- **Property declarations** the agency prepares and files for its owners (property tax redesign P1.3), one per parcel and fiscal year on the tax file: `GET/POST /tax/property-declarations`, `GET/PATCH /tax/property-declarations/{id}`. Kinds `annual`, `initial`, `supplementary`; workflow `fiscal_review_scheduled` → `declaration_required` or `no_filing_required` → `in_preparation` → `awaiting_approval` (only when the owner approves) → `ready_for_submission` → `submitted` → `acknowledged`, or `cancelled` before filing. The statutory deadline comes from the declaration window of the taxpayer's category, the internal targets from the agency's calendar; `deadline_state` is `legally_overdue` only past a statutory date. Preparing fills the form (taxpayer with the account number's last four characters, parcel, lease rows of the year before annualised) and calculates the declaration fee with the agency's policy; filing (on paper) charges it to the owner once as an agency fee. Error codes `tax.declaration.*`. Migration `20261228070248`.
+- **Declaration campaigns**: `GET /tax/declaration-campaigns?fiscal_year=` (categories with their window and progress) and `POST /tax/declaration-campaigns` (creates the missing annual declarations of a category).
+- The declarations list filters on several statuses at once (`status=declaration_required,in_preparation`) and on `deadline_state`, and returns `attention`: how many open declarations are `legally_overdue` or `past_internal_target`, for the summary tiles.
+- `GET /tax/fiscal-years` returns, for each year not closed, `eligible_properties` (properties under an active tax engagement) and `missing_files` (those without the year's tax file), so the tax screens measure coverage over every eligible property and offer to create the missing files. Register rows gain `documents.notice_imported`.
+
+## 1.94.0 — 2026-12-28 — Tax: the opening position import replaces the old tax records import
+
+### Changed
+
+- **Import `tax_records` is now the tax opening position** (property tax redesign P0.4e). One row per taxable asset of an owner and fiscal year (the year must be open): `owner_code` or `legacy_owner_id`, `property_code` or `legacy_property_id` (optional for an owner with a single property), `fiscal_year`, `taxpayer_account` (stored as printed on the notice, without spaces), `taxpayer_type`, `accounting_post`, `cadastral_reference` and `article_number` (tell several lots of one property apart), `notice_number`, `notice_date`, `notice_total`, `instalment_terms`, `estimated_total`, `previous_year_total`, `arrears`, `penalties`, `paid_to_date`, `paid_to_date_on`, `balance` (check) and `internal_notes`. A row creates what is missing (taxpayer profile, taxable asset, tax file) and records the notice by its total, the estimate, last year's tax, the arrears carried in, a penalty line and what was paid to date (the arrears first, then the instalments by due date, source `migration`); amounts are read in the agency's configured currency; importing again changes nothing. Refusals carry a code (`tax.opening.*`). The old import wrote the old model (accounts, declarations, quarterly instalments, monthly payments without a tax file) and is removed. Migration `20261228044944`.
+- Taxpayer account numbers are stored as the tax office prints them: upper case, without spaces, dots or dashes.
+- A notice number is unique within an agency among notices not cancelled (it was unique across all agencies, cancelled notices included: migration `20261228055318`); a number already taken is refused with `tax.assessment.notice_number_taken` (409). A notice recorded without its printed number (opening position import, account statement) gets the article number or a number of its own per tax file.
+- `GET /tax/dossiers/{id}` gains `estimated_total`, `previous_year_total` and `internal_note`; register rows gain `estimated` and `estimate_gap`, and `previous_assessed` falls back to last year's tax from the opening position.
+
+## 1.93.0 — 2026-12-26 — Tax: property tax paid through owner expenses, linked to the tax files
+
+### Added
+
+- **Expense links** (property tax redesign P0.4e, retiring the old instalment → expense path). `GET /tax/expense-links` audits the agency's paid property tax expenses borne by owners (money held back, purpose `reserve_held`, left out; `paid_with_advance` when an advance to the owner funded it) and counts the old instalments without a tax file. The imported expense carries only its statement's date, so the agency confirms what each paid (product owner): `POST /tax/expense-links` with a tax file of the statement's year or the year before (the expense becomes the file's payment, source `expense`, spread over its instalments by due date, the rest waiting until instalments exist), or `earlier_year: true` for an earlier year covered by the DGI account statement. The tax file the statement's year would give is returned as a hint only. `PATCH /tax/expense-links/{id}` action `unlink`. Recording a notice applies waiting links (warning `tax.expense_links.not_applied`). Error codes `tax.expense_link.*`. Migrations `20261226191223` (adds `expense` to the tax payment sources) and `20261226200312`.
+
+### Removed
+
+- The old instalment → expense path (production is to be re-imported): the daily instalment-due sweep (and its function `tax.list_pending_installments_due_within`, migration `20261227065057`), the handler that drafted an owner property-tax expense on `tax.installment.due`, and the handler that recorded a paid expense of source `tax` as the instalment's payment. No endpoint changes.
+
+## 1.92.0 — 2026-12-26 — Tax: instalment terms as printed on the notice
+
+### Added
+
+- **Instalment terms on the notice** (property tax redesign P0.2e; decision N1). `POST /tax/notices` takes `instalment_terms` (the terms printed in the notice's footer; default the taxpayer's category's) and schedules the instalments from them; a notice whose taxpayer type is unknown now gets instalments when terms are given. `PATCH /tax/notices/{id}` action `set_instalment_terms` corrects them and reschedules the instalments from the notice's total, refused with `tax.assessment.instalments_in_use` (409) once one is paid or being paid. Notices carry `instalment_terms`; the tax file carries `instalment_terms_options` and `default_instalment_terms`. Error code `tax.assessment.invalid_instalment_terms` (422). Migration `20261226183033`.
+
+## 1.91.0 — 2026-12-26 — Tax: the agency advances an owner's shortfall when paying the tax
+
+### Added
+
+- **Shortfall advance** (property tax redesign P0.4c; decisions PC1, PC3). A `tax_allocations` line of `POST /disbursements` may carry `advance`: the part beyond the owner's tax reserve. The draft requests one owner advance per owner (agency-funded, same terms as other advances, listed with `source: tax_payment` and `tax_payment_id`). Approving it commits the agency funds without paying it; `mark_deposited` is refused while one waits (`TAX_PAYMENT_ADVANCE_PENDING`) or was rejected (`TAX_PAYMENT_ADVANCE_REJECTED`), and pays them when the payment goes; cancelling or failing the draft withdraws them. The ledger posts the advanced part on the agency leg (source `agency_tax_payment_advance`); rent recovers each advance as for any agency-funded advance. Paying a tax advance on its own is refused (`advance_paid_with_tax_payment`).
+
+## 1.90.0 — 2026-12-26 — Tax: catch-up schedule and arrears payment plans
+
+### Added
+
+- **Catch-up schedule** (P0.4g), computed on every read: what a tax file still owes (the year's instalments, credits applied, and the past years' arrears outside an agreed plan, less payments being prepared) spread evenly over the year's coming due dates; after the last due date everything owed is due at once. `GET /tax/dossiers/{id}` gains `catch_up` (`owed`, `overdue`, `arrears`, `drafts`, `remaining`, `coming` with each date's instalment and catch-up, `due_now`, `next_date`, `next_amount`, `behind`, `arrears_total`, `arrears_covered`); register rows gain `catch_up` (`behind`, `next_date`, `next_amount`, `due_now`, `arrears_covered`); `GET /tax/obligations?payable=true` gains `catch_up` on the instalments of an asset behind (the next catch-up amount shared oldest due first, Pay tax pre-fills it); the owner's tax report gains `catch_up_date` and `catch_up_amount` per tax file (report template version 3).
+- **Arrears payment plans** agreed with the tax office: `GET /tax/accounts/{id}/arrears-plans`, `POST /tax/arrears-plans`, `PATCH /tax/arrears-plans/{id}` (`cancel`, `update`). The arrears a plan covers leave the catch-up and follow its dates. Error codes `tax.arrears_plan.invalid`, `tax.arrears_plan.not_found`, `tax.arrears_plan.cancelled`. Migration `20261226172132`.
+
+### Changed
+
+- Past years' arrears are read live from the past years' tax files (a payment towards a past year lowers them) on the tax file (`totals.carried_forward`, `totals.outstanding`) and the register (`arrears`), instead of the amount carried in when the year was opened.
+- Funding plans with a spread method also fund the arrears (those outside an agreed plan, and what agreed plans ask for up to the end of the year), within the plan's caps; with arrears and no notice yet, the arrears alone are spread.
+
+## 1.89.0 — 2026-12-26 — Tax: report schedule and default year
+
+### Changed
+
+- The owner's tax report goes on its schedule from the day after a period ends (1 to 7 January for the fourth quarter), no longer on the period's last day, so it covers the whole period.
+- `GET /tax/owner-reports`, `GET /owners/me/tax/report` and `GET /tax/service-report` without `fiscal_year` answer for the latest year up to this one with tax files (of the owner when given), so in January they still show the closing year until the new year's tax files exist. The response's `fiscal_year` says which.
+
+## 1.88.1 — 2026-12-28 — Ledger: owner accounts open on engagement activation; agency currency
+
+### Fixed
+
+- **Owner accounts** now open when one of the owner's engagements activates (rental, tax or sales), or reopen when the account was closed by status. Before, only the hierarchy import and `POST /accounts/owners` opened them: an owner created in the app had no account, and their renters' payments were applied to the invoices without the owner and agency ledger legs. Existing owners with an active engagement and no account get one at startup.
+- **`GET /accounts/agency`** creates a missing agency account in the agency's currency (Settings → Localization) instead of XOF. Owner accounts opened without a currency, and the agency account provisioned for a new agency or by the imports, take it too.
+- **`POST /vendors`** without a currency creates the vendor and its account in the agency's currency instead of XOF.
+
+## 1.88.0 — 2026-12-26 — Tax: the expanded tax service
+
+### Added
+
+- **`GET/PUT /tax/service-prices`**: the expanded tax service (history reconstruction, years of history, visits to the tax office, certificates, representation) with the agency's default prices, zero until set. Migration `20261226152354`.
+- **`GET/PUT /tax/owner-services`**: the services an owner signed for (with the tax engagement or an amendment), their prices and the signing date. Nothing is charged for a service the owner did not sign.
+- **`GET/POST /tax/service-items`**, **`DELETE /tax/service-items/{id}`**: work done for an owner, once per source; work the owner signed for is charged as an agency fee on their account (on the next owner statement), booked on a property of their tax files. A certificate recorded with its file is recorded as work on its own. Error codes `tax.service.unknown`, `tax.service.invalid`, `tax.service.no_property`, `tax.service.item_not_found`, `tax.service.item_charged`.
+- **`POST /tax/office-visits`**: mark a visit to the tax office done; it is recorded as work for each taxpayer on the post's visit sheet.
+- **`GET /tax/service-report`**: per owner, the work done, the fees charged and the time logged on tax tasks, with the fee per hour.
+- The owner's tax report lists the services of the year and their fees (`services`, `services_total`).
+
+### Changed
+
+- **Owner titles, applied as everywhere else.** Every owner name of the tax register, documents, visit sheet, tax tasks, owner's tax report and tax service report comes with the person's title code beside it (`owner.salutation` on register rows; `owner_salutation` on documents, visit sheet taxpayers, the report and the service report rows; `owner_salutation` in the tax tasks' parameters); none for a company. Screens put it before the name; the printed report, the document pack and the task titles print it when the agency shows titles.
+
+## 1.87.0 — 2026-12-26 — Tax: the owner's tax report and the document pack
+
+### Added
+
+- **`GET /tax/owner-reports?owner_id=&fiscal_year=`** (`tax:view`): the owner's property tax report, read live from the records (per tax file the year's tax, payments with receipt numbers, credits, what remains with the reasons for any delay and the agent's note, arrears; for the year the totals, reserve, monthly set-asides, next due dates, documents and certificates), with the reports printed for the owner.
+- **`POST /tax/owner-reports`** (`tax:manage`): print the report with the agency's `tax_statement` template (version 2, the report), and with `send` email it to the owner with the PDF attached (`tax_report_notice`, email, SMS and WhatsApp templates). **`GET /tax/owner-reports/{id}/file`**: the printed PDF. Error codes `tax.report.no_tax_file`, `tax.report.unavailable`, `tax.report.not_found`, `tax.report.not_ready`, `tax.report.already_sent`. Migration `20261226144035`.
+- **Schedule** (RG7): a daily job (`tax_owner_reports`, 06:00 UTC, `TAX_OWNER_REPORT_CRON`) sends the report within a week after each quarter end to individuals and after June and December to legal entities, once per owner and period.
+- **`GET /tax/accounts/{id}/document-pack`** (`tax:view`) and owner portal **`GET /owners/me/tax/document-pack`**: a ZIP of the documents held for chosen years and kinds, with a contents list of what is missing and why. Error codes `tax.document_pack.empty`, `tax.document_pack.too_large`.
+- Owner portal **`GET /owners/me/tax/report`**: the owner's report, live, with the latest printed PDF.
+
+### Changed
+
+- `POST /tax/statements/owner` prints the owner's tax report (the tax statement template's version 2) instead of the statement read from the old declarations.
+
+## 1.86.0 — 2026-12-26 — Tax: taxpayer documents, certificates and collecting on the owner's behalf
+
+### Added
+
+- **`GET /tax/accounts/{id}/documents`** (`tax:view`): every document a taxpayer's tax calls for (the notice of each tax file, the account statement of each year, the receipt of each payment, the certificates recorded or asked for), each held (read from the records), missing, requested, received or not available, with `counts`, the country's `certificate_kinds` (blocked while tax is overdue) and the recorded `certificates`. Migration `20261226121039`.
+- **`PATCH /tax/accounts/{id}/documents`** (`tax:manage`): `action: request_at_office` (one request; the documents go on the tax office task of their accounting post), `mark_not_available` (with `reason`), `reset`. Error codes `tax.document.held`, `tax.document.reason_required`, `tax.document.unknown`, `tax.document.taxpayer_not_found`.
+- **`POST /tax/certificates`**, **`PATCH /tax/certificates/{id}`**, **`DELETE /tax/certificates/{id}`** (`tax:manage`): tax certificates (kind from the country pack; Côte d'Ivoire's tax compliance certificate is valid to 31 December of its issue year). Error codes `tax.certificate.not_found`, `tax.certificate.unknown_kind`, `tax.certificate.invalid_year`.
+- **Tax tasks** `documents_at_office` (one per accounting post with documents asked for at the tax office and not held) and `statement_to_request` (from 1 February, per taxpayer whose statement of the year is neither recorded, asked for nor marked not available).
+- **`GET/POST /tax/authorizations`**, **`PATCH /tax/authorizations/{id}`** (`revoke`): the owner's tax authorization (`tax:view` / `tax:manage`), the document kinds the agency may obtain from the tax authority on the owner's behalf, granted by the signed contract (`source: contract`, in force at once) or proposed for the owner's approval in the portal (`source: owner_portal`). Error codes `tax.authorization.exists`, `tax.authorization.invalid_dates`, `tax.authorization.invalid_kinds`, `tax.authorization.not_found`, `tax.authorization.not_proposed`, `tax.authorization.revoked`. Migration `20261226134826`.
+- **`PATCH /tax/accounts/{id}/documents`**: `request_at_office` needs an authorization in force covering each document (`409 tax.document.authorization_required`); new actions `request_from_owner` (one message to the owner with the owner portal link, one reminder after 7 days) and `send_back` (`409 tax.document.not_answered` unless the owner answered). Documents gain the status `not_held` and `owner_file_id`, `owner_note`, `received_at`; the response gains `authorization`.
+- **`GET /tax/office-visits?accounting_post=`** (`tax:view`): the visit sheet of an accounting post (taxpayers, account numbers, assets and references, documents to obtain, authorization).
+- **Owner portal** `GET/PATCH /owners/me/tax/documents` (send a document asked for, or say you do not have it), `GET /owners/me/tax/documents/file` (a 15-minute link to a document the agency holds; a receipt once verified; `404 tax.document.file_not_found`) and `PATCH /owners/me/tax/authorizations/{id}` (`approve`, `revoke`).
+- **Tax tasks** `documents_from_owner` and `documents_to_check` per taxpayer. Owner messages `tax_document_request`, `tax_document_reminder` and `tax_authorization_request` (sent when an authorization is proposed), each with email, SMS and WhatsApp templates in English and French. Migration `20261226142000`.
+
+### Fixed
+
+- Statement and receipt error codes added since 1.84.0 now answer the statuses the spec documents (404, 409, 422) instead of 400.
+
+## 1.85.0 — 2026-12-26 — Tax: the expanded account statement
+
+### Added
+
+- **Statements carry Part 2 and Parts 3 and 4** (`POST /tax/account-statements`, `PATCH` without action, and every response): `payments` (Part 2: `position`, `article_number`, `payment_reference`, `payment_mode`, `ordered_on`, `settled_on`, `receipt_number`, `amount`, `in_progress`; once recorded `match`, `dossier_id`, `payment_id`, `differences`) and `withholdings` (Parts 3 and 4: `part`, `article_number`, `code`, `accounting_post`, `payer_account_number`, `payer_name`, `kind`, `payment_reference`, `receipt_number`, `dated_on`, `initial_amount`, `applied_amount`, `remaining_amount`). Responses add `read_from_file` and `taxpayer_name`. Migration `20261225082555`.
+- **`PATCH /tax/account-statements/{id}` `action: read_file`**: reads the draft's attached PDF downloaded from the DGI (Côte d'Ivoire's layout) into its content and returns `read_issues`. A scan answers `tax.statement.unreadable`; an account number that is not the taxpayer's, `tax.statement.account_number_mismatch`; a country without a reader, `tax.statement.reading_unavailable`; a draft without its file, `tax.statement.file_required`.
+- **Recording uses Part 2**: a payment line MAAGI does not hold becomes a payment dated at its settlement date with its receipt number (`match: recorded`); a receipt number MAAGI holds is matched (`existing`, and `payment_amount_mismatch` when the amounts differ); the rest of what the DGI shows paid stays the opening payment.
+- **Difference `row_inconsistent`**: a row whose own figures do not add up is kept as printed and flagged (it opens a tax task and is resolved like the other differences).
+- **`dgi_statement` on withholding proofs** (`GET /tax/withholding-proofs`, `GET /tax/withholding-proofs/{id}`): set when a recorded DGI account statement of the owner lists, in Part 3, withholding by the proof's renter (same taxpayer number) for the proof's fiscal year (`statement_id`, `statement_at`, `fiscal_year`, `applied_amount`, `receipt_numbers`). Information only: verifying the proof still needs the renter's documents.
+- Error codes `tax.statement.invalid_payment`, `tax.statement.invalid_withholding`.
+
+### Changed
+
+- **Lease imports: `withholds_tax` / `lease_withholds_tax` take `true` or `false`** (the documented format and the template example). `yes`/`no`, `oui`/`non` and French Excel's `VRAI`/`FAUX` are still read; any other value is refused with "withholds_tax must be true or false".
+
+## 1.84.0 — 2026-12-25 — Tax: register and tax tasks
+
+### Added
+
+- **`GET /tax/register`** (`tax:view`): the tax status register of a fiscal year, one row per tax file, read from the records on each call. Each row carries the owner, asset and properties, the accounting post and article number, `assessed` with `previous_assessed` (last year's notice for the same asset) and `gap`, `paid` by source (`from_reserve`, `advance`, `by_owner`, `opening`, `credits_withholding`, `credits_relief`), `obligations`, `remaining`, `arrears`, `next_due_date`, `next_due_amount`, `overdue_amount`, `planned`, `reserve_available`, `shortfall`, `documents` (notice, statement, receipts missing), `open_differences`, `flags`, `reasons` (why a payment is late) and `owner_note`. `totals_by_accounting_post` and `totals` count each owner's reserve and shortfall once. Filters `fiscal_year`, `accounting_post`, `owner_id`, `flag` (one flag or `missing_documents`), `search`. Error codes `tax.invalid_fiscal_year`, `tax.invalid_id`, `tax.invalid_flag`.
+- **`PATCH /tax/account-statements/{id}` `action: resolve_difference`**: `row_id`, `outcome` (`dgi_corrected`, `receipt_given_to_office`, `maagi_corrected`, `other`), `note`. Needs the statement's file; once per row; nothing on the tax file changes. Rows carry `resolution`, statements `open_difference_rows`. Error codes `tax.statement.file_missing`, `tax.statement.not_recorded`, `tax.statement.row_not_found`, `tax.statement.no_difference`, `tax.statement.difference_resolved`, `tax.statement.invalid_outcome`. Event **`tax.account_statement.difference_resolved`** (stream `tax-events`).
+- **`PATCH /tax/dossiers/{id}` `action: set_owner_note`**: `owner_note` (at most 2000 characters, `tax.dossier.owner_note_too_long`); `GET /tax/dossiers/{id}` returns `owner_note` and `owner_note_updated_at`.
+- **Tax tasks.** Tasks carry `source`, `source_key`, `source_params` and `time_spent_minutes`; category `tax`. The tax module opens and closes tasks itself for a recorded statement without its file, a statement row with a difference, a payment without its receipt (due 14 days after it) and a taxpayer without account number; they are recomputed from the records a few seconds after each tax write and nightly. `GET /tasks` filters on `source`, `source_key_prefix`, `related_entity_type` and `related_entity_id`. `PATCH /tasks/{id}` gains `action: set_time_spent` (`time_spent_minutes`, null clears it); completing or cancelling a task a module opened is refused with `409 TASK_MANAGED_BY_SOURCE`.
+
+## 1.83.0 — 2026-12-22 — Documents: generic owner statement, tax statement type
+
+### Added
+
+- **Document type `tax_statement`.** The owner's tax statement renders with it, so it no longer shares the `statement` type with the owner account statement. The built-in "Tax Statement - Default" moves to it (migration `20261222205930`).
+
+### Changed
+
+- **The built-in owner statement is now the default `statement` template** (version 3): complete, bilingual (English and French) and country-neutral. An agency without its own statement template gets it; an agency's own default `statement` template still wins.
+- **Language:** finished owner statements follow the agency's document language instead of always French.
+- **No default city.** Owner and renter statements, rent notices and contracts no longer fall back to a default city: they use the agency's city when known, and none otherwise. The contracts' company register reads "Registre du Commerce et du Crédit Mobilier" without a city.
+
+## 1.82.0 — 2026-12-22 — Tax: DGI receipts
+
+### Added
+
+- **`POST /tax/receipts`**, **`GET /tax/receipts`**, **`GET /tax/receipts/{id}`**, **`PATCH /tax/receipts/{id}`**, **`DELETE /tax/receipts/{id}`** — the DGI receipt (quittance) as its own record, linked to the payments it proves. Reads need `tax:view`, writes (unverify included) `tax:manage`. A receipt is recorded with its `number` as printed (unique per accounting post), `receipt_date`, `accounting_post`, `amount`, `payment_mode`, `payment_reference`, `payer_name`, `taxpayer_profile_id`, `file_id`, `dgi_link` and `payments` (`[{allocation_id or payment_id, amount, article_number}]`: a sent Payment Center allocation, or a payment by the owner by its row or by the `payment_id` of the payment, which takes all its rows). The payments must be at the receipt's accounting post and proven by one receipt only. The lines need not add up to the receipt's amount: the response returns `lines_total` and `gap`. A receipt recorded from its file alone (`file_id`, no payments) is `to_complete`. `status` is `reading`, `to_complete`, `received` or `verified`; `verified_source` is `agent` or `dgi`. `PATCH` without `action` edits a receipt that is not verified (`payments` replaces the lines); `action: attach_file` (`file_id`), `action: verify` (needs the file) and `action: unverify` (reopens it). `DELETE` removes a receipt that is not verified: its payments go back to receipt missing. The list filters on `accounting_post`, `status`, `file_missing`, `taxpayer_profile_id`, `date_from`, `date_to` and `search` (the number). Error codes `tax.receipt.not_found` (404), `tax.receipt.payment_not_found` (404), `tax.receipt.taxpayer_not_found` (404), `tax.receipt.duplicate` (409), `tax.receipt.payment_already_proven` (409), `tax.receipt.verified` (409), `tax.receipt.other_post` (422), `tax.receipt.file_required` (422), `tax.receipt.payments_required` (422), `tax.receipt.number_required` (422), `tax.receipt.date_required` (422), `tax.receipt.invalid_line` (422).
+- **`GET /tax/dossiers/{id}`** and **`GET /disbursements/{id}`** — each payment (`payments` and `outside_payments` of the tax file, `tax_allocations` of the disbursement) carries `receipt_id` and `receipt_number` when a DGI receipt proves it. `receipt_status` follows the receipt: `received` once a receipt covers the payment, `verified` once it is verified, `missing` again when the receipt is removed.
+- **`PATCH /tax/dossiers/{id}`** `action: record_owner_payment` with a `receipt_number` creates its receipt at once (`received`, no file; the file can follow); a receipt of the same number at the same accounting post that is not verified takes the payment as a line. `action: cancel_payment` takes the payment off its receipt; a receipt left with no payment and no file is removed.
+- **Events `tax.receipt.recorded`** and **`tax.receipt.verified`** (stream `tax-events`), raised through the outbox in the same transaction. The payload carries `receipt_id`, `number`, `accounting_post`, `status`, `verified_source`, `amount`, `currency`, the `lines` (`allocation_id` or `payment_id`, `dossier_id`, `owner_id`, `article_number`, `amount`), `dossier_ids` and `owner_ids`.
+- **Receipts read from the DGI (Côte d'Ivoire).** `POST /tax/receipts` reads the QR code of `file_id`: a JPEG or PNG photo or scan, or for a PDF the links of its text layer and its embedded scan. A link of the country's authority fills `dgi_link` and `number`; a typed number that is not the link's is refused (`422 tax.receipt.link_number_mismatch`).
+  - Where the lookup is on, a receipt recorded from its file alone is stored `reading`. A background job fetches the official PDF from the authority, which receives only the link.
+  - The PDF becomes `file_id` (the photo moves to `photo_file_id`), the header is filled in, and the rows are matched to payments without a receipt by article number and amount.
+  - A receipt that matches fully is `verified` with `verified_source: dgi`; otherwise it is `received` or `to_complete`, and `lookup_issues` lists what did not match.
+  - A failed lookup is tried 3 times over about an hour.
+  - Agency setting `tax.receipts.dgi_lookup` (default on, `PATCH /settings/config`). The platform can switch a country off with `tax.receipt_lookup.enabled` in its country profile.
+  - Staff screens receive `tax_receipt.changed` on the financial SSE stream.
+- **`GET /owners/me/tax/files`** (owner portal; `fiscal_year` filter): the owner's own tax files, each with:
+  - the assessed amount;
+  - what is paid by source (`from_reserve`, `by_owner`, `renter_withholding`, `statement`, `total`);
+  - `remaining` and `next_due`;
+  - the payments, with `receipt_status`, and `receipt_id` only when the receipt is verified.
+
+  A user without an owner profile gets `403 tax.owner_portal.owner_not_resolved`.
+- **`GET /owners/me/tax/receipts/{id}/file`**: the presigned link to the file of a verified receipt that covers one of the owner's payments; any other receipt answers `404 tax.receipt.not_found`.
+- **`GET /owners/{id}/statements/preview`** and **`GET /owners/me/statements/preview`** return `property_tax`: the tax reserve over the period (opening, set aside, paid, released, closing) and the period's tax payments (from the reserve or by the owner) with their receipt status. It is absent when there is nothing to show and never changes the totals. The statement PDF has the same section.
+- **Owner messages.** Document types `tax_payment_notice` and `tax_receipt_notice`, with platform templates by email, SMS and WhatsApp in French and English that agencies can override.
+  - One message per owner when the agency pays from the reserve (`tax.payment.recorded`, source `payment_center`).
+  - One when a receipt is verified (`tax.receipt.verified`): the PDF is attached to the email, and SMS and WhatsApp carry the Tax Center link.
+  - A payment by the owner sends nothing. Each send is logged in `tax.owner_tax_notices` (migration `20261222174746`).
+- **`GET /tax/receipts/candidates`** (`tax:view`): the payments no receipt proves yet (sent Payment Center allocations and completed payments by the owner), newest first, filtered by `accounting_post`, `from`, `to` (day paid) and `dossier_id`; each with owner, asset, instalment, `article_number`, `amount` and `paid_on`.
+
+### Changed
+
+- The allocation's own receipt fields (number, date, document, verified by and at) are gone from the data model: the receipt record holds them. `receipt_status` stays the field every screen reads (migration `20261222171937`, which also gives each payment by the owner typed with a receipt number its receipt, status `received`, no file).
+
+## 1.81.0 — 2026-12-22 — Tax: DGI account statements, payments outside the Payment Center, accounting post on the notice
+
+### Added
+
+- **`POST /tax/account-statements`**, **`GET /tax/account-statements`**, **`GET /tax/account-statements/{id}`**, **`PATCH /tax/account-statements/{id}`** — the DGI account statement (fiche de compte) of one taxpayer account, typed by hand: a draft (taxpayer profile or owner, account number as printed, statement date and time, file, total row and one row per notice with the statement's columns), saved and edited until `action: record`. Reads need `tax:view`, writes `tax:manage`. Recording is done once, in one transaction: each row is matched to a tax file by article number, else by fiscal year and cadastral reference (`match`: `article`, `year_and_asset`; a tax file of another taxpayer is refused, `422 tax.statement.other_taxpayer`); a row without tax file creates a past-year tax file (`match: created`, origin `dgi_statement`) with a notice recorded by its total (lines to complete) and its instalments from the pack's calendar of that year; penalties become an instalment of kind `penalty` due at the statement's date, relief and allowances a credit (source `dgi_relief`); the DGI's paid amount beyond what MAAGI holds is first matched to renter withholding whose proof is pending (`withholding_pending`), the rest is written as an opening payment (source `dgi_statement`) applied by due date; a payment in progress is kept apart and not counted as paid; every row ends with its differences (`paid_in_maagi_not_booked`, `remaining_gap`, `issued_mismatch`, `penalties_lower`, `relief_lower`, `unmatched`, `unapplied_payment`, `taxpayer_type_required`, `relief_not_recorded`, `no_calendar`). A later statement writes only what it adds. Error codes `tax.statement.not_found`, `tax.statement.already_recorded` (409), `tax.statement.total_mismatch` (422, `columns` in the details), `tax.statement.other_taxpayer` (422, `position`), `tax.statement.no_rows`, `tax.statement.invalid_row`, `tax.statement.duplicate_position`, `tax.statement.taxpayer_required`, `tax.statement.date_required`.
+- **`PATCH /tax/dossiers/{id}`** — `action: record_owner_payment` (`date`, `amount`, `accounting_post`, `receipt_number`, `notes`, `allocations` `[{installment_id, amount}]`; the agency may choose instalments of any tax file of the same taxpayer; without allocations, this tax file's instalments in due date order): a payment the owner made directly, source `owner_direct`, counted at once with `receipt_status` `missing` until its receipt number is entered, no ledger leg, the owner's tax reserve untouched; it raises `tax.payment.recorded` and takes over the opening payment of a DGI account statement the file holds. `action: record_paid_to_date` (`date`, `amount`): the amount above what MAAGI holds for the file, source `migration`; below what it holds it is refused with `409 tax.payment.paid_to_date_below_held` and the held amount in the details (`held`). `action: cancel_payment` (`payment_id`): a payment by the owner whose receipt is not verified (`409 tax.payment.not_cancellable`, `404 tax.payment.not_found`).
+- **`GET /tax/dossiers/{id}`** returns `outside_payments` (payments written outside the Payment Center: `source` `owner_direct`, `dgi_statement`, `migration` or `expense`, `status` `completed`, `in_progress` or `cancelled`, `receipt_status`, `counts_as_paid`, `cancellable`, `replaced_amount`) and `accounting_post`; each `payments` entry carries `source: payment_center`. The penalty a statement adds is an instalment with `source` `dgi_statement`.
+- **Event `tax.account_statement.recorded`** (stream `tax-events`), raised through the outbox in the recording transaction with the outcome of each row. A payment by the owner raises `tax.payment.recorded` with `source: owner_direct` and the payment id.
+
+- **`GET /tax/accounts`** takes `search` (the owner's name or code, accent- and case-insensitive).
+- Recording a statement does not need its file. A statement returns `file_missing`, `GET /tax/account-statements` filters on `file_missing`, and `PATCH /tax/account-statements/{id}` takes `action: attach_file` (`file_id`) on a draft or a recorded statement, which raises **`tax.account_statement.file_attached`** (stream `tax-events`) on a recorded one (`400 tax.statement.file_required` without `file_id`).
+- The statement's `account_number` is stored encrypted, like the taxpayer profile's, and must be the profile's number when the profile has one (`422 tax.statement.account_number_mismatch`; spaces, dots, dashes and case are ignored).
+
+### Changed
+
+- **The accounting post belongs to the notice.** `POST /tax/notices` takes `accounting_post` (the taxpayer profile's post when empty), `PATCH /tax/notices/{id}` takes `action: set_accounting_post`, and a notice returns `accounting_post`. `GET /tax/obligations` (`accounting_post` and its filter), the tax file and the Payment Center's instalment checks read the post from the file's notice, and from the taxpayer profile only when the file has none. Existing notices took their taxpayer profile's post (migration `20261222121643`).
+- A verified renter withholding proof takes over the opening payment of a DGI account statement for the same tax instead of adding to it.
+
+## 1.80.0 — 2026-12-22 — Leases linked to their engagement, invoices to their property
+
+### Changed
+
+- **`POST /leases`** links the lease to its property's rental engagement: `engagement_id` may be omitted (the active engagement is used); for a live lease (draft, pending, active) a given `engagement_id` must be the property's active engagement, else `400 lease_engagement_property_mismatch`. Previously the engagement was checked but not stored unless the caller sent it.
+- **Lease renewal** (`PATCH /leases/{id}` with `action: renew`) requires the property's rental engagement to be active (`400 NO_RENTAL_ENGAGEMENT`, `400 LEASE_ENGAGEMENT_STATE_MISMATCH`), links the new lease to it and keeps the unit; a lease whose terms say it is not renewable is refused. The old lease's `renewed_to_lease_id` now points to the new lease.
+- Rent invoices (first, recurring and imported) carry `property_id`, taken from the lease. Existing invoices are filled from their lease, and live leases without an engagement are linked to their property's only active engagement (migrations `20261222090432`, `20261222090433`).
+
+- Agency commission: every payment path (rent, renter credit, deposit settlement, schedule-mode) matches the same rules for a lease, its unit and its engagement; a fixed or tiered fee is prorated on the rent the invoice bills per month and never exceeds the rent collected. Visible in ledger legs and owner statements.
+
+### Events
+
+- `rental.lease.created` is now emitted, through the outbox in the same transaction as the lease, on creation and renewal; the payload carries `engagement_id`, `unit_id` and `status` (AsyncAPI `LeaseCreatedEventPayload` updated).
+
+## 1.79.0 — 2026-12-22 — Tax payments: allocations to instalments
+
+### Added
+
+- **`POST /disbursements`** takes `tax_allocations` (`[{obligation_id, from_reserve, advance}]`, minor units) for payee_type `tax_authority`: the instalments the payment pays, each from its owner's tax reserve. `amount` must be their total; `advance` must be 0 for now. The instalments and each owner's account are locked when the draft is created; an instalment cannot be allocated above what it still owes after other open drafts, nor an owner's reserve above what it holds less other open drafts. One payment per accounting post (`accounting_post`). New error codes `TAX_ALLOCATIONS_REQUIRED`, `TAX_ALLOCATIONS_ONLY_FOR_TAX_AUTHORITY`, `TAX_PAYMENT_INVALID_ALLOCATION`, `TAX_PAYMENT_AMOUNT_MISMATCH`, `TAX_PAYMENT_ADVANCE_NOT_AVAILABLE`, `TAX_PAYMENT_OBLIGATION_NOT_FOUND`, `TAX_PAYMENT_CURRENCY_MISMATCH`, `TAX_PAYMENT_MIXED_POSTS`, `TAX_PAYMENT_UNAVAILABLE`, `INVALID_OBLIGATION_ID` (400) and `TAX_PAYMENT_OBLIGATION_OVERALLOCATED`, `TAX_PAYMENT_OBLIGATION_NOT_PAYABLE`, `TAX_PAYMENT_RESERVE_INSUFFICIENT`, `DISBURSEMENT_PAYS_TAX_IN_FULL`, `TAX_RESERVE_INSUFFICIENT` (409).
+- **`GET /disbursements`** and **`GET /disbursements/{id}`** — a payment to the tax authority carries `tax_allocations` (TaxPaymentAllocation: owner, asset, fiscal year, instalment number, amount, from reserve, advance, status `planned` / `sent` / `released`, receipt status).
+- **`GET /tax/obligations`** — filters `payable=true` (instalments still to pay of every fiscal year, past years first, then by due date), `owner_id` and `accounting_post`; each row carries `fiscal_year`, `accounting_post`, `allocated`, `payable`, `reserve_available`, `reserve_committed`, `proposed_from_reserve` and `shortfall`. New error code `tax.invalid_filter`.
+- **`GET /tax/dossiers/{id}`** returns `payments` (the file's TaxPaymentAllocation rows, newest first); its instalments carry the same new fields.
+
+### Changed
+
+- **A payment to the tax authority is made on the owners' behalf**: a new `tax_authority` disbursement without `tax_allocations` is refused (`TAX_ALLOCATIONS_REQUIRED`). Sending it (`mark_deposited`) pays each allocation from the owner's tax reserve (one owner leg per allocation), marks the instalments paid or partial and raises `tax.payment.recorded` per tax file; its `tax_payment` transaction carries `from_reserve_amount`, so no agency cost is posted for that part. Cancelling or failing it releases the allocations. It is paid in one go and its amount cannot be edited. A tax authority draft created before this version (without allocations) still posts the whole amount as the agency's own cost.
+- A tax instalment's paid amount counts the sent allocations as well as its payments.
+
+## 1.78.0 — 2026-12-21 — Tax payments: ledger groundwork
+
+### Added
+
+- **`POST /disbursements`** takes `accounting_post` for payee_type `tax_authority`: the authority's accounting post paid (a code from `GET /tax/authority`). The server sets `payee_id` to that post's stable payee id (the authority's own when no post is named), whatever id was sent, so payments to one post share one payee and its saved account; the payee snapshot carries `accounting_post` and `accounting_post_name`. New error codes `ACCOUNTING_POST_ONLY_FOR_TAX_AUTHORITY`, `TAX_AUTHORITY_POST_UNKNOWN`, `TAX_AUTHORITY_POSTS_UNAVAILABLE` (400).
+- **`GET /tax/authority`** — each accounting post carries `payee_id`, and the response a top-level `payee_id` (the authority itself).
+- Ledger `category` filters accept `tax_payment`, `owner_tax_reserve`, `owner_tax_reserve_release` and `owner_tax_reserve_payment` (money paid from an owner's tax reserve to the authority).
+
+### Changed
+
+- **`funding.source`** of a tax authority disbursement is `tax_reserve` (the owners' tax reserves) instead of `tax_withheld`.
+- A sent tax authority disbursement posts ledger legs (category `tax_payment`): agency cash out and, for the part not drawn from owners' tax reserves, the agency's own cost. It previously posted none.
+- A tax instalment's paid amount is computed from its payments instead of being incremented: a redelivered `expense.paid` no longer pays an instalment twice.
+
+## 1.77.0 — 2026-12-21 — Tax notices as printed
+
+### Added
+
+- **`POST /tax/notices`** takes lines as the tax authority prints them: `nature_code`, `nature_label` (defaults to the country pack's label for a known code), optional `base` and `rate_bps`, and `amount`. The component comes from the pack's mapping of the code; a code the pack does not map is kept with its label and flagged (`unmapped: true` on the line), never forced into a tax. A line by `component` alone still works.
+- **`article_number`** on notices (spaces removed, digits only); error code `tax.assessment.invalid_article_number`.
+- **Total-only notices** — `total_only: true` with `total` and no lines records a notice by its total during the migration of a past year; it reads `lines_status: to_complete` and its instalments are created from the total. **`PATCH /tax/notices/{id}`** with `action: complete_lines`, `lines` and optional `article_number` enters its lines; they must add up to the recorded total (a different total is a correction: cancel and record again).
+- **`GET /tax/dossiers/{id}`** returns `nature_codes` (the authority's notice line codes the year's pack knows, with their component), each notice's `article_number`, `lines_status` and `unmapped_lines`, and each credit's `held`.
+- **Totals** of tax files carry `credits_held` and `lines_to_complete_count`. A renter withholding credit against components no line of the notice is mapped to (a total-only notice, or lines the pack does not map) is held: it does not reduce what is outstanding until the notice's lines carry one of those components.
+- New error codes `tax.assessment.line_identity_required`, `tax.assessment.invalid_nature_code`, `tax.assessment.nature_label_required`, `tax.assessment.total_mismatch`, `tax.assessment.total_only_with_lines`, `tax.assessment.lines_already_complete`.
+
+### Changed
+
+- **`lines`** on `POST /tax/notices` is no longer required when `total_only` is true; `total`, when given with lines, must equal their sum. A notice's `total` is its recorded total (the sum of its lines once they are entered); tax file `assessed` totals and the tax set-aside read it.
+- Rule sets (`GET /tax/rule-sets`) carry `dgi_codes` where the country pack has them (Côte d'Ivoire: code 000, unbuilt land without income, unmapped).
+
+## 1.76.0 — 2026-12-21 — Tax set-aside on rent
+
+### Added
+
+- **`PATCH /tax/funding-plans/versions/{id}`** takes `action: release_reserve` with `fiscal_year`: releases the plan's tax reserve at year close (what the plan holds less what the owner's tax files still owe for the year) to the owner's available funds. Repeating it for the same year changes nothing. The response carries `reserve_release` (`kind`, `released_amount`, `held_back_amount`, `currency`, `replayed`). New error codes `tax.funding_plan.not_running`, `tax.funding_plan.reserve_unavailable`.
+- **Terminating a version** (`action: terminate`) releases the reserve the plan still holds, per its `termination_handling`, when no other version of the plan is active; the response carries `reserve_release`.
+- **`GET /tax/funding-plans/{id}`** also returns `reserve_held_amount` and `periods` (per version and month: `planned_amount`, `set_aside_amount`, `shortfall_amount`), so the dossier can show the gap a month left.
+
+### Changed
+
+- Rent allocated to an owner with an active monthly funding plan sets money aside into the owner's tax reserve (after the agency commission, before advance recovery). The owner statement lists it as a `reserve_held` line, worded in the statement language.
+
+## 1.75.1 — 2026-12-21 — Combo import tax identity
+
+### Added
+
+- **Imports** — `legacy_combo` reads `owner_manager_capacity` (the manager's capacity, from the country's `representative_capacity` list), `owner_sci_kind` (written to the owner's tax profile as its taxpayer subcategory: the kind alone, `location`, `construction-vente`, `copropriete` or `gestion`, or its code or label) and `renter_tax_number` (organisation renters, in the country's tax number format). A value the country does not have leaves the field empty with a row warning (`warning_capacity_unknown`, `warning_sci_kind_refused`, `warning_tax_number_invalid`) instead of failing the row. `owner_death_date` (and the owner import's `death_date`) must be YYYY-MM-DD; another format is left empty with `warning_death_date_unreadable`.
+
+### Changed
+
+- **`taxpayer_subcategory`** on owner create and update also takes the kind alone (`location`) or a label in any language ("SCI de location immobilière"), stored as its code.
+
+## 1.75.0 — 2026-12-20 — Owner directory
+
+### Added
+
+- **Owner directory filters** — `GET /owners` takes `categories` (several), `contact` (assigned, missing), `contact_name`, `properties` (with, without), `engagement` (rental, tax, sales, none), `tax_profile` (complete, incomplete, missing), `payout_account` (configured, missing) and `documents` (complete, incomplete); `search` also matches the display name, representatives' names and phone digits. Rows carry `primary_contact`, `display_name`, `engagement_types`, `tax_profile_state` and `has_payout_account`; `sort_by=name` sorts on the display name (else the legal name) with the owner id as tie-breaker. Unknown filter values give `400 owner.filter_invalid`.
+- **`GET /owners/summary`** — the agency's portfolio counts (total, active, inactive, per category), independent of the list's filters.
+- **`display_name`** on owners — an optional curated name for screens; the legal name is unchanged.
+- **UI schemas** — category options carry `short_translations` (table labels); the Côte d'Ivoire pack adds `party_name_prefixes` (AYANTS DROIT, SUCCESSION, HOIRIE, INDIVISION) for derived display names.
+
+### Changed
+
+- **Joint ownership (`joint_tenancy`, indivision)** is offered again as an owner category beside succession; My Work no longer lists indivisions as "Confirm the succession".
+- **Imports** — an imported succession is created verified with its representative verified (no checks, payouts not held); `legacy_combo` reads optional `owner_deceased_name` and `owner_death_date` (owner import: `deceased_name`, `death_date`).
+
+## 1.74.0 — 2026-12-20 — Owner onboarding design v2
+
+### Changed
+
+- **Postal address (Côte d'Ivoire)** — the pack's `postal_address` now asks the address kind (`po_box` or `street`), `line1` ("01 BP 2456", "12 rue des Jardins"), `line2` (apartment, floor, care-of), `locality` ("Abidjan 01"), and for an address abroad `region`, `postal_code` and `country`; `line` prints per kind, one line per line. A one-line PO box ("08 Bp 2422 Abidjan 08") reads as kind `po_box`, `line1` "08 Bp 2422", `locality` "Abidjan 08", as typed. UI schemas may carry `format_by`, `formats` and `parse_values`.
+
+### Added
+
+- **Legal forms** — UI schema options carry `descriptions` (Côte d'Ivoire: the full French designation, e.g. SARL — Société à responsabilité limitée) and `aliases`; a field's `option_groups` offer the two SA forms as one SA choice followed by its governance (board of directors or general administrator). Stored codes are unchanged.
+- **SCI kinds** — taxpayer subcategories carry `descriptions` (catalog `ci.taxpayer.categories.v5`: "Rents out properties"...).
+- **Owner settings on update** — `PUT`/`PATCH /owners/{id}` take `tax_management_preference` (owner, agency, exempt), `default_commission_type` (percentage, fixed, tiered) and `default_commission_value`, and owner responses return them (they were stored but neither editable nor returned); an unknown value gives `400 owner.validation_failed`.
+- **Payout account label** — owner payout accounts (`/owners/{id}/bank-accounts`) take and return `label` ("Main account"); mobile money accounts use `account_type` mobile_money with the provider in `bank_name` and the phone in `account_number`.
+- **Representative capacity** — owner representatives take `capacity` (Côte d'Ivoire pack list `representative_capacity`: gérant, président, directeur général...), and owner create/update take `manager_capacity`, set on the primary legal representative.
+
+## 1.73.0 — 2026-12-20 — Postal address of owners and renters
+
+### Added
+
+- **`postal_address`** on owner and renter create, update and responses (and on a lease's `new_renter`): `{fields, line}`, the parts named by the agency's country pack (UI schema `postal_address`; Côte d'Ivoire: zone, box, city — "08 BP 2422 Abidjan 08") and the printed line. A request sends the parts or only `line`; refusals give `400` with `code: invalid_postal_address`; `{}` clears it on update. Optional.
+- **UI schemas** — `GET /settings/ui-schemas/{name}` also returns `format`, `parse` and `parties` for a composite value such as `postal_address`.
+- **Imports** — `legacy_combo` reads `owner_postal_address` and `renter_postal_address` (one line); a post office box typed in `owner_address_street` becomes the owner's postal address.
+
+### Fixed
+
+- **Deleted owners** carry their deletion time in `deleted_at` again (readers that filtered on it still saw deleted owners); deleting an owner already deleted answers `404`, not `500`.
+- **Designated contact** — creating an individual or a sole proprietor kept no `manager_name` / `manager_salutation`; they are kept now.
+- **Imports** — `legacy_combo` kept `owner_tax_id` only with a tax engagement; it now goes to the owner's tax profile whatever the engagements.
+
+## 1.72.0 — 2026-12-20 — Successions
+
+### Added
+
+- **Owner category `succession`** — an estate ("Ayants droit de feu ..."): named by its label (`company_name`), acting through its representative (`manager_name`, required). Offered by the country pack (Côte d'Ivoire: "Succession / Ayants droit"). Taxed as a natural person unless its tax profile says otherwise.
+- **Succession case** — `GET`/`PUT`/`PATCH /owners/{id}/succession`: report a death (opens a pending case; nothing else about the owner changes), record the deceased, the date of death, the date reported, the number of heirs and notes, and verify, dispute or reopen the case (`PATCH {"action":...}`). A succession owner gets a pending case when created or changed into a succession. Error codes `owner.succession.invalid`, `owner.succession.not_found` (404). Events `owner.succession_opened`, `owner.succession_status_changed`.
+- **Payout hold** — payouts to a succession owner are held until its case is verified and its primary legal representative is verified: `mark_deposited` on a disbursement and recording a disbursement payment give `400` with `code: financial.disbursement.payout_held` (message `succession_not_verified` or `representative_not_verified`). `GET /owners/{id}/succession` says whether payouts are held and why. Statements and collections continue.
+- **Payment Center** — `GET /payment-exceptions` lists held successions as `payout_held` items (the owner's balance as amount, the reason as detail); they also appear in My Work.
+- **My Work** — each indivision owner (`joint_tenancy`) appears as "Confirm the succession" (`owner_succession_review`, linking to the owner) until the agency changes its category.
+
+## 1.71.0 — 2026-12-20 — Renter representatives
+
+### Added
+
+- **Representatives** — `GET`/`POST /renters/{id}/representatives`, `PATCH`/`DELETE /renters/{id}/representatives/{representative_id}`: the people who act for a renter, each in one role (`legal_representative`, `authorized_signatory`, `contact`) with title, name, phone, email, a primary flag (one active primary per role), effective dates and a verification status (`PATCH {"action":"verify"|"reject"}`). Changes need the renters write permission. Error codes `rental.renter.representative.invalid`, `rental.renter.representative.role_not_for_person` (a natural person has no legal representative), `rental.renter.representative.not_found` (404).
+- **Existing contact persons** — each organisation renter's `contact_person_name` became its primary legal representative and contact; a natural person's became their contact. `contact_person_name` now mirrors the primary legal representative (the primary contact for a natural person), and an organisation's `salutation` that person's title; creating or editing a renter with a contact person keeps the representatives in step.
+
+## 1.70.0 — 2026-12-20 — Lease parties: roles and named persons
+
+### Added
+
+- **Lease party roles** — `legal_representative`, `authorized_signatory`, `third_party_payer`, `billing_contact`, beside `primary_renter`, `co_renter`, `occupant`, `guarantor`, `cosigner`, `authorized_agent`.
+- **Named persons** — `POST /leases/{id}/parties` takes a named person who is not a renter (`full_name`, with `salutation`, `phone`, `email`) instead of a `renter_id`; `PATCH /leases/{id}/parties/{party_id}` changes those fields. `primary_renter` and `co_renter` owe the rent and must be renters. A refused party answers `400` with `code: rental.lease.party_invalid`. A person party has no `renter_id` in responses.
+
+### Fixed
+
+- **Lease parties are saved** — adding or changing a lease party answered success without saving it.
+- **Spec** — the lease party schemas now match the API: `responsible_share` (not `responsibility_percentage`), the real roles (no `emergency_contact`).
+
+## 1.69.0 — 2026-12-20 — Owner representatives
+
+### Added
+
+- **Representatives** — `GET`/`POST /owners/{id}/representatives`, `PATCH`/`DELETE /owners/{id}/representatives/{representative_id}`: the people who act for an owner, each in one role (`legal_representative`, `authorized_signatory`, `contact`, `payee`) with title, name, phone, email, a primary flag (one active primary per role; a new primary makes the previous one step down), effective dates and a verification status (`PATCH {"action":"verify"|"reject"}`). Error codes `owner.representative.invalid`, `owner.representative.role_not_for_person` (a natural person has no legal representative), `owner.representative.not_found` (404).
+- **Existing managers** — each organisation owner's `manager_name` became its primary legal representative and contact; a natural person's designated contact became its contact. `manager_name` / `manager_salutation` now mirror the primary legal representative (the primary contact for a natural person); creating or editing an owner with a manager keeps the representatives in step.
+
+## 1.68.0 — 2026-12-20 — The kind of SCI on the owner
+
+### Added
+
+- **Owner `taxpayer_subcategory`** — `POST /owners` and `PUT`/`PATCH /owners/{id}` take the subcategory the owner's legal form calls for (Côte d'Ivoire: the kind of SCI for the legal form `sci`). It is written to the owner's tax profile in the agency's country, created when missing, and checked by the country's tax rules: `400` with `tax.taxpayer.invalid_subcategory` or `tax.taxpayer.subcategory_legal_form`. The owner form offers it as soon as the legal form has kinds in the country pack.
+
+## 1.67.0 — 2026-12-20 — The renter's tax number before withholding
+
+### Changed
+
+- **Renter withholding** — the withholding rule may require the renter's tax number (`requires_renter_tax_number` on `GET /leases/withholding-rule`; Côte d'Ivoire: yes, catalog entry `ci.withholding.rent_at_source.v4`). Setting `rent_withholding` on `POST /leases` or `PATCH /leases/{id}` for a renter without a tax number then gives `400` with `code: rental.lease.withholding_needs_tax_number`; the lease imports keep the lease without withholding and report it.
+- **New renter on a lease** — `POST /leases` with a `new_renter` the agency's country refuses now answers `400` with its code (`invalid_party_category`, `invalid_legal_form`, `invalid_tax_number`) instead of a generic message; no renter is created.
+
+## 1.66.0 — 2026-12-20 — One tax identity for owners and renters
+
+### Changed
+
+- **Owner tax number** — `tax_id` on `POST /owners` and now on `PUT`/`PATCH /owners/{id}` (empty string clears it) is kept on the owner's tax profile in the agency's country, created when missing with the category pre-filled from the owner (`GET /tax/accounts/owner/{owner_id}`, `account_number_last4`). It is no longer stored with the owner's identity documents. Before, an update ignored it.
+- **Format from the country pack** — the tax number's label and format come from the UI schema `party_tax_identity` (field `tax_number`; Côte d'Ivoire: the NCC, seven digits and a letter). A number that does not match gives `400` with `code: invalid_tax_number`.
+- **Imports** — the owner import's `property_tax_account` column without a `property_tax_jurisdiction` goes to the owner's tax profile in the agency's country (no longer a default of `CI`); the combined legacy import creates the tax profile in the agency's country.
+
+### Added
+
+- **Renter tax number** — `tax_number` (schema `TaxNumber`) on renters (`POST /renters`, `PATCH /renters/{id}`, lease `new_renter`, `renter.tax_number`), for every category but `individual`.
+- **Withholding proofs** — each proof request carries `renter_tax_number`.
+
+## 1.65.0 — 2026-12-20 — Owner and renter vocabulary from the country pack
+
+### Changed
+
+- **Country vocabulary** — owner and renter categories and legal forms are read and checked against the agency's country pack: `owner_type` and `renter_type` must be a category the country offers (UI schemas `owner_category`, `renter_category`), `legal_form` a legal form it offers (`business_registration` / `legal_form`); otherwise `400` with `invalid_party_category` or `invalid_legal_form`. A stored value is always kept on an update, even one the country no longer offers. A country whose pack declares no list accepts every platform code (categories) or any well-formed code (legal forms).
+- **Labels and aliases** — the French labels and spellings ("Particulier", "EI", "S.C.I", "Indivision") are no longer built into the platform: each pack option carries its `translations` and `aliases`, and inputs are matched against them (case, accents and dots ignored). The platform itself only reads the codes and the old codes `association`, `government`, `corporate`.
+- **Hidden options** — a pack option may be `hidden`: accepted on input but not offered on forms. In Côte d'Ivoire, indivision (`joint_tenancy`) is a hidden owner option, so imports keep the indivision owners for the succession review while forms do not offer it; trusts and partnerships are refused.
+- **UI schema options** — `GET /settings/ui-schemas/{name}` options carry `translations` and `hidden`.
+- **SCI legal form backfill** — only in agencies whose country offers the legal form `sci`.
+
+## 1.64.0 — 2026-12-20 — Legal form of owners and renters
+
+### Added
+
+- **Legal form** — `legal_form` (schema `LegalForm`) on owners (`POST /owners`, `PUT`/`PATCH /owners/{id}`, owner responses) and renters (`POST /renters`, `PATCH /renters/{id}`, `renter.legal_form`): an organisation's legal form as a code of the country pack's legal forms (`GET /settings/ui-schemas/business_registration`, field `legal_form`). Labels ("S.C.I", "SARL") are accepted on input. A natural person never has one. A value that cannot be a code gives `400` with `code: invalid_legal_form`.
+- **SCI** — the Côte d'Ivoire legal forms gain `sci`. Existing company owners and renters whose name starts with "SCI" get `legal_form: sci`.
+- **SCI kinds** — the taxpayer subcategories `sci_location`, `sci_construction_vente`, `sci_copropriete` and `sci_gestion` are now limited to owners whose legal form is `sci` (pack field `legal_forms` on a subcategory). Choosing one for another owner gives `400` with `code: tax.taxpayer.subcategory_legal_form`.
+- **Imports** — the owner (`legal_form`), renter (`legal_form`), combined legacy (`owner_legal_form`, `renter_legal_form`), lease onboarding and lease (`legal_form`) formats read the legal form of an organisation; a value that is not a legal form is left empty with the row warning `warning_legal_form_unknown`.
+
+## 1.63.0 — 2026-12-20 — Shared owner and renter categories
+
+### Changed
+
+- **Categories** — owners and renters share one set of categories: `individual`, `individual_enterprise` (sole proprietor, named like a person), `company`, `nonprofit`, `public_body`, `other_organization`. `owner_type` (schema `OwnerCategory`) also keeps `trust`, `partnership` and `joint_tenancy` for existing owners; `renter_type` (schema `PartyCategory`) has the six codes. Existing renters stored as `association` or `government` are now `nonprofit` and `public_body`.
+- **Inputs** — `POST /owners`, `PATCH /owners/{id}`, `POST /renters` and `PATCH /renters/{id}` accept the codes, the old codes (`association`, `government`, `corporate`) and the French labels ("Particulier", "Entreprise individuelle", "Société"...). An unknown value gives `400` with `code: invalid_party_category`.
+- **Changing a category** — `PATCH /owners/{id}` takes `owner_type` and `PATCH /renters/{id}` takes `renter_type` (and `company_name`); the names the new category needs must be present (first and last name for a person, `company_name` for an organisation).
+- **Names** — every list, statement, tax document and report names a sole proprietor by first and last name with their own title, and every organisation (trusts and partnerships included, which tax statements printed as a person before) by its company name.
+- **Renter withholding (Côte d'Ivoire)** — the renters that withhold are every category except `individual`: `company`, `individual_enterprise`, `nonprofit`, `public_body`, `other_organization` (`GET /leases/withholding-rule` lists them). A sole proprietor owner without a tax profile defaults to the Entreprise individuelle taxpayer category (15%).
+- **Forms** — the Côte d'Ivoire pack declares the UI schemas `owner_category` and `renter_category` (`GET /settings/ui-schemas/{name}`), one `category` select with the labels above.
+- **Owner validation** — `POST /owners` and `PUT`/`PATCH /owners/{id}` answer `400` with `code: owner.validation_failed` (was `500`) when the owner lacks the names its category needs.
+- **Imports** — the owner, renter, combined legacy, lease onboarding and lease formats read `owner_type` / `renter_type` the same way (codes, old codes, French labels, case and accents ignored); indivision stays `joint_tenancy`.
+
+## 1.62.1 — 2026-12-20 — Withholding rate of an SCI letting its own property
+
+### Changed
+
+- **Taxpayer subcategories** — in Côte d'Ivoire the company category (`legal_entity`) gains four optional subcategories for an SCI: `sci_location` (SCI de location immobilière), `sci_construction_vente`, `sci_copropriete`, `sci_gestion`. They are listed with the other categories and set on the taxpayer profile (`taxpayer_subcategory`) as before.
+- **Renter withholding rate** — the rule's new `rate_category_by_subcategory` gives a subcategory its own rate category ahead of the category's. An owner whose tax profile says `sci_location` is withheld at the individual rate (12%); the other SCI kinds, and an SCI without a subcategory, keep the company rate (15%). The rate is read when each rent invoice is generated.
 
 ## 1.62.0 — 2026-12-20 — Withholding requests and credits on the owner's tax
 

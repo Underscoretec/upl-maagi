@@ -45,8 +45,9 @@ func seedWithholdingLease(t *testing.T, db *sql.DB, tenant domain.ID, ownerType 
 }
 
 // TestRentWithholdingLinesAdapter_Integration: the adapter's SQL reads the lease's withholding period and
-// the property owner's type, and the rate follows the owner (15% company, 12% individual), labelled in
-// the country's language; no line before the withholding starts or when the lease does not withhold.
+// the property owner's type and tax profile, and the rate follows the owner (15% company, 12% individual
+// or SCI letting its own property), labelled in the country's language; no line before the withholding
+// starts or when the lease does not withhold.
 func TestRentWithholdingLinesAdapter_Integration(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test (testcontainer)")
@@ -76,6 +77,25 @@ func TestRentWithholdingLinesAdapter_Integration(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, lines, 1)
 	assert.Equal(t, 1200, lines[0].RateBps)
+
+	// An SCI letting its own property (its tax profile says so) pays the individual rate; another kind of
+	// SCI keeps the company rate.
+	letting := seedWithholdingLease(t, db, tenant, "company", &from)
+	managing := seedWithholdingLease(t, db, tenant, "company", &from)
+	for lease, sub := range map[domain.ID]string{letting: "sci_location", managing: "sci_gestion"} {
+		_, err = db.Exec(`INSERT INTO tax.property_tax_accounts (id, tenant_id, owner_id, jurisdiction_code, taxpayer_type, taxpayer_subcategory)
+			SELECT $1, $2, p.owner_id, 'CI', 'legal_entity', $3 FROM rental.leases l JOIN property.properties p ON p.id = l.property_id WHERE l.id = $4`,
+			domain.NewID().String(), tenant.String(), sub, lease.String())
+		require.NoError(t, err)
+	}
+	lines, err = adapter.RentWithholdingLines(ctx, tenant, letting, march)
+	require.NoError(t, err)
+	require.Len(t, lines, 1)
+	assert.Equal(t, 1200, lines[0].RateBps, "SCI de location immobilière")
+	lines, err = adapter.RentWithholdingLines(ctx, tenant, managing, march)
+	require.NoError(t, err)
+	require.Len(t, lines, 1)
+	assert.Equal(t, 1500, lines[0].RateBps, "SCI de gestion")
 
 	lines, err = adapter.RentWithholdingLines(ctx, tenant, company, time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC))
 	require.NoError(t, err)

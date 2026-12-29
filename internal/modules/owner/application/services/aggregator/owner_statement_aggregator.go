@@ -108,6 +108,11 @@ type AggregateOptions struct {
 	// AttributionModeClearance, preserving Phase A's behaviour for every
 	// existing caller. See AttributionMode for full semantics.
 	AttributionMode AttributionMode
+
+	// SkipPropertyTax leaves the Property tax section out of the snapshot. A caller that adds up many periods
+	// (the annual statement's month loop) and only reads the rent and expense figures sets it, to avoid the extra
+	// reads; the single-period statement, its preview and its PDF do not.
+	SkipPropertyTax bool
 }
 
 // ---------------------------------------------------------------------------
@@ -248,6 +253,11 @@ type OwnerStatementSnapshot struct {
 	// PDF memo: "Encaissements en cours — N FCFA chèque en compensation".
 	// Populated by the aggregator; rendered by a future template update.
 	ScheduledRecovery []ScheduledRecoveryLine
+
+	// PropertyTax is the statement's Property tax section: the owner's tax reserve over the period and the tax
+	// payments in it. nil when there is nothing to show (no reserve activity, no tax payment). It only reports: the
+	// balance to remit does not depend on it. Set by Aggregate, not by AggregateYear.
+	PropertyTax *PropertyTaxSection
 }
 
 // ---------------------------------------------------------------------------
@@ -302,7 +312,9 @@ type ownerStatementAggregatorImpl struct {
 	// commission is computed with the shared commission rules (percentage, fixed
 	// or tiered), the same source the live poster uses.
 	leaseCommission LeaseCommissionResolver
-	logger          sharedDomain.Logger
+	// propertyTaxReader is optional: the statement's Property tax section (property_tax_section.go). nil → no section.
+	propertyTaxReader PropertyTaxReader
+	logger            sharedDomain.Logger
 }
 
 // OwnerStatementInvoiceReader sources an invoice-mode lease's owner-statement
@@ -459,6 +471,9 @@ func (a *ownerStatementAggregatorImpl) Aggregate(
 	snap := a.assembleForPeriod(ctx, tenantID, ownerID, header, props, period, opts, resolve)
 	if *readErr != nil {
 		return nil, *readErr
+	}
+	if !opts.SkipPropertyTax {
+		snap.PropertyTax = a.propertyTaxForPeriod(ctx, tenantID, ownerID, period)
 	}
 
 	a.logger.Info("Owner statement aggregation complete",

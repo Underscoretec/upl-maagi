@@ -24,6 +24,23 @@ import "encoding/json"
 // validate.
 type UISchema struct {
 	Fields []UISchemaField `json:"fields"`
+
+	// Format prints a composite value from its fields, one printed line per template line:
+	// "{line2}\n{line1} {locality}" (a field left empty drops its placeholder, an empty line is dropped).
+	// Used by the postal_address schema; empty elsewhere.
+	Format string `json:"format,omitempty"`
+	// FormatBy names a select field whose value picks the template in Formats (e.g. the address kind: a
+	// post office box prints differently from a street); Format applies to other values.
+	FormatBy string            `json:"format_by,omitempty"`
+	Formats  map[string]string `json:"formats,omitempty"`
+	// Parse reads a composite value typed on one line (imports, pasted text): a regex (RE2) whose named
+	// groups are field keys; ParseValues are the fields such a line sets (e.g. kind: po_box). Used by the
+	// postal_address schema; empty elsewhere.
+	Parse       string            `json:"parse,omitempty"`
+	ParseValues map[string]string `json:"parse_values,omitempty"`
+	// Parties lists who is asked for the value: owner, owner_organization, renter, renter_organization.
+	// Used by the postal_address schema; empty elsewhere.
+	Parties []string `json:"parties,omitempty"`
 }
 
 // UISchemaField declares one field in a form.
@@ -39,7 +56,7 @@ type UISchemaField struct {
 
 	// Input is one of the closed enum:
 	//   text | number | select | date | phone |
-	//   readonly_country | digital_address | email | checkbox
+	//   readonly_country | country | digital_address | email | checkbox
 	// Adding to this list = platform release.
 	Input string `json:"input"`
 
@@ -65,6 +82,9 @@ type UISchemaField struct {
 	// Options are the choices for Input=select. Ignored otherwise.
 	// LabelKey per option resolves via i18n like the field-level LabelKey.
 	Options []UISchemaFieldOption `json:"options,omitempty"`
+
+	// OptionGroups offers grouped options as one choice each (see UISchemaFieldOption.Group).
+	OptionGroups []UISchemaOptionGroup `json:"option_groups,omitempty"`
 
 	// AppliesWhen is a closed-vocabulary predicate (same shape as the
 	// framework's applies_when elsewhere) that controls conditional
@@ -111,6 +131,34 @@ type UISchemaFieldOption struct {
 	// "fr": …}), for server-side output such as documents (e.g. the legal
 	// form on a contract). The UI resolves LabelKey instead.
 	Translations map[string]string `json:"translations,omitempty"`
+	// Aliases are other spellings agencies use for the option in files and forms ("EI", "S.C.I"); with the
+	// translations they map an input to Value. Country specific, so they live in the pack.
+	Aliases []string `json:"aliases,omitempty"`
+	// Hidden options are accepted (an import, a stored value) but not offered on forms (Côte d'Ivoire:
+	// indivision owners, reviewed into successions).
+	Hidden bool `json:"hidden,omitempty"`
+	// Descriptions is a secondary label per language shown under the option ("Société à responsabilité
+	// limitée" under SARL); also searched.
+	Descriptions map[string]string `json:"descriptions,omitempty"`
+	// ShortTranslations is a short label per language for tables and chips ("Association" for
+	// "Association / NGO"); Translations is used when absent.
+	ShortTranslations map[string]string `json:"short_translations,omitempty"`
+	// Group puts the option in one of the field's OptionGroups: the group is offered as one choice and
+	// its options as a second choice labelled by VariantTranslations (an SA, then its governance). The
+	// stored value stays the option's.
+	Group               string            `json:"group,omitempty"`
+	VariantTranslations map[string]string `json:"variant_translations,omitempty"`
+}
+
+// UISchemaOptionGroup offers several options of a select as one choice followed by a second choice among
+// them (Côte d'Ivoire: SA, then its governance — board of directors or general administrator).
+type UISchemaOptionGroup struct {
+	Value        string            `json:"value"`
+	LabelKey     string            `json:"label_key,omitempty"`
+	Translations map[string]string `json:"translations,omitempty"`
+	Descriptions map[string]string `json:"descriptions,omitempty"`
+	// VariantLabelKey labels the second choice (e.g. "Governance structure").
+	VariantLabelKey string `json:"variant_label_key,omitempty"`
 }
 
 // UISchemaSet is the top-level "map of schemas" as it lives inside the

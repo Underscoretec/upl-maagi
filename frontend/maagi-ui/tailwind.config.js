@@ -7,6 +7,22 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Role colours (DS). `line` = default border (#E2E8F0), `surface` = card/page grounds.
+        line: { DEFAULT: '#e2e8f0', strong: '#cbd5e1' },
+        surface: { DEFAULT: '#ffffff', muted: '#f8fafc', selected: '#eff6ff' },
+        ink: { DEFAULT: '#0f172a', muted: '#475569', subtle: '#64748b' },
+        info: { 50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 600: '#2563eb', 700: '#1d4ed8' },
+        // Categorical soft tints (badge background / foreground), 8 hues.
+        tint: {
+          'blue-bg': '#e0ecff', 'blue-fg': '#1e40af',
+          'violet-bg': '#ede9fe', 'violet-fg': '#5b21b6',
+          'teal-bg': '#ccfbf1', 'teal-fg': '#0f766e',
+          'amber-bg': '#fef3c7', 'amber-fg': '#92400e',
+          'rose-bg': '#ffe4e6', 'rose-fg': '#9f1239',
+          'emerald-bg': '#d1fae5', 'emerald-fg': '#065f46',
+          'orange-bg': '#ffedd5', 'orange-fg': '#9a3412',
+          'slate-bg': '#e2e8f0', 'slate-fg': '#334155',
+        },
         primary: {
           50: '#eff6ff',
           100: '#dbeafe',
@@ -69,14 +85,40 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui'],
+        // 'Inter Variable' is the self-hosted face declared in src/assets/fonts.css.
+        sans: [
+          '"Inter Variable"', 'Inter', 'ui-sans-serif', 'system-ui', '-apple-system',
+          'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', 'sans-serif',
+        ],
+      },
+      // ---- Design-system tokens (additive; see docs/design/maagi-design-system.md) ----
+      // Rounded scale: sm 6 / md 8 / lg 10 / xl 12 (DS look: 10-12 px cards and controls).
+      borderRadius: {
+        sm: '6px',
+        md: '8px',
+        lg: '10px',
+        xl: '12px',
+      },
+      height: { control: '44px', 'control-sm': '36px' },
+      minHeight: { control: '44px', 'control-sm': '36px' },
+      // Type scale roles: [size, { lineHeight, fontWeight, letterSpacing }]
+      fontSize: {
+        'page-title': ['1.5rem', { lineHeight: '2rem', fontWeight: '700', letterSpacing: '-0.015em' }],
+        'section-title': ['1.125rem', { lineHeight: '1.75rem', fontWeight: '600', letterSpacing: '-0.01em' }],
+        'card-title': ['0.9375rem', { lineHeight: '1.375rem', fontWeight: '600' }],
+        body: ['0.875rem', { lineHeight: '1.375rem', fontWeight: '400' }],
+        small: ['0.8125rem', { lineHeight: '1.25rem', fontWeight: '400' }],
+        caption: ['0.75rem', { lineHeight: '1rem', fontWeight: '500' }],
       },
       boxShadow: {
         'default': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
         'md': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
         'lg': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
         'xl': '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-      }
+        card: '0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.04)',
+        popover: '0 8px 24px rgba(15, 23, 42, 0.12)',
+        drawer: '-8px 0 32px rgba(15, 23, 42, 0.14)',
+      },
     },
   },
   plugins: [

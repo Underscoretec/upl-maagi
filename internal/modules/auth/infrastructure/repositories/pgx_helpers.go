@@ -122,21 +122,24 @@ func timePtrFromTz(ts pgtype.Timestamptz) *time.Time {
 }
 
 // --- timestamp WITHOUT time zone (magic_links) ---
+// The column keeps a wall clock with no zone and the queries compare it with UTC instants, so every value is
+// written as its UTC wall clock: a local time.Time (time.Now() on a server outside UTC) would otherwise be stored
+// hours off, and an expired link would read as valid.
 
-func pgTimestamp(t time.Time) pgtype.Timestamp { return pgtype.Timestamp{Time: t, Valid: true} }
+func pgTimestamp(t time.Time) pgtype.Timestamp { return pgtype.Timestamp{Time: t.UTC(), Valid: true} }
 
 func pgTimestampOrNow(t time.Time) pgtype.Timestamp {
 	if t.IsZero() {
 		return pgtype.Timestamp{Time: time.Now().UTC(), Valid: true}
 	}
-	return pgtype.Timestamp{Time: t, Valid: true}
+	return pgtype.Timestamp{Time: t.UTC(), Valid: true}
 }
 
 func pgTimestampPtr(t *time.Time) pgtype.Timestamp {
 	if t == nil {
 		return pgtype.Timestamp{}
 	}
-	return pgtype.Timestamp{Time: *t, Valid: true}
+	return pgtype.Timestamp{Time: t.UTC(), Valid: true}
 }
 
 func timeFromTimestamp(ts pgtype.Timestamp) time.Time {

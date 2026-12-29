@@ -1,10 +1,13 @@
 import { createApiClient, handleApiResponse, buildQueryParams } from './apiClient'
+import { uploadFile } from './fileUploadService'
 import { getDefaultCurrency } from '@/utils/currency'
 import type { AxiosInstance } from 'axios'
 import type { DeclarationFeesReport, TaxRate, TaxpayerCategory } from '@/features/property-tax/utils/fiscal'
 import type {
+  DgiNotice,
   FiscalYear,
   Instalment,
+  NoticeLineInput,
   OpenFiscalYearResult,
   Paged,
   RecordNoticeInput,
@@ -213,7 +216,15 @@ export interface TaxAuthority {
   identifier_label: Record<string, string>
   identifier_example?: string
   tax_centres: TaxAuthorityOffice[]
-  accounting_posts: TaxAuthorityOffice[]
+  /** Each post carries the agency's payee id for Payment Center payments to it. */
+  accounting_posts: TaxAuthorityPost[]
+  /** The payee of a payment to the authority that names no accounting post. */
+  payee_id?: string
+}
+
+/** An accounting post of the tax authority, with the agency's payee id for payments to it. */
+export interface TaxAuthorityPost extends TaxAuthorityOffice {
+  payee_id?: string
 }
 
 export interface CreateTaxDeclarationRequest {
@@ -496,6 +507,8 @@ export interface TaxRuleSet extends TaxRuleSetSummary {
   calendar?: TaxRuleCalendar | null
   /** The taxes of the year (rate categories), in the pack's order. */
   categories?: Array<{ code: string; label?: string; labels?: Record<string, string> | null }> | null
+  /** The changes that call for a supplementary declaration (CGI article 177), from the country pack. */
+  supplementary_triggers?: Array<{ code: string; label?: string; labels?: Record<string, string> | null }> | null
 }
 
 export interface TaxRuleCalendar {
@@ -597,6 +610,13 @@ export interface WithholdingProof {
   owner_name?: string
   renter_id?: string
   renter_name?: string
+  /** The renter's fiscal number; empty when unknown. */
+  renter_tax_number?: string
+  /**
+   * Set when a recorded DGI account statement of the owner lists, in Part 3, withholding by this renter for the proof's
+   * year. Information only: verifying still needs the renter's documents.
+   */
+  dgi_statement?: { statement_id: string; statement_at: string; fiscal_year: number; applied_amount: number; receipt_numbers: string[] } | null
   property_id?: string
   property_name?: string
   due_date: string
@@ -1137,14 +1157,7 @@ class PropertyTaxApiService {
     file: File,
     details: { proofCode: string; reference?: string; amount?: number; documentDate?: string }
   ): Promise<WithholdingProof> {
-    const fd = new FormData()
-    fd.append('file', file)
-    fd.append('entity_type', 'tax_withholding_proof')
-    fd.append('entity_id', id)
-    fd.append('category', 'financial_document')
-    const uploaded = await this.client.post<ApiResponse<{ file?: { id?: string } }>>('/files', fd)
-    const fileId = handleApiResponse(uploaded)?.file?.id
-    if (!fileId) throw new Error('upload failed')
+    const { id: fileId } = await uploadFile(file, { entityType: 'tax_withholding_proof', entityId: id, category: 'financial_document' })
     const response = await this.client.post<ApiResponse<WithholdingProof>>(`/tax/withholding-proofs/${id}/documents`, {
       proof_code: details.proofCode,
       file_id: fileId,
@@ -1206,7 +1219,15 @@ class PropertyTaxApiService {
   async getTaxFile(id: string): Promise<TaxFileDetail> {
     const response = await this.client.get<ApiResponse<TaxFileDetail>>(`/tax/dossiers/${id}`)
     const data = handleApiResponse(response)
-    return { ...data, properties: data.properties ?? [], notices: data.notices ?? [], obligations: data.obligations ?? [] }
+    return {
+      ...data,
+      properties: data.properties ?? [],
+      notices: (data.notices ?? []).map((n) => ({ ...n, lines: n.lines ?? [] })),
+      obligations: data.obligations ?? [],
+      nature_codes: data.nature_codes ?? [],
+      payments: data.payments ?? [],
+      outside_payments: data.outside_payments ?? []
+    }
   }
 
   /** Records a DGI notice on a tax file; the instalments come from the country calendar. */
@@ -1214,6 +1235,13 @@ class PropertyTaxApiService {
     const response = await this.client.post<ApiResponse<RecordNoticeResult>>('/tax/notices', input)
     const data = handleApiResponse(response)
     return { ...data, obligations: data.obligations ?? [], warnings: data.warnings ?? [] }
+  }
+
+  /** Enters the lines of a notice recorded by its total; they must add up to that total. */
+  async completeNoticeLines(id: string, input: { lines: NoticeLineInput[]; article_number?: string }): Promise<DgiNotice> {
+    const response = await this.client.patch<ApiResponse<DgiNotice>>(`/tax/notices/${id}`, { action: 'complete_lines', ...input })
+    const data = handleApiResponse(response)
+    return { ...data, lines: data.lines ?? [] }
   }
 
   /** Cancels a DGI notice with its unpaid instalments. */

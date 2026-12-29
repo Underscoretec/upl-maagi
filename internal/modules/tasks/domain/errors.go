@@ -15,4 +15,8 @@ var (
 	ErrInvalidTransition = errors.New("invalid task status transition")
 	ErrInvalidSnoozeTime = errors.New("snoozed_until must be a future time")
 	ErrTaskNotFound      = errors.New("task not found")
+	// ErrTaskManagedBySource refuses completing or cancelling a task its source module closes.
+	ErrTaskManagedBySource = errors.New("task is closed by the module that opened it")
+	ErrInvalidSource       = errors.New("a sourced task needs a source and a key")
+	ErrInvalidTimeSpent    = errors.New("time spent cannot be negative")
 )

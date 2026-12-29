@@ -16,13 +16,17 @@ import (
 // a persistence driver.
 type ConsolidatedTaxService struct {
 	store *repositories.ConsolidatedTaxStore
-	// dueStore is the narrow port used by the daily installment-due sweep
-	// (MarkInstallmentsDue); it is the same store in production.
-	dueStore installmentDueStore
+	// installmentPayments records the payments applied to an instalment and recomputes its paid amount
+	// (consolidated_tax_installments.go); the store's repository in production.
+	installmentPayments installmentPaymentStore
 }
 
 func NewConsolidatedTaxService(store *repositories.ConsolidatedTaxStore) *ConsolidatedTaxService {
-	return &ConsolidatedTaxService{store: store, dueStore: store}
+	s := &ConsolidatedTaxService{store: store}
+	if store != nil && store.InstallmentPayment != nil {
+		s.installmentPayments = store.InstallmentPayment
+	}
+	return s
 }
 
 // Tax Account Service Methods

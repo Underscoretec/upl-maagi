@@ -42,41 +42,24 @@
       <form @submit.prevent="handleSubmit" class="space-y-6">
         <!-- Renter Type Selection -->
         <div class="card p-6">
-          <h3 class="text-lg font-medium text-gray-900 mb-4">{{ $t('renters.create.renterType') }}</h3>
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <label
-              v-for="type in renterTypes"
-              :key="type.value"
-              class="relative flex cursor-pointer rounded-lg border bg-white p-4 shadow-sm focus:outline-none"
-              :class="[
-                formData.renter_type === type.value
-                  ? 'border-primary-500 ring-2 ring-primary-500'
-                  : 'border-gray-300'
-              ]"
-            >
-              <input
-                type="radio"
-                v-model="formData.renter_type"
-                :value="type.value"
-                class="sr-only"
-              />
-              <div class="flex flex-col items-center text-center w-full">
-                <component :is="type.icon" class="h-8 w-8 mb-2" :class="type.iconColor" />
-                <span class="text-sm font-medium text-gray-900">{{ type.label }}</span>
-              </div>
-            </label>
-          </div>
+          <h3 class="text-lg font-medium text-gray-900 mb-4">{{ $t('party_categories.label') }}</h3>
+          <PartyCategorySelect
+            v-model="formData.renter_type"
+            role="renter"
+            class="max-w-md"
+            data-testid="renter-category-select"
+          />
         </div>
 
         <!-- Personal/Company Information -->
         <div class="card p-6">
           <h3 class="text-lg font-medium text-gray-900 mb-4">
-            {{ formData.renter_type === 'individual' ? $t('renters.create.personalInfo') : $t('renters.create.organizationInfo') }}
+            {{ isNaturalPersonCategory(formData.renter_type) ? $t('renters.create.personalInfo') : $t('renters.create.organizationInfo') }}
           </h3>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <!-- Individual Fields -->
-            <template v-if="formData.renter_type === 'individual'">
+            <template v-if="isNaturalPersonCategory(formData.renter_type)">
               <div class="flex gap-4">
                 <div class="w-32 shrink-0">
                   <label for="renter-salutation" class="block text-sm font-medium text-gray-700 mb-1">{{ $t('salutation.label') }}</label>
@@ -134,6 +117,14 @@
                   :placeholder="$t('renters.create.registrationNumberPlaceholder')"
                 />
               </div>
+              <div v-if="showTaxNumber" class="md:col-span-2">
+                <TaxNumberInput id="renterTaxNumber" v-model="formData.tax_number" testid="renter-tax-number" />
+              </div>
+              <LegalFormSelect
+                id="renterLegalForm"
+                v-model="formData.legal_form"
+                data-testid="renter-legal-form"
+              />
               <div class="md:col-span-2 flex gap-4">
                 <div class="w-32 shrink-0">
                   <label for="renter-contact-salutation" class="block text-sm font-medium text-gray-700 mb-1">{{ $t('salutation.label') }}</label>
@@ -167,6 +158,9 @@
               <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('renters.create.secondaryPhone') }}</label>
               <PhoneInput v-model="formData.secondary_phone" />
             </div>
+            <div v-if="asksPostalAddress" class="md:col-span-2" data-testid="renter-postal-address">
+              <PostalAddressInput v-model="formData.postal_address" />
+            </div>
             <div class="md:col-span-2">
               <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('renters.create.email') }}</label>
               <input
@@ -181,7 +175,7 @@
         </div>
 
         <!-- Identity Documents (for individuals) -->
-        <div v-if="formData.renter_type === 'individual'" class="card p-6">
+        <div v-if="isNaturalPersonCategory(formData.renter_type)" class="card p-6">
           <h3 class="text-lg font-medium text-gray-900 mb-4">{{ $t('renters.create.identityDocuments') }}</h3>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -209,7 +203,7 @@
         </div>
 
         <!-- Employment Information (for individuals) -->
-        <div v-if="formData.renter_type === 'individual'" class="card p-6">
+        <div v-if="isNaturalPersonCategory(formData.renter_type)" class="card p-6">
           <h3 class="text-lg font-medium text-gray-900 mb-4">{{ $t('renters.create.employmentInfo') }}</h3>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -313,17 +307,22 @@
 
 <script setup lang="ts">
 import PhoneInput from '@/shared/components/PhoneInput.vue'
+import PostalAddressInput from '@/shared/components/PostalAddressInput.vue'
+import { usePostalAddressSchema } from '@/composables/usePostalAddressSchema'
+import { postalAddressFromWire, postalAddressToWire, type PostalAddress } from '@/utils/postalAddress'
 import SalutationSelect from '@/components/common/SalutationSelect.vue'
 import { salutationForCreate } from '@/utils/salutation'
+import PartyCategorySelect from '@/shared/components/PartyCategorySelect.vue'
+import LegalFormSelect from '@/shared/components/LegalFormSelect.vue'
+import TaxNumberInput from '@/shared/components/TaxNumberInput.vue'
+import { normalizeTaxNumber, useTaxNumberField } from '@/composables/useTaxNumberField'
+import { apiErrorMessage } from '@/utils/apiErrorMessage'
+import { isNaturalPersonCategory, normalizePartyCategory } from '@/utils/partyCategory'
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
   ArrowLeftIcon,
-  UserIcon,
-  BuildingOfficeIcon,
-  UserGroupIcon,
-  BuildingLibraryIcon,
   ExclamationTriangleIcon,
   InformationCircleIcon
 } from '@heroicons/vue/24/outline'
@@ -333,23 +332,19 @@ import { getDefaultCurrency } from '@/utils/currency'
 const router = useRouter()
 const { t } = useI18n()
 
-const renterTypes = computed(() => [
-  { value: 'individual', label: t('renters.create.individual'), icon: UserIcon, iconColor: 'text-green-600' },
-  { value: 'company', label: t('renters.create.company'), icon: BuildingOfficeIcon, iconColor: 'text-blue-600' },
-  { value: 'association', label: t('renters.create.association'), icon: UserGroupIcon, iconColor: 'text-purple-600' },
-  { value: 'government', label: t('renters.create.government'), icon: BuildingLibraryIcon, iconColor: 'text-amber-600' }
-])
-
 const formData = ref({
   renter_type: 'individual',
+  legal_form: '',
   first_name: '',
   last_name: '',
   company_name: '',
   registration_number: '',
+  tax_number: '',
   contact_person_name: '',
   salutation: '',
   phone: '',
   secondary_phone: '',
+  postal_address: null as PostalAddress | null,
   email: '',
   date_of_birth: '',
   id_type: '',
@@ -363,14 +358,20 @@ const formData = ref({
   emergency_contact_relationship: ''
 })
 
+const taxNumberField = useTaxNumberField()
+const { asks: asksPostal } = usePostalAddressSchema()
+const asksPostalAddress = computed(() => asksPostal('renter', !isNaturalPersonCategory(formData.value.renter_type)))
+// Never for a private individual; every other category (sole proprietors included) may carry one.
+const showTaxNumber = computed(() => normalizePartyCategory(formData.value.renter_type) !== 'individual')
+
 const isSubmitting = ref(false)
 const error = ref<string | null>(null)
 
 const getCompanyNameLabel = computed(() => {
-  switch (formData.value.renter_type) {
+  switch (normalizePartyCategory(formData.value.renter_type)) {
     case 'company': return t('renters.create.companyName')
-    case 'association': return t('renters.create.associationName')
-    case 'government': return t('renters.create.governmentEntityName')
+    case 'nonprofit': return t('renters.create.associationName')
+    case 'public_body': return t('renters.create.governmentEntityName')
     default: return t('renters.create.organizationName')
   }
 })
@@ -381,7 +382,7 @@ async function handleSubmit() {
 
   try {
     // Validate required fields
-    if (formData.value.renter_type === 'individual') {
+    if (isNaturalPersonCategory(formData.value.renter_type)) {
       if (!formData.value.first_name || !formData.value.last_name) {
         throw new Error(t('renters.create.errors.individualNameRequired'))
       }
@@ -395,6 +396,10 @@ async function handleSubmit() {
       throw new Error(t('renters.create.errors.phoneRequired'))
     }
 
+    if (showTaxNumber.value && !taxNumberField.isValid(formData.value.tax_number)) {
+      throw new Error(t('errors.api.invalid_tax_number'))
+    }
+
     // Prepare data for submission
     const submitData: any = {
       renter_type: formData.value.renter_type,
@@ -402,7 +407,7 @@ async function handleSubmit() {
       status: 'active'
     }
 
-    if (formData.value.renter_type === 'individual') {
+    if (isNaturalPersonCategory(formData.value.renter_type)) {
       submitData.first_name = formData.value.first_name
       submitData.last_name = formData.value.last_name
       if (formData.value.salutation) submitData.salutation = salutationForCreate(formData.value.salutation)
@@ -417,12 +422,21 @@ async function handleSubmit() {
       }
     } else {
       submitData.company_name = formData.value.company_name
+      if (formData.value.legal_form) submitData.legal_form = formData.value.legal_form
       if (formData.value.registration_number) submitData.registration_number = formData.value.registration_number
       if (formData.value.contact_person_name) submitData.contact_person_name = formData.value.contact_person_name
       if (formData.value.salutation) submitData.salutation = salutationForCreate(formData.value.salutation)
     }
 
+    if (showTaxNumber.value && formData.value.tax_number.trim()) {
+      submitData.tax_number = normalizeTaxNumber(formData.value.tax_number)
+    }
+
     // Optional fields for all types
+    if (asksPostalAddress.value && formData.value.postal_address) {
+      const wire = postalAddressToWire(formData.value.postal_address)
+      if ('fields' in wire) submitData.postal_address = wire
+    }
     if (formData.value.secondary_phone) submitData.secondary_phone = formData.value.secondary_phone
     if (formData.value.email) submitData.email = formData.value.email
     if (formData.value.emergency_contact_name) submitData.emergency_contact_name = formData.value.emergency_contact_name
@@ -432,7 +446,9 @@ async function handleSubmit() {
     const newRenter = await renterService.createRenter(submitData)
     router.push({ name: 'renters-detail', params: { id: newRenter.id } })
   } catch (err: any) {
-    error.value = err.message || t('renters.create.errors.submitFailed')
+    error.value = err?.code || err?.response?.data?.code
+      ? apiErrorMessage(err, t, 'renters.create.errors.submitFailed')
+      : err.message || t('renters.create.errors.submitFailed')
     console.error('Failed to create renter:', err)
   } finally {
     isSubmitting.value = false

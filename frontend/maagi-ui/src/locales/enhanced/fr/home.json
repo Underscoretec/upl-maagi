@@ -148,7 +148,8 @@
       "move_in_out": "Entrée / sortie",
       "dispute": "Litige",
       "rental": "Location",
-      "general": "Général"
+      "general": "Général",
+      "tax": "Impôt foncier"
     },
     "priorities": {
       "low": "Basse",
@@ -200,7 +201,8 @@
         "reassign": "Réattribuer",
         "snooze": "Reporter",
         "cancel": "Annuler",
-        "open": "Ouvrir la demande"
+        "open": "Ouvrir la demande",
+        "time": "Saisir le temps"
       },
       "showing": "Affichage",
       "of": "sur",
@@ -248,7 +250,50 @@
       "missing_bank": "Ajouter les coordonnées bancaires d'un versement",
       "failed_payment": "Traiter un paiement en échec",
       "waiting_clearance": "Fonds propriétaire en attente d'encaissement",
-      "owes_agency": "Propriétaire débiteur envers l'agence"
+      "owes_agency": "Propriétaire débiteur envers l'agence",
+      "payout_held": "Versement bloqué"
+    },
+    "ownerSuccessionReview": "Confirmer la succession",
+    "taxTasks": {
+      "open": "Ouvrir",
+      "statement_file_missing": {
+        "title": "Joindre le fichier de la fiche de compte : {owner}",
+        "closesWhen": "Se ferme quand le fichier de la fiche est joint."
+      },
+      "statement_difference": {
+        "title": "Examiner l'écart de la fiche (ligne {position}, {year}) : {owner}",
+        "closesWhen": "Se ferme quand l'écart est résolu sur la fiche."
+      },
+      "receipt_to_collect": {
+        "title": "Récupérer la quittance : {owner}",
+        "closesWhen": "Se ferme quand chaque paiement couvert a sa quittance."
+      },
+      "taxpayer_account_missing": {
+        "title": "Saisir le NCC du contribuable : {owner}",
+        "closesWhen": "Se ferme quand le numéro est saisi sur le contribuable."
+      },
+      "documents_at_office": {
+        "title": "Récupérer {count} documents à la recette {post}",
+        "closesWhen": "Se ferme quand chaque document est détenu ou marqué indisponible."
+      },
+      "statement_to_request": {
+        "title": "Demander la fiche de compte {year} : {owner}",
+        "closesWhen": "Se ferme quand une fiche de l'année est enregistrée, demandée ou marquée indisponible."
+      },
+      "documents_from_owner": {
+        "title": "En attente de {count} documents de {owner}",
+        "closesWhen": "Se ferme quand le propriétaire a envoyé chaque document ou répondu pour chacun."
+      },
+      "documents_to_check": {
+        "title": "Vérifier {count} documents envoyés par {owner}",
+        "closesWhen": "Se ferme quand chaque document est enregistré, renvoyé ou marqué indisponible."
+      }
+    },
+    "time": {
+      "title": "Temps passé",
+      "message": "Combien de temps avez-vous passé sur cette tâche ? Par exemple 45 ou 1h30.",
+      "label": "Temps",
+      "invalid": "Saisissez des minutes (45) ou des heures et minutes (1h30)."
     }
   }
 }

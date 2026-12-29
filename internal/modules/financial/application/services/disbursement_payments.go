@@ -47,6 +47,12 @@ func (s *DisbursementService) RecordPayment(
 		} else if len(bills) > 0 {
 			return sharedDomain.NewDomainError("disbursement_pays_bills_in_full", "a payment of bills is sent in one go")
 		}
+		if open, taxErr := s.hasOpenTaxAllocations(txCtx, d, tenantID); taxErr != nil || open {
+			if taxErr != nil {
+				return taxErr
+			}
+			return ErrDisbursementPaysTaxInFull
+		}
 		existing, err := s.paymentRepo.ListByDisbursement(txCtx, d.ID, tenantID)
 		if err != nil {
 			return err
@@ -89,6 +95,9 @@ func (s *DisbursementService) recordPaymentInTx(
 	paidSoFar int64,
 	tenantID, userID sharedDomain.ID,
 ) (*domain.DisbursementPayment, error) {
+	if err := s.checkPayoutHold(ctx, d, tenantID); err != nil {
+		return nil, err
+	}
 	p, err := d.NewPayment(in, paidSoFar, userID)
 	if err != nil {
 		return nil, err

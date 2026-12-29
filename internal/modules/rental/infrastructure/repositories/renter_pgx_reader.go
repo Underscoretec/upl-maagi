@@ -43,7 +43,7 @@ const renterSelectColumns = `
 	id::text, tenant_id::text, prospect_id::text, user_id::text,
 	COALESCE(invitation_status,''), COALESCE(invitation_token,''),
 	invitation_sent_at, invitation_expires_at, invitation_accepted_at, invited_by::text,
-	COALESCE(renter_type,'individual'), company_name, registration_number, contact_person_name, salutation,
+	COALESCE(renter_type,'individual'), company_name, registration_number, contact_person_name, salutation, legal_form, tax_number, postal_address,
 	first_name, last_name, COALESCE(email,''), COALESCE(phone,''), COALESCE(secondary_phone,''), date_of_birth,
 	COALESCE(id_number,''), COALESCE(id_type,''), passport_number_encrypted, national_id_encrypted,
 	identity_key_version, COALESCE(data_encryption_status,'plaintext'), COALESCE(id_issuing_country,''),
@@ -146,6 +146,9 @@ func scanRenterRow(rows pgx.Rows) (*rentalDomain.RenterProfile, error) {
 		prospectIDStr, userIDStr, invitedByStr, idVerifiedByStr     sql.NullString
 		companyName, registrationNumber, contactPersonName          sql.NullString
 		salutation                                                  sql.NullString
+		legalForm                                                   sql.NullString
+		postalAddress                                               []byte
+		taxNumber                                                   sql.NullString
 		firstName, lastName, renterCode                             sql.NullString
 		monthlyIncomeText                                           sql.NullString
 		identityKeyVersion, creditScore, renterCodeVersion          sql.NullInt64
@@ -160,7 +163,7 @@ func scanRenterRow(rows pgx.Rows) (*rentalDomain.RenterProfile, error) {
 		&idStr, &tenantIDStr, &prospectIDStr, &userIDStr,
 		&rp.InvitationStatus, &rp.InvitationToken,
 		&invitationSentAt, &invitationExpiresAt, &invitationAcceptedAt, &invitedByStr,
-		&rp.RenterType, &companyName, &registrationNumber, &contactPersonName, &salutation,
+		&rp.RenterType, &companyName, &registrationNumber, &contactPersonName, &salutation, &legalForm, &taxNumber, &postalAddress,
 		&firstName, &lastName, &rp.Email, &rp.Phone, &rp.SecondaryPhone, &dateOfBirth,
 		&rp.GovernmentID, &rp.GovernmentIDType, &passportEnc, &nationalIDEnc,
 		&identityKeyVersion, &rp.DataEncryptionStatus, &rp.IDIssuingCountry,
@@ -206,6 +209,9 @@ func scanRenterRow(rows pgx.Rows) (*rentalDomain.RenterProfile, error) {
 	rp.RegistrationNumber = nullStrPtr(registrationNumber)
 	rp.ContactPersonName = nullStrPtr(contactPersonName)
 	rp.Salutation = nullStrPtr(salutation)
+	rp.LegalForm = nullStrPtr(legalForm)
+	rp.PostalAddress = decodeRenterPostalAddress(postalAddress)
+	rp.TaxNumber = nullStrPtr(taxNumber)
 	rp.FirstName = nullStrPtr(firstName)
 	rp.LastName = nullStrPtr(lastName)
 	rp.RenterCode = nullStrPtr(renterCode)

@@ -83,7 +83,8 @@
                     {{ t('import.dataManagement.flow.upload.downloadTemplate') }}
                   </button>
                 </div>
-                <div class="rounded-xl border border-gray-200 p-4">
+                <TaxOpeningColumns v-if="selectedType === 'tax_records'" />
+                <div v-else class="rounded-xl border border-gray-200 p-4">
                   <p class="text-sm font-semibold text-gray-900">{{ t('import.dataManagement.flow.upload.includedFields') }}</p>
                   <p class="mt-1 text-sm text-gray-500">{{ includedFields || t('import.dataManagement.flow.upload.includedFieldsEmpty') }}</p>
                 </div>
@@ -226,6 +227,7 @@ import {
   ClipboardDocumentListIcon, BuildingLibraryIcon, CloudArrowUpIcon, DocumentDuplicateIcon
 } from '@heroicons/vue/24/outline'
 import { importApi, type EntityType } from '@/services/importApi'
+import TaxOpeningColumns from './TaxOpeningColumns.vue'
 import type { ImportType } from '@/types/import'
 import { useToast } from '@/composables/useToast'
 import { useBulkImportRealtime } from '@/composables/useBulkImportRealtime'
@@ -236,7 +238,7 @@ import ImportConfirmNumbering from './ImportConfirmNumbering.vue'
 const props = defineProps<{ isOpen: boolean; initialType?: ImportType }>()
 const emit = defineEmits<{ 'update:isOpen': [boolean]; 'import-completed': [] }>()
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const toast = useToast()
 const { subscribe, connect, isConnected } = useBulkImportRealtime()
 
@@ -438,7 +440,8 @@ async function downloadTemplate() {
   if (!selectedType.value) return
   try {
     const blob = await importApi.downloadTemplate(selectedType.value as EntityType)
-    triggerDownload(blob, `maagi-${selectedType.value}-template.csv`)
+    const nameKey = `import.types.${selectedType.value}.fileName`
+    triggerDownload(blob, te(nameKey) ? t(nameKey) : `maagi-${selectedType.value}-template.csv`)
   } catch (e) { console.error('Template download failed', e) }
 }
 function triggerDownload(blob: Blob, name: string) {

@@ -206,6 +206,7 @@
         <ConfigOwnerReviewRulesPanel @saved="flashSuccess" />
         <ConfigCloseChecklistPanel />
         <ConfigDeclarationFeePanel @saved="flashSuccess" />
+        <ConfigReceiptLookupPanel @saved="flashSuccess" />
       </div>
 
       <!-- DOCUMENTS & NUMBERING: Numbering | Templates sub-tabs (keeps each list short). -->
@@ -284,6 +285,7 @@ import { countryFlag, countryName } from '@/features/admin/utils/country'
 import ConfigTermsPanel from '@/features/settings/components/ConfigTermsPanel.vue'
 import ConfigFirstInvoicePanel from '@/features/settings/components/ConfigFirstInvoicePanel.vue'
 import ConfigDeclarationFeePanel from '@/features/settings/components/ConfigDeclarationFeePanel.vue'
+import ConfigReceiptLookupPanel from '@/features/settings/components/ConfigReceiptLookupPanel.vue'
 import ConfigDepositCustodyPanel from '@/features/settings/components/ConfigDepositCustodyPanel.vue'
 import FeeCatalogEditor from '@/features/settings/components/FeeCatalogEditor.vue'
 import AgencyDefaultCommissionCard from '@/features/settings/components/AgencyDefaultCommissionCard.vue'

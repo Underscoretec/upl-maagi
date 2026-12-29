@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maagi/internal/shared/application/persistence"
+	"maagi/internal/shared/infrastructure/messaging/outbox"
 	"time"
 
 	salesDomain "maagi/internal/modules/sales/domain"
@@ -86,6 +88,14 @@ type ListingListResponse struct {
 // SalesListingService provides application-level operations for sales listings.
 type SalesListingService struct {
 	listingRepo salesDomain.SalesListingRepository
+	events      salesEvents // the aggregates' events go to the outbox with each save
+}
+
+// WithEvents wires the outbox the listings' domain events are written to, in
+// the same transaction as each save. Returns the receiver.
+func (s *SalesListingService) WithEvents(tx persistence.TxManager, w outbox.Writer) *SalesListingService {
+	s.events = salesEvents{tx: tx, outbox: w}
+	return s
 }
 
 // NewSalesListingService creates a new SalesListingService.
@@ -137,7 +147,7 @@ func (s *SalesListingService) CreateListing(ctx context.Context, tenantID shared
 		listing.YearBuilt = *req.YearBuilt
 	}
 
-	if err := s.listingRepo.Create(ctx, listing); err != nil {
+	if err := s.events.save(ctx, listing, func(ctx context.Context) error { return s.listingRepo.Create(ctx, listing) }); err != nil {
 		return nil, fmt.Errorf("failed to create listing: %w", err)
 	}
 
@@ -215,7 +225,7 @@ func (s *SalesListingService) UpdateListing(ctx context.Context, tenantID, listi
 	listing.UpdatedBy = userID
 	listing.UpdatedAt = time.Now().UTC()
 
-	if err := s.listingRepo.Update(ctx, listing); err != nil {
+	if err := s.events.save(ctx, listing, func(ctx context.Context) error { return s.listingRepo.Update(ctx, listing) }); err != nil {
 		return nil, fmt.Errorf("failed to update listing: %w", err)
 	}
 	return toListingResponse(listing), nil
@@ -232,7 +242,7 @@ func (s *SalesListingService) PublishListing(ctx context.Context, tenantID, list
 		return nil, err
 	}
 
-	if err := s.listingRepo.Update(ctx, listing); err != nil {
+	if err := s.events.save(ctx, listing, func(ctx context.Context) error { return s.listingRepo.Update(ctx, listing) }); err != nil {
 		return nil, fmt.Errorf("failed to update listing: %w", err)
 	}
 	return toListingResponse(listing), nil
@@ -249,7 +259,7 @@ func (s *SalesListingService) PauseListing(ctx context.Context, tenantID, listin
 		return nil, err
 	}
 
-	if err := s.listingRepo.Update(ctx, listing); err != nil {
+	if err := s.events.save(ctx, listing, func(ctx context.Context) error { return s.listingRepo.Update(ctx, listing) }); err != nil {
 		return nil, fmt.Errorf("failed to update listing: %w", err)
 	}
 	return toListingResponse(listing), nil
@@ -266,7 +276,7 @@ func (s *SalesListingService) WithdrawListing(ctx context.Context, tenantID, lis
 		return nil, err
 	}
 
-	if err := s.listingRepo.Update(ctx, listing); err != nil {
+	if err := s.events.save(ctx, listing, func(ctx context.Context) error { return s.listingRepo.Update(ctx, listing) }); err != nil {
 		return nil, fmt.Errorf("failed to update listing: %w", err)
 	}
 	return toListingResponse(listing), nil
@@ -283,7 +293,7 @@ func (s *SalesListingService) MarkListingSold(ctx context.Context, tenantID, lis
 		return nil, err
 	}
 
-	if err := s.listingRepo.Update(ctx, listing); err != nil {
+	if err := s.events.save(ctx, listing, func(ctx context.Context) error { return s.listingRepo.Update(ctx, listing) }); err != nil {
 		return nil, fmt.Errorf("failed to update listing: %w", err)
 	}
 	return toListingResponse(listing), nil

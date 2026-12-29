@@ -99,17 +99,13 @@ func (p *LeaseImportProcessor) ValidateRecord(ctx context.Context, record map[st
 	renterType := strings.TrimSpace(record["renter_type"])
 	if renterType != "" {
 		// Validate renter type value
-		validRenterTypes := map[string]bool{
-			"individual":  true,
-			"company":     true,
-			"association": true,
-			"government":  true,
-		}
-		if !validRenterTypes[renterType] {
+		var renterTypeOK bool
+		renterType, renterTypeOK = importRenterCategory(ctx, renterType)
+		if !renterTypeOK {
 			errors = append(errors, importDomain.ValidationError{
 				Column:  "renter_type",
 				Value:   renterType,
-				Message: "invalid renter_type (must be: individual, company, association, or government)",
+				Message: invalidRenterTypeMessage,
 			})
 		}
 
@@ -122,7 +118,7 @@ func (p *LeaseImportProcessor) ValidateRecord(ctx context.Context, record map[st
 		}
 
 		// Validate type-specific required fields
-		isCompanyType := renterType == "company" || renterType == "association" || renterType == "government"
+		isCompanyType := isOrganizationCategory(renterType)
 		if isCompanyType {
 			// Company types require company_name
 			if companyName := strings.TrimSpace(record["company_name"]); companyName == "" {
@@ -131,7 +127,7 @@ func (p *LeaseImportProcessor) ValidateRecord(ctx context.Context, record map[st
 					Message: fmt.Sprintf("company_name is required for %s renters", renterType),
 				})
 			}
-		} else if renterType == "individual" {
+		} else if renterTypeOK {
 			// Individual renters require first_name and last_name
 			if firstName := strings.TrimSpace(record["renter_first_name"]); firstName == "" {
 				errors = append(errors, importDomain.ValidationError{
@@ -266,6 +262,11 @@ func (p *LeaseImportProcessor) ProcessRecord(
 	tenantID, userID domain.ID,
 	options importDomain.ProcessOptions,
 ) (*importDomain.ProcessResult, error) {
+	// The agency's country vocabulary (categories, legal forms, labels) for this row's parsing.
+	ctx, err := p.vocabularyContext(ctx, tenantID)
+	if err != nil {
+		return nil, err
+	}
 	result := &importDomain.ProcessResult{
 		Success: false,
 		Action:  importDomain.ImportActionFailed,
@@ -536,7 +537,9 @@ func (p *LeaseImportProcessor) resolveRenterID(ctx context.Context, record map[s
 		}
 
 		// Build create request for new renter
-		createReq := p.buildRenterCreateRequest(record, renterEmail, renterPhone, renterType)
+		category, _ := importRenterCategory(ctx, renterType)
+		createReq := p.buildRenterCreateRequest(record, renterEmail, renterPhone, category)
+		createReq.LegalForm = importLegalForm(ctx, record, category, result, "legal_form", "renter_legal_form")
 		createReq.Salutation = salutation
 
 		// Create the renter
@@ -579,7 +582,7 @@ func (p *LeaseImportProcessor) buildRenterCreateRequest(record map[string]string
 	}
 
 	// Set type-specific fields
-	isCompanyType := renterType == "company" || renterType == "association" || renterType == "government"
+	isCompanyType := isOrganizationCategory(renterType)
 	if isCompanyType {
 		// Company fields
 		req.CompanyName = strings.TrimSpace(record["company_name"])

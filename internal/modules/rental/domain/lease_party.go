@@ -1,7 +1,9 @@
 package domain
 
 import (
+	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"maagi/internal/shared/domain"
@@ -17,13 +19,27 @@ const (
 	PartyRoleGuarantor       PartyRole = "guarantor"        // Financial guarantor
 	PartyRoleCosigner        PartyRole = "cosigner"         // Co-signs but doesn't live there
 	PartyRoleAuthorizedAgent PartyRole = "authorized_agent" // Can act on behalf of primary
+	// Roles of the onboarding redesign (§3.4): who represents the renter, who signs, who pays, who receives
+	// the invoices. Example: a company rents a villa for an executive: the company is the primary renter,
+	// the executive the occupant, a third person signs.
+	PartyRoleLegalRepresentative PartyRole = "legal_representative" // Represents an organisation renter
+	PartyRoleAuthorizedSignatory PartyRole = "authorized_signatory" // Signs the lease
+	PartyRoleThirdPartyPayer     PartyRole = "third_party_payer"    // Pays the rent without being the renter
+	PartyRoleBillingContact      PartyRole = "billing_contact"      // Receives the invoices and notices
 )
+
+// RequiresRenter reports whether the role must be a renter record (who owes the rent); the other roles
+// may be a named person who is not a renter.
+func (pr PartyRole) RequiresRenter() bool {
+	return pr == PartyRolePrimaryRenter || pr == PartyRoleCoRenter
+}
 
 // IsValid checks if the party role is valid
 func (pr PartyRole) IsValid() bool {
 	switch pr {
 	case PartyRolePrimaryRenter, PartyRoleCoRenter, PartyRoleOccupant,
-		PartyRoleGuarantor, PartyRoleCosigner, PartyRoleAuthorizedAgent:
+		PartyRoleGuarantor, PartyRoleCosigner, PartyRoleAuthorizedAgent,
+		PartyRoleLegalRepresentative, PartyRoleAuthorizedSignatory, PartyRoleThirdPartyPayer, PartyRoleBillingContact:
 		return true
 	default:
 		return false
@@ -51,7 +67,13 @@ type LeaseParty struct {
 
 	// Relationships
 	LeaseID  domain.ID `json:"lease_id"`
-	RenterID domain.ID `json:"renter_id"` // FK to Renter entity
+	RenterID domain.ID `json:"renter_id"` // FK to Renter entity; empty for a named person who is not a renter
+
+	// A named person who is not a renter (an occupant, a signatory, a payer); empty for a renter party.
+	Salutation string `json:"salutation,omitempty"`
+	FullName   string `json:"full_name,omitempty"`
+	Phone      string `json:"phone,omitempty"`
+	Email      string `json:"email,omitempty"`
 
 	// Renter relationship (loaded separately to avoid N+1 queries)
 	Renter *Renter `json:"renter,omitempty"`
@@ -83,6 +105,20 @@ type LeaseParty struct {
 	RenterCode *string `json:"renter_code,omitempty"`
 	// RenterSalutation is the renter's title code; none for a company.
 	RenterSalutation *string `json:"renter_salutation,omitempty"`
+}
+
+// MarshalJSON leaves renter_id out for a named person who is not a renter (instead of the zero id).
+func (lp LeaseParty) MarshalJSON() ([]byte, error) {
+	type alias LeaseParty
+	out := struct {
+		alias
+		RenterID *domain.ID `json:"renter_id,omitempty"`
+	}{alias: alias(lp)}
+	if !lp.RenterID.IsEmpty() {
+		id := lp.RenterID
+		out.RenterID = &id
+	}
+	return json.Marshal(out)
 }
 
 // TableName returns the database table name
@@ -120,16 +156,46 @@ func NewLeaseParty(
 	}, nil
 }
 
+// NewLeasePersonParty creates a party who is a named person, not a renter (an occupant, a signatory, a
+// payer, a billing contact). Roles that owe the rent need a renter.
+func NewLeasePersonParty(tenantID, leaseID, createdBy domain.ID, role PartyRole, salutation, fullName, phone, email string) (*LeaseParty, error) {
+	if leaseID.IsEmpty() {
+		return nil, errors.New("lease_id is required")
+	}
+	if !role.IsValid() {
+		return nil, errors.New("invalid party role")
+	}
+	now := time.Now()
+	p := &LeaseParty{
+		ID: domain.NewID(), TenantID: tenantID, LeaseID: leaseID, Role: role,
+		Salutation: strings.TrimSpace(salutation), FullName: strings.Join(strings.Fields(fullName), " "),
+		Phone: strings.TrimSpace(phone), Email: strings.TrimSpace(email),
+		IsActive: true, JoinedAt: now, CreatedAt: now, UpdatedAt: now, CreatedBy: createdBy,
+	}
+	if err := p.Validate(); err != nil {
+		return nil, err
+	}
+	return p, nil
+}
+
 // Validate validates the lease party
 func (lp *LeaseParty) Validate() error {
 	if lp.LeaseID.IsEmpty() {
 		return errors.New("lease_id is required")
 	}
-	if lp.RenterID.IsEmpty() {
-		return errors.New("renter_id is required")
-	}
 	if !lp.Role.IsValid() {
 		return errors.New("invalid role")
+	}
+	if lp.RenterID.IsEmpty() {
+		if lp.Role.RequiresRenter() {
+			return errors.New("renter_id is required for this role")
+		}
+		if strings.TrimSpace(lp.FullName) == "" {
+			return errors.New("a renter or a person's name is required")
+		}
+	}
+	if !domain.IsValidSalutationCode(lp.Salutation) {
+		return errors.New("unknown title")
 	}
 	if lp.ResponsibleShare != nil && (*lp.ResponsibleShare < 0 || *lp.ResponsibleShare > 100) {
 		return errors.New("responsible_share must be between 0 and 100")

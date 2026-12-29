@@ -70,7 +70,7 @@ func TestNewAssessment(t *testing.T) {
 	assert.Equal(t, int64(320_000), a.Total())
 	assert.Equal(t, "AV-2027-001", a.NoticeNumber)
 	assert.Equal(t, AssessmentRecorded, a.Verification)
-	assert.Equal(t, []AssessmentLine{{"irf", 300_000}, {"tvha", 20_000}}, a.Lines, "zero lines are dropped, codes normalised")
+	assert.Equal(t, []AssessmentLine{{Component: "irf", Amount: 300_000}, {Component: "tvha", Amount: 20_000}}, a.Lines, "zero lines are dropped, codes normalised")
 	assert.Equal(t, int64(20_000), a.Line("tvha"))
 	assert.Equal(t, int64(0), a.Line("ipf"))
 

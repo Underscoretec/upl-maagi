@@ -366,6 +366,10 @@ var validCategories = map[string]struct{}{
 	"sales_commission":           {},
 	"renter_refund":              {},
 	"manual_adjustment":          {},
+	"tax_payment":                {}, // a payment to the tax authority (agency legs)
+	"owner_tax_reserve":          {}, // property tax set aside into the owner's tax reserve
+	"owner_tax_reserve_release":  {}, // released from the reserve to the owner's available funds
+	"owner_tax_reserve_payment":  {}, // paid from the reserve to the tax authority
 	"unknown":                    {},
 	// Legacy values accepted for backward compatibility
 	"rent_payment":    {},

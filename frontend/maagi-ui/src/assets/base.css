@@ -30,10 +30,39 @@
   --color-border: var(--vt-c-divider-light-2);
   --color-border-hover: var(--vt-c-divider-light-1);
 
-  --color-heading: var(--vt-c-text-light-1);
-  --color-text: var(--vt-c-text-light-1);
+  --color-heading: #0f172a;
+  --color-text: #0f172a;
 
   --section-gap: 160px;
+}
+
+/* ---- Design-system colour roles (mirror tailwind.config.js) ---- */
+:root {
+  --ds-primary: #2563eb;
+  --ds-primary-hover: #1d4ed8;
+  --ds-primary-soft: #eff6ff;
+  --ds-text: #0f172a;
+  --ds-text-muted: #475569;
+  --ds-text-subtle: #64748b;
+  --ds-border: #e2e8f0;
+  --ds-border-strong: #cbd5e1;
+  --ds-surface: #ffffff;
+  --ds-surface-muted: #f8fafc;
+  --ds-selected: #eff6ff;
+  --ds-success-soft: #f0fdf4;
+  --ds-success: #15803d;
+  --ds-warning-soft: #fffbeb;
+  --ds-warning: #b45309;
+  --ds-danger-soft: #fef2f2;
+  --ds-danger: #b91c1c;
+  --ds-info-soft: #eff6ff;
+  --ds-info: #1d4ed8;
+  --ds-radius-sm: 6px;
+  --ds-radius-md: 8px;
+  --ds-radius-lg: 10px;
+  --ds-radius-xl: 12px;
+  --ds-control-height: 44px;
+  --ds-control-height-sm: 36px;
 }
 
 /* The app has a light theme only: no dark-mode override of these colours.
@@ -58,6 +87,7 @@ body {
     background-color 0.5s;
   line-height: 1.6;
   font-family:
+    'Inter Variable',
     Inter,
     -apple-system,
     BlinkMacSystemFont,
@@ -71,6 +101,7 @@ body {
     'Helvetica Neue',
     sans-serif;
   font-size: 15px;
+  font-feature-settings: 'calt', 'kern';
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

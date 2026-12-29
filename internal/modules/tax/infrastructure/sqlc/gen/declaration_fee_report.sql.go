@@ -11,6 +11,24 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const getOwnerLegalFormByID = `-- name: GetOwnerLegalFormByID :one
+SELECT COALESCE(legal_form, '')::text AS legal_form FROM owner.owners
+WHERE id = $1 AND tenant_id = $2
+`
+
+type GetOwnerLegalFormByIDParams struct {
+	ID       pgtype.UUID `json:"id"`
+	TenantID pgtype.UUID `json:"tenant_id"`
+}
+
+// The owner's legal form (” when none), for the subcategories a legal form restricts (SCI kinds).
+func (q *Queries) GetOwnerLegalFormByID(ctx context.Context, arg GetOwnerLegalFormByIDParams) (string, error) {
+	row := q.db.QueryRow(ctx, getOwnerLegalFormByID, arg.ID, arg.TenantID)
+	var legal_form string
+	err := row.Scan(&legal_form)
+	return legal_form, err
+}
+
 const getOwnerTypeByID = `-- name: GetOwnerTypeByID :one
 
 SELECT owner_type FROM owner.owners
@@ -53,7 +71,7 @@ SELECT id,
        COALESCE(owner_type, '')::text AS owner_type,
        (COALESCE(NULLIF(trim(COALESCE(company_name, '')), ''),
                  trim(COALESCE(first_name, '') || ' ' || COALESCE(last_name, ''))))::text AS owner_name,
-       COALESCE(CASE WHEN COALESCE(NULLIF(owner_type, ''), 'individual') = 'individual'
+       COALESCE(CASE WHEN COALESCE(NULLIF(owner_type, ''), 'individual') IN ('individual', 'individual_enterprise')
                      THEN NULLIF(salutation, '') END, '')::text AS owner_salutation
 FROM owner.owners
 WHERE tenant_id = $1 AND id = ANY($2::uuid[])
@@ -121,7 +139,7 @@ SELECT p.id AS property_id,
        p.owner_id,
        (COALESCE(NULLIF(trim(COALESCE(o.company_name, '')), ''),
                  trim(COALESCE(o.first_name, '') || ' ' || COALESCE(o.last_name, ''))))::text AS owner_name,
-       COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') = 'individual'
+       COALESCE(CASE WHEN COALESCE(NULLIF(o.owner_type, ''), 'individual') IN ('individual', 'individual_enterprise')
                      THEN NULLIF(o.salutation, '') END, '')::text AS owner_salutation,
        o.owner_code,
        COALESCE(NULLIF(o.status, ''), 'active')::text AS owner_status,

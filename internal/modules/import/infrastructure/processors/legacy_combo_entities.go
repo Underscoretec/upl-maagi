@@ -47,8 +47,9 @@ func (p *LegacyComboImportProcessor) ensureOwnerExists(
 
 	// owner_salutation / owner_manager_salutation: bad values warn (once per owner,
 	// on its first row) and are stored empty; they never reject the row.
+	ownerCategory, _ := importOwnerCategory(ctx, record["owner_type"])
 	salutation, managerSalutation := importOwnerSalutations(
-		record, strings.TrimSpace(record["owner_type"]), record["owner_manager_name"], result)
+		record, ownerCategory, record["owner_manager_name"], result)
 
 	// Dry-run short-circuit: we ran the Find (cache check above). Since the owner
 	// was not found, mint a synthetic UUID and track it as "would_create".
@@ -73,10 +74,7 @@ func (p *LegacyComboImportProcessor) ensureOwnerExists(
 	fmt.Printf("[LegacyComboImport] ensureOwnerExists: legacy_owner_id=%q, email=%q, phone=%q, record_keys=%d\n",
 		legacyOwnerID, email, phone, len(record))
 
-	ownerType := strings.TrimSpace(record["owner_type"])
-	if ownerType == "" {
-		ownerType = "individual"
-	}
+	ownerType, _ := importOwnerCategory(ctx, record["owner_type"])
 
 	firstName := strings.TrimSpace(record["owner_first_name"])
 	lastName := strings.TrimSpace(record["owner_last_name"])
@@ -107,6 +105,8 @@ func (p *LegacyComboImportProcessor) ensureOwnerExists(
 		"import_source":   "legacy_combo_import",
 	}
 
+	// A post office box typed in the street column is the owner's postal address.
+	ownerPostal, ownerStreet := importPostalAddress(ctx, record, result, "owner_postal_address", "owner_address_street")
 	createReq := ownerServices.CreateOwnerRequest{
 		Email:             email,
 		FirstName:         firstName,
@@ -114,20 +114,25 @@ func (p *LegacyComboImportProcessor) ensureOwnerExists(
 		OwnerType:         ownerType,
 		CompanyName:       companyName,
 		ManagerName:       strings.TrimSpace(record["owner_manager_name"]),
+		ManagerCapacity:   importRepresentativeCapacity(ctx, record, result, "owner_manager_capacity", "owner_manager_name"),
 		Salutation:        salutation,
 		ManagerSalutation: managerSalutation,
+		LegalForm:         importLegalForm(ctx, record, ownerType, result, "owner_legal_form"),
 		Phone:             phone,
 		SecondaryPhone:    strings.TrimSpace(record["owner_secondary_phone"]),
 		Status:            status,
 		PassportNumber:    strings.TrimSpace(record["owner_passport_number"]),
 		NationalID:        strings.TrimSpace(record["owner_national_id"]),
+		PostalAddress:     ownerPostal,
 		Address: &ownerServices.AddressRequest{
-			Street:     strings.TrimSpace(record["owner_address_street"]),
+			Street:     ownerStreet,
 			City:       strings.TrimSpace(record["owner_address_city"]),
 			PostalCode: strings.TrimSpace(record["owner_address_postal_code"]),
 			Country:    strings.TrimSpace(record["owner_address_country"]),
 		},
 		Metadata: metadata,
+		// A migrated estate opens verified: no checks on import.
+		SuccessionImport: importSuccession(record, ownerType, "owner_deceased_name", "owner_death_date", result),
 	}
 
 	response, err := p.getOwnerService().CreateOwner(ctx, createReq, userID, tenantID)
@@ -231,7 +236,7 @@ func (p *LegacyComboImportProcessor) ensureOwnerAccountExists(
 	// percentage (it is a deep fallback behind the engagement-scope commission
 	// rule), so a typed fixed/tiered cell leaves the default — the authored rule
 	// carries the real value; a percentage (bare or pct:) sets it.
-	commissionRate := 5.0
+	commissionRate := financialServices.DefaultOwnerCommissionRate
 	if spec := parseCommissionSpec(record, "rental_commission_rate", "XOF"); spec != nil {
 		if dr := spec.displayRate(); dr != nil {
 			commissionRate = *dr
@@ -270,7 +275,7 @@ func (p *LegacyComboImportProcessor) ensureOwnerAccountExists(
 
 	ownerAccountReq := financialServices.CreateOwnerAccountRequest{
 		OwnerID:        ownerID,
-		Currency:       "XOF",
+		Currency:       "", // the agency's currency
 		CommissionType: "percentage",
 		CommissionRate: commissionRate,
 		OwnerName:      ownerName,
@@ -657,6 +662,29 @@ func (p *LegacyComboImportProcessor) ensureUnitExists(
 	return response.Unit.ID, nil
 }
 
+// warnSCIKindRefused flags an owner_sci_kind the country does not have, or one the owner cannot have (an
+// SCI kind for an owner whose legal form is not SCI); the owner is kept without it.
+const warnSCIKindRefused = "warning_sci_kind_refused"
+
+// recordOwnerTaxProfile writes the row's owner_tax_id and owner_sci_kind to the owner's tax profile (its
+// only tax identity), whatever engagements the row asks for. A refused SCI kind leaves a row warning.
+func (p *LegacyComboImportProcessor) recordOwnerTaxProfile(ctx context.Context, record map[string]string, ownerID, tenantID, userID domain.ID, result *importDomain.ProcessResult) {
+	if taxID := strings.TrimSpace(record["owner_tax_id"]); taxID != "" {
+		if taxAccountID := p.ensurePropertyTaxAccountExists(ctx, ownerID, taxID, tenantID, userID); taxAccountID != nil {
+			result.Metadata["tax_account_id"] = taxAccountID.String()
+		}
+	}
+	kind := strings.TrimSpace(record["owner_sci_kind"])
+	if kind == "" || p.propertyTaxAccountService == nil {
+		return
+	}
+	if err := p.propertyTaxAccountService.SetOwnerTaxSubcategory(ctx, tenantID, userID, ownerID, kind); err != nil {
+		setImportWarning(result, warnSCIKindRefused,
+			fmt.Sprintf("owner_sci_kind %q is not an SCI kind of the country or does not fit the owner's legal form; it is left empty", kind),
+			map[string]string{"column": "owner_sci_kind", "value": kind})
+	}
+}
+
 // ensurePropertyTaxAccountExists creates a property tax account for the owner if one doesn't exist.
 // This is called from the main processing flow (Phase 3.6) so it runs regardless of whether
 // the owner was freshly created or already existed (fixing the bug where tax accounts were
@@ -704,8 +732,8 @@ func (p *LegacyComboImportProcessor) ensurePropertyTaxAccountExists(
 	// Create new tax account
 	agencyManagement := taxDomain.ManagementTypeAgency
 	taxAccountReq := taxServices.CreatePropertyTaxAccountRequest{
-		OwnerID:               ownerID,
-		JurisdictionCode:      "CI", // Default to Côte d'Ivoire
+		OwnerID: ownerID,
+		// No jurisdiction: the profile is in the agency's country (never a hard-coded one).
 		AccountNumber:         &taxID,
 		CurrentManagementType: &agencyManagement,
 	}

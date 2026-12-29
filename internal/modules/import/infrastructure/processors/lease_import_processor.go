@@ -15,6 +15,7 @@ import (
 
 // LeaseImportProcessor implements ImportProcessor for lease imports
 type LeaseImportProcessor struct {
+	partyVocabularyAware
 	leaseService    *rentalServices.LeaseService
 	renterService   *rentalServices.RenterProfileService
 	propertyService *propertyServices.PropertyService
@@ -134,7 +135,7 @@ func (p *LeaseImportProcessor) GetTemplate() *importDomain.ProcessorTemplate {
 				DisplayName: "Renter Type",
 				Required:    false,
 				DataType:    "string",
-				Description: "Type of renter: individual (default), company, association, or government. Required when creating a new renter.",
+				Description: "Renter category: individual (default), individual_enterprise, company, nonprofit, public_body, other_organization, or their labels in the agency's country (country pack). Required when creating a new renter.",
 				Example:     "individual",
 			},
 			{
@@ -158,8 +159,16 @@ func (p *LeaseImportProcessor) GetTemplate() *importDomain.ProcessorTemplate {
 				DisplayName: "Company Name",
 				Required:    false,
 				DataType:    "string",
-				Description: "Legal or trading name (required for company/association/government renter types when creating)",
+				Description: "Legal or trading name (required for an organisation renter when creating)",
 				Example:     "Senegal Tech Solutions SARL",
+			},
+			{
+				Name:        "legal_form",
+				DisplayName: "Legal Form",
+				Required:    false,
+				DataType:    "string",
+				Description: "Legal form of an organisation renter: a code of the country's legal forms (sarl, sas, gie, sci, other...) or its label (SARL, S.C.I, Entreprise individuelle); ignored for a person, an unknown value is left empty with a warning",
+				Example:     "SARL",
 			},
 			{
 				Name:        "registration_number",
@@ -230,8 +239,8 @@ func (p *LeaseImportProcessor) GetTemplate() *importDomain.ProcessorTemplate {
 				DisplayName: "Renter Withholds Tax",
 				Required:    false,
 				DataType:    "boolean",
-				Description: "yes when the renter keeps the owner's tax instalment out of the rent and pays the tax authority itself. Only renters the country allows (not individuals); otherwise the lease is created without it, with a warning.",
-				Example:     "no",
+				Description: "true when the renter keeps the owner's tax instalment out of the rent and pays the tax authority itself (false otherwise; yes/no is read too). Only renters the country allows (not individuals); otherwise the lease is created without it, with a warning.",
+				Example:     "false",
 			},
 			{
 				Name:        "withholding_from",
