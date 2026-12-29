@@ -438,9 +438,10 @@ func projectIncomesFromSnapshot(
 					Amount:   tenant.UnpaidAmount,
 					Currency: snap.Currency,
 				},
+				RenterID:       tenant.RenterID,
 				RenterName:     tenant.Name,
 				CommissionType: ownerDomain.CommissionTypePercentage,
-				CommissionRate: snap.Owner.CommissionRate,
+				CommissionRate: tenant.CommissionRate,
 				CommissionAmount: domain.Money{
 					Amount:   tenant.AgencyCommission,
 					Currency: snap.Currency,
@@ -648,9 +649,10 @@ func (s *OwnerStatementService) populateStatementData(
 							Amount:   tenant.UnpaidAmount,
 							Currency: snap.Currency,
 						},
+						RenterID:       tenant.RenterID,
 						RenterName:     tenant.Name,
 						CommissionType: ownerDomain.CommissionTypePercentage,
-						CommissionRate: snap.Owner.CommissionRate,
+						CommissionRate: tenant.CommissionRate,
 						CommissionAmount: domain.Money{
 							Amount:   tenant.AgencyCommission,
 							Currency: snap.Currency,

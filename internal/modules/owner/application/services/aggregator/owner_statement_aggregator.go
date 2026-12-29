@@ -129,7 +129,11 @@ type OwnerHeader struct {
 // within a property in a billing period. Field names align with the template-map
 // keys the assembler currently emits ("amountRecovered", "monthsRecovered", etc.).
 type TenantSnapshot struct {
-	Number           int    // 1-based display index within the site
+	Number   int              // 1-based display index within the site
+	RenterID *sharedDomain.ID // the lease's renter; nil for a draft lease
+	// CommissionRate is the effective commission as a percentage of the rent
+	// received (whatever the rule: percentage, fixed or tiered).
+	CommissionRate   float64
 	Name             string // renter full name or "Locataire inconnu"
 	Salutation       string // renter's title code; empty for a company renter
 	MonthlyRent      int64  // lease.MonthlyRent.Amount
@@ -294,7 +298,11 @@ type ownerStatementAggregatorImpl struct {
 	// falling back to the owner default when unset (legacy import). nil → every
 	// property uses the owner default (back-compat).
 	engagementCommissionReader EngagementCommissionReader
-	logger                     sharedDomain.Logger
+	// leaseCommission is optional. When wired, a lease/period with no posted
+	// commission is computed with the shared commission rules (percentage, fixed
+	// or tiered), the same source the live poster uses.
+	leaseCommission LeaseCommissionResolver
+	logger          sharedDomain.Logger
 }
 
 // OwnerStatementInvoiceReader sources an invoice-mode lease's owner-statement
@@ -694,7 +702,7 @@ func (a *ownerStatementAggregatorImpl) assembleForPeriod(
 	var grandTotalMonthlyRents, grandTotalRecovered, grandTotalDeposit, grandTotalUnpaid, grandTotalCommission, grandTotalWithheld int64
 
 	for _, pl := range props {
-		propSnap, pending := a.computeProperty(pl.property, pl.leases, period, pl.commissionValue, pl.commissionType, opts, resolveInvoice)
+		propSnap, pending := a.computeProperty(ctx, tenantID, pl.property, pl.leases, period, pl.commissionValue, pl.commissionType, opts, resolveInvoice)
 
 		// Skip properties with no active rental engagement (matches assembler behaviour)
 		if !opts.IncludeEmptyProperties && len(propSnap.Tenants) == 0 {
@@ -779,6 +787,8 @@ func (a *ownerStatementAggregatorImpl) expensesForPeriod(ctx context.Context, te
 // items. It performs NO I/O — invoice-mode figures come from resolveInvoice — so
 // AggregateYear can call it once per month without re-querying.
 func (a *ownerStatementAggregatorImpl) computeProperty(
+	ctx context.Context,
+	tenantID sharedDomain.ID,
 	property *propertyDomain.Property,
 	leases []leaseData,
 	period Period,
@@ -819,13 +829,17 @@ func (a *ownerStatementAggregatorImpl) computeProperty(
 		// engagement commission on the commission-eligible recovered share (2c).
 		commission := figs.PostedCommission
 		if !figs.HasPostedCommission {
-			commission = commissionFor(commissionType, commissionRate, figs.CommissionableRecovered)
+			commission = a.fallbackCommission(ctx, tenantID, property.ID, lease.ID, commissionType, commissionRate, figs.CommissionableRecovered, period.End)
 		}
 		monthlyRent := lease.MonthlyRent.Amount
 		siteMonthlyRent += monthlyRent
 		siteArrears += figs.Arrears
 		siteRentDue += figs.RentDue
-		siteRecovered += figs.Recovered
+		// The owner's rent received is the commission-eligible share of what was
+		// recovered (rent, prepaid rent, charges). Deposits (held in custody),
+		// agency fees and taxes on the first invoice are not the owner's rent.
+		rentReceived := figs.CommissionableRecovered
+		siteRecovered += rentReceived
 		siteCommission += commission
 		siteUnpaid += figs.Unpaid
 		siteWithheld += figs.Withheld
@@ -836,8 +850,10 @@ func (a *ownerStatementAggregatorImpl) computeProperty(
 			MonthlyRent:      monthlyRent,
 			Arrears:          figs.Arrears,
 			RentDue:          figs.RentDue,
-			AmountRecovered:  figs.Recovered,
+			RenterID:         lease.RenterID,
+			AmountRecovered:  rentReceived,
 			AgencyCommission: commission,
+			CommissionRate:   effectiveRate(commission, rentReceived),
 			UnpaidAmount:     figs.Unpaid,
 			AmountWithheld:   figs.Withheld,
 		})

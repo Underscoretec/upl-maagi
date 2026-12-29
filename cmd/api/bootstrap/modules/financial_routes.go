@@ -49,6 +49,13 @@ func (m *FinancialModule) RegisterRoutes(
 		app.OutboxStore,
 	)
 
+	// Mark-paid records a real payment (allocation + ledger post) instead of only
+	// flipping the invoice status.
+	if m.invoicePaymentService != nil {
+		m.invoiceService.SetInvoiceSettler(m.invoicePaymentService)
+		m.baseInvoiceService.SetInvoiceSettler(m.invoicePaymentService)
+	}
+
 	// Create handlers from module's services (Pattern B: handlers created by module)
 	invoiceHandler := financialHandlers.NewInvoiceHandler(m.invoiceService, repositories.NewPaymentAllocationRepository(app.PilotPgxPool))
 	// #499 — country-pack tax-line policy (invoice.tax_line: auto|hidden|always)

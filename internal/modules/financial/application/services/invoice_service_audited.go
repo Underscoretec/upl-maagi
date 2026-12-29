@@ -44,6 +44,11 @@ func (s *AuditedInvoiceService) SetNumberer(n *InvoiceNumberer) {
 	s.base.SetNumberer(n)
 }
 
+// SetInvoiceSettler forwards the payment-recording service used by MarkInvoicePaid.
+func (s *AuditedInvoiceService) SetInvoiceSettler(settler InvoiceSettler) {
+	s.base.SetInvoiceSettler(settler)
+}
+
 // SetRenderQueue forwards the render job queue to the wrapped base (a user's
 // first PDF of an invoice renders as a job).
 func (s *AuditedInvoiceService) SetRenderQueue(q documentrender.InteractiveQueue, wait time.Duration) {

@@ -540,6 +540,11 @@ func (m *OwnerModule) InitializeCrossModuleServices(
 		// Per-engagement commission: the payout applies the approved engagement
 		// commission (type + value), falling back to the owner default (where a
 		// legacy import records it).
+		if setter, ok := stmtAgg.(ownerAggregator.LeaseCommissionResolverSetter); ok {
+			if r := newLeaseCommissionResolverAdapter(app.PilotPgxPool); r != nil {
+				setter.WithLeaseCommissionResolver(r)
+			}
+		}
 		if setter, ok := stmtAgg.(ownerAggregator.EngagementCommissionReaderSetter); ok {
 			setter.WithEngagementCommissionReader(engagementCommissionReaderAdapter{repo: engagementRepos.NewEngagementRepository(app.PilotPgxPool)})
 			app.Logger.Info("OwnerStatementService aggregator wired with per-engagement commission reader")
