@@ -449,6 +449,8 @@ export const EXCEPTION_KINDS = [
   'statement_line',
   'owes_agency',
   'waiting_clearance',
+  // An owner's payouts are held (a succession not cleared yet); entity_id is the owner.
+  'payout_held',
 ] as const
 export type ExceptionKind = (typeof EXCEPTION_KINDS)[number]
 

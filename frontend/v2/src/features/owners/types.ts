@@ -9,15 +9,43 @@
 import type { FilterStatus, PropertyType } from '@/features/properties/types'
 import type { Paginated } from '@/lib/api'
 
-/** Allowed by the backend's Owner.Validate (owner/domain/owner.go). */
+/**
+ * Every category an owner may have (shared/domain/party_category.go, OwnerCategories): the
+ * party categories, succession, and the ones kept so that no stored owner breaks (trust,
+ * partnership, joint tenancy). New owners choose from what the agency's country offers
+ * (UI schema `owner_category`, see useOwnerCategories); anything else is a 400.
+ */
 export const OWNER_TYPES = [
   'individual',
+  'individual_enterprise',
   'company',
+  'nonprofit',
+  'public_body',
+  'other_organization',
+  'succession',
+  'joint_tenancy',
   'trust',
   'partnership',
-  'joint_tenancy',
 ] as const
 export type OwnerType = (typeof OWNER_TYPES)[number]
+
+/** Offered to new owners when the country's `owner_category` schema lists none. */
+export const OFFERED_OWNER_TYPES: readonly OwnerType[] = [
+  'individual',
+  'individual_enterprise',
+  'company',
+  'nonprofit',
+  'public_body',
+  'other_organization',
+]
+
+/** A natural person (first and last name): a private individual or a sole proprietor. */
+export const isPersonOwner = (type?: string | null) =>
+  !type || type === 'individual' || type === 'individual_enterprise'
+
+/** Acts through a representative the backend requires (manager_name). */
+export const needsRepresentative = (type?: string | null) =>
+  type === 'joint_tenancy' || type === 'succession'
 
 /** Values accepted by POST /owners; the list hides `deleted`. */
 export const OWNER_STATUSES = ['active', 'inactive', 'pending'] as const

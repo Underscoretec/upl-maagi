@@ -1,6 +1,6 @@
 import { computed, onUnmounted, shallowRef, watch, type Ref } from 'vue'
 
-import { fetchPropertyImage } from '../api'
+import { fetchPropertyImage, photoThumbnailSource } from '../api'
 import type { ApiProperty } from '../types'
 
 export interface ShownPhoto {
@@ -49,7 +49,7 @@ export function usePropertyPhotos(property: Ref<ApiProperty | undefined>) {
       for (const image of images.value) {
         if (urls.value[image.id]) continue
         urls.value = { ...urls.value, [image.id]: { thumb: '', full: '' } }
-        const thumbSource = image.thumbnail_url || image.image_url
+        const thumbSource = photoThumbnailSource(image)
         void Promise.all([
           load(thumbSource),
           thumbSource === image.image_url ? null : load(image.image_url),

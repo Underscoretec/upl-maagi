@@ -1,17 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
-import {
-  Bath,
-  BedDouble,
-  Building2,
-  Check,
-  ChevronDown,
-  Eye,
-  MapPin,
-  Pencil,
-  Ruler,
-  Star,
-} from '@lucide/vue'
+import { Bath, BedDouble, ChevronDown, Eye, MapPin, Pencil, Ruler, Star } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
 import CopyChip from '@/components/CopyChip.vue'
@@ -20,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuthStore } from '@/features/auth/store'
 import { initials } from '@/features/owners/display'
-import { formatNumber, formatRelativeTime } from '@/lib/format'
+import { formatNumber } from '@/lib/format'
 import {
   propertyAddress,
   statusVariant,
@@ -29,6 +18,8 @@ import {
   type UnitSummary,
 } from '../display'
 import type { ApiProperty } from '../types'
+import PropertyCardActivity from './PropertyCardActivity.vue'
+import PropertyCover from './PropertyCover.vue'
 import PropertyUnitsTable from './PropertyUnitsTable.vue'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 
@@ -73,32 +64,36 @@ const summaryText = computed(() => {
   return parts.join(' · ')
 })
 
+/** The property's own rooms, or for a building without them, its units' rooms added up. */
+function rooms(key: 'bedrooms' | 'bathrooms') {
+  const own = props.property.characteristics?.[key] ?? 0
+  if (own > 0 || !props.property.is_multi_unit) return own
+  return (units.value ?? []).reduce((sum, unit) => sum + (unit[key] ?? 0), 0)
+}
+
+/** In the mockup's order: area, bathrooms, bedrooms. */
 const facts = computed(() => {
-  const c = props.property.characteristics
+  const area = props.property.characteristics?.total_area ?? 0
+  const bedrooms = rooms('bedrooms')
+  const bathrooms = rooms('bathrooms')
   return [
-    c?.total_area > 0 && {
+    area > 0 && {
       id: 'area',
       icon: Ruler,
-      text: t('properties.card.area', { value: formatNumber(c.total_area, locale.value) }),
+      text: t('properties.card.area', { value: formatNumber(area, locale.value) }),
     },
-    c?.bedrooms > 0 && {
-      id: 'bedrooms',
-      icon: BedDouble,
-      text: t('properties.card.bedrooms', c.bedrooms),
-    },
-    c?.bathrooms > 0 && {
+    bathrooms > 0 && {
       id: 'bathrooms',
       icon: Bath,
-      text: t('properties.card.bathrooms', c.bathrooms),
+      text: t('properties.card.bathrooms', bathrooms),
+    },
+    bedrooms > 0 && {
+      id: 'bedrooms',
+      icon: BedDouble,
+      text: t('properties.card.bedrooms', bedrooms),
     },
   ].filter((fact) => !!fact)
 })
-
-const inspected = computed(() =>
-  props.property.last_inspection_at
-    ? formatRelativeTime(props.property.last_inspection_at, locale.value)
-    : t('properties.card.neverInspected'),
-)
 </script>
 
 <template>
@@ -107,12 +102,7 @@ const inspected = computed(() =>
     data-testid="property-card"
   >
     <div class="flex min-w-0 gap-3">
-      <span
-        class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
-        aria-hidden="true"
-      >
-        <Building2 class="size-5" />
-      </span>
+      <PropertyCover :images="property.images" />
 
       <div class="grid min-w-0 gap-1.5">
         <div class="flex flex-wrap items-center gap-2">
@@ -186,15 +176,10 @@ const inspected = computed(() =>
       <li v-if="facts.length === 0" class="text-muted-foreground">—</li>
     </ul>
 
-    <dl class="grid content-start gap-2 text-sm" :aria-label="t('properties.card.activity')">
-      <div class="flex flex-wrap items-center gap-x-2">
-        <dt class="inline-flex items-center gap-2 text-muted-foreground">
-          <Check class="size-4 text-success" aria-hidden="true" />
-          {{ t('properties.card.lastInspection') }}
-        </dt>
-        <dd class="font-medium" data-testid="property-inspection">{{ inspected }}</dd>
-      </div>
-    </dl>
+    <PropertyCardActivity
+      :property-id="property.id"
+      :last-inspection-at="property.last_inspection_at"
+    />
 
     <div
       class="flex items-start gap-1.5 lg:h-full lg:border-l lg:pl-4"

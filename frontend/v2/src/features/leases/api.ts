@@ -210,6 +210,7 @@ export function createRenterErrorKey(error: unknown): string {
   if (error.code === 'network_error') return 'leases.form.errors.network'
   // 409: the email or phone is already a renter's. 400: the details were refused.
   if (error.status === 409) return 'leases.form.errors.renterDuplicate'
+  if (error.code === 'invalid_tax_number') return 'leases.form.errors.renterTaxNumber'
   if (error.status === 400 || error.status === 422) return 'leases.form.errors.renterInvalid'
   return 'leases.form.errors.renterCreate'
 }
@@ -348,6 +349,7 @@ export function activateLease(id: string) {
 const CREATE_ERRORS: Record<string, string> = {
   no_rental_engagement: 'noEngagement',
   lease_engagement_state_mismatch: 'engagementNotActive',
+  lease_engagement_property_mismatch: 'engagementMismatch',
   INVALID_FIRST_PAYMENT_INPUTS: 'firstPaymentInputs',
 }
 
@@ -381,6 +383,8 @@ export function createLeaseErrorKey(error: unknown): string {
   const known = CREATE_ERRORS[error.code] ?? CREATE_ERRORS[error.message]
   if (known) return `leases.form.errors.${known}`
   if (error.status === 409) return 'leases.form.errors.unitTaken'
+  if (error.code === 'rental.lease.withholding_needs_tax_number')
+    return 'leases.form.errors.withholdingNeedsTaxNumber'
   if (error.code.startsWith('rental.lease.withholding')) return 'leases.form.errors.withholding'
   if (error.status === 403) return 'leases.form.errors.forbidden'
   if (error.code === 'network_error') return 'leases.form.errors.network'

@@ -38,7 +38,8 @@ import { toTypedSchema } from '@/lib/zodSchema'
 import { createOwner, ownerKeys } from '../api'
 import { ownerErrorTarget, toCreateOwnerPayload } from '../payload'
 import { EMPTY_OWNER, ownerFormSchema, type OwnerFormInput } from '../schemas'
-import { OWNER_TYPES, type CreatedOwner } from '../types'
+import { useOwnerCategories } from '../composables/useOwnerCategories'
+import { isPersonOwner, needsRepresentative, type CreatedOwner } from '../types'
 import { Spinner } from '@/components/ui/spinner'
 
 /**
@@ -66,7 +67,8 @@ const { handleSubmit, isSubmitting, values, resetForm, setFieldError, submitCoun
 })
 
 const errorKey = ref<string | null>(null)
-const individual = computed(() => values.owner_type === 'individual')
+const categories = useOwnerCategories()
+const individual = computed(() => isPersonOwner(values.owner_type))
 const live = computed(() => submitCount.value > 0)
 
 // A fresh form each time it opens.
@@ -125,7 +127,7 @@ const onSubmit = handleSubmit(async (formValues) => {
                 </SelectTrigger>
               </FormControl>
               <SelectContent>
-                <SelectItem v-for="type in OWNER_TYPES" :key="type" :value="type">
+                <SelectItem v-for="type in categories" :key="type" :value="type">
                   {{ t(`owners.types.${type}`) }}
                 </SelectItem>
               </SelectContent>
@@ -181,7 +183,7 @@ const onSubmit = handleSubmit(async (formValues) => {
             </FormItem>
           </FormField>
           <FormField
-            v-if="values.owner_type === 'joint_tenancy'"
+            v-if="needsRepresentative(values.owner_type)"
             v-slot="{ componentField }"
             name="manager_name"
             :validate-on-model-update="live"

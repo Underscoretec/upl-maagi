@@ -2,12 +2,17 @@ import type { Money } from '@/lib/format'
 
 /**
  * The renter categories offered when the server's UI schema `renter_category`
- * lists none: only those the backend can store (rental/domain/renter.go has
- * individual, company, association and government; it refuses or downgrades
- * any other value). Non-profit and public body are sent as association and
- * government, see apiRenterType.
+ * lists none: the shared party categories of rental/domain/renter.go. The API
+ * takes them as they are (an unknown one is a 400 invalid_party_category).
  */
-export const RENTER_TYPES = ['individual', 'company', 'nonprofit', 'public_body'] as const
+export const RENTER_TYPES = [
+  'individual',
+  'individual_enterprise',
+  'company',
+  'nonprofit',
+  'public_body',
+  'other_organization',
+] as const
 export type RenterType = string
 
 const LEGACY_TYPES: Record<string, string> = {
@@ -15,10 +20,7 @@ const LEGACY_TYPES: Record<string, string> = {
   government: 'public_body',
   corporate: 'company',
 }
-/** The value the API stores for a category: the reverse of LEGACY_TYPES for the ones it renamed. */
-export const apiRenterType = (type: string) =>
-  ({ nonprofit: 'association', public_body: 'government' })[type] ?? type
-/** The category a stored type stands for today. */
+/** The category a stored type stands for today (renters saved before the categories were renamed). */
 export const partyType = (type?: string | null) => {
   const value = type?.trim() || 'individual'
   return LEGACY_TYPES[value] ?? value

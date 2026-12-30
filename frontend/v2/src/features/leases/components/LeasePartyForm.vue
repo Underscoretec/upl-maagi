@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { CircleAlert } from '@lucide/vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { refDebounced } from '@vueuse/core'
@@ -79,7 +79,7 @@ const schema = z
       issue('email', 'leases.form.validation.emailInvalid')
   })
 
-const { handleSubmit, isSubmitting, setFieldValue } = useForm({
+const { handleSubmit, isSubmitting, setFieldValue, values } = useForm({
   validationSchema: toTypedSchema(schema),
   initialValues: {
     role: editing ? (startRole ?? '') : 'occupant',
@@ -92,6 +92,14 @@ const { handleSubmit, isSubmitting, setFieldValue } = useForm({
     notes: editing?.notes ?? '',
   },
   keepValuesOnUnmount: true,
+})
+
+// Who owes the rent must be a renter record (lease_party.go RequiresRenter), else the
+// server answers rental.lease.party_invalid.
+const RENTER_ONLY_ROLES: readonly string[] = ['primary_renter', 'co_renter']
+const renterOnly = computed(() => RENTER_ONLY_ROLES.includes(values.role ?? ''))
+watch(renterOnly, (only) => {
+  if (only) who.value = 'existing'
 })
 
 const search = ref('')
@@ -204,12 +212,14 @@ const submit = handleSubmit(async (v) => {
           variant="outline"
           :class="who === option && 'border-primary bg-primary/5 text-primary'"
           :aria-pressed="who === option"
+          :disabled="option === 'person' && renterOnly"
           :data-testid="`lease-party-who-${option}`"
           @click="who = option"
         >
           {{ t(`${V}.${option === 'existing' ? 'existing' : 'another'}`) }}
         </Button>
       </div>
+      <p v-if="renterOnly" class="text-sm text-muted-foreground">{{ t(`${V}.renterOnly`) }}</p>
     </fieldset>
 
     <FormField v-if="!editing && who === 'existing'" name="renter_id">

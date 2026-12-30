@@ -17,7 +17,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useAuthStore } from '@/features/auth/store'
 import type { BulkOwnerStatus } from '../api'
-import { OWNER_STATUSES, OWNER_TYPES, type OwnerStatus, type OwnerType } from '../types'
+import { useOwnerCategories } from '../composables/useOwnerCategories'
+import { OWNER_STATUSES, type OwnerStatus, type OwnerType } from '../types'
 
 /** Filters on the left; bulk options and "Add owner" on the right. */
 defineProps<{
@@ -55,8 +56,10 @@ const statusOptions = computed(() =>
   OWNER_STATUSES.map((value) => ({ value, label: t(`owners.statuses.${value}`) })),
 )
 
+// The country's categories, plus the type filtered on (a link may name one it no longer offers).
+const categories = useOwnerCategories(() => ownerType.value ?? undefined)
 const typeOptions = computed(() =>
-  OWNER_TYPES.map((value) => ({ value, label: t(`owners.types.${value}`) })),
+  categories.value.map((value) => ({ value, label: t(`owners.types.${value}`) })),
 )
 </script>
 

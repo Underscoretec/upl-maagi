@@ -431,7 +431,12 @@
       "invalid_exception_resolution": "This item cannot be closed that way.",
       "invalid_assignee_id": "This team member cannot be found.",
       "payment_exceptions_unavailable": "Approvals and exceptions are not available right now.",
-      "payment_exceptions_failed": "The item could not be updated. Please try again."
+      "payment_exceptions_failed": "The item could not be updated. Please try again.",
+      "financial": {
+        "disbursement": {
+          "payout_held": "This owner's payouts are held until their estate (succession) is cleared."
+        }
+      }
     }
   },
   "payables": {
@@ -851,7 +856,8 @@
       "failed_payment": "Payment failed",
       "statement_line": "Statement line to sort out",
       "owes_agency": "Owes the agency",
-      "waiting_clearance": "Waiting for clearance"
+      "waiting_clearance": "Waiting for clearance",
+      "payout_held": "Payout held"
     },
     "hint": {
       "advance_approval": "The agency owner approves or rejects it",
@@ -880,7 +886,8 @@
       "failed_payment": "Open",
       "statement_line": "Sort out",
       "owes_agency": "Open funds",
-      "waiting_clearance": "Open funds"
+      "waiting_clearance": "Open funds",
+      "payout_held": "Open owner"
     },
     "status": {
       "advance_approval": "Waiting for approval",

@@ -1,4 +1,5 @@
 import type { OwnerStatCount, OwnerStatistics } from './api'
+import { isPersonOwner } from './types'
 
 export interface OwnerKpi {
   id: 'total' | 'active' | 'individual' | 'corporate'
@@ -17,12 +18,12 @@ const fromCount = (count: OwnerStatCount | undefined): Pick<OwnerKpi, 'value' | 
 
 /**
  * The four cards of the owners list from GET /owners/stats. "Corporate" is
- * every owner type but an individual (company, trust, partnership, joint
- * tenancy): the server counts each type apart, so they are added up here.
+ * every organisation (every category but the people: individuals and sole
+ * proprietors): the server counts each type apart, so they are added up here.
  */
 export function ownerKpis(stats: OwnerStatistics): Record<OwnerKpi['id'], OwnerKpi> {
   const others = Object.entries(stats.by_owner_type)
-    .filter(([type]) => type !== 'individual')
+    .filter(([type]) => !isPersonOwner(type))
     .map(([, count]) => count)
   const now = others.reduce((sum, c) => sum + (c?.count ?? 0), 0)
   const before = others.reduce((sum, c) => sum + (c?.previous_month ?? 0), 0)

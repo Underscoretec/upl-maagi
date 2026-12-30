@@ -27,7 +27,7 @@ Every item comes from a feature that v2 has and the old app has too; nothing her
 | 16  | Rent notices   | No rent-notice PDF can be made                                                          | Blocker  | Open                                            |
 | 32  | Storage        | Thumbnail storage path has no tenant ID                                                 | Blocker  | Open, not re-tested since 12-26                 |
 | 5   | Advances       | Rejected advance still outstanding                                                      | High     | Open (12-28)                                    |
-| 6   | Storage        | Links on the internal `garage` host                                                     | High     | Open (12-28)                                    |
+| 6   | Storage        | Links on the internal `garage` host                                                     | High     | Open (12-30)                                    |
 | 7   | Payments       | Owner and payee names empty                                                             | High     | **Fixed** (PR #17), see item 3 for what remains |
 | 8   | Statements     | Company owner name blank                                                                | High     | Open (12-28, in the code)                       |
 | 12  | Statements     | Review actions save before the owner check                                              | High     | Open (12-28, in the code)                       |
@@ -176,6 +176,7 @@ Browsers cannot resolve this host, so the files never load.
 - **Logo** (_checked in the code_): `resolveImageURLs` (`brand_management_service.go:449`) presigns with `S3_ENDPOINT=http://garage:3902`. The logo never loads on any page.
 - **Lease agreement** (_from the API_): `POST /documents/generate` returns a `garage` link too, so "Download agreement" opens a dead page.
 - **Property photo thumbnails** (_from the API, 2026-12-26_): URL on `http://garage:3902/maagi-storage/...`.
+  **Re-checked 2026-12-30** after the database wipe: still on `garage:3902`, and the tenant part of the path is empty (`.../maagi-storage/tenants//general/2026/12/30/..._thumb_....jpg`), so the thumbnail may sit outside the agency's folder. The same images also come with `width: 0`, `height: 0` and `uploaded_at: 0001-01-01T00:00:00Z`. v2 now shows the full image (`image_url`, `/files/{id}/inline`) where it would show a thumbnail; that downloads the full-size file (up to 10 MB each).
 - **Lease contract and receipt download** (_from the API, 2026-12-26_): `GET /files/{id}/download` answers **302** to `garage:3902`; the docs say it streams the file. `GET /files/{id}/inline` does return the file.
 
 **Needed:** sign URLs with the public storage address, or stream the bytes from `/download`. Please check staging and production too. **Re-checked 2026-12-28:** `GET /settings/brand` still returns `http://garage:3902` links.

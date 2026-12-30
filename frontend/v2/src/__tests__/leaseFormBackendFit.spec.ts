@@ -1,35 +1,38 @@
 import { describe, expect, it } from 'vitest'
 
-import { createRenterErrorKey } from '@/features/leases/api'
+import { createLeaseErrorKey, createRenterErrorKey } from '@/features/leases/api'
 import {
   agencyTermsFrom,
   emptyLeaseForm,
+  leaseFormSchema,
   toCreateLeasePayload,
   toNewRenter,
 } from '@/features/leases/create/schema'
 import { toCreateRenterPayload } from '@/features/renters/payload'
-import { apiRenterType, partyType, RENTER_TYPES } from '@/features/renters/types'
+import { partyType, RENTER_TYPES } from '@/features/renters/types'
 import { ApiError } from '@/lib/api/errors'
 import { currencySymbol } from '@/lib/format'
 
 /** What the New lease form sends must be what the backend stores (seen in the 2026-12-28 test). */
 
 describe('renter categories', () => {
-  it('offers only the categories the backend can store', () => {
-    expect(RENTER_TYPES).toEqual(['individual', 'company', 'nonprofit', 'public_body'])
+  it('offers the shared party categories when the country lists none', () => {
+    expect(RENTER_TYPES).toEqual([
+      'individual',
+      'individual_enterprise',
+      'company',
+      'nonprofit',
+      'public_body',
+      'other_organization',
+    ])
   })
 
-  it('sends non-profit and public body under the names the backend stores', () => {
-    expect(apiRenterType('nonprofit')).toBe('association')
-    expect(apiRenterType('public_body')).toBe('government')
-    expect(apiRenterType('company')).toBe('company')
-    expect(apiRenterType('individual')).toBe('individual')
-    // And reads them back as the same categories.
+  it('reads renters saved under the old names as the new categories', () => {
     expect(partyType('association')).toBe('nonprofit')
     expect(partyType('government')).toBe('public_body')
   })
 
-  it('creates a non-profit renter as an association with its name', () => {
+  it('creates a non-profit renter under its own category, with its name', () => {
     const renter = {
       ...emptyLeaseForm().new_renter,
       renter_type: 'nonprofit',
@@ -39,14 +42,14 @@ describe('renter categories', () => {
       phone: '+2250102030405',
     }
     expect(toNewRenter(renter)).toMatchObject({
-      renter_type: 'association',
+      renter_type: 'nonprofit',
       company_name: 'Abobo Hope Association',
       first_name: '',
       last_name: '',
     })
   })
 
-  it('maps the category on the renters page too', () => {
+  it('sends the category as it is on the renters page too', () => {
     const payload = toCreateRenterPayload({
       renter_type: 'public_body',
       salutation: '',
@@ -60,7 +63,7 @@ describe('renter categories', () => {
       secondary_phone: '',
       date_of_birth: '',
     })
-    expect(payload.renter_type).toBe('government')
+    expect(payload.renter_type).toBe('public_body')
   })
 })
 
@@ -151,5 +154,68 @@ describe('currency next to an amount input', () => {
   it('falls back to the code, or nothing', () => {
     expect(currencySymbol('NOT-A-CODE', 'en')).toBe('NOT-A-CODE')
     expect(currencySymbol('', 'en')).toBe('')
+  })
+})
+
+describe('a new renter that withholds tax from the rent', () => {
+  // Côte d'Ivoire: the renter's NCC must be recorded before it withholds.
+  const rules = (requiredToWithhold: boolean) =>
+    leaseFormSchema({
+      currency: 'XOF',
+      defaultDepositMonths: 2,
+      today: '2026-12-30',
+      renterTaxNumber: () => ({ requiredToWithhold, pattern: '^[0-9]{7} ?[A-Z]$' }),
+    })
+  const company = (tax_number: string, withholding = true) => ({
+    ...emptyLeaseForm(),
+    renter_mode: 'new' as const,
+    withholding,
+    new_renter: {
+      ...emptyLeaseForm().new_renter,
+      renter_type: 'company',
+      company_name: 'Banque Atlantique Côte d’Ivoire',
+      email: 'facilities@baci.example.com',
+      phone: '+2252720250000',
+      tax_number,
+    },
+  })
+  const taxIssues = (schema: ReturnType<typeof rules>, values: unknown) =>
+    (schema.safeParse(values).error?.issues ?? [])
+      .filter((i) => i.path.join('.') === 'new_renter.tax_number')
+      .map((i) => i.message)
+
+  it('asks for the tax number only when the country requires it to withhold', () => {
+    expect(taxIssues(rules(true), company(''))).toEqual([
+      'leases.form.validation.taxNumberRequired',
+    ])
+    expect(taxIssues(rules(true), company('', false))).toEqual([])
+    expect(taxIssues(rules(false), company(''))).toEqual([])
+  })
+
+  it("checks the number against the country's format", () => {
+    expect(taxIssues(rules(true), company('12345'))).toEqual([
+      'leases.form.validation.taxNumberInvalid',
+    ])
+    expect(taxIssues(rules(true), company('1234567 A'))).toEqual([])
+  })
+
+  it('sends it for an organisation, never for a private individual', () => {
+    expect(toNewRenter(company('1234567a').new_renter).tax_number).toBe('1234567A')
+    const person = { ...company('1234567A').new_renter, renter_type: 'individual' }
+    expect(toNewRenter(person).tax_number).toBeUndefined()
+  })
+
+  it('says what is missing when the server refuses', () => {
+    expect(
+      createLeaseErrorKey(
+        new ApiError(400, 'rental.lease.withholding_needs_tax_number', 'record it first'),
+      ),
+    ).toBe('leases.form.errors.withholdingNeedsTaxNumber')
+    expect(createLeaseErrorKey(new ApiError(400, 'rental.lease.withholding_not_allowed', ''))).toBe(
+      'leases.form.errors.withholding',
+    )
+    expect(createRenterErrorKey(new ApiError(400, 'invalid_tax_number', 'bad format'))).toBe(
+      'leases.form.errors.renterTaxNumber',
+    )
   })
 })

@@ -10,6 +10,7 @@ import {
   type OwnerFormValues,
 } from './schemas'
 import {
+  isPersonOwner,
   OWNER_STATUSES,
   OWNER_TYPES,
   type ApiOwner,
@@ -37,7 +38,7 @@ function addressOf(values: OwnerFormValues): OwnerAddress | undefined {
 
 /** Only the names that apply to the owner type. */
 function namesOf(values: OwnerFormValues) {
-  return values.owner_type === 'individual'
+  return isPersonOwner(values.owner_type)
     ? { first_name: values.first_name, last_name: values.last_name }
     : { company_name: values.company_name, manager_name: values.manager_name }
 }
@@ -54,7 +55,7 @@ export function toCreateOwnerPayload(values: OwnerFormValues): CreateOwnerPayloa
     status: 'active',
     email: values.email,
     ...namesOf(values),
-    ...(values.owner_type === 'individual' ? {} : { manager_name: filled(values.manager_name) }),
+    ...(isPersonOwner(values.owner_type) ? {} : { manager_name: filled(values.manager_name) }),
     phone: filled(values.phone),
     secondary_phone: filled(values.secondary_phone),
     ...(address ? { address } : {}),
@@ -122,6 +123,11 @@ const OWNER_RULE_CODES: Record<string, { field?: string; key: string }> = {
   INVALID_EMAIL: { field: 'email', key: 'owners.validation.emailInvalid' },
   INVALID_PHONE: { field: 'phone', key: 'owners.validation.phoneInvalid' },
   INVALID_OWNER_TYPE: { key: 'owners.form.errors.invalidType' },
+  // A category the agency's country does not offer.
+  INVALID_PARTY_CATEGORY: { field: 'owner_type', key: 'owners.form.errors.invalidType' },
+  // The tax number does not match the country's format (Côte d'Ivoire: the NCC).
+  INVALID_TAX_NUMBER: { field: 'tax_id', key: 'owners.validation.taxIdInvalid' },
+  'OWNER.VALIDATION_FAILED': { key: 'owners.form.errors.missingDetails' },
 }
 
 /**

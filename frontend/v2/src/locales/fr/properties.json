@@ -58,6 +58,7 @@
     "activity": "Activité",
     "rentCollected": "Loyers encaissés",
     "openRepairs": "Réparations en cours",
+    "notAvailable": "Pas encore disponible",
     "lastInspection": "Dernière inspection",
     "neverInspected": "Jamais",
     "actions": "Actions pour {name}",
@@ -417,7 +418,6 @@
       "load": "Le bien n’a pas pu être chargé."
     },
     "header": {
-      "landmark": "Près de {landmark}",
       "virtualTour": "Visite virtuelle",
       "tourLabel": "Ouvrir la visite virtuelle de {name} (nouvel onglet)",
       "seeOnMap": "Voir sur la carte",

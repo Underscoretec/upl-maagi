@@ -1,5 +1,5 @@
 import { toMinorUnits } from '@/features/properties/create/units'
-import { apiRenterType, isPersonType } from './types'
+import { isPersonType } from './types'
 import type {
   RenterBasicsValues,
   RenterEmploymentValues,
@@ -25,7 +25,7 @@ const names = (v: Names) =>
 
 export function toCreateRenterPayload(v: RenterBasicsValues) {
   return {
-    renter_type: apiRenterType(v.renter_type),
+    renter_type: v.renter_type,
     ...names(v),
     salutation: v.salutation || undefined,
     email: v.email,

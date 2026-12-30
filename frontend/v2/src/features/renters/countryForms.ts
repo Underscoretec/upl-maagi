@@ -21,7 +21,11 @@ export interface UiSchema {
   parties?: string[] | null
 }
 export type UiSchemaName =
-  'renter_category' | 'business_registration' | 'party_tax_identity' | 'postal_address'
+  | 'renter_category'
+  | 'owner_category'
+  | 'business_registration'
+  | 'party_tax_identity'
+  | 'postal_address'
 
 export const getUiSchema = (name: UiSchemaName, signal?: AbortSignal) =>
   api.get<UiSchema>(`/settings/ui-schemas/${name}`, { signal })

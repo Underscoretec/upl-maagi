@@ -58,6 +58,7 @@
     "activity": "Activity",
     "rentCollected": "Rent collected",
     "openRepairs": "Open repairs",
+    "notAvailable": "Not available yet",
     "lastInspection": "Last inspection",
     "neverInspected": "Never",
     "actions": "Actions for {name}",
@@ -417,7 +418,6 @@
       "load": "The property could not be loaded."
     },
     "header": {
-      "landmark": "Near {landmark}",
       "virtualTour": "Virtual tour",
       "tourLabel": "Open the virtual tour of {name} (new tab)",
       "seeOnMap": "See on map",

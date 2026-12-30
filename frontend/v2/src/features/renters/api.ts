@@ -11,7 +11,6 @@ import type {
   toUpdateRenterPayload,
 } from './payload'
 import {
-  apiRenterType,
   isTypeCode,
   RENTER_STATUSES,
   type ApiRenter,
@@ -89,7 +88,7 @@ export async function listRenters(filters: RenterListFilters, signal?: AbortSign
       page_size: filters.pageSize,
       q: filters.search?.trim().slice(0, 100) || undefined,
       status: oneOf(RENTER_STATUSES, filters.status),
-      type: isTypeCode(filters.type) ? apiRenterType(filters.type) : undefined,
+      type: isTypeCode(filters.type) ? filters.type : undefined,
     },
     signal,
   })

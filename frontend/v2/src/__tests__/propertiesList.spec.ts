@@ -440,6 +440,56 @@ describe('properties list', () => {
     expect(card.get('[data-testid="property-inspection"]').text()).toBe('last month')
   })
 
+  it('shows the open repairs of each property, and a dash for rent collected (no API figure)', async () => {
+    const calls = signedIn(page([property(1)]), {
+      'GET /maintenance/requests': ok({ requests: [], total: 2, page: 1, page_size: 1 }),
+    })
+    const { wrapper } = await mountAt('/en/agency/properties')
+    const repairs = () => wrapper.get('[data-testid="property-open-repairs"]')
+    await vi.waitFor(() => expect(repairs().text()).toBe('2'))
+
+    expect(calls.find((call) => call.route === 'GET /maintenance/requests')?.query).toEqual({
+      propertyId: 'property-1',
+      status:
+        'submitted,reviewing,assessing,approved,assigned,scheduled,in_progress,on_hold,follow_up',
+      page: '1',
+      page_size: '1',
+    })
+    expect(repairs().get('span').classes()).toContain('text-warning')
+    const rent = wrapper.get('[data-testid="property-rent-collected"]')
+    expect(rent.text()).toContain('—')
+    expect(rent.text()).toContain('Not available yet')
+  })
+
+  it('shows a dash for open repairs when they cannot be loaded', async () => {
+    signedIn(page([property(1)]), { 'GET /maintenance/requests': fail(403, 'forbidden') })
+    const { wrapper } = await mountAt('/en/agency/properties')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="property-open-repairs"]').text()).toBe('—'),
+    )
+  })
+
+  it('adds up the rooms of the units for a building that has none of its own', async () => {
+    signedIn(
+      page([
+        property(1, {
+          property_type: 'building',
+          characteristics: { total_area: 260, bedrooms: 0, bathrooms: 0 },
+          total_units: 2,
+          units: [
+            unit(1, 'available', { bedrooms: 2, bathrooms: 1 }),
+            unit(2, 'available', { bedrooms: 3, bathrooms: 2 }),
+          ],
+        }),
+      ]),
+    )
+    const { wrapper } = await mountAt('/en/agency/properties')
+    await vi.waitFor(() => wrapper.get('[data-testid="property-card"]'))
+
+    const facts = wrapper.get('[aria-label="Characteristics"]').findAll('li')
+    expect(facts.map((fact) => fact.text())).toEqual(['260 m²', '3 bathrooms', '5 bedrooms'])
+  })
+
   it('counts the agency’s properties by status, and links each count to its filter', async () => {
     const calls = signedIn(page([property(1)]), {
       'GET /properties/stats': ok({

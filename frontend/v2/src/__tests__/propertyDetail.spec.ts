@@ -244,9 +244,7 @@ describe('property detail page', () => {
       }),
     })
     const { wrapper } = await openDetail()
-    expect(wrapper.get('[data-testid="property-landmark"]').text()).toBe(
-      'Near Behind the Cocody market',
-    )
+    expect(wrapper.get('[data-testid="property-landmark"]').text()).toBe('Behind the Cocody market')
     expect(wrapper.get('[data-testid="property-tour-link"]').attributes()).toMatchObject({
       href: 'https://tour.example.com/villa',
       target: '_blank',
@@ -402,6 +400,58 @@ describe('property detail page', () => {
     const dialog = document.querySelector('[data-testid="property-photos"]')
     expect(dialog?.textContent).toContain('Photos of Villa Magnin')
     expect(dialog?.querySelectorAll('img')).toHaveLength(1)
+  })
+
+  it('shows the full photo small when the thumbnail is the storage server address', async () => {
+    const thumb = 'http://garage:3902/maagi-storage/tenants//general/thumb_1.jpg'
+    const api = signedIn({
+      'GET /properties/property-1': ok({
+        property: {
+          ...PROPERTY,
+          images: [
+            {
+              id: 'img-1',
+              image_url: '/api/v1/files/f1/inline',
+              thumbnail_url: thumb,
+              is_primary: true,
+              sort_order: 0,
+            },
+          ],
+        },
+      }),
+    })
+    const { wrapper } = await openDetail()
+
+    const sources = wrapper
+      .get('[data-testid="property-gallery"]')
+      .findAll('img')
+      .map((img) => img.attributes('src'))
+    expect(sources.length).toBeGreaterThan(1)
+    expect(sources).not.toContain(thumb)
+    expect(sources.every((src) => src === 'blob:photo')).toBe(true)
+    expect(api.filter((call) => call.route === 'GET /files/f1/inline')).not.toHaveLength(0)
+  })
+
+  it('shows each property cover photo on the list', async () => {
+    // jsdom has no IntersectionObserver: report every row as on screen at once.
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(private readonly callback: IntersectionObserverCallback) {}
+        observe(target: Element) {
+          this.callback(
+            [{ isIntersecting: true, target } as IntersectionObserverEntry],
+            this as unknown as IntersectionObserver,
+          )
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    signedIn()
+    const { wrapper } = await mountAt('/en/agency/properties')
+    await vi.waitFor(() => wrapper.get('[data-testid="property-cover"] img'))
+    expect(wrapper.get('[data-testid="property-cover"] img').attributes('src')).toBe('blob:photo')
   })
 
   it('says when the property does not exist', async () => {

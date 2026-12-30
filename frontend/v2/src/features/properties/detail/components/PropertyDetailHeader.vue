@@ -87,7 +87,7 @@ const mapUrl = computed(() => {
             <span>{{ address }}</span>
           </span>
           <span v-if="landmark" data-testid="property-landmark">
-            {{ t('properties.detail.header.landmark', { landmark }) }}
+            {{ landmark }}
           </span>
           <template v-if="bedrooms > 0">
             <Separator v-if="address" orientation="vertical" class="h-3.5" />

@@ -4,6 +4,7 @@ import { readBlobText } from '@/lib/download'
 import {
   PROPERTY_SORTS,
   type ApiProperty,
+  type ApiPropertyImage,
   type ApiUnit,
   type BulkUnitsResult,
   type CreatePropertyPayload,
@@ -26,6 +27,7 @@ export const propertyKeys = {
   /** Under `all`: any change to the properties or their units refreshes it. */
   unitStats: (id: string) => [...propertyKeys.all, 'unit-stats', id] as const,
   stats: () => [...propertyKeys.all, 'stats'] as const,
+  openRepairs: (id: string) => [...propertyKeys.all, 'open-repairs', id] as const,
 }
 
 /** GetPropertyStats in property_handler_ownership_codes.go (services.PropertyStatusCounts). */
@@ -212,6 +214,45 @@ export function setPrimaryPropertyImage(propertyId: string, imageId: string) {
  * path that needs the session's token, which goes in the header (never in an
  * <img src>). Other URLs (public storage) are used as they are: null.
  */
+/**
+ * The link to show a photo small: its thumbnail when that is an API path the
+ * app can download, else the full image. Hosted sends thumbnails as the
+ * storage server's own address (http://garage:3902/…), which no browser can
+ * reach, so those are skipped.
+ */
+export function photoThumbnailSource(image: Pick<ApiPropertyImage, 'image_url' | 'thumbnail_url'>) {
+  const thumb = image.thumbnail_url
+  return thumb && thumb.startsWith('/api/v1/') ? thumb : image.image_url
+}
+
+/** Maintenance request statuses that are not finished (completed, rejected or cancelled). */
+const OPEN_REPAIR_STATUSES = [
+  'submitted',
+  'reviewing',
+  'assessing',
+  'approved',
+  'assigned',
+  'scheduled',
+  'in_progress',
+  'on_hold',
+  'follow_up',
+].join(',')
+
+/**
+ * GET /maintenance/requests?propertyId=…&status=… (one row asked): the
+ * number of the property's maintenance requests still open, from `total`.
+ */
+export async function countOpenRepairs(propertyId: string, signal?: AbortSignal) {
+  const data = await api.get<{ total?: unknown } | null>('/maintenance/requests', {
+    query: { propertyId, status: OPEN_REPAIR_STATUSES, page: 1, page_size: 1 },
+    signal,
+  })
+  if (typeof data?.total !== 'number') {
+    throw new ApiError(502, 'invalid_response', 'The open repairs cannot be read')
+  }
+  return data.total
+}
+
 export function fetchPropertyImage(url: string, signal?: AbortSignal): Promise<Blob> | null {
   const path = url.replace(/^\/api\/v1(?=\/)/, '')
   if (path === url) return null
