@@ -1,0 +1,156 @@
+{
+  "list": {
+    "title": "Fournisseurs",
+    "search": "Rechercher des fournisseurs",
+    "searchPlaceholder": "Rechercher par nom",
+    "kind": "Type",
+    "allKinds": "Tous les types",
+    "status": "Statut",
+    "allStatuses": "Tous les statuts",
+    "loading": "Chargement des fournisseurs",
+    "columns": {
+      "name": "Nom",
+      "kind": "Type",
+      "contact": "Contact",
+      "status": "Statut",
+      "created": "Créé le",
+      "action": "Action"
+    },
+    "empty": {
+      "title": "Aucun fournisseur pour le moment",
+      "hint": "Les fournisseurs apparaissent ici une fois ajoutés.",
+      "filtered": "Aucun fournisseur ne correspond à cette recherche."
+    },
+    "errors": {
+      "generic": "Impossible de charger les fournisseurs.",
+      "network": "Pas de connexion au serveur. Réessayez.",
+      "forbidden": "Vous n'avez pas accès aux fournisseurs.",
+      "rateLimited": "Trop de requêtes. Patientez un instant puis réessayez."
+    },
+    "add": "Ajouter un fournisseur",
+    "view": "Voir {name}"
+  },
+  "kinds": {
+    "utility": "Services publics",
+    "insurer": "Assureur",
+    "tax_authority": "Administration fiscale",
+    "software": "Logiciel",
+    "professional_services": "Services professionnels",
+    "landlord": "Bailleur",
+    "hoa": "Copropriété",
+    "other": "Autre",
+    "contractor": "Prestataire de travaux"
+  },
+  "statuses": {
+    "active": "Actif",
+    "inactive": "Inactif",
+    "suspended": "Suspendu",
+    "blacklisted": "Sur liste noire"
+  },
+  "form": {
+    "title": "Ajouter un fournisseur",
+    "description": "Ajoutez un fournisseur que votre agence paie.",
+    "name": "Nom affiché",
+    "namePlaceholder": "Saisissez le nom",
+    "kind": "Type de fournisseur",
+    "kindPlaceholder": "Choisissez un type",
+    "email": "E-mail",
+    "emailPlaceholder": "Saisissez l'e-mail",
+    "create": "Créer",
+    "created": "Fournisseur ajouté.",
+    "errors": {
+      "generic": "Impossible d'ajouter le fournisseur.",
+      "network": "Pas de connexion au serveur. Réessayez.",
+      "forbidden": "Vous n'êtes pas autorisé à ajouter des fournisseurs.",
+      "conflict": "Le serveur refuse ce fournisseur. Les prestataires de travaux s'ajoutent dans le module maintenance.",
+      "validation": "Vérifiez les valeurs puis réessayez."
+    }
+  },
+  "validation": {
+    "nameRequired": "Saisissez un nom.",
+    "nameTooLong": "255 caractères au maximum.",
+    "kindRequired": "Choisissez un type de fournisseur.",
+    "email": "Saisissez une adresse e-mail valide."
+  },
+  "detail": {
+    "title": "Fournisseur",
+    "back": "Retour",
+    "loading": "Chargement du fournisseur",
+    "tabs": {
+      "label": "Sections du fournisseur",
+      "overview": "Aperçu",
+      "account": "Solde du compte",
+      "accounts": "Comptes de paiement",
+      "expenses": "Dépenses"
+    },
+    "sections": {
+      "details": "Informations",
+      "bank": "Coordonnées bancaires"
+    },
+    "noBank": "Aucune coordonnée bancaire sur ce fournisseur.",
+    "fields": {
+      "email": "E-mail",
+      "phone": "Téléphone",
+      "taxId": "Numéro fiscal",
+      "paymentTerms": "Conditions de paiement",
+      "notes": "Notes",
+      "bankName": "Banque",
+      "accountHolder": "Titulaire du compte",
+      "accountNumber": "Numéro de compte",
+      "iban": "IBAN",
+      "swift": "Code SWIFT",
+      "routing": "Code guichet"
+    },
+    "balance": "Solde dû",
+    "currency": "Devise",
+    "accountStatus": "Statut du compte",
+    "noExpenses": "Aucune dépense pour ce fournisseur",
+    "errors": {
+      "vendor": "Impossible de charger le fournisseur.",
+      "account": "Impossible de charger le solde.",
+      "expenses": "Impossible de charger les dépenses.",
+      "network": "Pas de connexion au serveur. Réessayez.",
+      "forbidden": "Vous n'avez pas accès à ceci.",
+      "notFound": "Ce fournisseur n'existe pas.",
+      "noAccount": "Ce fournisseur n'a pas de compte.",
+      "aging": "Impossible de charger les dettes."
+    }
+  },
+  "accounts": {
+    "hint": "Où ce fournisseur est payé. Les versements proposent d’abord le compte principal.",
+    "add": "Ajouter un compte",
+    "addFor": "Pour {name}. Enregistré dans ses comptes de paiement.",
+    "empty": "Aucun compte de paiement",
+    "emptyHint": "Ajoutez un compte bancaire ou Mobile Money pour payer ce fournisseur.",
+    "makePrimary": "Définir comme principal",
+    "primarySet": "Compte principal modifié.",
+    "show": "Afficher le numéro de {name}",
+    "hide": "Masquer le numéro de {name}",
+    "history": "Historique de {name}",
+    "remove": "Supprimer {name}",
+    "removeTitle": "Supprimer ce compte de paiement ?",
+    "removeText": "{name} ne sera plus proposé pour les paiements. Les paiements passés en gardent une copie.",
+    "removePrimary": "{name} est le compte principal. Après sa suppression, choisissez-en un autre pour les paiements.",
+    "confirmRemove": "Supprimer",
+    "removed": "Compte supprimé.",
+    "errors": {
+      "load": "Impossible de charger les comptes de paiement.",
+      "primary": "Impossible de changer le compte principal.",
+      "remove": "Impossible de supprimer le compte.",
+      "number": "Impossible d'afficher le numéro.",
+      "history": "Impossible de charger l'historique.",
+      "gone": "Ce compte n'existe plus."
+    }
+  },
+  "aging": {
+    "title": "Ancienneté des dettes",
+    "loading": "Chargement des dettes",
+    "total": "Total dû",
+    "current": "0–30 jours",
+    "days_31_60": "31–60 jours",
+    "days_61_90": "61–90 jours",
+    "days_90_plus": "Plus de 90 jours",
+    "top": "Fournisseurs les plus dus",
+    "none": "Rien n'est dû aux fournisseurs."
+  }
+}

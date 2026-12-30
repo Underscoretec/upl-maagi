@@ -1,0 +1,72 @@
+{
+  "title": "Entrées / sorties",
+  "allStatuses": "Tous les statuts",
+  "configureChecklist": "Configurer la liste de contrôle",
+  "configureCharges": "Configurer le barème",
+  "schedule": {
+    "title": "Planifier un état des lieux",
+    "description": "Choisissez le bail, le sens et, si elle est connue, la date.",
+    "lease": "Bail",
+    "leasePlaceholder": "Rechercher par locataire ou bien…",
+    "leasesForbidden": "Vous n’avez pas accès aux baux : impossible de planifier.",
+    "date": "Date prévue",
+    "clearDate": "Effacer la date",
+    "done": "État des lieux planifié.",
+    "validation": {
+      "lease": "Choisissez un bail."
+    },
+    "errors": {
+      "generic": "La planification a échoué. Réessayez.",
+      "network": "Pas de réponse du serveur. Vérifiez la liste avant de réessayer.",
+      "invalid": "Le serveur a refusé ces informations. Vérifiez-les et réessayez.",
+      "forbidden": "Vous n’avez pas le droit de planifier un état des lieux.",
+      "leaseGone": "Ce bail n’existe plus.",
+      "conflict": "Un état des lieux déjà enregistré est en conflit. Vérifiez la liste.",
+      "rateLimited": "Trop de requêtes. Patientez un instant puis réessayez."
+    }
+  },
+  "loading": "Chargement…",
+  "unknownRenter": "Locataire inconnu",
+  "cards": {
+    "label": "Chiffres des entrées et sorties",
+    "moveIns": "Entrées planifiées",
+    "moveOuts": "Sorties planifiées",
+    "inProgress": "En cours",
+    "overdue": "En retard",
+    "completed": "Terminés (30 j)",
+    "viewDetails": "Voir les détails",
+    "viewDetailsOf": "Voir les détails : {label}"
+  },
+  "directions": {
+    "all": "Toutes",
+    "move_in": "Entrée",
+    "move_out": "Sortie"
+  },
+  "statuses": {
+    "scheduled": "Planifié",
+    "in_progress": "En cours",
+    "inspection_done": "Inspection terminée",
+    "completed": "Terminé",
+    "cancelled": "Annulé"
+  },
+  "columns": {
+    "direction": "Sens",
+    "renter": "Locataire",
+    "property": "Bien",
+    "scheduled": "Prévu le",
+    "status": "Statut",
+    "actions": "Action"
+  },
+  "empty": {
+    "title": "Aucun état des lieux",
+    "filtered": "Aucun résultat pour ces filtres",
+    "hint": "Les entrées et sorties planifiées apparaissent ici."
+  },
+  "errors": {
+    "summary": "Impossible de charger les chiffres.",
+    "generic": "Impossible de charger les entrées et sorties.",
+    "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+    "forbidden": "Vous n’avez pas accès aux entrées et sorties.",
+    "rateLimited": "Trop de requêtes. Patientez un instant puis réessayez."
+  }
+}

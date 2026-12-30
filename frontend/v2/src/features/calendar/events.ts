@@ -115,3 +115,23 @@ export function formatWhen(item: CalendarItem, locale: string, allDayLabel: stri
     : format.format(new Date(item.end))
   return `${start} – ${end}`
 }
+
+/**
+ * How long a timed item lasts, in words: "30 min", "60 min", "2 hours".
+ * Empty when all day, without an end, ending before it starts, or a day or more.
+ */
+export function durationLabel(item: CalendarItem, locale: string): string {
+  if (item.allDay || !item.end) return ''
+  const minutes = Math.round((Date.parse(item.end) - Date.parse(item.start)) / 60_000)
+  if (!(minutes > 0 && minutes < 1440)) return ''
+  const unit = (value: number, name: 'hour' | 'minute') =>
+    new Intl.NumberFormat(locale, {
+      style: 'unit',
+      unit: name,
+      unitDisplay: name === 'hour' ? 'long' : 'short',
+    }).format(value)
+  if (minutes < 120) return unit(minutes, 'minute')
+  const rest = minutes % 60
+  const hours = unit(Math.floor(minutes / 60), 'hour')
+  return rest ? `${hours} ${unit(rest, 'minute')}` : hours
+}

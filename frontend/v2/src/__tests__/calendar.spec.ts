@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 
 import { REFRESH_TOKEN_KEY } from '../features/auth/store'
-import { fromActivity, fromEvent, inRange } from '../features/calendar/events'
+import { durationLabel, fromActivity, fromEvent, inRange } from '../features/calendar/events'
 import { emptyEventForm, eventSchema, toEventPayload } from '../features/calendar/schemas'
 import { shiftDate } from '../features/calendar/views'
 import { localDay } from '../features/schedules/dates'
@@ -55,6 +55,25 @@ describe('calendar rules', () => {
     const payload = toEventPayload({ ...form, all_day: true }, 'def-viewing')
     expect(payload.event_start_time).toBe('2027-01-05T00:00:00Z')
     expect(payload.event_end_time).toBe('2027-01-05T00:00:00Z')
+  })
+
+  it('words a length only when there is a sensible one', () => {
+    const item = (end?: string, allDay = false) => ({
+      key: 'k',
+      source: 'event' as const,
+      id: 'e1',
+      title: 'Visit',
+      start: '2027-01-05T10:00:00Z',
+      end,
+      allDay,
+    })
+    expect(durationLabel(item('2027-01-05T11:00:00Z'), 'en')).toBe('60 min')
+    expect(durationLabel(item('2027-01-05T12:00:00Z'), 'en')).toBe('2 hours')
+    expect(durationLabel(item('2027-01-05T12:30:00Z'), 'en')).toBe('2 hours 30 min')
+    expect(durationLabel(item(), 'en')).toBe('')
+    expect(durationLabel(item('2027-01-05T09:00:00Z'), 'en')).toBe('')
+    expect(durationLabel(item('2027-01-07T10:00:00Z'), 'en')).toBe('')
+    expect(durationLabel(item('2027-01-05T11:00:00Z', true), 'en')).toBe('')
   })
 
   it('never skips a month', () => {

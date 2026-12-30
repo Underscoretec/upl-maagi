@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, type Component } from 'vue'
 import { ArrowDownUp } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
@@ -24,6 +24,8 @@ const props = defineProps<{
   label: string
   options: readonly { value: string; label: string }[]
   defaultValue: string
+  /** The arrows of sorting, unless the pill chooses something else ("Group by"). */
+  icon?: Component
 }>()
 
 /** null when the default order applies. */
@@ -51,7 +53,7 @@ const radioValue = computed({
         :active="!!model"
         :aria-label="t('common.filter.summary', { label, value: currentLabel })"
       >
-        <ArrowDownUp class="text-muted-foreground" />
+        <component :is="icon ?? ArrowDownUp" class="text-muted-foreground" aria-hidden="true" />
         <span>{{ t('common.filter.summary', { label, value: currentLabel }) }}</span>
       </ToolbarButton>
     </DropdownMenuTrigger>

@@ -54,8 +54,12 @@ const props = defineProps<{
   payeeType: PayeeType
   payeeId: string
   payeeName: string
-  currency: string
+  currency?: string
   initialKind: DestinationKind
+  /** Replaces the line under the title, for a use outside a payment. */
+  description?: string
+  /** Start with "Set as primary" ticked (the payee's first account). */
+  initialPrimary?: boolean
 }>()
 const emit = defineEmits<{ created: [destination: PaymentDestination] }>()
 
@@ -63,7 +67,10 @@ const { t, te } = useI18n()
 
 const { values, setFieldValue, handleSubmit, submitCount } = useForm({
   validationSchema: toTypedSchema(destinationFormSchema),
-  initialValues: emptyDestination(props.initialKind, props.payeeName),
+  initialValues: {
+    ...emptyDestination(props.initialKind, props.payeeName),
+    is_primary: !!props.initialPrimary,
+  },
 })
 const validateLive = computed(() => submitCount.value > 0)
 const fields = computed(() => DESTINATION_FIELDS[values.destination_kind ?? 'bank_transfer'])
@@ -119,6 +126,7 @@ const onSubmit = handleSubmit((v) => {
       <DialogHeader>
         <DialogTitle>{{ t('payouts.destination.addNew') }}</DialogTitle>
         <DialogDescription>{{
+          description ??
           t('payouts.destination.addFor', {
             name: payeeName || t(`payouts.payeeTypes.${payeeType}`),
           })

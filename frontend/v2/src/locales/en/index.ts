@@ -14,6 +14,8 @@ import imports from './imports.json'
 import invoices from './invoices.json'
 import leases from './leases.json'
 import ledger from './ledger.json'
+import maintenance from './maintenance.json'
+import moves from './moves.json'
 import nav from './nav.json'
 import notifications from './notifications.json'
 import owners from './owners.json'
@@ -27,6 +29,7 @@ import settings from './settings.json'
 import statements from './statements.json'
 import team from './team.json'
 import theme from './theme.json'
+import vendors from './vendors.json'
 import workspace from './workspace.json'
 
 const en = {
@@ -46,6 +49,8 @@ const en = {
   invoices,
   leases,
   ledger,
+  maintenance,
+  moves,
   nav,
   notifications,
   owners,
@@ -59,6 +64,7 @@ const en = {
   statements,
   team,
   theme,
+  vendors,
   workspace,
 }
 

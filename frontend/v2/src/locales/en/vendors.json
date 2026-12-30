@@ -1,0 +1,156 @@
+{
+  "list": {
+    "title": "Vendors",
+    "search": "Search vendors",
+    "searchPlaceholder": "Search by name",
+    "kind": "Type",
+    "allKinds": "All types",
+    "status": "Status",
+    "allStatuses": "All statuses",
+    "loading": "Loading vendors",
+    "columns": {
+      "name": "Name",
+      "kind": "Type",
+      "contact": "Contact",
+      "status": "Status",
+      "created": "Created on",
+      "action": "Action"
+    },
+    "empty": {
+      "title": "No vendors yet",
+      "hint": "Vendors appear here once they are added.",
+      "filtered": "No vendor matches this search."
+    },
+    "errors": {
+      "generic": "Vendors could not be loaded.",
+      "network": "No connection to the server. Try again.",
+      "forbidden": "You do not have access to vendors.",
+      "rateLimited": "Too many requests. Wait a moment and try again."
+    },
+    "add": "Add Vendor",
+    "view": "View {name}"
+  },
+  "kinds": {
+    "utility": "Utility",
+    "insurer": "Insurer",
+    "tax_authority": "Tax authority",
+    "software": "Software",
+    "professional_services": "Professional services",
+    "landlord": "Landlord",
+    "hoa": "Homeowners' association",
+    "other": "Other",
+    "contractor": "Contractor"
+  },
+  "statuses": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "suspended": "Suspended",
+    "blacklisted": "Blacklisted"
+  },
+  "form": {
+    "title": "Add Vendor",
+    "description": "Add a supplier your agency pays.",
+    "name": "Display Name",
+    "namePlaceholder": "Enter name",
+    "kind": "Vendor Type",
+    "kindPlaceholder": "Select vendor type",
+    "email": "Email",
+    "emailPlaceholder": "Enter email",
+    "create": "Create",
+    "created": "Vendor added.",
+    "errors": {
+      "generic": "The vendor could not be added.",
+      "network": "No connection to the server. Try again.",
+      "forbidden": "You are not allowed to add vendors.",
+      "conflict": "The server does not allow this vendor. Contractors are added in the maintenance module.",
+      "validation": "Check the values and try again."
+    }
+  },
+  "validation": {
+    "nameRequired": "Enter a name.",
+    "nameTooLong": "Use 255 characters or fewer.",
+    "kindRequired": "Choose a vendor type.",
+    "email": "Enter a valid email address."
+  },
+  "detail": {
+    "title": "Vendor",
+    "back": "Back",
+    "loading": "Loading vendor",
+    "tabs": {
+      "label": "Vendor sections",
+      "overview": "Overview",
+      "account": "Account balance",
+      "accounts": "Payment accounts",
+      "expenses": "Expenses"
+    },
+    "sections": {
+      "details": "Details",
+      "bank": "Bank details"
+    },
+    "noBank": "No bank details on this vendor.",
+    "fields": {
+      "email": "Email",
+      "phone": "Phone",
+      "taxId": "Tax ID",
+      "paymentTerms": "Payment terms",
+      "notes": "Notes",
+      "bankName": "Bank",
+      "accountHolder": "Account holder",
+      "accountNumber": "Account number",
+      "iban": "IBAN",
+      "swift": "SWIFT code",
+      "routing": "Routing code"
+    },
+    "balance": "Outstanding balance",
+    "currency": "Currency",
+    "accountStatus": "Account status",
+    "noExpenses": "No expenses for this vendor yet",
+    "errors": {
+      "vendor": "The vendor could not be loaded.",
+      "account": "The balance could not be loaded.",
+      "expenses": "The expenses could not be loaded.",
+      "network": "No connection to the server. Try again.",
+      "forbidden": "You do not have access to this.",
+      "notFound": "This vendor does not exist.",
+      "noAccount": "This vendor has no account.",
+      "aging": "The payables could not be loaded."
+    }
+  },
+  "accounts": {
+    "hint": "Where this vendor is paid. Payouts picks the primary account first.",
+    "add": "Add account",
+    "addFor": "For {name}. Saved to their payment accounts.",
+    "empty": "No payment account yet",
+    "emptyHint": "Add a bank or Mobile Money account to pay this vendor.",
+    "makePrimary": "Make primary",
+    "primarySet": "Primary account changed.",
+    "show": "Show the number of {name}",
+    "hide": "Hide the number of {name}",
+    "history": "History of {name}",
+    "remove": "Remove {name}",
+    "removeTitle": "Remove this payment account?",
+    "removeText": "{name} will no longer be offered for payments. Past payments keep their copy.",
+    "removePrimary": "{name} is the primary account. After removing it, choose another one for payments.",
+    "confirmRemove": "Remove",
+    "removed": "Account removed.",
+    "errors": {
+      "load": "Payment accounts could not be loaded.",
+      "primary": "The primary account could not be changed.",
+      "remove": "The account could not be removed.",
+      "number": "The number could not be shown.",
+      "history": "The history could not be loaded.",
+      "gone": "This account no longer exists."
+    }
+  },
+  "aging": {
+    "title": "Payables ageing",
+    "loading": "Loading payables",
+    "total": "Total owed",
+    "current": "0–30 days",
+    "days_31_60": "31–60 days",
+    "days_61_90": "61–90 days",
+    "days_90_plus": "Over 90 days",
+    "top": "Top vendors owed",
+    "none": "Nothing is owed to vendors."
+  }
+}

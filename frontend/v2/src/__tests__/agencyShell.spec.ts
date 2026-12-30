@@ -91,17 +91,25 @@ describe('agency menu', () => {
         (s.pages ?? (s.page ? [s.page] : [])).map((page) => page.id),
       )
     const all = pages(['*:*'])
-    for (const id of ['sales', 'taxCenter', 'documents', 'maintenance', 'vendors', 'performance']) {
+    for (const id of ['sales', 'taxCenter', 'documents', 'performance']) {
       expect(all).not.toContain(id)
     }
     expect(all).toEqual(expect.arrayContaining(['prospects', 'leases', 'renters', 'ledger']))
     const operations = visibleNav(AGENCY_NAV, () => true).find((s) => s.id === 'operations')
-    expect(operations?.pages?.map((p) => p.id)).toEqual(['schedules', 'calendar', 'team'])
+    expect(operations?.pages?.map((p) => p.id)).toEqual([
+      'maintenance',
+      'maintenanceRequests',
+      'moves',
+      'vendors',
+      'schedules',
+      'calendar',
+      'team',
+    ])
 
     agencyUser(['*:*'])
     const { wrapper } = await mountAt('/en/agency')
     const text = menuText(wrapper)
-    for (const label of ['Sales', 'Tax', 'Documents', 'Maintenance', 'Vendors']) {
+    for (const label of ['Sales', 'Tax', 'Documents']) {
       expect(text).not.toContain(label)
     }
   })

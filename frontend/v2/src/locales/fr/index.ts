@@ -15,6 +15,8 @@ import imports from './imports.json'
 import invoices from './invoices.json'
 import leases from './leases.json'
 import ledger from './ledger.json'
+import maintenance from './maintenance.json'
+import moves from './moves.json'
 import nav from './nav.json'
 import notifications from './notifications.json'
 import owners from './owners.json'
@@ -28,6 +30,7 @@ import settings from './settings.json'
 import statements from './statements.json'
 import team from './team.json'
 import theme from './theme.json'
+import vendors from './vendors.json'
 import workspace from './workspace.json'
 
 // Typed against English: a missing or misspelled key fails `npm run type-check`.
@@ -48,6 +51,8 @@ const fr: MessageSchema = {
   invoices,
   leases,
   ledger,
+  maintenance,
+  moves,
   nav,
   notifications,
   owners,
@@ -61,6 +66,7 @@ const fr: MessageSchema = {
   statements,
   team,
   theme,
+  vendors,
   workspace,
 }
 

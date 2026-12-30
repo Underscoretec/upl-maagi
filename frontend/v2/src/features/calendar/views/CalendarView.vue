@@ -104,69 +104,17 @@ const picked = shallowRef<CalendarItem | null>(null)
     <LeasingTabs v-if="leasing" />
 
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2">
-        <h2
-          class="mr-2 min-w-48 text-xl font-semibold tracking-tight first-letter:uppercase"
-          aria-live="polite"
-        >
-          {{ title }}
-        </h2>
-        <Button
-          variant="outline"
-          size="icon"
-          shape="pill"
-          :aria-label="t('calendar.toolbar.previous')"
-          data-testid="calendar-previous"
-          @click="show({ date: shiftDate(date, view, -1) })"
-        >
-          <ChevronLeft />
-        </Button>
-        <Button variant="outline" shape="pill" @click="show({ date: localDay(new Date()) })">
-          {{ t('calendar.toolbar.today') }}
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          shape="pill"
-          :aria-label="t('calendar.toolbar.next')"
-          data-testid="calendar-next"
-          @click="show({ date: shiftDate(date, view, 1) })"
-        >
-          <ChevronRight />
-        </Button>
-        <Spinner v-if="fetching" />
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <FilterPill
-          :model-value="type"
-          :label="t('calendar.filter.type')"
-          :options="typeOptions"
-          data-testid="calendar-type"
-          @update:model-value="show({ type: $event ?? undefined })"
-        />
-        <ToggleGroup
-          type="single"
-          :spacing="1"
-          class="rounded-(--radius-button) bg-tab-bar p-1"
-          :model-value="view"
-          :aria-label="t('calendar.toolbar.view')"
-          @update:model-value="$event && show({ view: String($event) })"
-        >
-          <ToggleGroupItem
-            v-for="name in CALENDAR_VIEWS"
-            :key="name"
-            :value="name"
-            class="h-7 rounded-(--radius-button) px-3 text-muted-foreground data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-sm"
-            :data-testid="`calendar-view-${name}`"
-          >
-            {{ t(`calendar.views.${name}`) }}
-          </ToggleGroupItem>
-        </ToggleGroup>
-        <Button shape="pill" data-testid="new-event" @click="creating = {}">
-          <Plus />
-          {{ t('calendar.new') }}
-        </Button>
-      </div>
+      <FilterPill
+        :model-value="type"
+        :label="t('calendar.filter.type')"
+        :options="typeOptions"
+        data-testid="calendar-type"
+        @update:model-value="show({ type: $event ?? undefined })"
+      />
+      <Button shape="pill" data-testid="new-event" @click="creating = {}">
+        <Plus />
+        {{ t('calendar.new') }}
+      </Button>
     </div>
 
     <Alert
@@ -189,14 +137,71 @@ const picked = shallowRef<CalendarItem | null>(null)
 
     <div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <Card class="min-w-0 gap-0 overflow-hidden py-0">
-        <CalendarBoard
-          :items="items"
-          :view="view"
-          :date="date"
-          @range="onRange"
-          @pick-day="(day) => (creating = { day })"
-          @pick-item="(item) => (picked = item)"
-        />
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b p-3 sm:p-4">
+          <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 max-sm:w-full">
+            <h2
+              class="min-w-40 text-lg font-semibold tracking-tight first-letter:uppercase max-sm:flex-1 sm:text-xl"
+              aria-live="polite"
+            >
+              {{ title }}
+            </h2>
+            <div class="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="icon"
+                shape="pill"
+                :aria-label="t('calendar.toolbar.previous')"
+                data-testid="calendar-previous"
+                @click="show({ date: shiftDate(date, view, -1) })"
+              >
+                <ChevronLeft />
+              </Button>
+              <Button variant="outline" shape="pill" @click="show({ date: localDay(new Date()) })">
+                {{ t('calendar.toolbar.today') }}
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                shape="pill"
+                :aria-label="t('calendar.toolbar.next')"
+                data-testid="calendar-next"
+                @click="show({ date: shiftDate(date, view, 1) })"
+              >
+                <ChevronRight />
+              </Button>
+            </div>
+            <Spinner v-if="fetching" />
+          </div>
+          <ToggleGroup
+            type="single"
+            :spacing="1"
+            class="rounded-(--radius-button) bg-tab-bar p-1 max-sm:w-full"
+            :model-value="view"
+            :aria-label="t('calendar.toolbar.view')"
+            @update:model-value="$event && show({ view: String($event) })"
+          >
+            <ToggleGroupItem
+              v-for="name in CALENDAR_VIEWS"
+              :key="name"
+              :value="name"
+              class="h-9 rounded-(--radius-button) px-4 text-muted-foreground data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-sm max-sm:flex-1 max-sm:px-2"
+              :data-testid="`calendar-view-${name}`"
+            >
+              {{ t(`calendar.views.${name}`) }}
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+        <!-- The list runs edge to edge; the grids sit inside a margin. -->
+        <div :class="view === 'listMonth' ? '' : 'p-1.5 sm:p-4'">
+          <CalendarBoard
+            :items="items"
+            :view="view"
+            :date="date"
+            @range="onRange"
+            @pick-day="(day) => (creating = { day })"
+            @pick-item="(item) => (picked = item)"
+          />
+        </div>
         <ul
           class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-4 py-2.5 text-xs text-muted-foreground"
         >
