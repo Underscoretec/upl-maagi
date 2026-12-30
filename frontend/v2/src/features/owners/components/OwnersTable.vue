@@ -3,8 +3,6 @@ import { computed } from 'vue'
 import { Eye, Pencil } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
-import CopyChip from '@/components/CopyChip.vue'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -17,23 +15,27 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useAuthStore } from '@/features/auth/store'
-import { formatNumber } from '@/lib/format'
-import { formatPhone } from '@/lib/phone'
-import { OWNER_COLUMNS } from '../columns'
-import { initials, ownerDisplayName, statusVariant, typeVariant } from '../display'
+import type { OwnerColumn } from '../columns'
+import { ownerDisplayName } from '../display'
 import type { ApiOwner } from '../types'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import OwnerRowMenu from './OwnerRowMenu.vue'
+import OwnerTableCell from './OwnerTableCell.vue'
 
 const props = defineProps<{
   owners: ApiOwner[]
+  /** The columns shown, in order (the name first). */
+  columns: OwnerColumn[]
   /** First load: skeleton rows instead of owners. */
   loading?: boolean
+  /** The user may activate and deactivate owners (owners:approve). */
+  canChangeStatus?: boolean
 }>()
+const emit = defineEmits<{ status: [owner: ApiOwner, status: 'active' | 'inactive'] }>()
 
 /** Ids of the checked rows (for bulk actions). */
 const selected = defineModel<string[]>('selected', { default: () => [] })
 
-const { t, te, locale } = useI18n()
+const { t } = useI18n()
 const auth = useAuthStore()
 const canEdit = computed(() => auth.can('owners:write'))
 
@@ -62,10 +64,6 @@ function toggleRow(id: string, checked: boolean | 'indeterminate') {
   selected.value =
     checked === true ? [...selected.value, id] : selected.value.filter((value) => value !== id)
 }
-
-/** A label for a known enum value, or the raw value for one the app does not know yet. */
-const label = (group: 'types' | 'statuses', value: string) =>
-  te(`owners.${group}.${value}`) ? t(`owners.${group}.${value}`) : value
 </script>
 
 <template>
@@ -81,10 +79,15 @@ const label = (group: 'types' | 'statuses', value: string) =>
               @update:model-value="toggleAll"
             />
           </TableHead>
-          <TableHead v-for="column in OWNER_COLUMNS" :key="column" class="text-muted-foreground">
+          <TableHead
+            v-for="column in columns"
+            :key="column"
+            class="text-muted-foreground"
+            :data-testid="`owner-col-${column}`"
+          >
             {{ t(`owners.columns.${column}`) }}
           </TableHead>
-          <TableHead class="w-24"
+          <TableHead class="w-32"
             ><span class="sr-only">{{ t('owners.table.actions') }}</span></TableHead
           >
         </TableRow>
@@ -93,7 +96,7 @@ const label = (group: 'types' | 'statuses', value: string) =>
       <TableBody v-if="loading">
         <TableRow v-for="n in 6" :key="n" data-testid="owner-row-skeleton">
           <TableCell class="pl-4"><Skeleton class="size-4" /></TableCell>
-          <TableCell v-for="column in OWNER_COLUMNS" :key="column">
+          <TableCell v-for="column in columns" :key="column">
             <div v-if="column === 'name'" class="flex items-center gap-3">
               <Skeleton class="size-9" />
               <div class="grid gap-1.5">
@@ -121,47 +124,8 @@ const label = (group: 'types' | 'statuses', value: string) =>
             />
           </TableCell>
 
-          <TableCell v-for="column in OWNER_COLUMNS" :key="column">
-            <div v-if="column === 'name'" class="flex min-w-48 items-center gap-3">
-              <Avatar class="size-9 rounded-md after:rounded-md" aria-hidden="true"
-                ><AvatarFallback
-                  class="rounded-md bg-background text-xs font-semibold text-foreground"
-                  >{{ initials(row.name) }}</AvatarFallback
-                ></Avatar
-              >
-              <div class="grid min-w-0">
-                <!-- The name opens the owner, like the reference of an engagement. -->
-                <RouterLink
-                  :to="{ name: 'agency.owners.detail', params: { id: row.owner.id } }"
-                  class="max-w-52 truncate rounded-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                  :title="row.name"
-                  data-testid="owner-name-link"
-                  >{{ row.name }}</RouterLink
-                >
-                <span
-                  class="max-w-52 truncate text-xs text-muted-foreground"
-                  :title="row.owner.email"
-                >
-                  {{ row.owner.email }}
-                </span>
-              </div>
-            </div>
-            <template v-else-if="column === 'code'">
-              <CopyChip v-if="row.owner.owner_code" :value="row.owner.owner_code" />
-              <span v-else class="text-muted-foreground">—</span>
-            </template>
-            <Badge v-else-if="column === 'type'" :variant="typeVariant(row.owner.owner_type)">
-              {{ label('types', row.owner.owner_type) }}
-            </Badge>
-            <span v-else-if="column === 'phone'" class="whitespace-nowrap tabular-nums">
-              {{ row.owner.phone ? formatPhone(row.owner.phone) : '—' }}
-            </span>
-            <span v-else-if="column === 'properties'" class="tabular-nums">
-              {{ formatNumber(row.owner.properties_count ?? 0, locale) }}
-            </span>
-            <Badge v-else-if="column === 'status'" :variant="statusVariant(row.owner.status)">
-              {{ label('statuses', row.owner.status) }}
-            </Badge>
+          <TableCell v-for="column in columns" :key="column">
+            <OwnerTableCell :owner="row.owner" :name="row.name" :column="column" />
           </TableCell>
 
           <TableCell>
@@ -193,6 +157,12 @@ const label = (group: 'types' | 'statuses', value: string) =>
                   <Eye />
                 </RouterLink>
               </Button>
+              <OwnerRowMenu
+                :owner="row.owner"
+                :name="row.name"
+                :can-change-status="!!canChangeStatus"
+                @status="emit('status', row.owner, $event)"
+              />
             </div>
           </TableCell>
         </TableRow>

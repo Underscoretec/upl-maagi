@@ -18,7 +18,37 @@
     "type": "Type de propriétaire",
     "contactPerson": "Personne de contact",
     "search": "Rechercher des propriétaires",
-    "searchPlaceholder": "Nom, email ou identifiant"
+    "searchPlaceholder": "Nom, email ou identifiant",
+    "contact": "Contact",
+    "contactName": "Contact nommé",
+    "properties": "Biens",
+    "engagement": "Mandat",
+    "payoutAccount": "Compte de versement",
+    "documents": "Pièces d'identité",
+    "sort": "Trier",
+    "options": {
+      "contact": {
+        "assigned": "Avec contact",
+        "missing": "Sans contact"
+      },
+      "properties": {
+        "with": "Avec des biens",
+        "without": "Sans bien"
+      },
+      "engagement": {
+        "rental": "Location",
+        "sales": "Vente",
+        "none": "Aucun mandat actif"
+      },
+      "payoutAccount": {
+        "configured": "Configuré",
+        "missing": "Manquant"
+      },
+      "documents": {
+        "complete": "Fournies",
+        "incomplete": "Manquantes"
+      }
+    }
   },
   "actions": {
     "bulk": "Actions groupées",
@@ -26,24 +56,35 @@
     "changeStatus": "Changer le statut",
     "add": "Ajouter un propriétaire",
     "addOne": "Nouveau propriétaire",
-    "import": "Importer des propriétaires"
+    "import": "Importer des propriétaires",
+    "exportSelected": "Exporter les propriétaires sélectionnés",
+    "assignContact": "Attribuer un contact",
+    "addToGroup": "Ajouter à un groupe"
   },
   "columns": {
     "name": "Nom",
     "code": "ID",
     "type": "Type",
     "phone": "Téléphone",
-    "contact": "Personne de contact",
+    "contact": "Contact",
     "manager": "Gestionnaire",
     "properties": "Biens",
-    "status": "Statut"
+    "status": "Statut",
+    "engagements": "Mandats",
+    "payout": "Compte de versement",
+    "created": "Ajouté le"
   },
   "table": {
     "selectAll": "Sélectionner tous les propriétaires de la page",
     "select": "Sélectionner {name}",
     "actions": "Actions",
     "edit": "Modifier {name}",
-    "view": "Voir {name}"
+    "view": "Voir {name}",
+    "more": "Autres actions pour {name}",
+    "ownContact": "Son propre contact",
+    "noContact": "Aucun contact",
+    "payoutSet": "Configuré",
+    "payoutMissing": "Manquant"
   },
   "salutations": {
     "mr": "M.",
@@ -82,7 +123,62 @@
     "forbidden": "Vous n'avez pas accès aux propriétaires."
   },
   "groups": {
-    "comingSoon": "Les groupes de propriétaires apparaîtront ici."
+    "create": "Créer un groupe",
+    "edit": "Modifier le groupe",
+    "save": "Enregistrer",
+    "close": "Fermer",
+    "archive": "Archiver",
+    "loading": "Chargement…",
+    "dialogHint": "Les groupes réunissent des propriétaires suivis ensemble, par exemple par quartier ou par gestionnaire.",
+    "name": "Nom",
+    "description": "Description",
+    "type": "Type",
+    "members": "Membres",
+    "search": "Rechercher un groupe",
+    "system": "Système",
+    "noDescription": "Aucune description.",
+    "types": {
+      "manual": "Manuel",
+      "rule_based": "Par règles",
+      "hybrid": "Mixte"
+    },
+    "memberCount": "{n} membre | {n} membres",
+    "emptyTitle": "Aucun groupe de propriétaires",
+    "emptyHint": "Créez un groupe pour réunir des propriétaires suivis ensemble.",
+    "noMatchTitle": "Aucun groupe ne correspond",
+    "noMatchHint": "Essayez un autre nom, ou effacez la recherche.",
+    "created": "Groupe {name} créé.",
+    "saved": "Groupe {name} enregistré.",
+    "archived": "Groupe {name} archivé.",
+    "archiveTitle": "Archiver ce groupe ?",
+    "archiveBody": "{name} ne sera plus affiché. Ses propriétaires ne sont pas modifiés.",
+    "addMembers": "Ajouter des propriétaires",
+    "searchOwners": "Rechercher par nom, e-mail ou identifiant",
+    "unstage": "Retirer {name} de la sélection",
+    "addCount": "Ajouter {n} propriétaire | Ajouter {n} propriétaires",
+    "membersAdded": "{n} propriétaire ajouté. | {n} propriétaires ajoutés.",
+    "membersTitle": "Membres ({n})",
+    "noMembers": "Aucun membre. Recherchez ci-dessus pour ajouter des propriétaires.",
+    "remove": "Retirer {name} du groupe",
+    "removeShort": "Retirer",
+    "memberRemoved": "{name} retiré du groupe.",
+    "addToGroup": "Ajouter à un groupe",
+    "addToGroupHint": "Choisissez le groupe du propriétaire sélectionné. | Choisissez le groupe des {n} propriétaires sélectionnés.",
+    "group": "Groupe",
+    "add": "Ajouter",
+    "noGroupsYet": "Il n'y a encore aucun groupe. Créez-en un dans l'onglet Groupes de propriétaires.",
+    "addedTo": "{n} propriétaire ajouté à {name}. | {n} propriétaires ajoutés à {name}.",
+    "alreadyIn": "{n} propriétaire était déjà dans {name}. | {n} propriétaires étaient déjà dans {name}.",
+    "errors": {
+      "nameRequired": "Saisissez un nom pour le groupe.",
+      "saveFailed": "Le groupe n'a pas pu être enregistré. Réessayez.",
+      "load": "Les groupes n'ont pas pu être chargés.",
+      "loadOne": "Ce groupe n'a pas pu être chargé.",
+      "addFailed": "Les propriétaires n'ont pas pu être ajoutés au groupe. Réessayez.",
+      "removeFailed": "{name} n'a pas pu être retiré du groupe.",
+      "archiveFailed": "Le groupe {name} n'a pas pu être archivé.",
+      "groupRequired": "Choisissez un groupe."
+    }
   },
   "form": {
     "sections": {
@@ -175,7 +271,9 @@
     "submit": "Enregistrer",
     "submitting": "Enregistrement…",
     "loadError": "Impossible de charger le propriétaire.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "saved": "Les informations de {name} sont enregistrées.",
+    "legacyAddress": "Ce propriétaire n'a qu'une adresse à l'ancien format. Elle est reprise ci-dessous comme adresse postale et sera enregistrée ainsi."
   },
   "validation": {
     "typeRequired": "Choisissez un type de propriétaire.",
@@ -1086,5 +1184,332 @@
       "referenceRequired": "Saisissez la référence bancaire.",
       "reasonRequired": "Indiquez pourquoi."
     }
+  },
+  "wizard": {
+    "progress": "Progression",
+    "back": "Retour",
+    "continue": "Continuer",
+    "create": "Créer le propriétaire",
+    "createAndInvite": "Créer et inviter le propriétaire",
+    "optional": "facultatif",
+    "steps": {
+      "details": "Détails du propriétaire",
+      "documents": "Documents et fiscalité",
+      "review": "Vérification et accès"
+    },
+    "type": {
+      "title": "Type de propriétaire",
+      "more": "Autres types",
+      "moreLabel": "Autres types de propriétaire"
+    },
+    "fields": {
+      "salutation": "Civilité"
+    },
+    "person": {
+      "title": "Informations personnelles",
+      "subtitle": "Informations de base sur le propriétaire."
+    },
+    "designated": {
+      "title": "Contact désigné",
+      "name": "Nom complet du contact",
+      "hint": "Une personne qui agit pour le propriétaire au quotidien, si ce n'est pas lui."
+    },
+    "company": {
+      "title": "Informations de la société",
+      "subtitle": "Saisissez les informations légales et les coordonnées.",
+      "displayName": "Nom commercial",
+      "displayNameHint": "Affiché dans les listes s'il diffère de la dénomination sociale.",
+      "legalForm": "Forme juridique",
+      "email": "E-mail de la société"
+    },
+    "representative": {
+      "title": "Représentant légal",
+      "subtitle": "Signe pour le propriétaire et figure sur les documents.",
+      "name": "Nom complet",
+      "capacity": "Qualité"
+    },
+    "estate": {
+      "title": "Succession",
+      "subtitle": "Nommez la succession et la personne qui représente les héritiers.",
+      "label": "Intitulé de la succession",
+      "labelPlaceholder": "ex. Ayants droit de feu Suresh Nair",
+      "fillFromDeceased": "Remplir l'intitulé avec le nom du défunt",
+      "labelTemplate": "Ayants droit de feu {name}",
+      "representative": "Représentant",
+      "representativeHint": "Le représentant des héritiers : reçoit le courrier et les versements de la succession une fois vérifié.",
+      "representativeEmail": "E-mail du représentant",
+      "deceasedTitle": "Défunt",
+      "deceasedSubtitle": "Vous pourrez compléter ces informations plus tard depuis la fiche du propriétaire.",
+      "deceasedName": "Nom complet du défunt",
+      "deathDate": "Date du décès",
+      "heirCount": "Nombre d'héritiers"
+    },
+    "contact": {
+      "title": "Coordonnées",
+      "subtitle": "Comment joindre le propriétaire.",
+      "addPhone": "Ajouter un autre téléphone"
+    },
+    "address": {
+      "title": "Adresse postale",
+      "subtitle": "Où envoyer les courriers et les relevés.",
+      "later": "Renseigner l'adresse postale plus tard",
+      "laterNote": "L'adresse restera en attente jusqu'à ce qu'elle soit ajoutée.",
+      "kind": "Type d'adresse",
+      "poBox": "Boîte postale",
+      "line1": "Rue et numéro",
+      "line2": "Complément d'adresse",
+      "locality": "Ville ou commune",
+      "region": "Région",
+      "postalCode": "Code postal"
+    },
+    "duplicates": {
+      "title": "Propriétaire peut-être déjà enregistré",
+      "email": "Un propriétaire de votre agence utilise déjà cette adresse e-mail.",
+      "phone": "Un propriétaire de votre agence utilise déjà ce numéro de téléphone.",
+      "open": "Ouvrir {name}",
+      "newTab": "(s'ouvre dans un nouvel onglet)",
+      "note": "Un contact partagé ne suffit pas à fusionner deux propriétaires. Vous pouvez continuer."
+    },
+    "documents": {
+      "profile": {
+        "person": "Profil fiscal de la personne",
+        "organization": "Profil fiscal de l'organisation",
+        "estate": "Profil fiscal de la succession"
+      },
+      "taxHint": "Facultatif. Laissez vide s'il n'est pas encore connu.",
+      "estateNote": "Les informations fiscales de la succession sont distinctes de la pièce d'identité du représentant. Laissez-les vides tant qu'elles ne sont pas connues.",
+      "idTitle": "Pièce d'identité du représentant",
+      "idTitlePerson": "Pièce d'identité",
+      "idSubtitle": "Facultatif. Les numéros sont chiffrés et affichés masqués.",
+      "idFor": "Enregistrez une pièce d'identité pour {name}.",
+      "representativeFallback": "le représentant",
+      "docType": "Type de pièce",
+      "docNumber": "Numéro de la pièce",
+      "addDocument": "Ajouter une autre pièce",
+      "removeDocument": "Retirer cette pièce",
+      "privacy": "Vous pourrez ajouter ou modifier les pièces plus tard depuis la fiche du propriétaire.",
+      "taxHintCurrent": "Le numéro actuel se termine par {last4}. Laissez vide pour le garder, ou saisissez-en un nouveau pour le remplacer."
+    },
+    "preview": {
+      "title": "Aperçu du propriétaire",
+      "subtitle": "Un résumé du propriétaire que vous créez.",
+      "documentTitle": "Aperçu des documents",
+      "documentSubtitle": "Comment les documents désignent ce propriétaire.",
+      "summaryTitle": "Résumé du propriétaire",
+      "unnamed": "Nouveau propriétaire",
+      "represented": "{owner}, représentée par {representative}",
+      "mailingLabel": "Étiquette postale",
+      "mailingEmpty": "L'étiquette apparaît une fois l'adresse saisie."
+    },
+    "onboarding": {
+      "title": "Mise en place",
+      "subtitle": "Suivez ce qui reste à compléter.",
+      "bankAccount": "Compte de versement",
+      "portal": "Portail"
+    },
+    "status": {
+      "pending": "En attente",
+      "optional": "Facultatif",
+      "off": "Désactivé",
+      "on": "Activé",
+      "complete": "Complet",
+      "added": "Ajouté"
+    },
+    "review": {
+      "title": "Vérifier le propriétaire",
+      "subtitle": "Vérifiez les informations ci-dessous avant de créer le propriétaire.",
+      "edit": "Modifier",
+      "pending": "En attente",
+      "addressPending": "En attente : à ajouter plus tard",
+      "ofRepresentative": "{document} (représentant)",
+      "bankTitle": "Comptes de versement",
+      "bankHint": "Ajoutez un compte pour activer les versements automatiques.",
+      "preferred": "Préféré",
+      "removeAccount": "Retirer {account}",
+      "estateHold": "Les versements d'une succession sont suspendus tant que le dossier de succession et son représentant ne sont pas vérifiés.",
+      "email": "E-mail",
+      "phone": "Téléphone"
+    },
+    "portal": {
+      "title": "Portail propriétaire",
+      "subtitle": "Donnez au propriétaire accès au portail pour consulter ses biens, ses documents et ses versements.",
+      "invite": "Envoyer une invitation",
+      "offNote": "Aucun e-mail ne sera envoyé. Vous pourrez inviter le propriétaire plus tard.",
+      "recipient": "Destinataire de l'invitation",
+      "recipientHelp": "L'invitation est envoyée à l'e-mail du propriétaire. Corrigez-le ici si besoin.",
+      "afterTitle": "Après la création",
+      "afterBody": "Ajoutez un bien ou rattachez un bien existant depuis la fiche du propriétaire."
+    },
+    "draft": {
+      "save": "Enregistrer le brouillon",
+      "title": "Un propriétaire est en cours de saisie",
+      "body": "Enregistré {when}. Reprenez où vous vous êtes arrêté, ou supprimez-le. Les numéros d'identité et fiscaux ne sont pas conservés dans les brouillons.",
+      "resume": "Reprendre le brouillon",
+      "discard": "Supprimer le brouillon",
+      "saved": "Brouillon enregistré sur cet appareil. Aucune invitation n'a été envoyée.",
+      "saveFailed": "Le brouillon n'a pas pu être enregistré sur cet appareil."
+    },
+    "lost": {
+      "title": "Changer le type de propriétaire ?",
+      "body": "Ce changement supprime ce qui a été saisi pour : {details}. L'e-mail et le téléphone sont conservés.",
+      "confirm": "Changer le type",
+      "person": "la civilité et les noms de la personne",
+      "organization": "le nom de la société ou de l'organisation",
+      "legalForm": "la forme juridique",
+      "representative": "le représentant légal",
+      "designatedContact": "le contact désigné",
+      "identification": "la pièce d'identité",
+      "deceased": "les informations sur le défunt"
+    },
+    "errors": {
+      "heirCount": "Saisissez un nombre entier de 1 à 999",
+      "deathDateFuture": "La date du décès ne peut pas être dans le futur",
+      "successionFailed": "Propriétaire créé, mais les informations sur le défunt n'ont pas pu être enregistrées. Ajoutez-les depuis la fiche du propriétaire.",
+      "bankPartial": "Propriétaire créé, mais {count} compte(s) de versement n'ont pas pu être enregistrés. Ajoutez-les depuis la fiche du propriétaire."
+    }
+  },
+  "succession": {
+    "title": "Succession",
+    "subtitle": "La succession d'un propriétaire décédé et ses héritiers.",
+    "status": {
+      "pending": "En attente",
+      "verified": "Vérifiée",
+      "disputed": "Contestée"
+    },
+    "deceased": "Défunt",
+    "deathDate": "Date du décès",
+    "reportedOn": "Déclarée le",
+    "heirCount": "Nombre d'héritiers",
+    "notes": "Notes",
+    "notRecorded": "Non renseigné",
+    "edit": "Modifier les informations",
+    "verify": "Vérifier",
+    "dispute": "Contester",
+    "reopen": "Rouvrir",
+    "confirm": {
+      "verify": "Marquer cette succession comme vérifiée ? Les versements sont débloqués une fois son représentant légal vérifié aussi.",
+      "dispute": "Marquer cette succession comme contestée ? Les versements restent bloqués.",
+      "reopen": "Rouvrir cette succession pour examen ? Les versements sont de nouveau bloqués."
+    },
+    "updated": "Succession mise à jour.",
+    "saved": "Succession enregistrée.",
+    "loadError": "La succession n'a pas pu être chargée.",
+    "held": {
+      "title": "Les versements à ce propriétaire sont bloqués",
+      "succession_not_verified": "Les versements restent bloqués jusqu'à la vérification de la succession.",
+      "representative_not_verified": "Les versements restent bloqués jusqu'à la vérification du représentant légal.",
+      "goToRepresentatives": "Aller aux représentants"
+    },
+    "form": {
+      "title": "Informations de la succession",
+      "salutation": "Civilité",
+      "deceasedName": "Nom du défunt",
+      "deathDate": "Date du décès",
+      "reportedOn": "Déclarée le",
+      "heirCount": "Nombre d'héritiers",
+      "notes": "Notes",
+      "save": "Enregistrer"
+    },
+    "report": {
+      "action": "Déclarer un décès",
+      "title": "Déclarer un décès",
+      "explain": "Déclarer un décès ne change rien d'autre pour ce propriétaire : propriété, bénéficiaire et mandats restent inchangés. Cela ouvre un dossier de succession à examiner.",
+      "save": "Déclarer le décès",
+      "done": "Le décès a été déclaré. Un dossier de succession est ouvert pour examen."
+    },
+    "errors": {
+      "reportedFuture": "La date de déclaration ne peut pas être dans le futur"
+    }
+  },
+  "representatives": {
+    "title": "Représentants",
+    "subtitle": "Les personnes qui agissent pour ce propriétaire.",
+    "empty": "Aucun représentant enregistré.",
+    "add": "Ajouter un représentant",
+    "editTitle": "Modifier le représentant",
+    "edit": "Modifier",
+    "makePrimary": "Définir comme principal",
+    "verify": "Vérifier",
+    "reject": "Rejeter",
+    "remove": "Retirer",
+    "primary": "Principal",
+    "since": "depuis le {date}",
+    "until": "jusqu'au {date}",
+    "roles": {
+      "legal_representative": "Représentant légal / Gérant",
+      "authorized_signatory": "Signataire habilité",
+      "contact": "Contact principal",
+      "payee": "Bénéficiaire des versements"
+    },
+    "status": {
+      "unverified": "Non vérifié",
+      "verified": "Vérifié",
+      "rejected": "Rejeté"
+    },
+    "form": {
+      "role": "Rôle",
+      "capacity": "Qualité",
+      "salutation": "Civilité",
+      "fullName": "Nom complet",
+      "phone": "Téléphone",
+      "email": "E-mail",
+      "primary": "Principal pour ce rôle",
+      "from": "Date de début",
+      "to": "Date de fin",
+      "save": "Enregistrer"
+    },
+    "confirmRemove": "Retirer {name} des représentants de ce propriétaire ?",
+    "saved": "Représentant enregistré.",
+    "removed": "Représentant retiré.",
+    "updated": "Représentant mis à jour.",
+    "loadError": "Impossible de charger les représentants.",
+    "errors": {
+      "nameRequired": "Saisissez le nom complet.",
+      "badRange": "La date de fin doit être égale ou postérieure à la date de début."
+    }
+  },
+  "sort": {
+    "newest": "Plus récents d'abord",
+    "oldest": "Plus anciens d'abord",
+    "name": "Nom A–Z",
+    "type": "Type",
+    "status": "Statut"
+  },
+  "rowMenu": {
+    "properties": "Biens",
+    "statements": "Relevés"
+  },
+  "engagementKinds": {
+    "rental": "Location",
+    "tax": "Fiscal",
+    "sales": "Vente"
+  },
+  "columnsMenu": {
+    "title": "Colonnes",
+    "hint": "Choisissez les colonnes affichées et leur ordre. Enregistré pour vous sur ce navigateur.",
+    "up": "Monter {column}",
+    "down": "Descendre {column}",
+    "reset": "Rétablir par défaut"
+  },
+  "exportSelected": {
+    "name": "Nom",
+    "code": "Référence",
+    "type": "Type",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "contact": "Contact",
+    "contactPhone": "Téléphone du contact",
+    "status": "Statut",
+    "done": "{n} propriétaire exporté. | {n} propriétaires exportés."
+  },
+  "assignContact": {
+    "title": "Attribuer un contact",
+    "description": "Cette personne devient le contact principal du propriétaire sélectionné. | Cette personne devient le contact principal des {n} propriétaires sélectionnés.",
+    "name": "Nom complet",
+    "phone": "Téléphone (facultatif)",
+    "save": "Attribuer",
+    "done": "{name} est maintenant le contact de {n} propriétaire. | {name} est maintenant le contact de {n} propriétaires.",
+    "skipped": "{n} propriétaire avait déjà {name} comme contact. | {n} propriétaires avaient déjà {name} comme contact.",
+    "failed": "Le contact n'a pas pu être attribué à {n} propriétaire ; il reste sélectionné. | Le contact n'a pas pu être attribué à {n} propriétaires ; ils restent sélectionnés."
   }
 }

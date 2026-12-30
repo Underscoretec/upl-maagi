@@ -1,19 +1,14 @@
 import {
   BANK_ACCOUNT_TYPES,
-  EMPTY_OWNER,
   type AdvanceFormValues,
   type BankAccountFormInput,
   type BankAccountFormValues,
   type RecoveryPlanFormValues,
   type ExpenseFormValues,
-  type OwnerFormInput,
   type OwnerFormValues,
 } from './schemas'
 import {
   isPersonOwner,
-  OWNER_STATUSES,
-  OWNER_TYPES,
-  type ApiOwner,
   type CreateOwnerAdvancePayload,
   type CreateOwnerBankAccountPayload,
   type CreateRecoveryPlanPayload,
@@ -21,10 +16,7 @@ import {
   type CreateOwnerPayload,
   type OwnerAddress,
   type OwnerBankAccountMasked,
-  type OwnerStatus,
-  type OwnerType,
   type UpdateOwnerBankAccountPayload,
-  type UpdateOwnerPayload,
 } from './types'
 
 const filled = (value: string) => value || undefined
@@ -63,51 +55,6 @@ export function toCreateOwnerPayload(values: OwnerFormValues): CreateOwnerPayloa
     passport_number: filled(values.passport_number),
     tax_id: filled(values.tax_id),
     send_invitation: values.send_invitation,
-  }
-}
-
-/** The edit form's starting values for an owner from GET /owners/{id}. */
-export function ownerToFormValues(owner: ApiOwner): OwnerFormInput {
-  const isOneOf = <T extends string>(list: readonly T[], value: string): value is T =>
-    (list as readonly string[]).includes(value)
-  return {
-    ...EMPTY_OWNER,
-    owner_type: isOneOf<OwnerType>(OWNER_TYPES, owner.owner_type) ? owner.owner_type : 'individual',
-    status: isOneOf<OwnerStatus>(OWNER_STATUSES, owner.status) ? owner.status : 'active',
-    first_name: owner.first_name ?? '',
-    last_name: owner.last_name ?? '',
-    company_name: owner.company_name ?? '',
-    manager_name: owner.manager_name ?? '',
-    email: owner.email ?? '',
-    phone: owner.phone ?? '',
-    secondary_phone: owner.secondary_phone ?? '',
-    street: owner.address?.street ?? '',
-    city: owner.address?.city ?? '',
-    postal_code: owner.address?.postal_code ?? '',
-    country: owner.address?.country ?? '',
-  }
-}
-
-/**
- * The PUT /owners/{id} body: the names for the owner's type, the contact
- * details (an emptied phone is cleared), the address when it has one or had
- * one, and the status only when it changed to one the backend applies.
- */
-export function toUpdateOwnerPayload(values: OwnerFormValues, owner: ApiOwner): UpdateOwnerPayload {
-  const address = addressOf(values)
-  const statusChanged =
-    values.status !== owner.status && (values.status === 'active' || values.status === 'inactive')
-  return {
-    ...namesOf(values),
-    email: values.email,
-    phone: values.phone,
-    secondary_phone: values.secondary_phone,
-    ...(address || owner.address
-      ? {
-          address: address ?? { street: '', city: '', postal_code: '', country: '' },
-        }
-      : {}),
-    ...(statusChanged ? { status: values.status as 'active' | 'inactive' } : {}),
   }
 }
 

@@ -5,12 +5,13 @@ import { downloadBlob } from '@/lib/download'
 import { isApiError } from '@/lib/api'
 import {
   bulkUpdateOwnerStatus,
+  createOwnerRepresentative,
   exportOwnersCsv,
   importOwnersCsv,
   ownerKeys,
   type BulkOwnerStatus,
 } from '../api'
-import type { OwnerListFilters } from '../types'
+import type { ApiOwner, OwnerListFilters } from '../types'
 
 /** The i18n key of a failed export, in the user's words (never the server's). */
 export function exportErrorKey(error: unknown): string {
@@ -101,4 +102,57 @@ export function useOwnerImport() {
       ])
     },
   })
+}
+
+/** What "Assign contact" did: the owners it set, skipped (already that contact) and failed. */
+export interface AssignContactOutcome {
+  assigned: string[]
+  skipped: string[]
+  failed: string[]
+}
+export interface AssignContactInput {
+  salutation: string
+  full_name: string
+  phone: string
+}
+
+/** At most this many requests at once. */
+const ASSIGN_PARALLEL = 4
+
+/**
+ * Makes one person the main contact of each ticked owner (maagi-ui's "Assign
+ * contact"): POST /owners/{id}/representatives with role contact and primary.
+ * An owner whose main contact already has this name is skipped.
+ */
+export async function assignOwnerContact(
+  owners: ApiOwner[],
+  input: AssignContactInput,
+): Promise<AssignContactOutcome> {
+  const wanted = input.full_name.trim().toLowerCase()
+  const outcome: AssignContactOutcome = { assigned: [], skipped: [], failed: [] }
+  const todo = owners.filter((owner) => {
+    const same = (owner.primary_contact?.full_name ?? '').trim().toLowerCase() === wanted
+    if (same) outcome.skipped.push(owner.id)
+    return !same
+  })
+  let next = 0
+  const worker = async () => {
+    while (next < todo.length) {
+      const owner = todo[next++]!
+      try {
+        await createOwnerRepresentative(owner.id, {
+          role: 'contact',
+          full_name: input.full_name.trim(),
+          ...(input.salutation ? { salutation: input.salutation } : {}),
+          ...(input.phone ? { phone: input.phone } : {}),
+          is_primary: true,
+        })
+        outcome.assigned.push(owner.id)
+      } catch {
+        outcome.failed.push(owner.id)
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(ASSIGN_PARALLEL, todo.length) }, worker))
+  return outcome
 }

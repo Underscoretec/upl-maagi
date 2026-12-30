@@ -5,6 +5,13 @@ import { REFRESH_TOKEN_KEY } from '../features/auth/store'
 import { ownerErrorTarget, toCreateOwnerPayload } from '../features/owners/payload'
 import { EMPTY_OWNER } from '../features/owners/schemas'
 import { invitationOutcome, type ApiOwner } from '../features/owners/types'
+import { EMPTY_WIZARD } from '../features/owners/create/schema'
+import {
+  clearedOnTypeChange,
+  detailsLostOnTypeChange,
+  toSuccessionPayload,
+  toWizardOwnerPayload,
+} from '../features/owners/create/wizard'
 import { applyBrand } from '../lib/brand'
 import {
   authResponse,
@@ -115,17 +122,6 @@ async function chooseType(wrapper: VueWrapper, ownerType: string) {
   await settle()
 }
 
-/** Submit and wait until the form is no longer submitting. */
-async function submit(wrapper: VueWrapper) {
-  await wrapper.get('[data-testid="owner-form"]').trigger('submit')
-  await vi.waitFor(() => {
-    const button = wrapper.find('[data-testid="owner-form-submit"]')
-    if (button.exists() && button.attributes('disabled') !== undefined)
-      throw new Error('submitting')
-  })
-  await settle()
-}
-
 describe('owner payload', () => {
   it('sends only the names for the type, active status, and no empty fields', () => {
     expect(
@@ -189,6 +185,131 @@ describe('owner payload', () => {
   })
 })
 
+/** The Côte d'Ivoire lists the wizard reads (GET /settings/ui-schemas/{name}). */
+const CI_SCHEMAS: Handlers = {
+  'GET /settings/ui-schemas/owner_category': ok(CI_OWNER_CATEGORIES),
+  'GET /settings/ui-schemas/business_registration': ok({
+    name: 'business_registration',
+    fields: [{ key: 'legal_form', options: [{ value: 'sarl' }, { value: 'sci' }] }],
+  }),
+  'GET /settings/ui-schemas/representative_capacity': ok({
+    name: 'representative_capacity',
+    fields: [{ key: 'capacity', options: [{ value: 'gerant' }, { value: 'directeur_general' }] }],
+  }),
+  'GET /settings/ui-schemas/postal_address': ok({
+    name: 'postal_address',
+    parties: ['owner', 'renter_organization'],
+    fields: [{ key: 'kind', options: [{ value: 'po_box' }, { value: 'street' }] }],
+  }),
+  'GET /settings/ui-schemas/party_tax_identity': ok({
+    name: 'party_tax_identity',
+    fields: [{ key: 'tax_number', validation: { pattern: '^[0-9]{7} ?[A-Z]$' } }],
+  }),
+}
+
+/** Continue (or create, on the last step) and let validation and requests finish. */
+async function next(wrapper: VueWrapper) {
+  await wrapper.get('[data-testid="owner-form"]').trigger('submit')
+  await settle()
+}
+
+const stepOf = (wrapper: VueWrapper) =>
+  wrapper.get('[data-testid="owner-wizard-step"]').attributes('data-step')
+
+/** Pick a type under "More types". */
+async function chooseMoreType(wrapper: VueWrapper, ownerType: string) {
+  await wrapper.get('[data-testid="owner-type-more"]').trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  document.querySelector<HTMLElement>(`[data-testid="owner-type-${ownerType}"]`)!.click()
+  await settle()
+}
+
+/** Choose an option of a select field by its label. */
+async function pick(wrapper: VueWrapper, name: string, label: string) {
+  // The test DOM has no scrolling, which the select asks for when it opens.
+  Element.prototype.scrollIntoView = () => {}
+  await wrapper.get(`[data-testid="field-${name}"]`).trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+    (el) => el.textContent?.trim() === label,
+  )!
+  option.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  await settle()
+}
+
+const bodyText = () => document.body.textContent ?? ''
+
+describe('owner wizard payloads', () => {
+  it('sends a company with its legal form, representative and postal address', () => {
+    expect(
+      toWizardOwnerPayload({
+        ...EMPTY_WIZARD,
+        owner_type: 'company',
+        first_name: 'left over',
+        company_name: 'Mehta & Sons Realty',
+        display_name: 'Mehta Realty',
+        legal_form: 'sarl',
+        manager_salutation: 'mr',
+        manager_name: 'Rohan Mehta',
+        manager_capacity: 'gerant',
+        email: 'accounts@mehta-sons.example.com',
+        address_kind: 'po_box',
+        address_line1: '01 BP 1234',
+        address_locality: 'Abidjan 01',
+        tax_id: '1234567a',
+      }),
+    ).toEqual({
+      owner_type: 'company',
+      status: 'active',
+      email: 'accounts@mehta-sons.example.com',
+      company_name: 'Mehta & Sons Realty',
+      display_name: 'Mehta Realty',
+      legal_form: 'sarl',
+      manager_name: 'Rohan Mehta',
+      manager_salutation: 'mr',
+      manager_capacity: 'gerant',
+      postal_address: { fields: { kind: 'po_box', line1: '01 BP 1234', locality: 'Abidjan 01' } },
+      tax_id: '1234567A',
+      send_invitation: false,
+    })
+  })
+
+  it('leaves the address out when it is provided later, and names a person without company fields', () => {
+    const body = toWizardOwnerPayload({
+      ...EMPTY_WIZARD,
+      owner_type: 'individual',
+      salutation: 'mrs',
+      first_name: 'Ananya',
+      last_name: 'Iyer',
+      company_name: 'left over',
+      legal_form: 'sarl',
+      email: 'ananya.iyer@example.com',
+      address_line1: '01 BP 99',
+      postal_later: true,
+    })
+    expect(body).toMatchObject({ first_name: 'Ananya', last_name: 'Iyer', salutation: 'mrs' })
+    expect(body).not.toHaveProperty('company_name')
+    expect(body).not.toHaveProperty('legal_form')
+    expect(body).not.toHaveProperty('postal_address')
+  })
+
+  it("sends an estate's deceased details only when given", () => {
+    const estate = { ...EMPTY_WIZARD, owner_type: 'succession' }
+    expect(toSuccessionPayload(estate)).toBeNull()
+    expect(
+      toSuccessionPayload({ ...estate, deceased_salutation: 'mr', deceased_name: 'Suresh Nair', death_date: '2026-03-14', heir_count: '3' }),
+    ).toEqual({ deceased_salutation: 'mr', deceased_name: 'Suresh Nair', death_date: '2026-03-14', heir_count: 3 })
+    expect(toSuccessionPayload({ ...EMPTY_WIZARD, deceased_name: 'Suresh Nair' })).toBeNull()
+  })
+
+  it('says what a type change drops, and keeps the contact details', () => {
+    const person = { ...EMPTY_WIZARD, first_name: 'Ananya', national_id: 'CI0012345', email: 'a@example.com' }
+    expect(detailsLostOnTypeChange(person, 'company')).toEqual(['person', 'identification'])
+    expect(detailsLostOnTypeChange(person, 'individual_enterprise')).toEqual([])
+    expect(clearedOnTypeChange('individual', 'company')).not.toHaveProperty('email')
+  })
+})
+
 describe('new owner page', () => {
   it('opens from the Add owner menu', async () => {
     signedIn()
@@ -205,7 +326,6 @@ describe('new owner page', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="owner-form"]').exists()).toBe(true)
-    // The Owners menu entry stays highlighted on the form.
     expect(wrapper.get('[aria-current="page"]').text()).toContain('Owners')
   })
 
@@ -222,45 +342,66 @@ describe('new owner page', () => {
     expect(wrapper.find('[data-testid="owner-form"]').exists()).toBe(false)
   })
 
-  it('asks for the names and email of an individual before sending anything', async () => {
+  it('asks for the names and email of an individual before going on', async () => {
     const calls = signedIn()
     const { wrapper } = await mountAt('/en/agency/owners/new')
 
-    await submit(wrapper)
+    await next(wrapper)
 
     const text = wrapper.text()
     expect(text).toContain('Enter the first name.')
     expect(text).toContain('Enter the last name.')
     expect(text).toContain('Enter an email address.')
+    expect(stepOf(wrapper)).toBe('details')
     expect(postCalls(calls)).toHaveLength(0)
   })
 
-  it("offers the categories of the agency's country", async () => {
-    signedIn({ 'GET /settings/ui-schemas/owner_category': ok(CI_OWNER_CATEGORIES) })
+  it("shows the usual types as cards and the country's other types under More types", async () => {
+    signedIn(CI_SCHEMAS)
     const { wrapper } = await mountAt('/en/agency/owners/new')
     await settle()
 
-    for (const type of ['individual', 'individual_enterprise', 'succession', 'joint_tenancy'])
+    for (const type of ['individual', 'individual_enterprise', 'company'])
       expect(wrapper.find(`[data-testid="owner-type-${type}"]`).exists()).toBe(true)
+    await wrapper.get('[data-testid="owner-type-more"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    for (const type of ['nonprofit', 'succession', 'joint_tenancy'])
+      expect(document.querySelector(`[data-testid="owner-type-${type}"]`)).not.toBeNull()
     // Côte d'Ivoire has neither: the backend refuses them (invalid_party_category).
-    expect(wrapper.find('[data-testid="owner-type-trust"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="owner-type-partnership"]').exists()).toBe(false)
+    expect(document.querySelector('[data-testid="owner-type-trust"]')).toBeNull()
+    expect(document.querySelector('[data-testid="owner-type-partnership"]')).toBeNull()
   })
 
-  it('asks an estate (succession) for its name and representative', async () => {
-    const calls = signedIn({ 'GET /settings/ui-schemas/owner_category': ok(CI_OWNER_CATEGORIES) })
+  it('asks an estate for its label and representative', async () => {
+    const calls = signedIn(CI_SCHEMAS)
     const { wrapper } = await mountAt('/en/agency/owners/new')
     await settle()
 
-    await chooseType(wrapper, 'succession')
-    expect(wrapper.text()).toContain('Name of the estate')
+    await chooseMoreType(wrapper, 'succession')
+    expect(wrapper.text()).toContain('Estate label')
     expect(wrapper.find('input[name="first_name"]').exists()).toBe(false)
-    await type(wrapper, 'email', 'heirs.dosso@example.com')
-    await submit(wrapper)
+    await type(wrapper, 'email', 'meera.nair@example.com')
+    await next(wrapper)
 
     expect(wrapper.text()).toContain('Enter the name.')
     expect(wrapper.text()).toContain("Enter the representative's name.")
     expect(postCalls(calls)).toHaveLength(0)
+  })
+
+  it("fills an estate's label from the deceased's name", async () => {
+    signedIn(CI_SCHEMAS)
+    const { wrapper } = await mountAt('/en/agency/owners/new')
+    await settle()
+    await chooseMoreType(wrapper, 'succession')
+
+    await type(wrapper, 'deceased_name', 'Suresh Nair')
+    await wrapper.get('[data-testid="owner-estate-fill"]').trigger('click')
+    await settle()
+
+    expect(wrapper.get<HTMLInputElement>('input[name="company_name"]').element.value).toBe(
+      'Estate of the late Suresh Nair',
+    )
+    expect(wrapper.get('[data-testid="owner-document-preview"]').text()).toBe('Estate of the late Suresh Nair')
   })
 
   it('names a sole proprietor like a person', async () => {
@@ -280,39 +421,159 @@ describe('new owner page', () => {
     await type(wrapper, 'phone', '12')
 
     expect(wrapper.text()).toContain('Enter a valid email address.')
-    // The phone field has no country picked here, so a short local number needs one.
     expect(wrapper.text()).toContain('Choose a country, or start the number with +.')
   })
 
-  it('creates a company and confirms it on the list', async () => {
-    const calls = signedIn({ 'POST /owners': ok(CREATED) })
+  it('warns before a type change drops typed details', async () => {
+    signedIn()
     const { wrapper } = await mountAt('/en/agency/owners/new')
+
+    await type(wrapper, 'first_name', 'Ananya')
+    await chooseType(wrapper, 'company')
+    expect(bodyText()).toContain("Changing the type removes what was entered for: the person's title and names.")
+    expect(wrapper.find('input[name="company_name"]').exists()).toBe(false)
+
+    document.querySelector<HTMLElement>('[data-testid="confirm-action-confirm"]')?.click()
+    await settle()
+    expect(wrapper.find('input[name="company_name"]').exists()).toBe(true)
+  })
+
+  it('reminds that another owner uses the email, without stopping', async () => {
+    signedIn({
+      'GET /owners': (_body, _init, query) =>
+        ok({
+          items: query?.search
+            ? [{ ...CREATED, id: 'owner-3', company_name: 'Baobab Immobilier', email: 'contact@baobab.example' }]
+            : [],
+          total: query?.search ? 1 : 0,
+          page: 1,
+          page_size: 20,
+          total_pages: 1,
+          has_next: false,
+          has_previous: false,
+        }),
+    })
+    const { wrapper } = await mountAt('/en/agency/owners/new')
+
+    await type(wrapper, 'email', 'Contact@Baobab.example')
+    await vi.waitFor(() => expect(wrapper.find('[data-testid="owner-duplicate-email"]').exists()).toBe(true), { timeout: 2000 })
+    const notice = wrapper.get('[data-testid="owner-duplicate-email"]')
+    expect(notice.text()).toContain('Open Baobab Immobilier')
+    expect(notice.get('a').attributes('href')).toBe('/en/agency/owners/owner-3')
+    expect(notice.text()).toContain('You can continue.')
+  })
+
+  it('creates a company through the three steps, with its payout account, and opens it', async () => {
+    const calls = signedIn({
+      ...CI_SCHEMAS,
+      'POST /owners': ok(CREATED),
+      'POST /owners/owner-9/bank-accounts': ok({ id: 'acct-1' }),
+    })
+    const { wrapper } = await mountAt('/en/agency/owners/new')
+    await settle()
 
     await chooseType(wrapper, 'company')
     await type(wrapper, 'company_name', '  Baobab Immobilier ')
+    await pick(wrapper, 'legal_form', 'SARL')
     await type(wrapper, 'manager_name', 'Yao Kouadio')
+    await pick(wrapper, 'manager_capacity', 'Gerant')
     await type(wrapper, 'email', 'contact@baobab.example')
     await type(wrapper, 'phone', '+225 07 00 00 00 00')
-    await type(wrapper, 'city', 'Abidjan')
-    await submit(wrapper)
+    await type(wrapper, 'address_line1', '01 BP 1234')
+    await type(wrapper, 'address_locality', 'Abidjan 01')
+    expect(wrapper.get('[data-testid="owner-document-preview"]').text()).toBe(
+      'Baobab Immobilier, represented by Yao Kouadio',
+    )
+    await next(wrapper)
+    expect(stepOf(wrapper)).toBe('documents')
+
+    await type(wrapper, 'tax_id', '12345')
+    await next(wrapper)
+    expect(wrapper.text()).toContain('tax number') // the country's format is checked
+    expect(stepOf(wrapper)).toBe('documents')
+    await type(wrapper, 'tax_id', '1234567a')
+    await next(wrapper)
+    expect(stepOf(wrapper)).toBe('review')
+    expect(wrapper.get('[data-testid="owner-review-tax-number"]').text()).toBe('•••• 567a')
+    expect(wrapper.get('[data-testid="owner-review-postal-address"]').text()).toContain('01 BP 1234')
+
+    // A payout account, through the owner page's own form.
+    await wrapper.get('[data-testid="owner-review-add-account"]').trigger('click')
+    await flushPromises()
+    const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]')!
+    const fill = async (name: string, value: string) => {
+      const input = dialog().querySelector<HTMLInputElement>(`input[name="${name}"]`)!
+      input.value = value
+      input.dispatchEvent(new Event('input'))
+      input.dispatchEvent(new Event('blur'))
+      await settle()
+    }
+    await fill('account_holder_name', 'Baobab Immobilier SARL')
+    await fill('bank_name', 'Société Générale CI')
+    await fill('account_number', 'CI93 CI008 01234567890123 45')
+    dialog().querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await settle()
+    expect(wrapper.get('[data-testid="owner-review-account-0"]').text()).toContain('Société Générale CI')
+    expect(calls.filter((c) => c.route === 'POST /owners/owner-9/bank-accounts')).toHaveLength(0)
+
+    await next(wrapper)
 
     expect(lastCall(postCalls(calls))?.body).toEqual({
       owner_type: 'company',
       status: 'active',
       email: 'contact@baobab.example',
       company_name: 'Baobab Immobilier',
+      legal_form: 'sarl',
       manager_name: 'Yao Kouadio',
-      // Stored in the international form the shared phone field sends.
+      manager_capacity: 'gerant',
       phone: '+2250700000000',
-      address: { street: '', city: 'Abidjan', postal_code: '', country: '' },
+      postal_address: { fields: { kind: 'po_box', line1: '01 BP 1234', locality: 'Abidjan 01' } },
+      tax_id: '1234567A',
       send_invitation: false,
     })
-    expect(router.currentRoute.value.name).toBe('agency.owners')
-    expect(wrapper.get('[data-testid="owner-notice"]').text()).toContain(
-      'Baobab Immobilier was added with ID P-00042.',
-    )
-    // The list is fetched again so the new owner shows up.
-    expect(calls.filter((c) => c.route === 'GET /owners').length).toBeGreaterThan(0)
+    expect(lastCall(calls.filter((c) => c.route === 'POST /owners/owner-9/bank-accounts'))?.body).toMatchObject({
+      account_holder_name: 'Baobab Immobilier SARL',
+      bank_name: 'Société Générale CI',
+      account_number: 'CI93 CI008 01234567890123 45',
+    })
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/en/agency/owners/owner-9'))
+    expect(bodyText()).toContain('Baobab Immobilier was added with ID P-00042.')
+  })
+
+  it("opens an estate's succession case after creating it, and warns when that fails", async () => {
+    const calls = signedIn({
+      ...CI_SCHEMAS,
+      'POST /owners': ok({ ...CREATED, owner_type: 'succession', company_name: 'Estate of the late Suresh Nair' }),
+      'PUT /owners/owner-9/succession': fail(500, 'internal_error'),
+    })
+    const { wrapper } = await mountAt('/en/agency/owners/new')
+    await settle()
+
+    await chooseMoreType(wrapper, 'succession')
+    await type(wrapper, 'company_name', 'Estate of the late Suresh Nair')
+    await type(wrapper, 'manager_name', 'Meera Nair')
+    await type(wrapper, 'deceased_name', 'Suresh Nair')
+    await type(wrapper, 'heir_count', '3')
+    await type(wrapper, 'email', 'meera.nair@example.com')
+    await wrapper.get('[data-testid="owner-postal-later"]').trigger('click')
+    await settle()
+    await next(wrapper)
+    await next(wrapper)
+    expect(wrapper.find('[data-testid="owner-review-estate-hold"]').exists()).toBe(true)
+    await next(wrapper)
+
+    expect(lastCall(postCalls(calls))?.body).toMatchObject({
+      owner_type: 'succession',
+      company_name: 'Estate of the late Suresh Nair',
+      manager_name: 'Meera Nair',
+    })
+    expect(lastCall(postCalls(calls))?.body).not.toHaveProperty('postal_address')
+    expect(lastCall(calls.filter((c) => c.route === 'PUT /owners/owner-9/succession'))?.body).toEqual({
+      deceased_name: 'Suresh Nair',
+      heir_count: 3,
+    })
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/en/agency/owners/owner-9'))
+    expect(bodyText()).toContain('the deceased details could not be saved')
   })
 
   it('reads the invitation outcome of a new owner, never its error text', () => {
@@ -324,8 +585,8 @@ describe('new owner page', () => {
     expect(invitationOutcome(CREATED)).toBeNull()
   })
 
-  it('says on the list when the portal invitation could not be sent, with a way to resend', async () => {
-    signedIn({
+  it('says when the portal invitation could not be sent, never with the backend reason', async () => {
+    const calls = signedIn({
       'POST /owners': ok({
         ...CREATED,
         invitation_status: 'failed',
@@ -333,48 +594,36 @@ describe('new owner page', () => {
       }),
     })
     const { wrapper } = await mountAt('/en/agency/owners/new')
-    await chooseType(wrapper, 'company')
-    await type(wrapper, 'company_name', 'Baobab Immobilier')
-    await type(wrapper, 'manager_name', 'Yao Kouadio')
-    await type(wrapper, 'email', 'contact@baobab.example')
-    await submit(wrapper)
+    await type(wrapper, 'first_name', 'Ananya')
+    await type(wrapper, 'last_name', 'Iyer')
+    await type(wrapper, 'email', 'ananya.iyer@example.com')
+    await next(wrapper)
+    await next(wrapper)
+    await wrapper.get('[data-testid="owner-invite-toggle"]').trigger('click')
+    await settle()
+    expect(wrapper.get('[data-testid="owner-form-submit"]').text()).toBe('Create & invite owner')
+    await next(wrapper)
 
-    expect(router.currentRoute.value.name).toBe('agency.owners')
-    const notice = wrapper.get('[data-testid="owner-notice"]').text()
-    expect(notice).toContain('Baobab Immobilier was added with ID P-00042.')
-    expect(notice).toContain('The portal invitation could not be sent.')
-    // The backend's own reason stays out of the page.
-    expect(notice).not.toContain('connection refused')
-    await wrapper.get('[data-testid="owner-notice"] button[data-button]').trigger('click')
-    await vi.waitFor(() =>
-      expect(router.currentRoute.value.fullPath).toBe(`/en/agency/owners/${CREATED.id}`),
-    )
+    expect(lastCall(postCalls(calls))?.body).toMatchObject({ send_invitation: true })
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/en/agency/owners/owner-9'))
+    expect(bodyText()).toContain('The portal invitation could not be sent.')
+    expect(bodyText()).not.toContain('connection refused')
   })
 
-  it('confirms a sent invitation', async () => {
-    signedIn({ 'POST /owners': ok({ ...CREATED, invitation_status: 'pending' }) })
-    const { wrapper } = await mountAt('/en/agency/owners/new')
-    await chooseType(wrapper, 'company')
-    await type(wrapper, 'company_name', 'Baobab Immobilier')
-    await type(wrapper, 'manager_name', 'Yao Kouadio')
-    await type(wrapper, 'email', 'contact@baobab.example')
-    await submit(wrapper)
-    expect(wrapper.get('[data-testid="owner-notice"]').text()).toContain(
-      'The portal invitation was sent.',
-    )
-  })
-
-  it('shows a duplicate on the email field', async () => {
+  it('takes a duplicate back to the email field', async () => {
     signedIn({
       'POST /owners': fail(500, 'internal_error', 'owner with this email and name already exists'),
     })
     const { wrapper } = await mountAt('/en/agency/owners/new')
 
-    await type(wrapper, 'first_name', 'Awa')
-    await type(wrapper, 'last_name', 'Koné')
-    await type(wrapper, 'email', 'awa@example.com')
-    await submit(wrapper)
+    await type(wrapper, 'first_name', 'Ananya')
+    await type(wrapper, 'last_name', 'Iyer')
+    await type(wrapper, 'email', 'ananya.iyer@example.com')
+    await next(wrapper)
+    await next(wrapper)
+    await next(wrapper)
 
+    expect(stepOf(wrapper)).toBe('details')
     expect(wrapper.text()).toContain('An owner with this email and name already exists.')
     expect(router.currentRoute.value.name).toBe('agency.owners.new')
   })
@@ -383,21 +632,60 @@ describe('new owner page', () => {
     signedIn({ 'POST /owners': fail(409, 'entitlement.quota_exceeded') })
     const { wrapper } = await mountAt('/en/agency/owners/new')
 
-    await type(wrapper, 'first_name', 'Awa')
-    await type(wrapper, 'last_name', 'Koné')
-    await type(wrapper, 'email', 'awa@example.com')
-    await submit(wrapper)
+    await type(wrapper, 'first_name', 'Ananya')
+    await type(wrapper, 'last_name', 'Iyer')
+    await type(wrapper, 'email', 'ananya.iyer@example.com')
+    await next(wrapper)
+    await next(wrapper)
+    await next(wrapper)
 
     expect(wrapper.get('[data-testid="owner-form-error"]').text()).toContain(
       "Your plan's owner limit is reached.",
     )
   })
 
+  it('saves a draft on this device without identity numbers, and resumes it', async () => {
+    signedIn()
+    const first = await mountAt('/en/agency/owners/new')
+    await type(first.wrapper, 'first_name', 'Ananya')
+    await type(first.wrapper, 'last_name', 'Iyer')
+    await type(first.wrapper, 'email', 'ananya.iyer@example.com')
+    await next(first.wrapper)
+    await type(first.wrapper, 'national_id', 'CI0012345678')
+    await first.wrapper.get('[data-testid="owner-save-draft"]').trigger('click')
+    await settle()
+    expect(bodyText()).toContain('Draft saved on this device.')
+
+    const stored = Object.entries(localStorage).find(([key]) => key.startsWith('maagi:owner-create-draft:'))
+    expect(stored).toBeDefined()
+    expect(stored![1]).toContain('Ananya')
+    expect(stored![1]).not.toContain('CI0012345678')
+
+    // Leave (the unsaved form still asks), then come back.
+    const { wrapper } = first
+    await router.push({ name: 'agency.owners', params: { locale: 'en' } }).catch(() => {})
+    await flushPromises()
+    document.querySelector<HTMLElement>('[data-testid="confirm-leave-leave"]')!.click()
+    await flushPromises()
+    await router.push('/en/agency/owners/new')
+    await vi.waitFor(
+      () => expect(wrapper.find('[data-testid="owner-draft-banner"]').exists()).toBe(true),
+      { timeout: 5000 },
+    )
+    await wrapper.get('[data-testid="owner-draft-resume"]').trigger('click')
+    await settle()
+    expect(stepOf(wrapper)).toBe('documents')
+    expect(wrapper.get<HTMLInputElement>('input[name="national_id"]').element.value).toBe('')
+    await wrapper.get('[data-testid="owner-wizard-back"]').trigger('click')
+    await settle()
+    expect(wrapper.get<HTMLInputElement>('input[name="first_name"]').element.value).toBe('Ananya')
+  })
+
   it('asks before leaving with unsaved changes', async () => {
     signedIn()
     const { wrapper } = await mountAt('/en/agency/owners/new')
 
-    await type(wrapper, 'first_name', 'Awa')
+    await type(wrapper, 'first_name', 'Ananya')
     await router.push({ name: 'agency.owners', params: { locale: 'en' } }).catch(() => {})
     await flushPromises()
 
@@ -408,7 +696,7 @@ describe('new owner page', () => {
     document.querySelector<HTMLElement>('[data-testid="confirm-leave-stay"]')!.click()
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('agency.owners.new')
-    expect(wrapper.get<HTMLInputElement>('input[name="first_name"]').element.value).toBe('Awa')
+    expect(wrapper.get<HTMLInputElement>('input[name="first_name"]').element.value).toBe('Ananya')
 
     await router.push({ name: 'agency.owners', params: { locale: 'en' } }).catch(() => {})
     await flushPromises()
@@ -435,10 +723,13 @@ describe('new owner page', () => {
 
     expect(wrapper.text()).toContain('Nouveau propriétaire')
     expect(wrapper.text()).toContain('Particulier')
-    await submit(wrapper)
+    expect(wrapper.text()).toContain('Détails du propriétaire')
+    await next(wrapper)
     expect(wrapper.text()).toContain('Saisissez le prénom.')
   })
+})
 
+describe('owner errors', () => {
   it('puts a 400 rule code on its field, whatever the case, and never uses the backend text', () => {
     expect(ownerErrorTarget(400, 'INVALID_PHONE', 'bad phone')).toEqual({
       field: 'phone',

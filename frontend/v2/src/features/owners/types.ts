@@ -73,6 +73,25 @@ export interface ApiOwner {
   /** Title code (mr, mrs, miss, dr, me, pr); null or absent when none. */
   salutation?: string | null
   manager_salutation?: string | null
+  display_name?: string
+  legal_form?: string
+  /** The country's postal address: its fields (kind, line1, locality…) and the line it prints as. */
+  postal_address?: { fields?: Record<string, string> | null; line?: string } | null
+  /** The owner's main contact (a representative), when one is set. */
+  primary_contact?: OwnerPrimaryContact | null
+  /** The kinds of the owner's active engagements (rental, tax, sales); absent or empty: none. */
+  engagement_types?: string[] | null
+  /** complete, incomplete or missing. */
+  tax_profile_state?: string | null
+  has_payout_account?: boolean | null
+}
+
+/** GET /owners: each owner's main contact (ownerDomain.PrimaryContact). */
+export interface OwnerPrimaryContact {
+  salutation?: string | null
+  full_name: string
+  phone?: string | null
+  role?: string | null
 }
 
 /** The backend stores street, city, postal code and country (it ignores region). */
@@ -87,10 +106,44 @@ export interface OwnerAddress {
 export interface OwnerListFilters {
   page: number
   status?: OwnerStatus
-  /** Only owners of this type (400 for any other value, so only OWNER_TYPES are sent). */
+  /** Only owners of this type (sent as `categories`). */
   ownerType?: OwnerType
   search?: string
+  /** Has a main contact or not. */
+  contact?: OwnerContactFilter
+  /** Has a representative of this name. */
+  contactName?: string
+  properties?: OwnerPropertiesFilter
+  engagement?: OwnerEngagementFilter
+  payoutAccount?: OwnerPayoutFilter
+  /** Identity documents on file. */
+  documents?: OwnerDocumentsFilter
+  sort?: OwnerSort
 }
+
+/** The values GET /owners takes for each filter (owner_directory.go). */
+export const OWNER_CONTACT_FILTERS = ['assigned', 'missing'] as const
+export const OWNER_PROPERTIES_FILTERS = ['with', 'without'] as const
+/** Tax engagements come with the tax work: their filter value is not offered yet. */
+export const OWNER_ENGAGEMENT_FILTERS = ['rental', 'sales', 'none'] as const
+export const OWNER_PAYOUT_FILTERS = ['configured', 'missing'] as const
+export const OWNER_DOCUMENTS_FILTERS = ['complete', 'incomplete'] as const
+export type OwnerContactFilter = (typeof OWNER_CONTACT_FILTERS)[number]
+export type OwnerPropertiesFilter = (typeof OWNER_PROPERTIES_FILTERS)[number]
+export type OwnerEngagementFilter = (typeof OWNER_ENGAGEMENT_FILTERS)[number]
+export type OwnerPayoutFilter = (typeof OWNER_PAYOUT_FILTERS)[number]
+export type OwnerDocumentsFilter = (typeof OWNER_DOCUMENTS_FILTERS)[number]
+
+/** The list's orders: the backend's sort_by and sort_order. Newest first is its default. */
+export const OWNER_SORTS = {
+  newest: { sortBy: 'created_at', sortOrder: 'desc' },
+  oldest: { sortBy: 'created_at', sortOrder: 'asc' },
+  name: { sortBy: 'name', sortOrder: 'asc' },
+  type: { sortBy: 'owner_type', sortOrder: 'asc' },
+  status: { sortBy: 'status', sortOrder: 'asc' },
+} as const
+export type OwnerSort = keyof typeof OWNER_SORTS
+export const DEFAULT_OWNER_SORT: OwnerSort = 'newest'
 
 /**
  * POST /owners body (CreateOwnerRequest in owner_dto.go). The handler binds
@@ -108,6 +161,17 @@ export interface CreateOwnerPayload {
   company_name?: string
   /** Contact person; required for a joint tenancy (its representative). */
   manager_name?: string
+  /** A person's title (mr, mrs…), shown on documents. */
+  salutation?: string
+  /** An organisation's or estate's short name for lists; blank = its legal name. */
+  display_name?: string
+  /** An organisation's legal form, from the country (business_registration.legal_form). */
+  legal_form?: string
+  /** The representative's title and capacity (gerant, president… from representative_capacity). */
+  manager_salutation?: string
+  manager_capacity?: string
+  /** The country's postal address parts (kind, line1, locality…). */
+  postal_address?: { fields?: Record<string, string>; line?: string }
   phone?: string
   secondary_phone?: string
   address?: OwnerAddress
@@ -124,17 +188,31 @@ export interface CreateOwnerPayload {
  * optional and only the ones sent change. It cannot change the owner type or
  * the identity documents. Status: only active and inactive are applied.
  */
+/**
+ * PUT /owners/{id} (UpdateOwnerRequest): every field is optional; one left out
+ * is kept, an empty string clears it. Identity numbers cannot be changed here.
+ */
 export interface UpdateOwnerPayload {
-  email: string
+  owner_type?: OwnerType | string
+  email?: string
   first_name?: string
   last_name?: string
   company_name?: string
   manager_name?: string
+  salutation?: string
+  manager_salutation?: string
+  manager_capacity?: string
+  display_name?: string
+  legal_form?: string
+  /** An empty object clears it. */
+  postal_address?: { fields?: Record<string, string>; line?: string }
   /** An empty string clears the number. */
-  phone: string
-  secondary_phone: string
+  phone?: string
+  secondary_phone?: string
   address?: OwnerAddress
   status?: 'active' | 'inactive'
+  /** Kept on the owner's tax profile; an empty string removes it. */
+  tax_id?: string
 }
 
 /* ------------------------------------------------------------------ */
@@ -960,4 +1038,121 @@ export function invitationOutcome(owner: CreatedOwner): InvitationOutcome | null
   if (owner.invitation_status === 'failed') return 'failed'
   if (owner.invitation_status === 'pending') return 'sent'
   return null
+}
+
+/* ---------------- succession ---------------- */
+
+export const SUCCESSION_STATUSES = ['pending', 'verified', 'disputed'] as const
+export type SuccessionStatus = (typeof SUCCESSION_STATUSES)[number]
+export type SuccessionAction = 'verify' | 'dispute' | 'reopen'
+
+/** An estate's succession case (owner type succession). */
+export interface OwnerSuccessionCase {
+  id: string
+  owner_id: string
+  deceased_salutation?: string
+  deceased_name?: string
+  /** RFC 3339; the day is what counts. */
+  death_date?: string | null
+  reported_on: string
+  status: SuccessionStatus | string
+  heir_count?: number | null
+  notes?: string
+  status_changed_at?: string | null
+}
+
+export interface OwnerSuccessionView {
+  case: OwnerSuccessionCase | null
+  payout_held: boolean
+  /** succession_not_verified or representative_not_verified. */
+  payout_hold_reason?: string
+}
+
+/** PUT /owners/{id}/succession: the details to set (dates as YYYY-MM-DD). */
+export interface SuccessionDetailsPayload {
+  deceased_salutation?: string
+  deceased_name?: string
+  death_date?: string
+  reported_on?: string
+  heir_count?: number
+  notes?: string
+}
+
+/* ---------------- representatives ---------------- */
+
+/** The people who act for an owner. A person (individual, sole proprietor) has no legal representative. */
+export const OWNER_REPRESENTATIVE_ROLES = [
+  'legal_representative',
+  'authorized_signatory',
+  'contact',
+  'payee',
+] as const
+export type OwnerRepresentativeRole = (typeof OWNER_REPRESENTATIVE_ROLES)[number]
+
+export interface OwnerRepresentative {
+  id: string
+  role: OwnerRepresentativeRole | string
+  salutation?: string | null
+  /** In which capacity the person acts: a code of the country's list (e.g. gerant). */
+  capacity?: string | null
+  full_name: string
+  phone?: string | null
+  email?: string | null
+  is_primary?: boolean
+  effective_from?: string | null
+  effective_to?: string | null
+  /** unverified, verified or rejected. */
+  verification_status?: string
+}
+
+/** POST, and PATCH (where an empty string clears a field). Dates as YYYY-MM-DD. */
+export interface OwnerRepresentativePayload {
+  role?: string
+  salutation?: string
+  capacity?: string
+  full_name?: string
+  phone?: string
+  email?: string
+  is_primary?: boolean
+  effective_from?: string
+  effective_to?: string
+}
+
+/* ------------------------------------------------------------------ */
+/* Owner groups (owner_group.go)                                       */
+/* ------------------------------------------------------------------ */
+
+export const OWNER_GROUP_TYPES = ['manual', 'rule_based', 'hybrid'] as const
+export type OwnerGroupType = (typeof OWNER_GROUP_TYPES)[number]
+
+export interface OwnerGroupMember {
+  id: string
+  owner_id: string
+  membership_type?: string
+  added_at?: string
+  owner_name?: string
+  owner_salutation?: string
+  owner_email?: string
+  owner_type?: string
+}
+
+export interface OwnerGroup {
+  id: string
+  name: string
+  description?: string
+  group_type: OwnerGroupType | string
+  /** active or archived. */
+  status: string
+  /** A group the system keeps: it cannot be edited or archived. */
+  is_system?: boolean
+  member_count?: number
+  /** Only on GET /owners/groups/{id}. */
+  members?: OwnerGroupMember[] | null
+}
+
+export interface OwnerGroupPayload {
+  name: string
+  description: string
+  /** Create only. */
+  group_type?: OwnerGroupType
 }
