@@ -177,21 +177,6 @@ async function proposePlan(payload: Parameters<typeof disbursements.proposePlan.
   }
 }
 
-function openAdvance() {
-  advances.record.reset()
-  showAdvance.value = true
-}
-
-async function recordAdvance(payload: Parameters<typeof advances.record.mutateAsync>[0]) {
-  try {
-    await advances.record.mutateAsync(payload)
-    showAdvance.value = false
-    feedback.value = 'owners.advances.done'
-  } catch {
-    // Shown in the dialog through recordErrorKey.
-  }
-}
-
 function editExpense(expense: ApiExpense) {
   expenses.record.reset()
   expenses.edit.reset()
@@ -511,7 +496,7 @@ useToast().follow(
           :can-record="access.canRecordAdvance.value"
           @update:page="advances.setPage"
           @update:filter="advances.setFilter"
-          @record="openAdvance"
+          @record="showAdvance = true"
           @retry="advances.list.refetch()"
         />
 
@@ -561,9 +546,8 @@ useToast().follow(
     />
     <OwnerAdvanceDialog
       v-model:open="showAdvance"
-      :pending="advances.record.isPending.value"
-      :error-key="advances.recordErrorKey.value"
-      @submit="recordAdvance"
+      :owner-id="id"
+      @recorded="feedback = 'owners.advances.done'"
     />
     <OwnerExpenseDialog
       v-model:open="showExpense"

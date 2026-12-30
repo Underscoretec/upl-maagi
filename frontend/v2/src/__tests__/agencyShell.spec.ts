@@ -73,7 +73,12 @@ describe('agency menu', () => {
     const withInvoices = visibleNav(AGENCY_NAV, (p) =>
       hasPermission(['financial:view', 'financial:read'], p),
     ).find((s) => s.id === 'finance')
-    expect(withInvoices?.pages?.map((p) => p.id)).toEqual(['controlCenter', 'invoices', 'expenses'])
+    expect(withInvoices?.pages?.map((p) => p.id)).toEqual([
+      'controlCenter',
+      'ownerAdvances',
+      'invoices',
+      'expenses',
+    ])
   })
 
   it('shows the full menu to an agency owner (*:*)', async () => {

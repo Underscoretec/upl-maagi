@@ -334,7 +334,7 @@
       "expense_locked": "Only a draft expense can be changed or deleted, and this one is not a draft any more.",
       "expense_not_found": "This expense could not be found. It may have been deleted.",
       "advance_trust": "This agency does not pay advances from trust funds. Choose agency funds.",
-      "advance_approval": "You are not allowed to approve this advance.",
+      "advance_approval": "Only the agency owner can approve this advance.",
       "plan_exists": "This owner already has a recovery plan in progress.",
       "plan_nothing_owed": "This owner owes nothing, so there is no debt to plan.",
       "plan_exceeds_debt": "The instalments add up to more than the owner owes.",
@@ -347,7 +347,12 @@
       "payout_locked": "This step is no longer possible: the payout's status has changed. The current status is now shown.",
       "payment_exceeds": "This payment is more than what remains to pay.",
       "payment_funds": "There are not enough cleared funds for this payment yet.",
-      "plan_locked": "This plan can no longer take this decision: its status has changed."
+      "plan_locked": "This plan can no longer take this decision: its status has changed.",
+      "advance_agency_funds": "The agency does not have enough funds available to pay this advance. Wait for advances to be recovered, or reject it.",
+      "advance_tax_payment": "This advance is paid when its tax payment is sent. Send the payment from the Payment center.",
+      "advance_funds_check": "The owner's funds could not be checked right now. Please try again.",
+      "advance_reason_short": "The server refused this reason as too short. Write at least 20 characters.",
+      "advance_unsure": "The connection dropped before the answer came. The advance may have been recorded: check the list of advances before trying again."
     }
   },
   "detail": {
@@ -806,9 +811,9 @@
       "trust": "Trust funds"
     },
     "modes": {
-      "full": "Full (all net rent)",
-      "percentage": "Percentage of each rent",
-      "fixed_amount": "Fixed amount per rent"
+      "full": "All that is left after expenses",
+      "percentage": "Percentage",
+      "fixed_amount": "Fixed amount"
     },
     "recovery": {
       "nextSettlement": "Next settlement",
@@ -818,20 +823,31 @@
     "form": {
       "title": "Record an advance",
       "description": "Money the agency pays this owner before rent is collected. It starts as a request; paying it out is a separate decision.",
-      "amount": "Amount",
-      "currency": "Currency",
+      "requested": "Amount requested by the owner",
+      "checking": "Checking the owner's funds…",
+      "reserve": "Funds in reserve",
+      "fromReserve": "Paid from reserve",
+      "toAdvance": "To advance",
+      "noAdvance": "The funds in reserve cover the whole amount. No advance is needed: a normal payout is enough.",
+      "partial": "Only the part the reserve cannot cover is advanced. The rest is an ordinary payout.",
+      "amount": "Amount to advance",
       "reason": "Reason",
-      "reasonHint": "At least 20 characters.",
-      "mode": "Recovery mode",
-      "rate": "Share of each rent (%)",
-      "fixed": "Amount per rent",
-      "source": "Source of fund",
-      "recoveryStart": "Start recovering from",
-      "recoveryStartHint": "Leave empty for the next settlement.",
+      "reasonPlaceholder": "Why is this advance needed? (at least 20 characters)",
+      "source": "Source of funds",
+      "recoveryStart": "Start recovering",
+      "next": "Next settlement",
+      "fromMonth": "From month",
+      "month": "Month to start recovering",
+      "monthPlaceholder": "Choose a month",
+      "agreement": "Agreement with the owner",
+      "agreementPlaceholder": "What was agreed with the owner, even if it was verbal",
+      "mode": "How to recover it from rent",
+      "rate": "Share of rent to recover (%)",
+      "fixed": "Fixed amount to recover each time",
       "fee": "Fee (optional)",
-      "agreement": "Agreement with the owner (optional)",
       "notes": "Notes (optional)",
-      "submit": "Record advance"
+      "submit": "Record advance",
+      "currencyError": "The agency's currency could not be loaded."
     },
     "validation": {
       "amountInvalid": "Enter an amount above 0 (at most 2 decimals).",
@@ -839,7 +855,9 @@
       "reasonShort": "Give a reason of at least 20 characters.",
       "rateInvalid": "Enter a whole number from 1 to 100.",
       "fixedInvalid": "Enter an amount above 0.",
-      "monthInvalid": "Choose a valid month."
+      "monthInvalid": "Choose a valid month.",
+      "noDecimals": "This currency has no decimals: enter a whole amount.",
+      "decisionReason": "Give a reason of at least 5 characters."
     },
     "view": "View advance",
     "page": {
@@ -872,8 +890,13 @@
       "reasonHint": "5 to 500 characters.",
       "confirmApprove": "Approving pays {amount} out to the owner now. Continue?",
       "confirm": "Confirm",
-      "done": "The advance was updated."
-    }
+      "done": "The advance was updated.",
+      "rejectReason": "Reason for rejecting",
+      "writeOffReason": "Why is this advance written off?",
+      "writeOffHint": "What is still to recover will no longer be taken from the owner's rent.",
+      "confirmApproveTax": "Approving sets {amount} of agency funds aside. It is paid when the tax payment is sent from the Payment center. Continue?"
+    },
+    "taxPaymentReason": "Property tax paid for the owner beyond their tax reserve. Paid when the tax payment is sent; recovered from the owner's rent."
   },
   "disbursements": {
     "noAccess": "You do not have access to disbursements.",

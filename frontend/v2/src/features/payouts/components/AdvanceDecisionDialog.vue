@@ -166,7 +166,7 @@ function onApprove() {
           v-else
           type="submit"
           form="approvals-reject-form"
-          variant="destructive"
+          variant="outline-primary"
           shape="pill"
           class="px-5"
           :disabled="mutation.isPending.value"

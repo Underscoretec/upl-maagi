@@ -1,11 +1,20 @@
 import { computed, onScopeDispose, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/vue-query'
+import { refDebounced } from '@vueuse/core'
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
+import { payoutKeys } from '@/features/payouts/api'
 import { FILTER_STATUSES, PROPERTY_TYPES } from '@/features/properties/types'
 import { ApiError, isApiError } from '@/lib/api'
 import {
+  checkAdvanceFunds,
   createOwnerAdvance,
   createRecoveryPlan,
   getOwnerAdvance,
@@ -118,6 +127,11 @@ export type OwnerErrorKind =
   | 'advance_approval'
   | 'advance_locked'
   | 'advance_not_found'
+  | 'advance_agency_funds'
+  | 'advance_tax_payment'
+  | 'advance_funds_check'
+  | 'advance_unsure'
+  | 'advance_reason_short'
   | 'generic'
 
 /** Where an error comes from: the same status can mean different things. */
@@ -170,7 +184,13 @@ export function ownerErrorKind(error: unknown, context: ErrorContext = 'default'
   if (context === 'advance') {
     if (code === 'trust_funding_not_allowed') return 'advance_trust'
     if (code === 'advance_approval_required') return 'advance_approval'
-    if (code === 'invalid_transition') return 'advance_locked'
+    if (code === 'reason_too_short' || details.includes('createowneradvancerequest.reason')) {
+      return 'advance_reason_short'
+    }
+    if (code === 'agency_funds_insufficient') return 'advance_agency_funds'
+    if (code === 'advance_paid_with_tax_payment') return 'advance_tax_payment'
+    if (code === 'funds_check_unavailable') return 'advance_funds_check'
+    if (code === 'invalid_transition' || code === 'advance_terms_locked') return 'advance_locked'
     if (status === 404 || code === 'advance_not_found') return 'advance_not_found'
   }
   if (code === 'file_too_large' || status === 413) return 'file_too_large'
@@ -272,8 +292,12 @@ export function useOwnerAccess() {
     /** The Advances tab reads /owners/advances (financial:read); recording needs financial:create. */
     canViewAdvances: computed(() => auth.can('financial:read')),
     canRecordAdvance: computed(() => auth.can('financial:create')),
-    /** Approve, reject and write off (PATCH): financial:update; a large approval also needs financial:advance_approve (the backend checks). */
+    /** Reject and write off (PATCH): financial:update. */
     canDecideAdvance: computed(() => auth.can('financial:update')),
+    /** Approving any advance also needs financial:advance_approve (the agency owner). */
+    canApproveAdvance: computed(
+      () => auth.can('financial:update') && auth.can('financial:advance_approve'),
+    ),
     /** The Disbursements tab: funds, payouts and plans read with financial:read. */
     canViewDisbursements: computed(() => auth.can('financial:read')),
     /** The "Paid" figure comes from cleared-funds, gated by agency_financials:view. */
@@ -662,7 +686,6 @@ export function useOwnerAdvances(
 ) {
   const route = useRoute()
   const router = useRouter()
-  const queryClient = useQueryClient()
   const { page, setPage } = usePageParam()
   const active = computed(() => isOwnerId(toValue(id)) && toValue(enabled))
 
@@ -695,11 +718,6 @@ export function useOwnerAdvances(
     },
   )
 
-  const record = useMutation({
-    mutationFn: (payload: CreateOwnerAdvancePayload) => createOwnerAdvance(toValue(id), payload),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ownerKeys.advances(toValue(id)) }),
-  })
-
   return {
     list,
     page,
@@ -707,11 +725,94 @@ export function useOwnerAdvances(
     filters,
     hasFilters,
     setFilter,
-    record,
     listErrorKey: computed(() => (list.isError.value ? ownerErrorKey(list.error.value) : null)),
-    recordErrorKey: computed(() =>
-      record.isError.value ? ownerErrorKey(record.error.value, 'advance') : null,
+  }
+}
+
+/**
+ * Everything an advance shows up in: the agency's and the owner's lists, the
+ * totals, the owner's Disbursements figures and the Payment center (agency
+ * funds, and the approvals queue).
+ */
+function refreshAdvances(queryClient: QueryClient, ownerId: string) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: ownerKeys.allAdvances() }),
+    queryClient.invalidateQueries({ queryKey: ownerKeys.disbursements(ownerId) }),
+    queryClient.invalidateQueries({ queryKey: payoutKeys.all }),
+  ])
+}
+
+/** The request may have reached the server although no answer came back. */
+const isUnsure = (error: unknown) =>
+  isApiError(error) && (error.code === 'network_error' || error.status >= 502)
+
+/**
+ * "Record an advance" (POST /owners/{id}/advances). It is never sent twice by
+ * itself: when the connection drops the advance may exist, so the lists are
+ * read again and the message says to look there first.
+ */
+export function useRecordAdvance(id: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  const record = useMutation({
+    mutationFn: (payload: CreateOwnerAdvancePayload) => createOwnerAdvance(toValue(id), payload),
+    onSuccess: () => refreshAdvances(queryClient, toValue(id)),
+    onError: (error) => {
+      if (isUnsure(error)) void refreshAdvances(queryClient, toValue(id))
+    },
+  })
+  return {
+    record,
+    errorKey: computed(() => {
+      if (!record.isError.value) return null
+      return isUnsure(record.error.value)
+        ? 'owners.details.errors.advance_unsure'
+        : ownerErrorKey(record.error.value, 'advance')
+    }),
+  }
+}
+
+/**
+ * GET /owners/{id}/advances/funds-check for the amount asked for, a moment after
+ * the typing stops. `result` is only ever the answer for the amount now in the
+ * field: a changed amount drops the old answer and cancels its request.
+ */
+export function useAdvanceFundsCheck(
+  id: MaybeRefOrGetter<string>,
+  /** Major units; null while the field holds no valid amount. */
+  amount: MaybeRefOrGetter<number | null>,
+  currency: MaybeRefOrGetter<string>,
+  enabled: MaybeRefOrGetter<boolean>,
+) {
+  const wanted = computed(() => (toValue(enabled) ? toValue(amount) : null))
+  const settled = refDebounced(wanted, 400)
+  const query = useQuery({
+    queryKey: computed(() =>
+      ownerKeys.advanceFunds(toValue(id), settled.value ?? 0, toValue(currency)),
     ),
+    queryFn: ({ signal }) =>
+      checkAdvanceFunds(toValue(id), settled.value ?? 0, toValue(currency), signal),
+    enabled: computed(() => settled.value !== null && settled.value === wanted.value),
+    // Money moves: every check is a fresh one. But never redone by itself: a new
+    // answer replaces the amount to advance, which the user may have changed.
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnReconnect: false,
+    retry: false,
+  })
+  // Pending without fetching: offline, the check waits for the connection.
+  const checking = computed(
+    () =>
+      wanted.value !== null &&
+      (settled.value !== wanted.value || query.isFetching.value || query.isPending.value),
+  )
+  const ready = computed(() => wanted.value !== null && !checking.value)
+  return {
+    checking,
+    result: computed(() => (ready.value && query.isSuccess.value ? query.data.value : null)),
+    errorKey: computed(() =>
+      ready.value && query.isError.value ? ownerErrorKey(query.error.value, 'advance') : null,
+    ),
+    retry: () => query.refetch(),
   }
 }
 
@@ -748,17 +849,33 @@ export function useOwnerAdvanceDetail(
       runAdvanceAction(toValue(ownerId), toValue(advanceId), input),
     onSuccess: async (advance) => {
       queryClient.setQueryData(ownerKeys.advance(toValue(ownerId), toValue(advanceId)), advance)
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ownerKeys.advances(toValue(ownerId)) }),
-        queryClient.invalidateQueries({ queryKey: ownerKeys.disbursements(toValue(ownerId)) }),
-      ])
+      await refreshAdvances(queryClient, toValue(ownerId))
     },
+    // Decided by someone else, or no answer came back: show what is true now.
+    onError: () => refreshAdvances(queryClient, toValue(ownerId)),
   })
+
+  /**
+   * Sends one decision at a time: `decide.isPending` turns true a moment after
+   * the click, too late for a fast second one. False when it was not sent.
+   */
+  let sending = false
+  async function decideOnce(input: AdvanceActionInput): Promise<boolean> {
+    if (sending) return false
+    sending = true
+    try {
+      await decide.mutateAsync(input)
+      return true
+    } finally {
+      sending = false
+    }
+  }
 
   return {
     query,
     advance: computed(() => query.data.value ?? null),
     decide,
+    decideOnce,
     errorKey: computed(() =>
       !valid.value
         ? 'owners.details.errors.advance_not_found'

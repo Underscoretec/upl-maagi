@@ -18,6 +18,7 @@ const BUILT: Record<string, () => Promise<unknown>> = {
   leases: () => import('@/features/leases/views/LeasesListView.vue'),
   controlCenter: () => import('@/features/control-center/views/ControlCenterView.vue'),
   payouts: () => import('@/features/payouts/views/PayoutsView.vue'),
+  ownerAdvances: () => import('@/features/advances/views/OwnerAdvancesView.vue'),
   statements: () => import('@/features/statements/views/StatementsView.vue'),
   collections: () => import('@/features/collections/views/CollectionsView.vue'),
   ledger: () => import('@/features/ledger/views/LedgerView.vue'),

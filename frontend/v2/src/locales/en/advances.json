@@ -1,0 +1,92 @@
+{
+  "title": "Owner advances",
+  "new": "New advance",
+  "kpi": {
+    "label": "Still to recover, by age",
+    "total": "Total still to recover",
+    "bucket_0_30": "0 to 30 days",
+    "bucket_31_60": "31 to 60 days",
+    "bucket_61_90": "61 to 90 days",
+    "bucket_90_plus": "Over 90 days",
+    "error": "The totals could not be loaded."
+  },
+  "filters": {
+    "status": "Status",
+    "allStatuses": "All statuses",
+    "owner": "Owner",
+    "ownerPlaceholder": "Search owners by name, email or code",
+    "unknownOwner": "Selected owner",
+    "typeMore": "Type at least {count} characters"
+  },
+  "columns": {
+    "date": "Date",
+    "owner": "Owner",
+    "reason": "Reason",
+    "source": "Advance",
+    "amount": "Amount",
+    "outstanding": "Still to recover",
+    "status": "Status",
+    "recovery": "Recovery",
+    "actions": "Action"
+  },
+  "noAccountOwner": "Owner without an account",
+  "view": "View the advance of {owner}",
+  "empty": {
+    "title": "No advances yet",
+    "hint": "Record one with New advance, or from an owner's page.",
+    "filtered": "No advance matches",
+    "filteredHint": "Change the filters to see others."
+  },
+  "picker": {
+    "title": "New advance",
+    "description": "Choose the owner. You set the amount and how it is recovered next.",
+    "payNow": "Paying the owner now?",
+    "payNowHint": "Use New disbursement: any amount above what they have available becomes an advance.",
+    "paymentCenter": "Go to payment center",
+    "search": "Search owners",
+    "properties": "no property | 1 property | {count} properties",
+    "available": "available",
+    "owes": "owes the agency",
+    "noMatch": "No owner matches. An owner without an account yet is not listed.",
+    "none": "No owner has an account yet.",
+    "more": "Only the first {count} are shown. Search to find others.",
+    "error": "The owners could not be loaded.",
+    "confirm": "Confirm"
+  },
+  "sheet": {
+    "title": "View details",
+    "kicker": "Advance",
+    "payments": "Payments",
+    "amount": "Amount",
+    "notPaid": "Not paid out yet",
+    "neverPaid": "Never paid out",
+    "paidOn": "Paid out on {date}",
+    "outstanding": "Still to recover",
+    "nothingLeft": "Nothing left",
+    "recoveredShare": "{percent} recovered",
+    "progress": "Share recovered",
+    "terms": "Terms",
+    "date": "Date",
+    "source": "Source of funds",
+    "recovery": "Recovery",
+    "mode": "How to recover it from rent",
+    "fee": "Fee",
+    "paidOut": "Paid out on",
+    "recoveredOn": "Fully recovered on",
+    "reason": "Reason",
+    "agreement": "Agreement with the owner",
+    "notes": "Notes",
+    "recoveries": "Recovered from rent",
+    "noRecoveries": "Nothing has been recovered yet.",
+    "recoveriesError": "The recoveries could not be loaded.",
+    "recovered": "Recovered",
+    "remaining": "Still to recover after",
+    "openOwner": "Open owner"
+  },
+  "done": {
+    "recorded": "The advance was recorded as a request.",
+    "approve": "The advance was approved.",
+    "reject": "The advance was rejected.",
+    "write-off": "The advance was written off."
+  }
+}

@@ -19,8 +19,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { formatDateTime, formatMoney, formatMonth } from '@/lib/format'
-import { advanceStatusVariant } from '../display'
+import { formatDateTime, formatMoney } from '@/lib/format'
+import { advanceReason, advanceRecovery, advanceStatusVariant } from '../display'
 import { ADVANCE_STATUSES, type ApiAdvance, type OwnerAdvanceFilters } from '../types'
 import type { Paginated } from '@/lib/api'
 
@@ -57,16 +57,6 @@ const label = (group: string, value: string) =>
   te(`owners.advances.${group}.${value}`) ? t(`owners.advances.${group}.${value}`) : value
 const money = (m: { amount: number; currency: string }) =>
   formatMoney({ amount: m.amount, currency: m.currency }, locale.value)
-
-/** The "Recovery" cell: when rent starts paying it back, or that it already has. */
-function recovery(advance: ApiAdvance): string {
-  if (advance.status === 'fully_recouped') return t('owners.advances.recovery.done')
-  if (advance.status === 'rejected' || advance.status === 'written_off') return '—'
-  const month = advance.recovery_start ? formatMonth(advance.recovery_start, locale.value) : ''
-  return month
-    ? t('owners.advances.recovery.from', { month })
-    : t('owners.advances.recovery.nextSettlement')
-}
 </script>
 
 <template>
@@ -167,7 +157,7 @@ function recovery(advance: ApiAdvance): string {
                   {{ formatDateTime(advance.requested_at, locale) || '—' }}
                 </TableCell>
                 <TableCell class="whitespace-normal">
-                  <span class="wrap-break-word">{{ advance.reason }}</span>
+                  <span class="wrap-break-word">{{ advanceReason(t, advance) }}</span>
                 </TableCell>
                 <TableCell class="text-right tabular-nums whitespace-nowrap">
                   {{ money(advance.principal_amount) }}
@@ -183,7 +173,9 @@ function recovery(advance: ApiAdvance): string {
                 <TableCell class="hidden md:table-cell">
                   {{ label('sources', advance.funding_source) }}
                 </TableCell>
-                <TableCell class="whitespace-nowrap">{{ recovery(advance) }}</TableCell>
+                <TableCell class="whitespace-nowrap">{{
+                  advanceRecovery(t, locale, advance)
+                }}</TableCell>
                 <TableCell class="pr-4">
                   <div class="flex justify-end">
                     <Button
@@ -191,6 +183,7 @@ function recovery(advance: ApiAdvance): string {
                       size="icon-sm"
                       as-child
                       :aria-label="t('owners.advances.view')"
+                      :title="t('owners.advances.view')"
                     >
                       <RouterLink
                         :to="{

@@ -94,6 +94,7 @@ export const AGENCY_NAV: NavSection[] = [
     pages: [
       { id: 'controlCenter', path: 'finance' },
       { id: 'payouts', path: 'finance/payouts', permission: 'disbursements:prepare' },
+      { id: 'ownerAdvances', path: 'finance/owner-advances', permission: 'financial:read' },
       { id: 'collections', path: 'finance/collections', permission: 'collections:view' },
       { id: 'arrears', path: 'finance/arrears', permission: 'collections:view' },
       { id: 'invoices', path: 'finance/invoices', permission: 'financial:read' },

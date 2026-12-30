@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
 
 import { REFRESH_TOKEN_KEY } from '../features/auth/store'
 import { applyBrand } from '../lib/brand'
@@ -67,6 +67,13 @@ const byId = (
   id: string,
 ) => w.find(`[data-testid="${id}"]`)
 
+const focused = () => document.activeElement?.getAttribute('data-testid')
+const cancel = (w: VueWrapper) =>
+  w
+    .findAll('[data-testid="owner-advance-ask"] button')
+    .find((b) => b.text() === 'Cancel')
+    ?.trigger('click')
+
 describe('owner advance page', () => {
   it('shows the advance from GET /owners/{id}/advances/{id}', async () => {
     const calls = signedIn()
@@ -100,11 +107,13 @@ describe('owner advance page', () => {
     await settle()
     expect(calls.some((c) => c.route === 'PATCH /owners/owner-1/advances/ad-1')).toBe(false)
     expect(byId(wrapper, 'owner-advance-approve-warning').exists()).toBe(true)
-    await wrapper.find('[data-testid="owner-advance-confirm"]').trigger('click')
+    // A double click pays once.
+    const confirm = wrapper.find<HTMLElement>('[data-testid="owner-advance-confirm"]').element
+    confirm.click()
+    confirm.click()
     await settle()
-    expect(calls.find((c) => c.route === 'PATCH /owners/owner-1/advances/ad-1')?.body).toEqual({
-      action: 'approve',
-    })
+    const sent = calls.filter((c) => c.route === 'PATCH /owners/owner-1/advances/ad-1')
+    expect(sent.map((c) => c.body)).toEqual([{ action: 'approve' }])
     await vi.waitFor(() => expect(byId(wrapper, 'owner-advance-status').text()).toBe('Paid out'))
     expect(byId(wrapper, 'owner-advance-writeoff').exists()).toBe(true)
     expect(byId(wrapper, 'owner-advance-approve').exists()).toBe(false)
@@ -120,7 +129,7 @@ describe('owner advance page', () => {
     await settle()
     const confirm = () => wrapper.find('[data-testid="owner-advance-confirm"]')
     expect(confirm().attributes('disabled')).toBeDefined()
-    const reason = wrapper.find('#owner-advance-reason')
+    const reason = wrapper.find('[data-testid="owner-advance-reason"]')
     await reason.setValue('no')
     expect(confirm().attributes('disabled')).toBeDefined()
     await reason.setValue('Not eligible')
@@ -131,6 +140,60 @@ describe('owner advance page', () => {
       action: 'reject',
       reason: 'Not eligible',
     })
+  })
+
+  it('moves the focus to the reason, and back to the buttons on Cancel', async () => {
+    signedIn()
+    const { wrapper } = await open()
+    await vi.waitFor(() => expect(byId(wrapper, 'owner-advance-reject').exists()).toBe(true))
+    await wrapper.find('[data-testid="owner-advance-reject"]').trigger('click')
+    await vi.waitFor(() => expect(focused()).toBe('owner-advance-reason'))
+    await cancel(wrapper)
+    await vi.waitFor(() => expect(focused()).toBe('owner-advance-reject'))
+    expect(byId(wrapper, 'owner-advance-ask').exists()).toBe(false)
+  })
+
+  it('moves the focus to the question when approving, never to the button that pays', async () => {
+    signedIn()
+    const { wrapper } = await open()
+    await vi.waitFor(() => expect(byId(wrapper, 'owner-advance-approve').exists()).toBe(true))
+    await wrapper.find('[data-testid="owner-advance-approve"]').trigger('click')
+    await vi.waitFor(() => expect(focused()).toBe('owner-advance-approve-warning'))
+  })
+
+  it('moves the focus to the reason of a write-off, and sends it', async () => {
+    const paidOut = { ...ADVANCE, status: 'disbursed' }
+    const calls = signedIn({
+      'GET /owners/owner-1/advances/ad-1': ok(paidOut),
+      'PATCH /owners/owner-1/advances/ad-1': ok({ ...ADVANCE, status: 'written_off' }),
+    })
+    const { wrapper } = await open()
+    await vi.waitFor(() => expect(byId(wrapper, 'owner-advance-writeoff').exists()).toBe(true))
+    await wrapper.find('[data-testid="owner-advance-writeoff"]').trigger('click')
+    await vi.waitFor(() => expect(focused()).toBe('owner-advance-reason'))
+    const confirm = () => wrapper.find('[data-testid="owner-advance-confirm"]')
+    await wrapper.find('[data-testid="owner-advance-reason"]').setValue('gone')
+    expect(confirm().attributes('disabled')).toBeDefined()
+    await wrapper.find('[data-testid="owner-advance-reason"]').setValue('Owner left')
+    await confirm().trigger('click')
+    await vi.waitFor(() =>
+      expect(calls.find((c) => c.route === 'PATCH /owners/owner-1/advances/ad-1')?.body).toEqual({
+        action: 'write-off',
+        reason: 'Owner left',
+      }),
+    )
+  })
+
+  it('forgets a typed reason on Cancel', async () => {
+    signedIn()
+    const { wrapper } = await open()
+    await vi.waitFor(() => expect(byId(wrapper, 'owner-advance-reject').exists()).toBe(true))
+    await wrapper.find('[data-testid="owner-advance-reject"]').trigger('click')
+    await wrapper.find('[data-testid="owner-advance-reason"]').setValue('Not eligible')
+    await cancel(wrapper)
+    await wrapper.find('[data-testid="owner-advance-reject"]').trigger('click')
+    const reason = wrapper.find<HTMLTextAreaElement>('[data-testid="owner-advance-reason"]')
+    expect(reason.element.value).toBe('')
   })
 
   it('offers write-off on a paid-out advance, not approve or reject', async () => {
@@ -161,6 +224,6 @@ describe('owner advance page', () => {
     await wrapper.find('[data-testid="owner-advance-confirm"]').trigger('click')
     await settle()
     await vi.waitFor(() => expect(byId(wrapper, 'owner-advance-error').exists()).toBe(true))
-    expect(byId(wrapper, 'owner-advance-error').text()).toContain('not allowed to approve')
+    expect(byId(wrapper, 'owner-advance-error').text()).toContain('Only the agency owner')
   })
 })

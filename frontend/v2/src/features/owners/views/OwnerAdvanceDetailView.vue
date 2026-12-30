@@ -7,10 +7,10 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatDateTime, formatMoney, formatMonth } from '@/lib/format'
+import { formatDateTime, formatMoney, formatMonth, formatPercent } from '@/lib/format'
 import OwnerAdvanceActions from '../components/OwnerAdvanceActions.vue'
 import { useOwnerAccess, useOwnerAdvanceDetail } from '../composables/useOwnerDetails'
-import { advanceStatusVariant } from '../display'
+import { advanceReason, advanceStatusVariant } from '../display'
 import type { AdvanceActionInput, ApiAdvance } from '../types'
 
 /**
@@ -23,7 +23,7 @@ const props = defineProps<{ id: string; advanceId: string }>()
 const { t, te, locale } = useI18n()
 
 const access = useOwnerAccess()
-const { query, advance, decide, errorKey, decideErrorKey } = useOwnerAdvanceDetail(
+const { query, advance, decide, decideOnce, errorKey, decideErrorKey } = useOwnerAdvanceDetail(
   () => props.id,
   () => props.advanceId,
 )
@@ -60,7 +60,7 @@ const fields = computed<Field[]>(() => {
       a.recoupment_rate !== undefined && {
         id: 'rate',
         label: page('rate'),
-        value: `${a.recoupment_rate}%`,
+        value: formatPercent(a.recoupment_rate, locale.value),
       },
     !!a.recoupment_fixed && {
       id: 'fixed',
@@ -75,7 +75,7 @@ const fields = computed<Field[]>(() => {
         ? formatMonth(a.recovery_start, locale.value)
         : t('owners.advances.recovery.nextSettlement'),
     },
-    { id: 'reason', label: page('reason'), value: a.reason, wide: true },
+    { id: 'reason', label: page('reason'), value: advanceReason(t, a), wide: true },
     !!a.notes && { id: 'notes', label: page('notes'), value: a.notes, wide: true },
     !!a.agreement_note && {
       id: 'agreement',
@@ -110,7 +110,7 @@ const history = computed<Field[]>(() => {
 
 async function onDecide(input: AdvanceActionInput) {
   try {
-    await decide.mutateAsync(input)
+    await decideOnce(input)
   } catch {
     // Shown under the actions through decideErrorKey.
   }
@@ -166,7 +166,7 @@ async function onDecide(input: AdvanceActionInput) {
           <h1 class="text-lg font-medium wrap-break-word">{{ t('owners.advances.page.title') }}</h1>
           <p class="text-sm text-muted-foreground">{{ advance.owner_name }}</p>
         </div>
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span class="text-xl font-medium tabular-nums" data-testid="owner-advance-amount">
             {{ money(advance.principal_amount) }}
           </span>
@@ -214,6 +214,7 @@ async function onDecide(input: AdvanceActionInput) {
           :advance="advance"
           :pending="decide.isPending.value"
           :error-key="decideErrorKey"
+          :can-approve="access.canApproveAdvance.value"
           @decide="onDecide"
         />
       </section>

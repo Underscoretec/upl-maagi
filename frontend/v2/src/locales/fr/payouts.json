@@ -692,7 +692,7 @@
     "advanceStatus": {
       "requested": "Avance en attente de validation",
       "approved": "Avance validée",
-      "rejected": "Avance refusée",
+      "rejected": "Avance rejetée",
       "disbursed": "Avance versée",
       "partially_recouped": "Avance versée, en cours de récupération",
       "fully_recouped": "Avance récupérée",
@@ -860,7 +860,7 @@
       "payout_held": "Versement suspendu"
     },
     "hint": {
-      "advance_approval": "Le dirigeant la valide ou la refuse",
+      "advance_approval": "Le dirigeant la valide ou la rejette",
       "recovery_plan": "Dette du propriétaire en {count} échéance | Dette du propriétaire en {count} échéances",
       "signature": "Signez le versement avant son envoi",
       "missing_bank": "Virement sans compte bancaire de destination",
@@ -907,7 +907,7 @@
       "label": "Autres actions pour {name}",
       "view": "Voir le détail",
       "recoveryPlan": "Mettre en place un plan de remboursement",
-      "reject": "Refuser l'avance",
+      "reject": "Rejeter l'avance",
       "assignMe": "Me l'attribuer",
       "reassign": "Réattribuer…",
       "addNote": "Ajouter une note",
@@ -939,11 +939,11 @@
       "approveTitle": "Valider l'avance",
       "approveHint": "Valider verse {amount} à {name} sur les fonds de l'agence. L'avance est récupérée sur les prochains loyers encaissés du propriétaire.",
       "approveSubmit": "Valider et verser",
-      "rejectTitle": "Refuser l'avance",
+      "rejectTitle": "Rejeter l'avance",
       "reason": "Motif",
       "reasonPlaceholder": "Pourquoi l'avance n'est pas accordée",
       "reasonHint": "De 5 à 500 caractères, conservé avec l'avance.",
-      "rejectSubmit": "Refuser l'avance",
+      "rejectSubmit": "Rejeter l'avance",
       "validation": {
         "reason": "Indiquez le motif, en 5 caractères au moins.",
         "reasonTooLong": "Un motif compte au plus 500 caractères."
@@ -965,7 +965,7 @@
       "reopen": "{name} est de nouveau ouvert",
       "reopenMany": "{count} élément rouvert | {count} éléments rouverts",
       "approve": "Avance validée et versée à {name}",
-      "reject": "Avance de {name} refusée",
+      "reject": "Avance de {name} rejetée",
       "partly": "{done} fait, {failed} n'a pas pu être mis à jour | {done} faits, {failed} n'ont pas pu être mis à jour",
       "plan_approve": "Plan de remboursement de {name} approuvé",
       "plan_reject": "Plan de remboursement de {name} refusé",

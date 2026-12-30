@@ -24,6 +24,7 @@ import {
   ADVANCE_ACTIONS,
   DISBURSEMENT_STATUSES,
   ADVANCE_FUNDING_SOURCES,
+  ADVANCE_REASON_MIN,
   ADVANCE_RECOUPMENT_MODES,
   ADVANCE_STATUSES,
   EXPENSE_ACTIONS,
@@ -32,6 +33,8 @@ import {
   EXPENSE_STATUSES,
   OWNER_LISTING_TYPES,
   type AdvanceActionInput,
+  type AdvanceAging,
+  type AgencyAdvanceFilters,
   type ApiDisbursement,
   type ApiDisbursementDetail,
   type CreateDisbursementPaymentPayload,
@@ -133,11 +136,21 @@ export const ownerKeys = {
     [...ownerKeys.disbursements(id), 'detail', disbursementId] as const,
   disbursementPayments: (id: string, disbursementId: string) =>
     [...ownerKeys.disbursements(id), 'payments', disbursementId] as const,
+  /** Every advance query: of one owner and of the agency. */
+  allAdvances: () => [...ownerKeys.all, 'advances'] as const,
+  agencyAdvances: (filters: AgencyAdvanceFilters) =>
+    [...ownerKeys.allAdvances(), 'agency', 'list', filters] as const,
+  advanceAging: () => [...ownerKeys.allAdvances(), 'agency', 'aging'] as const,
   advances: (id: string) => [...ownerKeys.all, 'advances', id] as const,
   advanceList: (id: string, filters: OwnerAdvanceFilters) =>
     [...ownerKeys.advances(id), 'list', filters] as const,
   advance: (id: string, advanceId: string) =>
     [...ownerKeys.advances(id), 'one', advanceId] as const,
+  advanceRecoupments: (id: string, advanceId: string) =>
+    [...ownerKeys.advances(id), 'recoupments', advanceId] as const,
+  /** Not under `advances`: refreshing those must not redo the check of a form being filled in. */
+  advanceFunds: (id: string, amount: number, currency: string) =>
+    [...ownerKeys.all, 'advance-funds', id, amount, currency] as const,
   statements: (id: string) => [...ownerKeys.all, 'statements', id] as const,
   statementList: (id: string, page: number) => [...ownerKeys.statements(id), 'list', page] as const,
   statement: (id: string, statementId: string) =>
@@ -1085,11 +1098,22 @@ export async function listOwnerAdvances(
   signal?: AbortSignal,
 ) {
   if (!SAFE_ID.test(ownerId)) throw invalidId('owner')
+  return listAdvances({ ...filters, ownerId }, signal)
+}
+
+/**
+ * GET /owners/advances (financial:read): the agency's advances, filtered by the
+ * SERVER on the status and one owner. No sort, age or date parameter.
+ * `search` is sent ahead of the server: asked from the backend team.
+ */
+export async function listAdvances(filters: AgencyAdvanceFilters, signal?: AbortSignal) {
+  if (filters.ownerId !== undefined && !SAFE_ID.test(filters.ownerId)) throw invalidId('owner')
   const page = Math.max(1, Math.floor(filters.page) || 1)
   const size = Math.floor(filters.pageSize ?? OWNER_ADVANCES_PAGE_SIZE)
   const data = await api.get<ApiPaginatedData<ApiAdvance>>('/owners/advances', {
     query: {
-      owner_id: ownerId,
+      owner_id: filters.ownerId,
+      search: filters.search?.trim() || undefined,
       page,
       limit: size >= 1 && size <= 100 ? size : OWNER_ADVANCES_PAGE_SIZE,
       status:
@@ -1102,6 +1126,11 @@ export async function listOwnerAdvances(
   return toPaginated(data)
 }
 
+/** GET /owners/advances/aging: what is still to recover, in total and by age. Minor units. */
+export function getAdvanceAging(signal?: AbortSignal) {
+  return api.get<AdvanceAging | null>('/owners/advances/aging', { signal })
+}
+
 /** GET /owners/{id}/advances/{advanceId} (financial:read). 404 when it is not this agency's. */
 export function getOwnerAdvance(ownerId: string, advanceId: string, signal?: AbortSignal) {
   return api.get<ApiAdvance>(advancePath(ownerId, advanceId), { signal })
@@ -1110,7 +1139,7 @@ export function getOwnerAdvance(ownerId: string, advanceId: string, signal?: Abo
 /**
  * POST /owners/{id}/advances (financial:create) → the advance, status
  * `requested`. Checked here the way the backend checks it (owner_advance.go):
- * a positive amount, a 3-letter currency, a reason of at least 20 characters,
+ * a positive amount, a 3-letter currency, a reason of at least ADVANCE_REASON_MIN characters,
  * and the recoupment terms that go with the mode (rate 1 to 100 for
  * `percentage`, a positive fixed amount for `fixed_amount`). Money is sent in
  * MAJOR units. `trust` funding is refused by the backend unless the agency
@@ -1125,7 +1154,7 @@ export function createOwnerAdvance(ownerId: string, payload: CreateOwnerAdvanceP
   }
   if (!Number.isFinite(payload.amount) || payload.amount <= 0) bad('invalid_principal')
   if (!/^[A-Z]{3}$/.test(currency)) bad('invalid_currency')
-  if (reason.length < 20 || reason.length > 2000) bad('reason_too_short')
+  if (reason.length < ADVANCE_REASON_MIN || reason.length > 2000) bad('reason_too_short')
   if (!(ADVANCE_RECOUPMENT_MODES as readonly string[]).includes(payload.recoupmentMode)) {
     bad('invalid_recoupment_mode')
   }
@@ -1179,8 +1208,8 @@ export function createOwnerAdvance(ownerId: string, payload: CreateOwnerAdvanceP
 /**
  * PATCH /owners/{id}/advances/{advanceId} with an `action` (financial:update):
  * `approve` (which also pays it out), `reject` or `write-off`, the last two with
- * a reason of at least 5 characters. Approving above the agency's threshold also
- * needs financial:advance_approve (403 advance_approval_required). The old
+ * a reason of at least 5 characters. Approving also needs
+ * financial:advance_approve, whatever the amount (403 advance_approval_required). The old
  * POST …/approve, …/reject and …/write-off are deprecated. Offered on the
  * advance details page (OwnerAdvanceDetailView).
  */
@@ -1198,8 +1227,13 @@ export function runAdvanceAction(ownerId: string, advanceId: string, input: Adva
 }
 
 /** GET …/{advanceId}/recoupments (financial:read): the rent receipts applied to it. */
-export function listAdvanceRecoupments(ownerId: string, advanceId: string, signal?: AbortSignal) {
-  return api.get<AdvanceRecoupment[]>(`${advancePath(ownerId, advanceId)}/recoupments`, { signal })
+export async function listAdvanceRecoupments(
+  ownerId: string,
+  advanceId: string,
+  signal?: AbortSignal,
+) {
+  const path = `${advancePath(ownerId, advanceId)}/recoupments`
+  return (await api.get<AdvanceRecoupment[] | null>(path, { signal })) ?? []
 }
 
 /** GET …/{advanceId}/ledger (financial:read): the ledger entries of its payout and recoveries. */

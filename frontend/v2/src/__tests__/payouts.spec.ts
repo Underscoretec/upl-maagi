@@ -21,6 +21,8 @@ import type { ApiBatchRow } from '../features/payouts/types'
 import { listDisbursements, listPaidBills } from '../features/payouts/api'
 import { formatDate } from '../lib/format'
 import { applyBrand } from '../lib/brand'
+import { queryClient } from '../lib/query'
+import { ownerKeys } from '../features/owners/api'
 import {
   authResponse,
   fail,
@@ -1528,6 +1530,8 @@ describe('Payouts: Approvals and exceptions', () => {
       'PATCH /owners/owner-1/advances/adv-9': ok({ id: 'adv-9', status: 'disbursed' }),
     })
     await openApprovals()
+    // Owner advances, opened earlier, must not keep showing the old status.
+    queryClient.setQueryData(ownerKeys.advanceAging(), {})
     await click('approvals-primary-advance_approval:adv-9')
     expect(node('approvals-advance-dialog')?.textContent).toMatch(
       /pays .*350\D?000.* to Mr Kouassi Yao/,
@@ -1544,6 +1548,7 @@ describe('Payouts: Approvals and exceptions', () => {
       ),
     )
     expect(node('approvals-outcome')?.closest('[data-sonner-toaster]')).not.toBeNull()
+    expect(queryClient.getQueryState(ownerKeys.advanceAging())?.isInvalidated).toBe(true)
   })
 
   it('rejects an advance only with a reason', async () => {

@@ -255,7 +255,7 @@ export function toCreateAdvancePayload(values: AdvanceFormValues): CreateOwnerAd
     reason: values.reason,
     notes: filled(values.notes),
     fundingSource: values.funding_source,
-    recoveryStart: filled(values.recovery_start),
+    recoveryStart: values.recovery === 'month' ? filled(values.recovery_start) : undefined,
     agreementNote: filled(values.agreement_note),
   }
 }

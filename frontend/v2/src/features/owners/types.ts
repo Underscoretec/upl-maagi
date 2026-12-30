@@ -651,6 +651,13 @@ export const ADVANCE_STATUSES = [
 ] as const
 export type AdvanceStatus = (typeof ADVANCE_STATUSES)[number]
 
+/**
+ * Shortest reason for a new advance. The server refuses a shorter one (400
+ * VALIDATION_ERROR on `Reason`, seen 2026-12-30). 5 was asked for: lower it here,
+ * and in the texts, once the backend does.
+ */
+export const ADVANCE_REASON_MIN = 20
+
 /** RecoupmentMode: how rent receipts pay the advance back. */
 export const ADVANCE_RECOUPMENT_MODES = ['full', 'percentage', 'fixed_amount'] as const
 export type AdvanceRecoupmentMode = (typeof ADVANCE_RECOUPMENT_MODES)[number]
@@ -668,7 +675,10 @@ export interface ApiAdvance {
   id: string
   tenant_id: string
   owner_id: string
+  /** Empty when the owner has no account yet. */
   owner_name?: string
+  /** The owner's title code; none for a company. */
+  owner_salutation?: string
   property_id?: string
   principal_amount: ExpenseMoney
   fee_amount?: ExpenseMoney
@@ -689,6 +699,36 @@ export interface ApiAdvance {
   /** YYYY-MM; empty = next settlement. */
   recovery_start?: string
   agreement_note?: string
+  /**
+   * `tax_payment`: the agency covers what a tax payment lacks. Approving it only
+   * commits the funds; it is paid when that tax payment is sent.
+   */
+  source?: 'tax_payment' | string
+  tax_payment_id?: string
+}
+
+/** The agency-wide list (GET /owners/advances): the filters the API has. */
+export interface AgencyAdvanceFilters {
+  page: number
+  /** Rows per page, 1 to 100. */
+  pageSize?: number
+  status?: AdvanceStatus
+  ownerId?: string
+  /** Text about the owner. Not in the API docs yet: see OWNER_ADVANCES_BACKEND_REQUESTS.md. */
+  search?: string
+}
+
+/**
+ * GET /owners/advances/aging: what is still to recover, by age. The spec calls
+ * the sum `total`; the old app reads it as `total_outstanding`. Both are taken.
+ */
+export interface AdvanceAging {
+  bucket_0_30?: { amount: number; currency: string }
+  bucket_31_60?: { amount: number; currency: string }
+  bucket_61_90?: { amount: number; currency: string }
+  bucket_90_plus?: { amount: number; currency: string }
+  total?: { amount: number; currency: string }
+  total_outstanding?: { amount: number; currency: string }
 }
 
 export interface OwnerAdvanceFilters {
@@ -728,8 +768,14 @@ export interface AdvanceFundsCheck {
   to_advance: ExpenseMoney
 }
 
-/** One recoupment (rent receipt applied to the advance): the shape is the backend's, read loosely. */
-export type AdvanceRecoupment = Record<string, unknown>
+/** One recovery taken from the owner's rent. `remaining_after` is not in the spec: shown only when sent. */
+export interface AdvanceRecoupment {
+  id: string
+  advance_id: string
+  amount: ExpenseMoney
+  remaining_after?: ExpenseMoney
+  recouped_at: string
+}
 
 /* Disbursements tab (owner funds, /disbursements, /owner-recovery-plans) */
 

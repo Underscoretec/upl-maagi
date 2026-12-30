@@ -3,9 +3,11 @@ import { z } from 'zod'
 import { FALLBACK_CURRENCY } from '@/features/agency/useAgencyCurrency'
 
 import { isEmail } from '@/features/auth/schemas'
+import { currencyDigits } from '@/features/properties/create/units'
 import { phoneError } from '@/lib/phone'
 import {
   ADVANCE_FUNDING_SOURCES,
+  ADVANCE_REASON_MIN,
   ADVANCE_RECOUPMENT_MODES,
   EXPENSE_CATEGORIES,
   isPersonOwner,
@@ -259,11 +261,16 @@ const isMajor = (v: string) => /^\d+([.,]\d{1,2})?$/.test(v) && Number(v.replace
 
 /**
  * POST /owners/{id}/advances. Amounts are typed in major units. The backend
- * wants a reason of 20+ characters, and the recoupment terms of the mode:
+ * wants a reason, and the recoupment terms of the mode:
  * a rate (1 to 100) for `percentage`, a positive amount for `fixed_amount`.
  */
 export const advanceFormSchema = z
   .object({
+    /** What the owner asked for: only used to check their funds, never sent. */
+    requested: z
+      .string()
+      .trim()
+      .refine(isMajor, { error: 'owners.advances.validation.amountInvalid' }),
     amount: z
       .string()
       .trim()
@@ -279,13 +286,14 @@ export const advanceFormSchema = z
     reason: z
       .string()
       .trim()
-      .min(20, { error: 'owners.advances.validation.reasonShort' })
+      .min(ADVANCE_REASON_MIN, { error: 'owners.advances.validation.reasonShort' })
       .max(2000, { error: 'owners.validation.tooLong' }),
     notes: text(2000),
     recoupment_mode: z.enum(ADVANCE_RECOUPMENT_MODES),
     recoupment_rate: z.string().trim(),
     recoupment_fixed: z.string().trim(),
     funding_source: z.enum(ADVANCE_FUNDING_SOURCES),
+    recovery: z.enum(['next', 'month']),
     recovery_start: z
       .string()
       .trim()
@@ -307,10 +315,48 @@ export const advanceFormSchema = z
     error: 'owners.advances.validation.fixedInvalid',
     ...always,
   })
+  .refine((v) => v.recovery !== 'month' || !!v.recovery_start, {
+    path: ['recovery_start'],
+    error: 'owners.advances.validation.monthInvalid',
+    ...always,
+  })
+  // XOF has no cents: "1000,50" would be rounded or refused by the server.
+  .superRefine((v, ctx) => {
+    if (currencyDigits(v.currency) > 0) return
+    const fields = ['requested', 'amount', 'fee'] as const
+    const typed =
+      v.recoupment_mode === 'fixed_amount' ? [...fields, 'recoupment_fixed' as const] : fields
+    for (const field of typed) {
+      if (isMajor(v[field]) && /[.,]/.test(v[field])) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [field],
+          message: 'owners.advances.validation.noDecimals',
+        })
+      }
+    }
+  }, always)
+/** The typed amount in major units, or null while it is not one this currency allows. */
+export function advanceAmount(value: string, currency: string): number | null {
+  const text = value.trim()
+  if (!isMajor(text) || (currencyDigits(currency) === 0 && /[.,]/.test(text))) return null
+  return Number(text.replace(',', '.'))
+}
+
+/** The reason for rejecting or writing off an advance (the API wants 5 characters or more). */
+export const advanceReasonSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(5, { error: 'owners.advances.validation.decisionReason' })
+    .max(500, { error: 'owners.validation.tooLong' }),
+})
+
 export type AdvanceFormInput = z.input<typeof advanceFormSchema>
 export type AdvanceFormValues = z.output<typeof advanceFormSchema>
 
 export const emptyAdvance = (currency = FALLBACK_CURRENCY): AdvanceFormInput => ({
+  requested: '',
   amount: '',
   currency,
   fee: '',
@@ -320,6 +366,7 @@ export const emptyAdvance = (currency = FALLBACK_CURRENCY): AdvanceFormInput => 
   recoupment_rate: '',
   recoupment_fixed: '',
   funding_source: 'agency_funds',
+  recovery: 'next',
   recovery_start: '',
   agreement_note: '',
 })

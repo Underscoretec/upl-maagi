@@ -334,7 +334,7 @@
       "expense_locked": "Seule une dépense en brouillon peut être modifiée ou supprimée, et celle-ci ne l'est plus.",
       "expense_not_found": "Cette dépense est introuvable. Elle a peut-être été supprimée.",
       "advance_trust": "Cette agence ne verse pas d'avances sur les fonds en dépôt. Choisissez les fonds de l'agence.",
-      "advance_approval": "Vous n'avez pas le droit d'approuver cette avance.",
+      "advance_approval": "Seul le dirigeant de l'agence peut approuver cette avance.",
       "plan_exists": "Ce propriétaire a déjà un plan de remboursement en cours.",
       "plan_nothing_owed": "Ce propriétaire ne doit rien : il n'y a pas de dette à étaler.",
       "plan_exceeds_debt": "Les échéances dépassent ce que le propriétaire doit.",
@@ -347,7 +347,12 @@
       "payout_locked": "Cette étape n’est plus possible : le statut du versement a changé. Le statut actuel est maintenant affiché.",
       "payment_exceeds": "Ce paiement dépasse ce qu’il reste à payer.",
       "payment_funds": "Les fonds encaissés ne suffisent pas encore pour ce paiement.",
-      "plan_locked": "Ce plan ne peut plus recevoir cette décision : son statut a changé."
+      "plan_locked": "Ce plan ne peut plus recevoir cette décision : son statut a changé.",
+      "advance_agency_funds": "L'agence n'a pas assez de fonds disponibles pour payer cette avance. Attendez la récupération d'avances en cours, ou rejetez-la.",
+      "advance_tax_payment": "Cette avance est versée à l'envoi de son paiement de taxe. Envoyez le paiement depuis le Centre de paiement.",
+      "advance_funds_check": "Les fonds du propriétaire n'ont pas pu être vérifiés pour le moment. Veuillez réessayer.",
+      "advance_reason_short": "Le serveur a refusé ce motif, trop court. Écrivez au moins 20 caractères.",
+      "advance_unsure": "La connexion a été coupée avant la réponse. L'avance a peut-être été enregistrée : consultez la liste des avances avant de réessayer."
     }
   },
   "detail": {
@@ -795,7 +800,7 @@
     "statuses": {
       "requested": "Demandée",
       "approved": "Approuvée",
-      "rejected": "Refusée",
+      "rejected": "Rejetée",
       "disbursed": "Versée",
       "partially_recouped": "Partiellement récupérée",
       "fully_recouped": "Totalement récupérée",
@@ -806,9 +811,9 @@
       "trust": "Fonds en dépôt"
     },
     "modes": {
-      "full": "Totale (tout le loyer net)",
-      "percentage": "Pourcentage de chaque loyer",
-      "fixed_amount": "Montant fixe par loyer"
+      "full": "Tout ce qui reste après les charges",
+      "percentage": "Pourcentage",
+      "fixed_amount": "Montant fixe"
     },
     "recovery": {
       "nextSettlement": "Prochain règlement",
@@ -818,20 +823,31 @@
     "form": {
       "title": "Enregistrer une avance",
       "description": "Somme que l'agence verse au propriétaire avant l'encaissement des loyers. Elle commence comme une demande ; son versement est une décision distincte.",
-      "amount": "Montant",
-      "currency": "Devise",
+      "requested": "Montant demandé par le propriétaire",
+      "checking": "Vérification des fonds du propriétaire…",
+      "reserve": "Fonds en réserve",
+      "fromReserve": "Payé depuis la réserve",
+      "toAdvance": "À avancer",
+      "noAdvance": "Les fonds en réserve couvrent la totalité du montant. Aucune avance n'est nécessaire : un paiement normal suffit.",
+      "partial": "Seule la part que la réserve ne couvre pas est avancée. Le reste est un paiement ordinaire.",
+      "amount": "Montant à avancer",
       "reason": "Motif",
-      "reasonHint": "20 caractères au moins.",
-      "mode": "Mode de récupération",
-      "rate": "Part de chaque loyer (%)",
-      "fixed": "Montant par loyer",
+      "reasonPlaceholder": "Pourquoi cette avance est-elle nécessaire ? (au moins 20 caractères)",
       "source": "Source des fonds",
-      "recoveryStart": "Récupérer à partir de",
-      "recoveryStartHint": "Laissez vide pour le prochain règlement.",
+      "recoveryStart": "Commencer la récupération",
+      "next": "Prochain règlement",
+      "fromMonth": "À partir du mois",
+      "month": "Mois de début de la récupération",
+      "monthPlaceholder": "Choisissez un mois",
+      "agreement": "Accord avec le propriétaire",
+      "agreementPlaceholder": "Ce qui a été convenu avec le propriétaire, même à l'oral",
+      "mode": "Comment la récupérer sur les loyers",
+      "rate": "Part du loyer à récupérer (%)",
+      "fixed": "Montant fixe à récupérer à chaque fois",
       "fee": "Frais (facultatif)",
-      "agreement": "Accord avec le propriétaire (facultatif)",
       "notes": "Notes (facultatif)",
-      "submit": "Enregistrer l'avance"
+      "submit": "Enregistrer l'avance",
+      "currencyError": "La devise de l'agence n'a pas pu être chargée."
     },
     "validation": {
       "amountInvalid": "Saisissez un montant supérieur à 0 (2 décimales au plus).",
@@ -839,7 +855,9 @@
       "reasonShort": "Indiquez un motif d'au moins 20 caractères.",
       "rateInvalid": "Saisissez un entier de 1 à 100.",
       "fixedInvalid": "Saisissez un montant supérieur à 0.",
-      "monthInvalid": "Choisissez un mois valide."
+      "monthInvalid": "Choisissez un mois valide.",
+      "noDecimals": "Cette devise n'a pas de décimales : saisissez un montant entier.",
+      "decisionReason": "Indiquez un motif d'au moins 5 caractères."
     },
     "view": "Voir l'avance",
     "page": {
@@ -850,16 +868,16 @@
       "owner": "Propriétaire",
       "principal": "Montant",
       "fee": "Frais",
-      "outstanding": "Reste à recouvrer",
-      "mode": "Mode de recouvrement",
+      "outstanding": "Reste à récupérer",
+      "mode": "Mode de récupération",
       "rate": "Part de chaque loyer",
       "fixed": "Montant par loyer",
       "source": "Source des fonds",
-      "recoveryStart": "Recouvrement à partir de",
+      "recoveryStart": "Récupération à partir de",
       "requested": "Demandée",
       "approvedAt": "Approuvée",
       "disbursedAt": "Versée",
-      "recoupedAt": "Entièrement recouvrée",
+      "recoupedAt": "Entièrement récupérée",
       "reason": "Motif",
       "notes": "Notes",
       "agreement": "Accord avec le propriétaire"
@@ -872,8 +890,13 @@
       "reasonHint": "De 5 à 500 caractères.",
       "confirmApprove": "L'approbation verse {amount} au propriétaire maintenant. Continuer ?",
       "confirm": "Confirmer",
-      "done": "L'avance a été mise à jour."
-    }
+      "done": "L'avance a été mise à jour.",
+      "rejectReason": "Motif du rejet",
+      "writeOffReason": "Pourquoi cette avance est-elle passée en perte ?",
+      "writeOffHint": "Ce qui reste à récupérer ne sera plus prélevé sur les loyers du propriétaire.",
+      "confirmApproveTax": "L'approbation réserve {amount} sur les fonds de l'agence. La somme est versée à l'envoi du paiement de taxe depuis le Centre de paiement. Continuer ?"
+    },
+    "taxPaymentReason": "Taxe foncière payée pour le propriétaire au-delà de sa réserve fiscale. Versée à l'envoi du paiement de la taxe ; récupérée sur les loyers du propriétaire."
   },
   "disbursements": {
     "noAccess": "Vous n'avez pas accès aux décaissements.",

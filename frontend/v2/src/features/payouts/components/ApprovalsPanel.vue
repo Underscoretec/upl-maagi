@@ -439,7 +439,11 @@ function decide(item: ApiException, d: 'approve' | 'reject') {
 async function onDecided(d: 'approve' | 'reject') {
   const item = decision.value?.item
   // Approving pays the advance out: the owner's funds and Payables change too.
-  await queryClient.invalidateQueries({ queryKey: payoutKeys.all })
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: payoutKeys.all }),
+    // Owner advances keeps its own list and totals.
+    queryClient.invalidateQueries({ queryKey: ownerKeys.allAdvances() }),
+  ])
   if (item)
     toast.success(t(`payouts.approvals.done.${d}`, { name: name(item) }), {
       testId: 'approvals-outcome',

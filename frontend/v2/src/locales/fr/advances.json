@@ -1,0 +1,92 @@
+{
+  "title": "Avances aux propriétaires",
+  "new": "Nouvelle avance",
+  "kpi": {
+    "label": "Reste à récupérer, par ancienneté",
+    "total": "Total restant à récupérer",
+    "bucket_0_30": "0 à 30 jours",
+    "bucket_31_60": "31 à 60 jours",
+    "bucket_61_90": "61 à 90 jours",
+    "bucket_90_plus": "Plus de 90 jours",
+    "error": "Les totaux n'ont pas pu être chargés."
+  },
+  "filters": {
+    "status": "Statut",
+    "allStatuses": "Tous les statuts",
+    "owner": "Propriétaire",
+    "ownerPlaceholder": "Rechercher par nom, e-mail ou code",
+    "unknownOwner": "Propriétaire choisi",
+    "typeMore": "Saisissez au moins {count} caractères"
+  },
+  "columns": {
+    "date": "Date",
+    "owner": "Propriétaire",
+    "reason": "Motif",
+    "source": "Avance",
+    "amount": "Montant",
+    "outstanding": "Reste à récupérer",
+    "status": "Statut",
+    "recovery": "Récupération",
+    "actions": "Action"
+  },
+  "noAccountOwner": "Propriétaire sans compte",
+  "view": "Voir l'avance de {owner}",
+  "empty": {
+    "title": "Aucune avance",
+    "hint": "Enregistrez-en une avec Nouvelle avance, ou depuis la fiche d'un propriétaire.",
+    "filtered": "Aucune avance ne correspond",
+    "filteredHint": "Modifiez les filtres pour en voir d'autres."
+  },
+  "picker": {
+    "title": "Nouvelle avance",
+    "description": "Choisissez le propriétaire. Vous fixerez ensuite le montant et le mode de récupération.",
+    "payNow": "Vous payez le propriétaire maintenant ?",
+    "payNowHint": "Utilisez Nouveau versement : ce qui dépasse son disponible devient une avance.",
+    "paymentCenter": "Aller au centre de paiement",
+    "search": "Rechercher un propriétaire",
+    "properties": "aucun bien | 1 bien | {count} biens",
+    "available": "disponible",
+    "owes": "doit à l'agence",
+    "noMatch": "Aucun propriétaire ne correspond. Un propriétaire sans compte n'apparaît pas ici.",
+    "none": "Aucun propriétaire n'a encore de compte.",
+    "more": "Seuls les {count} premiers sont affichés. Recherchez pour trouver les autres.",
+    "error": "Les propriétaires n'ont pas pu être chargés.",
+    "confirm": "Confirmer"
+  },
+  "sheet": {
+    "title": "Détails",
+    "kicker": "Avance",
+    "payments": "Paiements",
+    "amount": "Montant",
+    "notPaid": "Pas encore versée",
+    "neverPaid": "Jamais versée",
+    "paidOn": "Versée le {date}",
+    "outstanding": "Reste à récupérer",
+    "nothingLeft": "Plus rien",
+    "recoveredShare": "{percent} récupérés",
+    "progress": "Part récupérée",
+    "terms": "Conditions",
+    "date": "Date",
+    "source": "Source des fonds",
+    "recovery": "Récupération",
+    "mode": "Comment la récupérer sur les loyers",
+    "fee": "Frais",
+    "paidOut": "Versée le",
+    "recoveredOn": "Entièrement récupérée le",
+    "reason": "Motif",
+    "agreement": "Accord avec le propriétaire",
+    "notes": "Notes",
+    "recoveries": "Récupéré sur les loyers",
+    "noRecoveries": "Rien n'a encore été récupéré.",
+    "recoveriesError": "Les récupérations n'ont pas pu être chargées.",
+    "recovered": "Récupéré",
+    "remaining": "Reste à récupérer après",
+    "openOwner": "Ouvrir le propriétaire"
+  },
+  "done": {
+    "recorded": "L'avance a été enregistrée comme demande.",
+    "approve": "L'avance a été approuvée.",
+    "reject": "L'avance a été rejetée.",
+    "write-off": "L'avance a été passée en perte."
+  }
+}

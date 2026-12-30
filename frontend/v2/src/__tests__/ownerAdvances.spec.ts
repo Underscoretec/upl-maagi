@@ -145,8 +145,17 @@ describe('advance API calls', () => {
 })
 
 describe('advance form rules', () => {
+  it('sends the month only when "From month" is chosen', () => {
+    const month = { recovery_start: '2027-03' }
+    const next = advanceFormSchema.parse(valid(month))
+    const from = advanceFormSchema.parse(valid({ ...month, recovery: 'month' }))
+    expect(toCreateAdvancePayload(next).recoveryStart).toBeUndefined()
+    expect(toCreateAdvancePayload(from).recoveryStart).toBe('2027-03')
+  })
+
   const valid = (over: Record<string, string> = {}) => ({
     ...emptyAdvance(),
+    requested: '385000',
     amount: '385000',
     reason: 'Owner cost paid by agency: roof',
     ...over,
@@ -159,7 +168,7 @@ describe('advance form rules', () => {
   it('accepts a complete advance and builds the payload', () => {
     // parse() throws on an invalid advance, so the payload is only built from a valid one.
     const data = advanceFormSchema.parse(
-      valid({ recoupment_mode: 'fixed_amount', recoupment_fixed: '50,5' }),
+      valid({ currency: 'EUR', recoupment_mode: 'fixed_amount', recoupment_fixed: '50,5' }),
     )
     expect(toCreateAdvancePayload(data)).toMatchObject({
       amount: 385000,
@@ -188,6 +197,13 @@ describe('advance form rules', () => {
     expect(issues(valid({ recovery_start: '2026-13' }))).toContain(
       'recovery_start:owners.advances.validation.monthInvalid',
     )
+    expect(issues(valid({ recovery: 'month' }))).toContain(
+      'recovery_start:owners.advances.validation.monthInvalid',
+    )
+    expect(issues(valid({ amount: '1000,50' }))).toContain(
+      'amount:owners.advances.validation.noDecimals',
+    )
+    expect(issues(valid({ currency: 'EUR', amount: '1000,50' }))).toEqual([])
     expect(issues(valid({ fee: 'x' }))).toContain('fee:owners.advances.validation.feeInvalid')
   })
 })

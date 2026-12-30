@@ -1,6 +1,7 @@
 import type { BadgeVariants } from '@/components/ui/badge'
 import { initialsOf } from '@/lib/initials'
-import { isPersonOwner, type ApiOwner } from './types'
+import { formatMonth } from '@/lib/format'
+import { isPersonOwner, type ApiAdvance, type ApiOwner } from './types'
 
 /** People (individuals, sole proprietors) by their name; organisations by the entity's name. */
 export function ownerDisplayName(owner: ApiOwner): string {
@@ -89,16 +90,16 @@ export function expenseStatusVariant(status: string) {
   }
 }
 
-/** Badge colour of an advance's status: recovered green, in recovery yellow, paid out blue, refused red. */
+/** Badge colour of an advance's status: recovered (all or part) green, paid out yellow, waiting blue, refused red. */
 export function advanceStatusVariant(status: string) {
   switch (status) {
     case 'fully_recouped':
-      return 'tag-success' as const
     case 'partially_recouped':
-    case 'requested':
-      return 'tag-warning' as const
-    case 'approved':
+      return 'tag-success' as const
     case 'disbursed':
+      return 'tag-warning' as const
+    case 'requested':
+    case 'approved':
       return 'tag-info' as const
     case 'rejected':
       return 'tag-danger' as const
@@ -106,6 +107,38 @@ export function advanceStatusVariant(status: string) {
       return 'muted' as const // written_off, anything new
   }
 }
+
+type Translate = (key: string, named?: Record<string, unknown>) => string
+
+/** The reason as written; for a tax payment's shortfall, its sentence in the reader's language. */
+export const advanceReason = (t: Translate, advance: Pick<ApiAdvance, 'reason' | 'source'>) =>
+  advance.source === 'tax_payment' ? t('owners.advances.taxPaymentReason') : advance.reason
+
+/** When rent starts paying an advance back, or that it already has. */
+export function advanceRecovery(
+  t: Translate,
+  locale: string,
+  advance: Pick<ApiAdvance, 'status' | 'recovery_start'>,
+): string {
+  if (advance.status === 'fully_recouped') return t('owners.advances.recovery.done')
+  if (advance.status === 'rejected' || advance.status === 'written_off') return '—'
+  const month = advance.recovery_start ? formatMonth(advance.recovery_start, locale) : ''
+  return month
+    ? t('owners.advances.recovery.from', { month })
+    : t('owners.advances.recovery.nextSettlement')
+}
+
+/** This month and the 23 after it (YYYY-MM): when recovering can start. */
+export function comingMonths(now = new Date()): string[] {
+  return Array.from({ length: 24 }, (_, i) => {
+    const day = new Date(now.getFullYear(), now.getMonth() + i, 1)
+    return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}`
+  })
+}
+
+/** Paid out at some point, so rent recovers it (or did). */
+export const isAdvancePaidOut = (status: string) =>
+  ['disbursed', 'partially_recouped', 'fully_recouped', 'written_off'].includes(status)
 
 /** Badge colour of a disbursement's status: paid green, on its way blue, waiting yellow, stopped red. */
 export function disbursementStatusVariant(status: string) {

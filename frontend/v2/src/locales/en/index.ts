@@ -1,4 +1,5 @@
 import account from './account.json'
+import advances from './advances.json'
 import agency from './agency.json'
 import auth from './auth.json'
 import calendar from './calendar.json'
@@ -34,6 +35,7 @@ import workspace from './workspace.json'
 
 const en = {
   account,
+  advances,
   agency,
   auth,
   calendar,
