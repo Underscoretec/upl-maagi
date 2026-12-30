@@ -11,6 +11,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuthStore } from '@/features/auth/store'
 import { isApiError } from '@/lib/api'
 import type { BulkOwnerStatus } from '../api'
+import { shownColumns } from '../columns'
+import OwnerAssignContactDialog from '../components/OwnerAssignContactDialog.vue'
+import OwnerAddToGroupDialog from '../components/groups/OwnerAddToGroupDialog.vue'
+import OwnerGroupsPanel from '../components/groups/OwnerGroupsPanel.vue'
 import OwnerBulkStatusDialog from '../components/OwnerBulkStatusDialog.vue'
 import OwnerImportDialog from '../components/OwnerImportDialog.vue'
 import OwnerKpiCards from '../components/OwnerKpiCards.vue'
@@ -23,7 +27,10 @@ import {
   useOwnerExport,
   useOwnerImport,
 } from '../composables/useOwnerBulk'
-import { useOwnerList } from '../composables/useOwnerList'
+import { useOwnerSelectionActions } from '../composables/useOwnerSelectionActions'
+import { useOwnerColumns } from '../composables/useOwnerColumns'
+import { hasOwnerFilters, useOwnerList } from '../composables/useOwnerList'
+import type { ApiOwner } from '../types'
 import { takeOwnerNotice } from '../created'
 import { ownerDisplayName } from '../display'
 import {
@@ -40,7 +47,9 @@ import { useToast } from '@/composables/useToast'
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const { filters, query, setStatus, setOwnerType, setSearch, setPage } = useOwnerList()
+const { filters, query, setStatus, setOwnerType, setSearch, setPage, setFilter } = useOwnerList()
+const columnPrefs = useOwnerColumns()
+const columns = computed(() => shownColumns(columnPrefs.prefs.value))
 const { data, isPending, isFetching, isError, error, refetch } = query
 
 // The tab is in the URL too, so "Owner groups" can be linked to.
@@ -67,9 +76,7 @@ const noticeText = computed(() => {
 const selected = ref<string[]>([])
 watch(filters, () => (selected.value = []))
 
-const hasFilters = computed(
-  () => !!(filters.value.status || filters.value.ownerType || filters.value.search),
-)
+const hasFilters = computed(() => hasOwnerFilters(filters.value))
 const errorKey = computed(() =>
   isApiError(error.value) && error.value.status === 403
     ? 'owners.errors.forbidden'
@@ -192,6 +199,23 @@ function importAnother() {
   importError.value = null
 }
 
+/** Activate or deactivate one owner from its row menu, through the same confirmation. */
+function askOwnerStatus(owner: ApiOwner, status: BulkOwnerStatus) {
+  bulkNotice.value = null
+  bulkErrorKey.value = null
+  bulk.reset()
+  selected.value = [owner.id]
+  bulkTarget.value = { status, ids: [owner.id] }
+}
+
+const ticked = computed(() => (data.value?.items ?? []).filter((o) => selected.value.includes(o.id)))
+const groupOpen = ref(false)
+function onAddedToGroup() {
+  groupOpen.value = false
+  selected.value = []
+}
+const { exportSelected, assignOpen, assigning, assignContact } = useOwnerSelectionActions(ticked, selected)
+
 function cancelBulkStatus() {
   if (bulk.isPending.value) return
   bulkTarget.value = null
@@ -258,7 +282,15 @@ toast.follow(
           :status="filters.status ?? null"
           :owner-type="filters.ownerType ?? null"
           :has-filters="hasFilters"
+          :filters="filters"
+          :columns="columnPrefs.prefs.value"
           @export="exportOwners"
+          @export-selected="exportSelected"
+          @assign-contact="assignOpen = true"
+          @add-to-group="groupOpen = true"
+          @set-filter="setFilter"
+          @save-columns="columnPrefs.save"
+          @reset-columns="columnPrefs.reset"
           @bulk-status="askBulkStatus"
           @import="openImport"
           @update:search="setSearch"
@@ -310,7 +342,10 @@ toast.follow(
             <OwnersTable
               v-model:selected="selected"
               :owners="data?.items ?? []"
+              :columns="columns"
               :loading="isPending"
+              :can-change-status="canChangeStatus"
+              @status="askOwnerStatus"
             />
           </div>
           <ListPagination
@@ -324,14 +359,8 @@ toast.follow(
         </template>
       </TabsContent>
 
-      <!-- PLACEHOLDER: owner groups (GET /owners/groups) come in their own change. -->
       <TabsContent value="groups" class="mt-4">
-        <Empty data-testid="owner-groups-coming-soon" class="border py-14">
-          <EmptyHeader>
-            <EmptyTitle class="text-base">{{ t('agency.comingSoon.title') }}</EmptyTitle>
-            <EmptyDescription>{{ t('owners.groups.comingSoon') }}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <OwnerGroupsPanel />
       </TabsContent>
     </Tabs>
 
@@ -342,6 +371,21 @@ toast.follow(
       :result="ownerImport.data.value ?? null"
       @submit="runImport"
       @again="importAnother"
+    />
+
+    <OwnerAssignContactDialog
+      v-if="assignOpen"
+      :count="ticked.length"
+      :pending="assigning"
+      @close="assignOpen = false"
+      @submit="assignContact"
+    />
+
+    <OwnerAddToGroupDialog
+      v-if="groupOpen"
+      :owner-ids="ticked.map((owner) => owner.id)"
+      @close="groupOpen = false"
+      @done="onAddedToGroup"
     />
 
     <OwnerBulkStatusDialog

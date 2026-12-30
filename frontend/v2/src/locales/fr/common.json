@@ -80,5 +80,6 @@
   },
   "yes": "Oui",
   "no": "Non",
+  "notSet": "Non renseigné",
   "stepOf": "Étape {step} sur {total}"
 }

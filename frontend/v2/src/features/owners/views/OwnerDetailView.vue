@@ -30,6 +30,8 @@ import OwnerDocumentDialog from '../components/OwnerDocumentDialog.vue'
 import OwnerIdentityCard from '../components/OwnerIdentityCard.vue'
 import OwnerPortalAccessCard from '../components/OwnerPortalAccessCard.vue'
 import OwnerPropertiesPanel from '../components/OwnerPropertiesPanel.vue'
+import OwnerRepresentativesCard from '../components/OwnerRepresentativesCard.vue'
+import OwnerSuccessionCard from '../components/OwnerSuccessionCard.vue'
 import OwnerSummaryCard from '../components/OwnerSummaryCard.vue'
 import OwnerValidationCard from '../components/OwnerValidationCard.vue'
 import {
@@ -349,6 +351,16 @@ useToast().follow(
                 </Button>
               </template>
             </OwnerSummaryCard>
+            <OwnerSuccessionCard
+              :owner="owner"
+              :can-edit="access.canEdit.value"
+              :can-approve="access.canApprove.value"
+            />
+            <OwnerRepresentativesCard
+              :owner="owner"
+              :can-edit="access.canEdit.value"
+              :can-approve="access.canApprove.value"
+            />
             <OwnerBankAccounts
               :owner-id="id"
               :bank="bankAccounts"

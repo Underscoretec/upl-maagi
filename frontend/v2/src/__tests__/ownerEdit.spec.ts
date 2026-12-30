@@ -2,9 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 
 import { REFRESH_TOKEN_KEY } from '../features/auth/store'
-import { ownerToFormValues, toUpdateOwnerPayload } from '../features/owners/payload'
-import { ownerFormSchema } from '../features/owners/schemas'
-import type { ApiOwner } from '../features/owners/types'
+import {
+  hasLegacyAddressOnly,
+  ownerToWizardValues,
+  successionUpdate,
+  toOwnerUpdate,
+} from '../features/owners/create/edit'
+import { ownerWizardSchema } from '../features/owners/create/schema'
+import type { ApiOwner, ApiOwnerDetail, OwnerSuccessionCase } from '../features/owners/types'
 import { applyBrand } from '../lib/brand'
 import {
   authResponse,
@@ -29,7 +34,7 @@ afterEach(() => {
 })
 
 // Invented people and organisations (docs/DEVELOPMENT_GUIDE.md §16).
-const COMPANY: ApiOwner = {
+const COMPANY: ApiOwnerDetail = {
   id: 'owner-1',
   created_at: '2026-01-10T09:00:00Z',
   owner_type: 'company',
@@ -45,7 +50,67 @@ const COMPANY: ApiOwner = {
   verification_status: 'verified',
   id_verification_status: 'verified',
   properties_count: 3,
+  legal_form: 'sarl',
+  postal_address: {
+    fields: { kind: 'po_box', line1: '01 BP 4521', locality: 'Abidjan 01' },
+    line: '01 BP 4521, Abidjan 01',
+  },
   address: { street: 'Rue des Jardins', city: 'Abidjan', postal_code: '', country: 'CI' },
+  tax_id: '1234567A',
+  version: 3,
+  invitation_status: 'none',
+  has_linked_user: false,
+  has_identity_docs: true,
+}
+
+/** The company's legal representative, kept with its representatives. */
+const MANAGER = {
+  id: 'rep-1',
+  role: 'legal_representative',
+  full_name: 'Yao Kouadio',
+  capacity: 'gerant',
+  is_primary: true,
+  verification_status: 'verified',
+}
+
+const ESTATE: ApiOwnerDetail = {
+  ...COMPANY,
+  owner_type: 'succession',
+  company_name: 'Estate of the late Rajesh Nair',
+  manager_name: 'Kavya Nair',
+  legal_form: '',
+  tax_id: '',
+}
+const ESTATE_CASE: OwnerSuccessionCase = {
+  id: 'case-1',
+  owner_id: 'owner-1',
+  deceased_salutation: 'mr',
+  deceased_name: 'Rajesh Nair',
+  death_date: '2026-11-02T00:00:00Z',
+  reported_on: '2026-12-30T00:00:00Z',
+  status: 'pending',
+  heir_count: 2,
+}
+
+/** The Côte d'Ivoire lists the form reads (GET /settings/ui-schemas/{name}). */
+const CI_SCHEMAS = {
+  'GET /settings/ui-schemas/business_registration': ok({
+    name: 'business_registration',
+    fields: [{ key: 'legal_form', options: [{ value: 'sarl' }, { value: 'sci' }] }],
+  }),
+  'GET /settings/ui-schemas/representative_capacity': ok({
+    name: 'representative_capacity',
+    fields: [{ key: 'capacity', options: [{ value: 'gerant' }, { value: 'directeur_general' }] }],
+  }),
+  'GET /settings/ui-schemas/postal_address': ok({
+    name: 'postal_address',
+    parties: ['owner', 'renter_organization'],
+    fields: [{ key: 'kind', options: [{ value: 'po_box' }, { value: 'street' }] }],
+  }),
+  'GET /settings/ui-schemas/party_tax_identity': ok({
+    name: 'party_tax_identity',
+    fields: [{ key: 'tax_number', validation: { pattern: '^[0-9]{7} ?[A-Z]$' } }],
+  }),
 }
 
 const page = (items: ApiOwner[]) =>
@@ -74,6 +139,8 @@ function signedIn(extra: Handlers = {}, permissions = ['*:*']) {
     'POST /auth/refresh': () => ok(authResponse('agency_dashboard', { primary_role: role })),
     'GET /owners': page([COMPANY]),
     'GET /owners/owner-1': ok(COMPANY),
+    'GET /owners/owner-1/representatives': ok({ representatives: [MANAGER] }),
+    ...CI_SCHEMAS,
     ...extra,
   })
 }
@@ -106,56 +173,95 @@ async function submit(wrapper: VueWrapper) {
 const inputValue = (wrapper: VueWrapper, name: string) =>
   wrapper.get<HTMLInputElement>(`input[name="${name}"]`).element.value
 
+const EDIT_INPUTS = { capacityAvailable: true, asksPostalAddress: true }
+const parse = (values: object) => ownerWizardSchema().parse(values)
+
 describe('owner edit payload', () => {
-  it('starts from the owner and round-trips without changes', () => {
-    const values = ownerFormSchema.parse(ownerToFormValues(COMPANY))
-    expect(values).toMatchObject({
+  it('starts from the owner, its capacity and postal address, and sends nothing unchanged', () => {
+    const initial = ownerToWizardValues(COMPANY, { capacity: 'gerant', succession: null })
+    expect(initial).toMatchObject({
       owner_type: 'company',
-      status: 'active',
       company_name: 'Baobab Immobilier',
-      city: 'Abidjan',
-    })
-    expect(toUpdateOwnerPayload(values, COMPANY)).toEqual({
-      company_name: 'Baobab Immobilier',
+      legal_form: 'sarl',
       manager_name: 'Yao Kouadio',
-      email: 'contact@baobab.example',
-      phone: '+2250700000000',
-      secondary_phone: '',
-      address: { street: 'Rue des Jardins', city: 'Abidjan', postal_code: '', country: 'CI' },
+      manager_capacity: 'gerant',
+      address_kind: 'po_box',
+      address_line1: '01 BP 4521',
+      address_locality: 'Abidjan 01',
+      tax_id: '',
+      status: 'active',
+    })
+    expect(toOwnerUpdate({ form: parse(initial), initial, owner: COMPANY, ...EDIT_INPUTS })).toEqual({})
+  })
+
+  it('sends only the changed fields, a typed tax number and a status the API applies', () => {
+    const initial = ownerToWizardValues(COMPANY, { capacity: 'gerant', succession: null })
+    const form = parse({
+      ...initial,
+      display_name: 'Baobab',
+      manager_capacity: 'directeur_general',
+      address_line1: '01 BP 9000',
+      phone: '',
+      tax_id: '7654321b',
+      status: 'inactive',
+    })
+    expect(toOwnerUpdate({ form, initial, owner: COMPANY, ...EDIT_INPUTS })).toEqual({
+      display_name: 'Baobab',
+      manager_capacity: 'directeur_general',
+      phone: '',
+      postal_address: {
+        fields: { kind: 'po_box', line1: '01 BP 9000', locality: 'Abidjan 01' },
+      },
+      status: 'inactive',
+      tax_id: '7654321B',
+    })
+    // No capacity list in the country: the capacity is never sent.
+    expect(
+      toOwnerUpdate({ form, initial, owner: COMPANY, capacityAvailable: false, asksPostalAddress: true }),
+    ).not.toHaveProperty('manager_capacity')
+  })
+
+  it('sends the new kind and its names when the type changes, and drops the legal form', () => {
+    const initial = ownerToWizardValues(COMPANY, { capacity: 'gerant', succession: null })
+    const form = parse({
+      ...initial,
+      owner_type: 'individual',
+      first_name: 'Awa',
+      last_name: 'Koné',
+      company_name: '',
+      legal_form: '',
+      manager_name: '',
+    })
+    expect(toOwnerUpdate({ form, initial, owner: COMPANY, ...EDIT_INPUTS })).toMatchObject({
+      owner_type: 'individual',
+      first_name: 'Awa',
+      last_name: 'Koné',
+      salutation: '',
+      manager_name: '',
+      legal_form: '',
     })
   })
 
-  it('keeps an address that has only a postal code and a country (backend 4.3)', () => {
-    const partial = {
-      ...COMPANY,
-      address: { street: '', city: '', postal_code: '01 BP 1234', country: 'CI' },
-    }
-    const values = ownerFormSchema.parse(ownerToFormValues(partial))
-    expect(values).toMatchObject({ postal_code: '01 BP 1234', country: 'CI' })
-    // Saving without touching the address sends it back whole: nothing is erased.
-    expect(toUpdateOwnerPayload(values, partial)).toMatchObject({
-      address: { street: '', city: '', postal_code: '01 BP 1234', country: 'CI' },
-    })
+  it('shows an old flat address as the postal address and saves it in that form', () => {
+    const legacy = { ...COMPANY, postal_address: null }
+    expect(hasLegacyAddressOnly(legacy)).toBe(true)
+    const initial = ownerToWizardValues(legacy, { capacity: '', succession: null })
+    expect(initial).toMatchObject({ address_kind: 'street', address_line1: 'Rue des Jardins', address_locality: 'Abidjan' })
+    expect(
+      toOwnerUpdate({ form: parse(initial), initial, owner: legacy, ...EDIT_INPUTS }).postal_address,
+    ).toEqual({ fields: { kind: 'street', line1: 'Rue des Jardins', locality: 'Abidjan' } })
   })
 
-  it('clears an emptied address and sends a status only when it changes to one the API applies', () => {
-    const values = ownerFormSchema.parse({
-      ...ownerToFormValues(COMPANY),
-      street: '',
-      city: '',
-      country: '',
-      status: 'inactive',
+  it("saves an estate's deceased only when it changed", () => {
+    const initial = ownerToWizardValues(ESTATE, { capacity: '', succession: ESTATE_CASE })
+    expect(initial).toMatchObject({ deceased_name: 'Rajesh Nair', death_date: '2026-11-02', heir_count: '2' })
+    expect(successionUpdate(parse(initial), initial)).toBeNull()
+    expect(successionUpdate(parse({ ...initial, heir_count: '3' }), initial)).toEqual({
+      deceased_salutation: 'mr',
+      deceased_name: 'Rajesh Nair',
+      death_date: '2026-11-02',
+      heir_count: 3,
     })
-    expect(toUpdateOwnerPayload(values, COMPANY)).toMatchObject({
-      address: { street: '', city: '', postal_code: '', country: '' },
-      status: 'inactive',
-    })
-
-    const pending = { ...COMPANY, status: 'pending', address: null }
-    const unchanged = ownerFormSchema.parse(ownerToFormValues(pending))
-    const payload = toUpdateOwnerPayload(unchanged, pending)
-    expect(payload).not.toHaveProperty('status')
-    expect(payload).not.toHaveProperty('address')
   })
 })
 
@@ -186,7 +292,7 @@ describe('edit owner page', () => {
     expect(wrapper.find('[data-testid="owner-form"]').exists()).toBe(false)
   })
 
-  it('fills the form, locks the type and leaves out what the API cannot change', async () => {
+  it('fills the form with the new fields and leaves out what the API cannot change', async () => {
     signedIn()
     const { wrapper } = await mountAt('/en/agency/owners/owner-1/edit')
 
@@ -195,52 +301,49 @@ describe('edit owner page', () => {
     expect(inputValue(wrapper, 'company_name')).toBe('Baobab Immobilier')
     expect(inputValue(wrapper, 'manager_name')).toBe('Yao Kouadio')
     expect(inputValue(wrapper, 'email')).toBe('contact@baobab.example')
-    expect(inputValue(wrapper, 'city')).toBe('Abidjan')
+    expect(inputValue(wrapper, 'address_line1')).toBe('01 BP 4521')
+    expect(inputValue(wrapper, 'address_locality')).toBe('Abidjan 01')
 
-    expect(wrapper.get('[data-testid="owner-type"]').text()).toContain('Company')
-    expect(wrapper.text()).toContain('The owner type cannot be changed')
-    expect(wrapper.find('[data-testid="owner-type-individual"]').exists()).toBe(false)
-    expect(wrapper.find('input[name="national_id"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="send-invitation"]').exists()).toBe(false)
-    expect(wrapper.get('[data-testid="owner-status-active"]').attributes('data-state')).toBe(
-      'checked',
-    )
+    expect(wrapper.get('[data-testid="owner-type-company"]').attributes('data-state')).toBe('checked')
+    expect(wrapper.find('[data-testid="owner-type-individual"]').exists()).toBe(true)
+    // Identity numbers cannot be changed here; the tax number shows its last four.
+    expect(wrapper.find('[data-testid="owner-identification"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('The current number ends in 567A.')
+    expect(inputValue(wrapper, 'tax_id')).toBe('')
+    expect(wrapper.find('input[name="postal_later"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="owner-onboarding-checklist"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="owner-status-active"]').attributes('data-state')).toBe('checked')
   })
 
-  it('saves the changes and confirms on the list', async () => {
+  it('saves only what changed and opens the owner', async () => {
     const updated = { ...COMPANY, company_name: 'Baobab Immobilier SARL', status: 'inactive' }
     const calls = signedIn({ 'PUT /owners/owner-1': ok(updated) })
     const { wrapper } = await mountAt('/en/agency/owners/owner-1/edit')
 
     await type(wrapper, 'company_name', 'Baobab Immobilier SARL')
     await type(wrapper, 'phone', '')
+    await type(wrapper, 'address_line1', '01 BP 9000')
     await wrapper.get('[data-testid="owner-status-inactive"]').trigger('click')
     await settle()
     await submit(wrapper)
 
     expect(lastCall(putCalls(calls))?.body).toEqual({
       company_name: 'Baobab Immobilier SARL',
-      manager_name: 'Yao Kouadio',
-      email: 'contact@baobab.example',
       phone: '',
-      secondary_phone: '',
-      address: { street: 'Rue des Jardins', city: 'Abidjan', postal_code: '', country: 'CI' },
+      postal_address: { fields: { kind: 'po_box', line1: '01 BP 9000', locality: 'Abidjan 01' } },
       status: 'inactive',
     })
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('agency.owners'))
-    await flushPromises()
-    expect(wrapper.get('[data-testid="owner-notice"]').text()).toContain(
-      'Baobab Immobilier SARL was updated.',
-    )
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('agency.owners.detail'))
+    expect(document.body.textContent).toContain("Baobab Immobilier SARL's details are saved.")
   })
 
-  it('goes back without a request when nothing changed', async () => {
+  it('goes back to the owner without a request when nothing changed', async () => {
     const calls = signedIn()
     const { wrapper } = await mountAt('/en/agency/owners/owner-1/edit')
 
     await submit(wrapper)
 
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('agency.owners'))
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('agency.owners.detail'))
     expect(putCalls(calls)).toHaveLength(0)
     expect(document.querySelector('[data-testid="confirm-leave"]')).toBeNull()
   })
@@ -251,11 +354,47 @@ describe('edit owner page', () => {
 
     await type(wrapper, 'company_name', '')
     await type(wrapper, 'email', 'not-an-email')
+    await type(wrapper, 'tax_id', '12AB')
     await submit(wrapper)
 
     expect(wrapper.text()).toContain('Enter the name.')
     expect(wrapper.text()).toContain('Enter a valid email address.')
+    expect(wrapper.text()).toContain("This tax number does not match your country's format.")
     expect(putCalls(calls)).toHaveLength(0)
+  })
+
+  it('warns before a type change drops what was entered', async () => {
+    signedIn()
+    const { wrapper } = await mountAt('/en/agency/owners/owner-1/edit')
+
+    await wrapper.get('[data-testid="owner-type-individual"]').trigger('click')
+    await settle()
+
+    expect(document.body.textContent).toContain('Change owner type?')
+    expect(document.body.textContent).toContain('the company or organisation name')
+    expect(inputValue(wrapper, 'company_name')).toBe('Baobab Immobilier')
+  })
+
+  it("saves an estate's deceased on its case", async () => {
+    const calls = signedIn({
+      'GET /owners/owner-1': ok(ESTATE),
+      'GET /owners/owner-1/succession': ok({ case: ESTATE_CASE, payout_held: true }),
+      'PUT /owners/owner-1/succession': ok({ case: { ...ESTATE_CASE, heir_count: 3 }, payout_held: true }),
+    })
+    const { wrapper } = await mountAt('/en/agency/owners/owner-1/edit')
+
+    expect(inputValue(wrapper, 'deceased_name')).toBe('Rajesh Nair')
+    await type(wrapper, 'heir_count', '3')
+    await submit(wrapper)
+
+    expect(putCalls(calls)).toHaveLength(0)
+    expect(lastCall(calls.filter((c) => c.route === 'PUT /owners/owner-1/succession'))?.body).toEqual({
+      deceased_salutation: 'mr',
+      deceased_name: 'Rajesh Nair',
+      death_date: '2026-11-02',
+      heir_count: 3,
+    })
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('agency.owners.detail'))
   })
 
   it('shows a duplicate on the email field', async () => {
@@ -279,7 +418,7 @@ describe('edit owner page', () => {
     signedIn()
     const { wrapper } = await mountAt('/en/agency/owners/owner-1/edit')
 
-    await type(wrapper, 'city', 'Bouaké')
+    await type(wrapper, 'address_locality', 'Bouaké')
     await router.push({ name: 'agency.owners', params: { locale: 'en' } }).catch(() => {})
     await flushPromises()
 

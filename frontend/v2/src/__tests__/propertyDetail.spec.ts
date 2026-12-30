@@ -400,6 +400,39 @@ describe('property detail page', () => {
     const dialog = document.querySelector('[data-testid="property-photos"]')
     expect(dialog?.textContent).toContain('Photos of Villa Magnin')
     expect(dialog?.querySelectorAll('img')).toHaveLength(1)
+    // One photo: no arrows to slide.
+    expect(dialog?.querySelector('[data-testid="photo-next"]')).toBeNull()
+  })
+
+  it('slides through the photos one at a time from "View All"', async () => {
+    signedIn({
+      'GET /properties/property-1': ok({
+        property: {
+          ...PROPERTY,
+          images: [
+            { id: 'img-1', image_url: '/api/v1/files/f1/inline', is_primary: true, sort_order: 0 },
+            { id: 'img-2', image_url: '/api/v1/files/f2/inline', is_primary: false, sort_order: 1 },
+          ],
+        },
+      }),
+      'GET /files/f2/inline': [200, 'image-2'],
+    })
+    const { wrapper } = await openDetail()
+    await wrapper.get('[data-testid="gallery-view-all"]').trigger('click')
+    await settle()
+
+    const dialog = document.querySelector('[data-testid="property-photos"]')!
+    expect(dialog.querySelectorAll('[data-testid="photo-slide"]')).toHaveLength(2)
+    expect(dialog.querySelector('[data-testid="property-photos-position"]')?.textContent).toContain(
+      'Photo 1 of 2',
+    )
+    expect(dialog.querySelector('[data-testid="photo-previous"]')?.textContent).toContain(
+      'Previous photo',
+    )
+    expect(dialog.querySelector('[data-testid="photo-next"]')?.textContent).toContain('Next photo')
+    expect(dialog.querySelector('[data-slot="dialog-footer"]')?.textContent).toContain(
+      'Manage photos',
+    )
   })
 
   it('shows the full photo small when the thumbnail is the storage server address', async () => {

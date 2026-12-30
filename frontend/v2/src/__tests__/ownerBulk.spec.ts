@@ -212,6 +212,13 @@ describe('export to CSV', () => {
     ).toEqual({
       format: 'csv',
     })
+    // The export knows only the older types: an estate is left out rather than refused.
+    await exportOwnersCsv({ ownerType: 'succession' })
+    expect(
+      Object.fromEntries(
+        new URL(String(fetchMock.mock.calls[2]![0]), 'http://localhost').searchParams,
+      ),
+    ).toEqual({ format: 'csv' })
   })
 
   it('returns a file Excel reads (UTF-8 mark) with free text made safe', async () => {

@@ -1,6 +1,6 @@
 # Backend issues found by the v2 frontend
 
-The one list of backend problems found while building and testing v2, kept up to date. **Last updated 2026-12-28.**
+The one list of backend problems found while building and testing v2, kept up to date. **Last updated 2026-12-30.**
 
 Tested against `https://dev.api.maagi.utplco.com` through the v2 web app, with an agency administrator account. Tenant: KCRA Homes `693c6b64-6588-44c6-a42e-db0e676b43c6`. Paths are under `/api/v1`.
 
@@ -10,6 +10,7 @@ Every item comes from a feature that v2 has and the old app has too; nothing her
 
 | Date       | Change                                                                                                                                                                                                                                                 |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-30 | Item 51 added: the owner response sends identity and tax numbers in full.                                                                                                                                                                                |
 | 2026-12-28 | Items 28–31 added from the end-to-end test (sales listings, renter categories, payment summary, lease terms). The separate 2026-12-26 list is merged in and removed: its open items are 32–50; its items 1, 3 and 4 were already here as 6, 30 and 31. |
 | 2026-12-28 | Re-check after syncing with main. **Item 7 fixed** (PR #17 `8f331fa`). Item 1: fix merged (PR #18 `3e0faf5`) but not working on hosted. Every other item still open. No other backend code changed since 2026-12-24.                                   |
 | 2026-12-24 | Items 1–27 sent to the backend developer.                                                                                                                                                                                                              |
@@ -26,6 +27,7 @@ Every item comes from a feature that v2 has and the old app has too; nothing her
 | 4   | Leases         | Lease refused when the property also has a closed engagement                            | Blocker  | Open, not re-tested                             |
 | 16  | Rent notices   | No rent-notice PDF can be made                                                          | Blocker  | Open                                            |
 | 32  | Storage        | Thumbnail storage path has no tenant ID                                                 | Blocker  | Open, not re-tested since 12-26                 |
+| 51  | Owners         | Owner response sends passport, national ID and tax numbers in full                      | High     | Open (12-30, in the code)                       |
 | 5   | Advances       | Rejected advance still outstanding                                                      | High     | Open (12-28)                                    |
 | 6   | Storage        | Links on the internal `garage` host                                                     | High     | Open (12-30)                                    |
 | 7   | Payments       | Owner and payee names empty                                                             | High     | **Fixed** (PR #17), see item 3 for what remains |
@@ -70,6 +72,14 @@ Every item comes from a feature that v2 has and the old app has too; nothing her
 | 31  | Leases         | Question: lease terms defaults and the late-fee unit                                    | Question | Open                                            |
 | 50  | Schedules      | Question: does `POST /schedules/run-due` run only the caller's tenant?                  | Question | Open                                            |
 | 23  | Docs           | Wrong path for the document culture                                                     | Docs     | Open                                            |
+
+## Security
+
+### 51. The owner response sends identity and tax numbers in full
+
+_Checked in the code._ `GET /owners/{id}` decrypts the owner's identity data (`owner_service_facade.go`, GetOwner, around line 509) and `domainOwnerToResponse` copies the plain values into `passport_number`, `national_id` and `tax_id` (around line 871). The masked values (`PassportNumberMasked`, `NationalIDMasked`, `TaxIDMasked` in `owner_dto.go`) are tagged `json:"-"`, so they are never sent. Any user who can open an owner receives the full numbers.
+
+The v2 edit page shows only the tax number's last four characters, but the full values are still in the response. Please send masked values (or only the last four) by default, and the full numbers only through a separate, permission-checked call if one is needed.
 
 ## Wrong money or blocked flows
 

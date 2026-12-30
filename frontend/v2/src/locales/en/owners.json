@@ -18,7 +18,37 @@
     "type": "Owner type",
     "contactPerson": "Contact person",
     "search": "Search owners",
-    "searchPlaceholder": "Name, email or owner ID"
+    "searchPlaceholder": "Name, email or owner ID",
+    "contact": "Contact",
+    "contactName": "Contact named",
+    "properties": "Properties",
+    "engagement": "Engagement",
+    "payoutAccount": "Payout account",
+    "documents": "ID documents",
+    "sort": "Sort",
+    "options": {
+      "contact": {
+        "assigned": "Has a contact",
+        "missing": "No contact"
+      },
+      "properties": {
+        "with": "With properties",
+        "without": "Without properties"
+      },
+      "engagement": {
+        "rental": "Rental",
+        "sales": "Sales",
+        "none": "No active engagement"
+      },
+      "payoutAccount": {
+        "configured": "Set up",
+        "missing": "Missing"
+      },
+      "documents": {
+        "complete": "On file",
+        "incomplete": "Missing"
+      }
+    }
   },
   "actions": {
     "bulk": "Bulk options",
@@ -26,24 +56,35 @@
     "changeStatus": "Change status",
     "add": "Add owner",
     "addOne": "New owner",
-    "import": "Import owners"
+    "import": "Import owners",
+    "exportSelected": "Export selected owners",
+    "assignContact": "Assign a contact",
+    "addToGroup": "Add to a group"
   },
   "columns": {
     "name": "Name",
     "code": "ID",
     "type": "Type",
     "phone": "Phone",
-    "contact": "Contact person",
+    "contact": "Contact",
     "manager": "Manager",
     "properties": "Properties",
-    "status": "Status"
+    "status": "Status",
+    "engagements": "Engagements",
+    "payout": "Payout account",
+    "created": "Added"
   },
   "table": {
     "selectAll": "Select all owners on this page",
     "select": "Select {name}",
     "actions": "Actions",
     "edit": "Edit {name}",
-    "view": "View {name}"
+    "view": "View {name}",
+    "more": "More actions for {name}",
+    "ownContact": "Own contact",
+    "noContact": "No contact",
+    "payoutSet": "Set up",
+    "payoutMissing": "Missing"
   },
   "salutations": {
     "mr": "Mr",
@@ -82,7 +123,62 @@
     "forbidden": "You do not have access to the owners."
   },
   "groups": {
-    "comingSoon": "Owner groups will appear here."
+    "create": "Create group",
+    "edit": "Edit group",
+    "save": "Save",
+    "close": "Close",
+    "archive": "Archive",
+    "loading": "Loading…",
+    "dialogHint": "Groups gather owners you work with together, for example by area or by account manager.",
+    "name": "Name",
+    "description": "Description",
+    "type": "Type",
+    "members": "Members",
+    "search": "Search groups",
+    "system": "System",
+    "noDescription": "No description.",
+    "types": {
+      "manual": "Manual",
+      "rule_based": "Rule-based",
+      "hybrid": "Hybrid"
+    },
+    "memberCount": "{n} member | {n} members",
+    "emptyTitle": "No owner groups yet",
+    "emptyHint": "Create a group to gather owners you work with together.",
+    "noMatchTitle": "No group matches",
+    "noMatchHint": "Try another name, or clear the search.",
+    "created": "Group {name} created.",
+    "saved": "Group {name} saved.",
+    "archived": "Group {name} archived.",
+    "archiveTitle": "Archive this group?",
+    "archiveBody": "{name} will no longer be listed. Its owners are not changed.",
+    "addMembers": "Add owners",
+    "searchOwners": "Search owners by name, email or ID",
+    "unstage": "Remove {name} from the selection",
+    "addCount": "Add {n} owner | Add {n} owners",
+    "membersAdded": "{n} owner added. | {n} owners added.",
+    "membersTitle": "Members ({n})",
+    "noMembers": "No members yet. Search above to add owners to this group.",
+    "remove": "Remove {name} from the group",
+    "removeShort": "Remove",
+    "memberRemoved": "{name} removed from the group.",
+    "addToGroup": "Add to a group",
+    "addToGroupHint": "Choose the group for the selected owner. | Choose the group for the {n} selected owners.",
+    "group": "Group",
+    "add": "Add",
+    "noGroupsYet": "There is no group yet. Create one in the Owner groups tab.",
+    "addedTo": "{n} owner added to {name}. | {n} owners added to {name}.",
+    "alreadyIn": "{n} owner was already in {name}. | {n} owners were already in {name}.",
+    "errors": {
+      "nameRequired": "Enter a name for the group.",
+      "saveFailed": "The group could not be saved. Try again.",
+      "load": "The groups could not be loaded.",
+      "loadOne": "This group could not be loaded.",
+      "addFailed": "The owners could not be added to the group. Try again.",
+      "removeFailed": "{name} could not be removed from the group.",
+      "archiveFailed": "Group {name} could not be archived.",
+      "groupRequired": "Choose a group."
+    }
   },
   "form": {
     "sections": {
@@ -175,7 +271,9 @@
     "submit": "Save changes",
     "submitting": "Saving…",
     "loadError": "The owner could not be loaded.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "saved": "{name}'s details are saved.",
+    "legacyAddress": "This owner only has an old-style address. It is shown below as the postal address and is saved in that form when you save."
   },
   "validation": {
     "typeRequired": "Choose an owner type.",
@@ -1109,5 +1207,332 @@
       "referenceRequired": "Enter the bank reference.",
       "reasonRequired": "Say why."
     }
+  },
+  "wizard": {
+    "progress": "Progress",
+    "back": "Back",
+    "continue": "Continue",
+    "create": "Create owner",
+    "createAndInvite": "Create & invite owner",
+    "optional": "optional",
+    "steps": {
+      "details": "Owner details",
+      "documents": "Documents & tax",
+      "review": "Review & access"
+    },
+    "type": {
+      "title": "Owner type",
+      "more": "More types",
+      "moreLabel": "Other owner types"
+    },
+    "fields": {
+      "salutation": "Title"
+    },
+    "person": {
+      "title": "Personal details",
+      "subtitle": "Basic information about the owner."
+    },
+    "designated": {
+      "title": "Designated contact",
+      "name": "Contact's full name",
+      "hint": "Someone who acts for the owner day to day, if not the owner."
+    },
+    "company": {
+      "title": "Company details",
+      "subtitle": "Enter the legal and contact information.",
+      "displayName": "Trading name",
+      "displayNameHint": "Shown in lists when it differs from the registered name.",
+      "legalForm": "Legal form",
+      "email": "Company email"
+    },
+    "representative": {
+      "title": "Legal representative",
+      "subtitle": "Signs for the owner and appears on documents.",
+      "name": "Full name",
+      "capacity": "Capacity"
+    },
+    "estate": {
+      "title": "Estate",
+      "subtitle": "Name the estate and the person who represents the heirs.",
+      "label": "Estate label",
+      "labelPlaceholder": "e.g. Estate of the late Suresh Nair",
+      "fillFromDeceased": "Fill the label from the deceased's name",
+      "labelTemplate": "Estate of the late {name}",
+      "representative": "Representative",
+      "representativeHint": "The heirs' representative: receives the estate's mail and payouts once verified.",
+      "representativeEmail": "Representative email",
+      "deceasedTitle": "Deceased",
+      "deceasedSubtitle": "You can complete these details later from the owner profile.",
+      "deceasedName": "Deceased full name",
+      "deathDate": "Date of death",
+      "heirCount": "Number of heirs"
+    },
+    "contact": {
+      "title": "Contact details",
+      "subtitle": "How to reach the owner.",
+      "addPhone": "Add another phone"
+    },
+    "address": {
+      "title": "Postal address",
+      "subtitle": "Where letters and statements are posted.",
+      "later": "Provide the postal address later",
+      "laterNote": "The address will show as pending until it is added.",
+      "kind": "Address type",
+      "poBox": "P.O. box",
+      "line1": "Street and number",
+      "line2": "Address line 2",
+      "locality": "Town or commune",
+      "region": "Region",
+      "postalCode": "Postal code"
+    },
+    "duplicates": {
+      "title": "Possible existing owner",
+      "email": "An owner of your agency already uses this email address.",
+      "phone": "An owner of your agency already uses this phone number.",
+      "open": "Open {name}",
+      "newTab": "(opens in a new tab)",
+      "note": "A shared contact alone is not a reason to merge two owners. You can continue."
+    },
+    "documents": {
+      "profile": {
+        "person": "Individual tax profile",
+        "organization": "Organisation tax profile",
+        "estate": "Estate tax profile"
+      },
+      "taxHint": "Optional. Leave it blank if it is not known yet.",
+      "estateNote": "The estate's tax information is separate from the representative's identification. Leave it blank while it is unresolved.",
+      "idTitle": "Representative identification",
+      "idTitlePerson": "Identification",
+      "idSubtitle": "Optional. Numbers are stored encrypted and shown masked.",
+      "idFor": "Record an identity document for {name}.",
+      "representativeFallback": "the representative",
+      "docType": "Document type",
+      "docNumber": "Document number",
+      "addDocument": "Add another document",
+      "removeDocument": "Remove this document",
+      "privacy": "You can add or change documents later from the owner profile.",
+      "taxHintCurrent": "The current number ends in {last4}. Leave it blank to keep it, or type a new one to replace it."
+    },
+    "preview": {
+      "title": "Owner preview",
+      "subtitle": "A summary of the owner you're creating.",
+      "documentTitle": "Document preview",
+      "documentSubtitle": "How documents name this owner.",
+      "summaryTitle": "Owner summary",
+      "unnamed": "New owner",
+      "represented": "{owner}, represented by {representative}",
+      "mailingLabel": "Mailing label",
+      "mailingEmpty": "The label appears once the address is entered."
+    },
+    "onboarding": {
+      "title": "Onboarding",
+      "subtitle": "Track what's needed to complete setup.",
+      "bankAccount": "Payout account",
+      "portal": "Portal"
+    },
+    "status": {
+      "pending": "Pending",
+      "optional": "Optional",
+      "off": "Off",
+      "on": "On",
+      "complete": "Complete",
+      "added": "Added"
+    },
+    "review": {
+      "title": "Review owner",
+      "subtitle": "Review the information below before creating the property owner.",
+      "edit": "Edit",
+      "pending": "Pending",
+      "addressPending": "Pending: to be added later",
+      "ofRepresentative": "{document} (representative)",
+      "bankTitle": "Payout accounts",
+      "bankHint": "Add an account to enable automated payouts.",
+      "preferred": "Preferred",
+      "removeAccount": "Remove {account}",
+      "estateHold": "Payouts for an estate are held until the succession case and its representative are verified.",
+      "email": "Email",
+      "phone": "Phone"
+    },
+    "portal": {
+      "title": "Owner portal",
+      "subtitle": "Give the owner access to the Owner Portal to view their properties, documents and payouts.",
+      "invite": "Send invitation",
+      "offNote": "No email will be sent. You can invite the owner later.",
+      "recipient": "Invitation recipient",
+      "recipientHelp": "The invitation goes to the owner's email. Correct it here if needed.",
+      "afterTitle": "After creation",
+      "afterBody": "Add a property or link an existing one from the owner profile."
+    },
+    "draft": {
+      "save": "Save draft",
+      "title": "You have an unfinished owner",
+      "body": "Saved {when}. Resume where you left off, or discard it. Identity and tax numbers are not kept in drafts.",
+      "resume": "Resume draft",
+      "discard": "Discard draft",
+      "saved": "Draft saved on this device. No invitation was sent.",
+      "saveFailed": "The draft could not be saved on this device."
+    },
+    "lost": {
+      "title": "Change owner type?",
+      "body": "Changing the type removes what was entered for: {details}. Email and phone are kept.",
+      "confirm": "Change type",
+      "person": "the person's title and names",
+      "organization": "the company or organisation name",
+      "legalForm": "the legal form",
+      "representative": "the legal representative",
+      "designatedContact": "the designated contact",
+      "identification": "the identification",
+      "deceased": "the deceased details"
+    },
+    "errors": {
+      "heirCount": "Enter a whole number from 1 to 999",
+      "deathDateFuture": "The date of death cannot be in the future",
+      "successionFailed": "Owner created, but the deceased details could not be saved. Add them from the owner profile.",
+      "bankPartial": "Owner created, but {count} payout account(s) could not be saved. Add them from the owner profile."
+    }
+  },
+  "succession": {
+    "title": "Succession",
+    "subtitle": "The estate of a deceased owner and who inherits.",
+    "status": {
+      "pending": "Pending",
+      "verified": "Verified",
+      "disputed": "Disputed"
+    },
+    "deceased": "Deceased",
+    "deathDate": "Date of death",
+    "reportedOn": "Reported on",
+    "heirCount": "Number of heirs",
+    "notes": "Notes",
+    "notRecorded": "Not recorded",
+    "edit": "Edit details",
+    "verify": "Verify",
+    "dispute": "Dispute",
+    "reopen": "Reopen",
+    "confirm": {
+      "verify": "Mark this succession as verified? Payouts are released once its legal representative is verified too.",
+      "dispute": "Mark this succession as disputed? Payouts stay held.",
+      "reopen": "Reopen this succession for review? Payouts are held again."
+    },
+    "updated": "Succession updated.",
+    "saved": "Succession saved.",
+    "loadError": "The succession could not be loaded.",
+    "held": {
+      "title": "Payouts to this owner are held",
+      "succession_not_verified": "Payouts stay held until the succession is verified.",
+      "representative_not_verified": "Payouts stay held until the legal representative is verified.",
+      "goToRepresentatives": "Go to the representatives"
+    },
+    "form": {
+      "title": "Succession details",
+      "salutation": "Title",
+      "deceasedName": "Name of the deceased",
+      "deathDate": "Date of death",
+      "reportedOn": "Reported on",
+      "heirCount": "Number of heirs",
+      "notes": "Notes",
+      "save": "Save"
+    },
+    "report": {
+      "action": "Report a death",
+      "title": "Report a death",
+      "explain": "Reporting a death changes nothing else about this owner: ownership, payee and engagements stay as they are. It opens a succession case to review.",
+      "save": "Report the death",
+      "done": "The death has been reported. A succession case is open for review."
+    },
+    "errors": {
+      "reportedFuture": "The report date cannot be in the future"
+    }
+  },
+  "representatives": {
+    "title": "Representatives",
+    "subtitle": "The people who act for this owner.",
+    "empty": "No representative recorded yet.",
+    "add": "Add a representative",
+    "editTitle": "Edit the representative",
+    "edit": "Edit",
+    "makePrimary": "Make primary",
+    "verify": "Verify",
+    "reject": "Reject",
+    "remove": "Remove",
+    "primary": "Primary",
+    "since": "since {date}",
+    "until": "until {date}",
+    "roles": {
+      "legal_representative": "Legal representative",
+      "authorized_signatory": "Authorised signatory",
+      "contact": "Main contact",
+      "payee": "Payee"
+    },
+    "status": {
+      "unverified": "Unverified",
+      "verified": "Verified",
+      "rejected": "Rejected"
+    },
+    "form": {
+      "role": "Role",
+      "capacity": "Capacity",
+      "salutation": "Title",
+      "fullName": "Full name",
+      "phone": "Phone",
+      "email": "Email",
+      "primary": "Primary for this role",
+      "from": "Start date",
+      "to": "End date",
+      "save": "Save"
+    },
+    "confirmRemove": "Remove {name} from this owner's representatives?",
+    "saved": "Representative saved.",
+    "removed": "Representative removed.",
+    "updated": "Representative updated.",
+    "loadError": "Could not load the representatives.",
+    "errors": {
+      "nameRequired": "Enter the full name.",
+      "badRange": "The end date must be on or after the start date."
+    }
+  },
+  "sort": {
+    "newest": "Newest first",
+    "oldest": "Oldest first",
+    "name": "Name A–Z",
+    "type": "Type",
+    "status": "Status"
+  },
+  "rowMenu": {
+    "properties": "Properties",
+    "statements": "Statements"
+  },
+  "engagementKinds": {
+    "rental": "Rental",
+    "tax": "Tax",
+    "sales": "Sales"
+  },
+  "columnsMenu": {
+    "title": "Columns",
+    "hint": "Choose the columns to show and their order. Saved for you on this browser.",
+    "up": "Move {column} up",
+    "down": "Move {column} down",
+    "reset": "Reset to default"
+  },
+  "exportSelected": {
+    "name": "Name",
+    "code": "Reference",
+    "type": "Type",
+    "email": "Email",
+    "phone": "Phone",
+    "contact": "Contact",
+    "contactPhone": "Contact phone",
+    "status": "Status",
+    "done": "{n} owner exported. | {n} owners exported."
+  },
+  "assignContact": {
+    "title": "Assign a contact",
+    "description": "This person becomes the main contact of the selected owner. | This person becomes the main contact of the {n} selected owners.",
+    "name": "Full name",
+    "phone": "Phone (optional)",
+    "save": "Assign",
+    "done": "{name} is now the contact of {n} owner. | {name} is now the contact of {n} owners.",
+    "skipped": "{n} owner already had {name} as contact. | {n} owners already had {name} as contact.",
+    "failed": "The contact could not be set for {n} owner; it stays selected. | The contact could not be set for {n} owners; they stay selected."
   }
 }

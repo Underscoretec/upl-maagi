@@ -624,6 +624,9 @@
     },
     "photos": {
       "title": "Photos de {name}",
+      "position": "Photo {n} sur {total}",
+      "previous": "Photo précédente",
+      "next": "Photo suivante",
       "count": "Aucune photo | 1 photo | {n} photos",
       "manage": "Gérer les photos",
       "cover": "Couverture"

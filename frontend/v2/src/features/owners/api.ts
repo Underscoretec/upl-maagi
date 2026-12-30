@@ -20,6 +20,7 @@ import { checkImportFile, readImportResult, type ImportResult } from './importFi
 
 import {
   OWNER_ACTIONS,
+  OWNER_SORTS,
   OWNER_DOCUMENT_TYPES,
   ADVANCE_ACTIONS,
   DISBURSEMENT_STATUSES,
@@ -50,6 +51,13 @@ import {
   type AdvanceRecoupment,
   type ApiAdvance,
   type ApiOwner,
+  type OwnerGroup,
+  type OwnerGroupPayload,
+  type OwnerRepresentative,
+  type OwnerRepresentativePayload,
+  type OwnerSuccessionView,
+  type SuccessionAction,
+  type SuccessionDetailsPayload,
   type CreateOwnerAdvancePayload,
   type OwnerAdvanceFilters,
   type ApiExpense,
@@ -155,6 +163,11 @@ export const ownerKeys = {
   statementList: (id: string, page: number) => [...ownerKeys.statements(id), 'list', page] as const,
   statement: (id: string, statementId: string) =>
     [...ownerKeys.statements(id), 'one', statementId] as const,
+  /** The estate's case and whether payouts are held. */
+  succession: (id: string) => [...ownerKeys.all, 'succession', id] as const,
+  representatives: (id: string) => [...ownerKeys.all, 'representatives', id] as const,
+  groups: () => [...ownerKeys.all, 'groups'] as const,
+  group: (id: string) => [...ownerKeys.all, 'groups', id] as const,
 }
 
 /** The most owners one request can return (the backend caps page_size at 100). */
@@ -171,8 +184,19 @@ export async function listOwners(filters: OwnerListFilters, signal?: AbortSignal
       page: filters.page,
       page_size: OWNERS_PAGE_SIZE,
       status: filters.status,
-      owner_type: filters.ownerType,
+      // `owner_type` would switch the backend to its older list, which takes none of the
+      // filters below and refuses the newer types (sole proprietor, estate…).
+      categories: filters.ownerType,
       search: filters.search,
+      contact: filters.contact,
+      contact_name: filters.contactName,
+      properties: filters.properties,
+      engagement: filters.engagement,
+      payout_account: filters.payoutAccount,
+      documents: filters.documents,
+      ...(filters.sort
+        ? { sort_by: OWNER_SORTS[filters.sort].sortBy, sort_order: OWNER_SORTS[filters.sort].sortOrder }
+        : {}),
     },
     signal,
   })
@@ -180,6 +204,9 @@ export async function listOwners(filters: OwnerListFilters, signal?: AbortSignal
 }
 
 /* ---------------- bulk options ---------------- */
+
+/** The owner types GET /owners?format=csv accepts (owner_handler_crud.go). */
+const CSV_OWNER_TYPES = ['individual', 'company', 'trust', 'partnership', 'joint_tenancy'] as const
 
 /** The file GET /owners?format=csv builds: its columns, and which ones hold free text. */
 export const OWNER_CSV_TEXT_COLUMNS = ['owner_name', 'email', 'legacy_owner_id'] as const
@@ -201,7 +228,11 @@ export async function exportOwnersCsv(
     query: {
       format: 'csv',
       status: filters.status,
-      owner_type: filters.ownerType,
+      // The export knows only the older types; for any other it would answer 400.
+      owner_type:
+        filters.ownerType && (CSV_OWNER_TYPES as readonly string[]).includes(filters.ownerType)
+          ? filters.ownerType
+          : undefined,
       search: filters.search,
     },
     signal,
@@ -453,6 +484,65 @@ export function createOwner(payload: CreateOwnerPayload) {
  */
 export function updateOwner(id: string, payload: UpdateOwnerPayload) {
   return api.put<ApiOwner>(ownerPath(id), payload)
+}
+
+/* ---------------- succession (an estate's case) ---------------- */
+
+/**
+ * GET /owners/{id}/succession → the estate's case (null until one is opened)
+ * and whether its payouts are held. Payouts to a succession owner are held
+ * until the case is verified and its primary legal representative too.
+ */
+export function getOwnerSuccession(ownerId: string, signal?: AbortSignal) {
+  return api.get<OwnerSuccessionView>(ownerPath(ownerId, '/succession'), { signal })
+}
+
+/** PUT /owners/{id}/succession: opens the case, or edits its details. */
+export function saveOwnerSuccession(ownerId: string, body: SuccessionDetailsPayload) {
+  return api.put<OwnerSuccessionView>(ownerPath(ownerId, '/succession'), body)
+}
+
+/** PATCH /owners/{id}/succession: verify, dispute or reopen the case. */
+export function changeOwnerSuccessionStatus(ownerId: string, action: SuccessionAction) {
+  return api.patch<OwnerSuccessionView>(ownerPath(ownerId, '/succession'), { action })
+}
+
+/* ---------------- representatives ---------------- */
+
+const representativePath = (ownerId: string, repId?: string) => {
+  if (repId !== undefined && !SAFE_ID.test(repId)) throw invalidId('representative')
+  return ownerPath(ownerId, `/representatives${repId ? `/${repId}` : ''}`)
+}
+
+/** GET /owners/{id}/representatives → the people who act for the owner. */
+export async function listOwnerRepresentatives(ownerId: string, signal?: AbortSignal) {
+  const data = await api.get<{ representatives?: OwnerRepresentative[] | null }>(
+    representativePath(ownerId),
+    { signal },
+  )
+  return data?.representatives ?? []
+}
+
+/** POST /owners/{id}/representatives. The primary legal representative mirrors the owner's manager. */
+export function createOwnerRepresentative(ownerId: string, payload: OwnerRepresentativePayload) {
+  return api.post<OwnerRepresentative>(representativePath(ownerId), payload)
+}
+
+/**
+ * PATCH /owners/{id}/representatives/{rep}: the fields given (an empty string
+ * clears one), or `{ action: 'verify' | 'reject' }`. Verifying the primary
+ * legal representative of an estate can lift its payout hold.
+ */
+export function updateOwnerRepresentative(
+  ownerId: string,
+  repId: string,
+  payload: OwnerRepresentativePayload | { action: 'verify' | 'reject' },
+) {
+  return api.patch<OwnerRepresentative>(representativePath(ownerId, repId), payload)
+}
+
+export function removeOwnerRepresentative(ownerId: string, repId: string) {
+  return api.delete<unknown>(representativePath(ownerId, repId))
 }
 
 /* ---------------- ids (guards every path) ---------------- */
@@ -1495,4 +1585,49 @@ export function createRecoveryPlan(ownerId: string, payload: CreateRecoveryPlanP
     notes: payload.notes?.trim() || undefined,
     instalments,
   })
+}
+
+/* ---------------- owner groups ---------------- */
+
+/**
+ * GET /owners/groups → the agency's active groups (the first 100, as maagi-ui
+ * reads them; the list filters them here).
+ */
+export async function listOwnerGroups(signal?: AbortSignal) {
+  const data = await api.get<{ groups?: OwnerGroup[] | null }>('/owners/groups', {
+    query: { limit: 100, status: 'active' },
+    signal,
+  })
+  return data?.groups ?? []
+}
+
+/** GET /owners/groups/{id}: the group with its members. */
+export function getOwnerGroup(id: string, signal?: AbortSignal) {
+  return api.get<OwnerGroup>(`/owners/groups/${encodeURIComponent(id)}`, { signal })
+}
+
+export function createOwnerGroup(payload: OwnerGroupPayload) {
+  return api.post<OwnerGroup>('/owners/groups', payload)
+}
+
+/** PUT /owners/groups/{id}: the name and description (the type cannot change). */
+export function updateOwnerGroup(id: string, payload: Omit<OwnerGroupPayload, 'group_type'>) {
+  return api.put<OwnerGroup>(`/owners/groups/${encodeURIComponent(id)}`, payload)
+}
+
+/** DELETE /owners/groups/{id} archives the group. */
+export function archiveOwnerGroup(id: string) {
+  return api.delete<unknown>(`/owners/groups/${encodeURIComponent(id)}`)
+}
+
+export function addOwnerGroupMembers(id: string, ownerIds: string[]) {
+  return api.post<{ added_count?: number }>(`/owners/groups/${encodeURIComponent(id)}/members`, {
+    owner_ids: ownerIds,
+  })
+}
+
+export function removeOwnerGroupMember(id: string, ownerId: string) {
+  return api.delete<unknown>(
+    `/owners/groups/${encodeURIComponent(id)}/members/${encodeURIComponent(ownerId)}`,
+  )
 }

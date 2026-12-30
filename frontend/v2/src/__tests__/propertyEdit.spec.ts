@@ -338,6 +338,27 @@ describe('edit property page', () => {
     )
   })
 
+  it('shows the saved photos when their thumbnails are the storage server address', async () => {
+    const thumb = 'http://garage:3902/maagi-storage/tenants//general/thumb_1.jpg'
+    const all = signedIn({
+      'GET /properties/property-1': ok({
+        property: {
+          ...PROPERTY,
+          images: PROPERTY.images!.map((image) => ({ ...image, thumbnail_url: thumb })),
+        },
+      }),
+    })
+    const { wrapper } = await openEdit()
+    await next(wrapper)
+    await next(wrapper)
+    expect(currentStep(wrapper)).toBe('step-features')
+
+    await vi.waitFor(() => expect(calls(all, 'GET /files/f2/inline')).toHaveLength(1))
+    await settle()
+    const sources = wrapper.findAll('[data-testid="photo"] img').map((img) => img.attributes('src'))
+    expect(sources).toEqual(['blob:photo', 'blob:photo'])
+  })
+
   it('saves the changes and the photo changes, then confirms', async () => {
     const updated = { ...PROPERTY, title: 'Villa Test II' }
     const all = signedIn({

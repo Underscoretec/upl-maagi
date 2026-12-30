@@ -21,6 +21,7 @@ import {
   deletePropertyImage,
   deleteUnit,
   fetchPropertyImage,
+  photoThumbnailSource,
   isDraft,
   propertyKeys,
   publishProperty,
@@ -160,12 +161,12 @@ const deletedImages = new Set<string>()
 let cover = props.property?.images?.find((image) => image.is_primary)?.id
 const previewAbort = new AbortController()
 for (const image of props.property?.images ?? []) {
-  const download = fetchPropertyImage(image.thumbnail_url || image.image_url, previewAbort.signal)
+  const download = fetchPropertyImage(photoThumbnailSource(image), previewAbort.signal)
   const set = (url: string) => {
     const photo = photos.value.find((item) => item.imageId === image.id)
     if (photo) photo.url = url
   }
-  if (!download) set(image.thumbnail_url || image.image_url)
+  if (!download) set(photoThumbnailSource(image))
   else download.then((blob) => set(URL.createObjectURL(blob))).catch(() => {})
 }
 

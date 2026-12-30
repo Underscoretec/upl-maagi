@@ -26,6 +26,7 @@ export type UiSchemaName =
   | 'business_registration'
   | 'party_tax_identity'
   | 'postal_address'
+  | 'representative_capacity'
 
 export const getUiSchema = (name: UiSchemaName, signal?: AbortSignal) =>
   api.get<UiSchema>(`/settings/ui-schemas/${name}`, { signal })

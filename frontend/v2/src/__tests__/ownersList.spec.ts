@@ -7,6 +7,7 @@ import { initials, ownerDisplayName } from '../features/owners/display'
 import { ownerKpis } from '../features/owners/stats'
 import type { ApiOwner } from '../features/owners/types'
 import { applyBrand } from '../lib/brand'
+import { formatPhone } from '../lib/phone'
 import {
   authResponse,
   fail,
@@ -77,6 +78,7 @@ const STATS = {
 function signedIn(
   owners: Parameters<typeof mockApi>[0][string],
   stats: Parameters<typeof mockApi>[0][string] = () => ok(STATS),
+  extra: Parameters<typeof mockApi>[0] = {},
 ) {
   localStorage.setItem(REFRESH_TOKEN_KEY, 'stored-refresh')
   const role = {
@@ -89,6 +91,7 @@ function signedIn(
     'POST /auth/refresh': () => ok(authResponse('agency_dashboard', { primary_role: role })),
     'GET /owners': owners,
     'GET /owners/stats': stats,
+    ...extra,
   })
 }
 
@@ -151,7 +154,7 @@ describe('owners list', () => {
       await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual(query))
     }
     // The API was asked for each filter (the unfiltered list is already cached).
-    expect(ownerCalls(calls).map((c) => c.query.status ?? c.query.owner_type)).toEqual([
+    expect(ownerCalls(calls).map((c) => c.query.status ?? c.query.categories)).toEqual([
       undefined,
       'active',
       'individual',
@@ -223,12 +226,26 @@ describe('owners list', () => {
     expect(wrapper.get('[data-testid="owner-kpi-total"]').text()).not.toContain('%')
   })
 
-  it('has no contact person or manager column: the API has no staff assignment yet', async () => {
-    signedIn(page([owner(1)]))
+  it("shows each owner's main contact, a person as their own, and flags an organisation without one", async () => {
+    signedIn(
+      page([
+        owner(1),
+        owner(2, {
+          owner_type: 'company',
+          company_name: 'Baobab Immobilier',
+          primary_contact: { full_name: 'Yao Kouadio', salutation: 'mr', phone: '+2250707070707' },
+        }),
+        owner(3, { owner_type: 'company', company_name: 'Lagune Invest' }),
+      ]),
+    )
     const { wrapper } = await mountAt('/en/agency/owners')
-    await vi.waitFor(() => expect(wrapper.find('[data-testid="owner-row"]').exists()).toBe(true))
-    expect(wrapper.text()).not.toContain('Contact person')
-    expect(wrapper.text()).not.toContain('Fatou Dosso')
+    await vi.waitFor(() => expect(wrapper.findAll('[data-testid="owner-row"]')).toHaveLength(3))
+    const cells = wrapper.findAll('[data-testid="owner-contact-cell"]').map((c) => c.text())
+    expect(cells[0]).toContain('Awa Koné 1')
+    expect(cells[0]).toContain('Own contact')
+    expect(cells[1]).toContain('Mr Yao Kouadio')
+    expect(cells[1]).toContain(formatPhone('+2250707070707'))
+    expect(cells[2]).toBe('No contact')
   })
 
   it('has one Bulk options button, and no “coming soon” placeholder behind it', async () => {
@@ -260,7 +277,8 @@ describe('owners list', () => {
     const calls = signedIn(page([owner(1)]))
     await mountAt('/en/agency/owners?type=company&status=active')
     await vi.waitFor(() => expect(ownerCalls(calls)).toHaveLength(1))
-    expect(ownerCalls(calls)[0]?.query).toMatchObject({ owner_type: 'company', status: 'active' })
+    expect(ownerCalls(calls)[0]?.query).toMatchObject({ categories: 'company', status: 'active' })
+    expect(ownerCalls(calls)[0]?.query).not.toHaveProperty('owner_type')
   })
 
   it('searches on the server after a pause in typing, from page 1, and keeps it in the URL', async () => {
@@ -374,5 +392,204 @@ describe('owners list', () => {
     await vi.waitFor(() =>
       expect(wrapper.text()).toContain('You do not have access to the owners.'),
     )
+  })
+})
+
+async function chooseFilter(testid: string, label: string) {
+  document
+    .querySelector<HTMLElement>(`[data-testid="${testid}"]`)!
+    .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  await flushPromises()
+  const item = [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')].find(
+    (el) => el.textContent?.trim() === label,
+  )
+  if (!item) throw new Error(`No "${label}" in the menu`)
+  item.click()
+  await flushPromises()
+}
+
+async function openMenu(testid: string) {
+  document
+    .querySelector<HTMLElement>(`[data-testid="${testid}"]`)!
+    .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  await flushPromises()
+}
+const inDocument = (testid: string) => document.querySelector<HTMLElement>(`[data-testid="${testid}"]`)
+
+describe('owner directory', () => {
+  it('sends every filter and the order from the URL, and ignores values the list does not offer', async () => {
+    expect(filtersFromQuery({ eng: 'tax', docs: 'maybe', sort: 'random', contact: 'x' })).toEqual({ page: 1 })
+    const calls = signedIn(page([owner(1)]))
+    await mountAt(
+      '/en/agency/owners?type=succession&contact=missing&contact_name=Yao&props=with&eng=rental&payout=missing&docs=complete&sort=name',
+    )
+    await vi.waitFor(() => expect(ownerCalls(calls)).toHaveLength(1))
+    expect(ownerCalls(calls)[0]?.query).toMatchObject({
+      categories: 'succession',
+      contact: 'missing',
+      contact_name: 'Yao',
+      properties: 'with',
+      engagement: 'rental',
+      payout_account: 'missing',
+      documents: 'complete',
+      sort_by: 'name',
+      sort_order: 'asc',
+    })
+  })
+
+  it('filters from a pill, from page 1, and counts it for "Clear filters"', async () => {
+    const calls = signedIn(page([owner(1)], 45))
+    const { wrapper } = await mountAt('/en/agency/owners?page=2')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Awa Koné 1'))
+
+    await chooseFilter('contact-filter', 'No contact')
+    await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({ contact: 'missing' }))
+    await vi.waitFor(() => expect(lastCall(ownerCalls(calls))?.query.contact).toBe('missing'))
+    expect(wrapper.find('[data-testid="clear-filters"]').exists()).toBe(true)
+
+    await chooseFilter('engagement-filter', 'No active engagement')
+    await vi.waitFor(() => expect(router.currentRoute.value.query.eng).toBe('none'))
+    // Tax engagements come later: not offered yet.
+    await openMenu('engagement-filter')
+    expect(document.body.textContent).not.toContain('Tax')
+  })
+
+  it('shows, hides and reorders columns, and keeps the choice for this user', async () => {
+    signedIn(page([owner(1, { engagement_types: ['rental'], has_payout_account: false })]))
+    const { wrapper } = await mountAt('/en/agency/owners')
+    await vi.waitFor(() => expect(wrapper.find('[data-testid="owner-row"]').exists()).toBe(true))
+    const headers = () => wrapper.findAll('[data-testid^="owner-col-"]').map((h) => h.attributes('data-testid'))
+    expect(headers()).toEqual([
+      'owner-col-name', 'owner-col-code', 'owner-col-type', 'owner-col-contact',
+      'owner-col-phone', 'owner-col-properties', 'owner-col-status',
+    ])
+
+    await wrapper.get('[data-testid="owner-columns"]').trigger('click')
+    await flushPromises()
+    const toggle = (column: string) =>
+      inDocument(`owner-column-${column}`)!.querySelector<HTMLElement>('[role="checkbox"]')!.click()
+    toggle('phone')
+    await flushPromises()
+    toggle('engagements')
+    await flushPromises()
+    // Move "Engagements" above "Properties".
+    inDocument('owner-column-engagements')!.querySelector<HTMLElement>('button[aria-label="Move Engagements up"]')!.click()
+    await flushPromises()
+
+    expect(headers()).toEqual([
+      'owner-col-name', 'owner-col-code', 'owner-col-type', 'owner-col-contact',
+      'owner-col-engagements', 'owner-col-properties', 'owner-col-status',
+    ])
+    expect(wrapper.get('[data-testid="owner-row"]').text()).toContain('Rental')
+
+    wrapper.unmount()
+    const again = await mountAt('/en/agency/owners')
+    await vi.waitFor(() => expect(again.wrapper.find('[data-testid="owner-row"]').exists()).toBe(true))
+    expect(again.wrapper.find('[data-testid="owner-col-engagements"]').exists()).toBe(true)
+    expect(again.wrapper.find('[data-testid="owner-col-phone"]').exists()).toBe(false)
+  })
+
+  it("deactivates one owner from its row menu, through the same confirmation", async () => {
+    const patch = signedIn(page([owner(1), owner(2)]), undefined, {
+      'PATCH /owners/bulk-status': ok({
+        processed: 1,
+        failed: 0,
+        results: [{ owner_id: 'owner-2', status: 'success' }],
+      }),
+    })
+    const { wrapper } = await mountAt('/en/agency/owners')
+    await vi.waitFor(() => expect(wrapper.findAll('[data-testid="owner-row"]')).toHaveLength(2))
+
+    const menus = wrapper.findAll('[data-testid="owner-row-menu"]')
+    await menus[1]!.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    inDocument('owner-row-deactivate')!.click()
+    await flushPromises()
+    const confirm = [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find(
+      (b) => b.textContent?.trim() === 'Deactivate',
+    )!
+    confirm.click()
+    await vi.waitFor(() =>
+      expect(lastCall(patch.filter((c) => c.route === 'PATCH /owners/bulk-status'))?.body).toMatchObject({
+        owner_ids: ['owner-2'],
+        status: 'inactive',
+      }),
+    )
+  })
+
+  it('exports the ticked owners, with their contact and without identity numbers', async () => {
+    signedIn(
+      page([
+        owner(1),
+        owner(2, { owner_type: 'company', company_name: '=Baobab', primary_contact: { full_name: 'Yao Kouadio' } }),
+      ]),
+    )
+    let blob: Blob | null = null
+    URL.createObjectURL = (b: Blob | MediaSource) => ((blob = b as Blob), 'blob:owners')
+    URL.revokeObjectURL = () => {}
+    const { wrapper } = await mountAt('/en/agency/owners')
+    await vi.waitFor(() => expect(wrapper.findAll('[data-testid="owner-row"]')).toHaveLength(2))
+    await wrapper.get('[aria-label="Select =Baobab"]').trigger('click')
+    await openMenu('bulk-options')
+    inDocument('owners-export-selected')!.click()
+    await flushPromises()
+
+    const text = await (blob as unknown as Blob).text()
+    expect(text).toContain('Name,Reference,Type,Email,Phone,Contact,Contact phone,Status')
+    expect(text).toContain("'=Baobab,P-TEST2,Company")
+    expect(text).toContain('Yao Kouadio')
+    expect(text).not.toContain('Awa Koné 1')
+    expect(document.body.textContent).toContain('1 owner exported.')
+  })
+
+  it('assigns a main contact to the ticked owners, skipping one who already has that person', async () => {
+    const all = signedIn(
+      page([
+        owner(1, { owner_type: 'company', company_name: 'Baobab Immobilier' }),
+        owner(2, {
+          owner_type: 'company',
+          company_name: 'Lagune Invest',
+          primary_contact: { full_name: 'Yao Kouadio' },
+        }),
+      ]),
+      undefined,
+      {
+        'POST /owners/owner-1/representatives': ok({
+          id: 'rep-1',
+          role: 'contact',
+          full_name: 'Yao Kouadio',
+        }),
+      },
+    )
+    const { wrapper } = await mountAt('/en/agency/owners')
+    await vi.waitFor(() => expect(wrapper.findAll('[data-testid="owner-row"]')).toHaveLength(2))
+    await wrapper.get('[aria-label="Select all owners on this page"]').trigger('click')
+    await openMenu('bulk-options')
+    inDocument('owners-assign-contact')!.click()
+    await flushPromises()
+
+    const dialog = inDocument('assign-contact-dialog')!
+    expect(dialog.textContent).toContain('the 2 selected owners')
+    const name = dialog.querySelector<HTMLInputElement>('input[name="full_name"]')!
+    name.value = 'Yao Kouadio'
+    name.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+    inDocument('assign-contact-save')!.click()
+
+    await vi.waitFor(() => expect(inDocument('assign-contact-dialog')).toBeNull())
+    const reps = all.filter((c) => c.route.startsWith('POST /owners/') && c.route.endsWith('/representatives'))
+    expect(reps.map((c) => c.route)).toEqual(['POST /owners/owner-1/representatives'])
+    expect(reps[0]?.body).toEqual({ role: 'contact', full_name: 'Yao Kouadio', is_primary: true })
+    expect(document.body.textContent).toContain('Yao Kouadio is now the contact of 1 owner.')
+    expect(document.body.textContent).toContain('1 owner already had Yao Kouadio as contact.')
+  })
+
+  it('speaks French on the new filters', async () => {
+    signedIn(page([owner(1)]))
+    const { wrapper } = await mountAt('/fr/agency/owners')
+    await vi.waitFor(() => expect(wrapper.find('[data-testid="owner-row"]').exists()).toBe(true))
+    expect(wrapper.get('[data-testid="payoutAccount-filter"]').text()).toBe('Compte de versement')
+    expect(wrapper.get('[data-testid="owner-columns"]').text()).toBe('Colonnes')
+    expect(wrapper.text()).toContain('Son propre contact')
   })
 })

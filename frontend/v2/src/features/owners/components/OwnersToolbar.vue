@@ -17,8 +17,12 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useAuthStore } from '@/features/auth/store'
 import type { BulkOwnerStatus } from '../api'
+import type { OwnerColumnPrefs } from '../columns'
 import { useOwnerCategories } from '../composables/useOwnerCategories'
-import { OWNER_STATUSES, type OwnerStatus, type OwnerType } from '../types'
+import type { OwnerQueryFilter } from '../composables/useOwnerList'
+import { OWNER_STATUSES, type OwnerListFilters, type OwnerStatus, type OwnerType } from '../types'
+import OwnerColumnsMenu from './OwnerColumnsMenu.vue'
+import OwnersFilters from './OwnersFilters.vue'
 
 /** Filters on the left; bulk options and "Add owner" on the right. */
 defineProps<{
@@ -38,12 +42,21 @@ defineProps<{
   searching?: boolean
   /** A filter or search applies: "Clear filters" shows. */
   hasFilters?: boolean
+  /** The other filters and the order (from the URL). */
+  filters: OwnerListFilters
+  columns: OwnerColumnPrefs
 }>()
 const emit = defineEmits<{
   export: []
+  exportSelected: []
+  assignContact: []
+  addToGroup: []
   bulkStatus: [status: BulkOwnerStatus]
   import: []
   'update:search': [search: string]
+  setFilter: [key: OwnerQueryFilter, value: string | null]
+  saveColumns: [prefs: OwnerColumnPrefs]
+  resetColumns: []
   clear: []
 }>()
 const status = defineModel<OwnerStatus | null>('status', { default: null })
@@ -87,9 +100,15 @@ const typeOptions = computed(() =>
       data-testid="type-filter"
       @update:model-value="ownerType = $event as OwnerType | null"
     />
+    <OwnersFilters :filters="filters" @set="(key, value) => emit('setFilter', key, value)" />
     <ClearFiltersButton v-if="hasFilters" data-testid="clear-filters" @click="emit('clear')" />
 
     <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
+      <OwnerColumnsMenu
+        :prefs="columns"
+        @save="emit('saveColumns', $event)"
+        @reset="emit('resetColumns')"
+      />
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
           <ToolbarButton :disabled="exporting" data-testid="bulk-options">
@@ -104,6 +123,13 @@ const typeOptions = computed(() =>
             @select="emit('export')"
           >
             {{ exporting ? t('owners.bulk.exporting') : t('owners.actions.export') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            :disabled="selectedCount === 0"
+            data-testid="owners-export-selected"
+            @select="emit('exportSelected')"
+          >
+            {{ t('owners.actions.exportSelected') }}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuLabel class="pb-0 text-sm font-medium" data-testid="owners-bulk-heading">
@@ -140,6 +166,23 @@ const typeOptions = computed(() =>
           >
             {{ t('owners.bulk.noPermission') }}
           </DropdownMenuLabel>
+          <template v-if="auth.can('owners:write')">
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              :disabled="selectedCount === 0"
+              data-testid="owners-assign-contact"
+              @select="emit('assignContact')"
+            >
+              {{ t('owners.actions.assignContact') }}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              :disabled="selectedCount === 0"
+              data-testid="owners-add-to-group"
+              @select="emit('addToGroup')"
+            >
+              {{ t('owners.actions.addToGroup') }}
+            </DropdownMenuItem>
+          </template>
         </DropdownMenuContent>
       </DropdownMenu>
 
