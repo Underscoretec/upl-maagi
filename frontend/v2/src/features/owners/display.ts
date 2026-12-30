@@ -1,11 +1,11 @@
 import type { BadgeVariants } from '@/components/ui/badge'
 import { initialsOf } from '@/lib/initials'
-import type { ApiOwner } from './types'
+import { isPersonOwner, type ApiOwner } from './types'
 
-/** Individuals by their name; companies, trusts, partnerships and joint tenancies by the entity's name. */
+/** People (individuals, sole proprietors) by their name; organisations by the entity's name. */
 export function ownerDisplayName(owner: ApiOwner): string {
   const person = [owner.first_name, owner.last_name].filter(Boolean).join(' ')
-  return (owner.owner_type === 'individual' ? person : owner.company_name || person) || owner.email
+  return (isPersonOwner(owner.owner_type) ? person : owner.company_name || person) || owner.email
 }
 
 /** Two letters for the avatar: "Pierre Agbedjro" → PA, "Iyer & Menon Associates" → IM. */
@@ -21,8 +21,13 @@ export const statusVariant = (status: string) => STATUS_VARIANT[status] ?? 'mute
 
 const TYPE_VARIANT: Record<string, BadgeVariants['variant']> = {
   individual: 'success',
+  individual_enterprise: 'success',
   joint_tenancy: 'violet',
+  succession: 'violet',
   company: 'info',
+  nonprofit: 'info',
+  public_body: 'info',
+  other_organization: 'info',
   trust: 'info',
   partnership: 'info',
 }

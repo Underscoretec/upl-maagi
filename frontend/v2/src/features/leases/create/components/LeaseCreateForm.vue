@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, nextTick, useTemplateRef } from 'vue'
+import { computed, ref, shallowRef, nextTick, useTemplateRef, watch } from 'vue'
 import { CircleAlert } from '@lucide/vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
@@ -42,6 +42,7 @@ import LeaseExtraTerms from './LeaseExtraTerms.vue'
 import { isRenterId } from '@/features/renters/api'
 import LeaseFirstInvoicePreview from './LeaseFirstInvoicePreview.vue'
 import LeaseRenterField from './LeaseRenterField.vue'
+import { useRenterTaxNumberRule } from '../composables/useRenterTaxNumberRule'
 import LeaseTermsSections from './LeaseTermsSections.vue'
 import LeaseUnitField from './LeaseUnitField.vue'
 
@@ -74,6 +75,9 @@ const allowNewRenter = leaseRelease.newRenterInline && auth.can('renters:create'
 const savedRenter = shallowRef<{ email: string; id: string } | null>(null)
 
 const today = todayUtc()
+// Read through a getter: the form's values (the start date) come after useForm.
+const startDay = ref('')
+const renterTaxNumber = useRenterTaxNumberRule(startDay)
 
 const { handleSubmit, values, meta, isSubmitting, setFieldError } = useForm({
   validationSchema: toTypedSchema(
@@ -81,6 +85,7 @@ const { handleSubmit, values, meta, isSubmitting, setFieldError } = useForm({
       currency: props.currency,
       defaultDepositMonths: defaults.depositMonths,
       today,
+      renterTaxNumber: () => renterTaxNumber.value,
     }),
   ),
   initialValues: {
@@ -92,6 +97,12 @@ const { handleSubmit, values, meta, isSubmitting, setFieldError } = useForm({
   // The lists and the new-renter inputs unmount as choices change: keep what was entered.
   keepValuesOnUnmount: true,
 })
+
+watch(
+  () => values.start_date,
+  (day) => (startDay.value = day ?? ''),
+  { immediate: true },
+)
 
 const errorKey = ref<string | null>(null)
 

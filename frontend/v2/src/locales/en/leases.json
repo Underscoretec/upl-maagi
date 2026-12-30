@@ -647,7 +647,8 @@
       "removeDescription": "This person will no longer be attached to the lease.",
       "removed": "Party removed",
       "updated": "Party updated",
-      "shareValue": "Share: {share}%"
+      "shareValue": "Share: {share}%",
+      "renterOnly": "The main renter and co-renters must be renters: choose one from your renters."
     },
     "more": {
       "button": "More",
@@ -774,7 +775,9 @@
         "drivers_license": "Driver’s licence",
         "residence_permit": "Residence permit",
         "other": "Other"
-      }
+      },
+      "taxNumber": "Tax number",
+      "taxNumberForWithholding": "Needed because the renter withholds tax from the rent."
     },
     "startDate": "First day",
     "endDate": "Last day",
@@ -870,7 +873,9 @@
       "conditions": "20 conditions of 500 characters at most.",
       "partyRequired": "Choose a person, or remove this row.",
       "parking": "Enter a number from 0 to 50.",
-      "tooLong": "This text is too long."
+      "tooLong": "This text is too long.",
+      "taxNumberRequired": "Enter the renter's tax number: it is needed to withhold tax from the rent.",
+      "taxNumberInvalid": "This tax number does not match your country's format."
     },
     "errors": {
       "load": "The agency's lease settings could not be loaded.",
@@ -886,7 +891,10 @@
       "renterCreate": "The renter could not be added. Try again.",
       "renterDuplicate": "A renter already uses this email or phone. Choose “Existing renter” to use them.",
       "renterInvalid": "The renter’s details were refused. Check the category, the name, the email and the phone.",
-      "renterForbidden": "You are not allowed to add renters. Choose an existing renter."
+      "renterForbidden": "You are not allowed to add renters. Choose an existing renter.",
+      "engagementMismatch": "The engagement chosen is not this property's active rental engagement. Choose the property again.",
+      "withholdingNeedsTaxNumber": "Withholding needs the renter's tax number. Add it on the renter's page, then try again.",
+      "renterTaxNumber": "The renter's tax number does not match your country's format."
     },
     "noProspectProperties": "None of the prospect's properties is actively rented out by the agency. Edit the prospect or the engagement first.",
     "directDescription": "Define the lease terms and fees. Creating the lease also generates the contract, with no proforma or first invoice.",

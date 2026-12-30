@@ -33,6 +33,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import LeaseNewRenterDetails from './LeaseNewRenterDetails.vue'
 import LeasePartiesField from './LeasePartiesField.vue'
 import LeaseProspectField from './LeaseProspectField.vue'
+import LeaseRenterTaxNumber from './LeaseRenterTaxNumber.vue'
 
 /**
  * Who rents: an existing active renter (field `renter_id`), an approved
@@ -381,6 +382,7 @@ const renterLine = (r: ApiRenterOption) =>
           </FormItem>
         </FormField>
       </div>
+      <LeaseRenterTaxNumber v-if="renterType !== 'individual'" />
       <LeaseNewRenterDetails />
     </div>
 

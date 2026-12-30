@@ -443,6 +443,7 @@ describe('new lease helpers', () => {
           company_name: ' Test SARL ',
           email: 'contact@example.com',
           phone: '+2250700000001',
+          tax_number: '',
         },
       }),
       'XOF',

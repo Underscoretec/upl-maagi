@@ -55,10 +55,15 @@
   },
   "types": {
     "individual": "Particulier",
+    "individual_enterprise": "Entreprise individuelle",
     "company": "Société",
+    "nonprofit": "Association / ONG",
+    "public_body": "Organisme public",
+    "other_organization": "Autre organisation",
+    "succession": "Succession / Ayants droit",
+    "joint_tenancy": "Indivision",
     "trust": "Fiducie",
-    "partnership": "Société de personnes",
-    "joint_tenancy": "Indivision"
+    "partnership": "Société de personnes"
   },
   "statuses": {
     "active": "Actif",
@@ -111,19 +116,28 @@
     },
     "entityName": {
       "company": "Nom de la société",
+      "nonprofit": "Nom de l'association",
+      "public_body": "Nom de l'organisme",
+      "other_organization": "Nom de l'organisation",
+      "succession": "Nom de la succession",
+      "joint_tenancy": "Nom de l'indivision",
       "trust": "Nom de la fiducie",
-      "partnership": "Nom de la société de personnes",
-      "joint_tenancy": "Nom de l'indivision"
+      "partnership": "Nom de la société de personnes"
     },
     "typeHints": {
       "individual": "Une personne qui possède en son nom propre.",
+      "individual_enterprise": "Une personne qui possède au travers de sa propre entreprise.",
       "company": "Une entreprise immatriculée.",
+      "nonprofit": "Une association ou une ONG.",
+      "public_body": "Un organisme de l'État, une commune ou une ambassade.",
+      "other_organization": "Toute autre organisation.",
+      "succession": "Les ayants droit d'un propriétaire décédé, avec un seul représentant.",
+      "joint_tenancy": "Des co-indivisaires avec un seul représentant.",
       "trust": "Des biens détenus par des fiduciaires.",
-      "partnership": "Des associés qui possèdent ensemble.",
-      "joint_tenancy": "Des co-indivisaires avec un seul représentant."
+      "partnership": "Des associés qui possèdent ensemble."
     },
     "hints": {
-      "representative": "Le co-indivisaire qui parle au nom des autres.",
+      "representative": "La personne qui parle au nom des co-indivisaires ou des ayants droit.",
       "contactPerson": "Votre interlocuteur dans cette organisation.",
       "documents": "Stockées chiffrées. Renseignez seulement ce dont vous disposez.",
       "invite": "Il reçoit un e-mail pour définir un mot de passe et voir ses biens.",
@@ -143,7 +157,8 @@
       "invalidType": "Choisissez un type de propriétaire valide.",
       "generic": "Le propriétaire n'a pas pu être enregistré. Réessayez.",
       "notFound": "Ce propriétaire n'existe plus. Il a peut-être été supprimé.",
-      "encryption": "Les pièces d'identité n'ont pas pu être enregistrées : le serveur ne peut pas les chiffrer pour l'instant. Retirez le numéro d'identité, le passeport et l'identifiant fiscal pour créer le propriétaire sans eux, et ajoutez-les plus tard."
+      "encryption": "Les pièces d'identité n'ont pas pu être enregistrées : le serveur ne peut pas les chiffrer pour l'instant. Retirez le numéro d'identité, le passeport et l'identifiant fiscal pour créer le propriétaire sans eux, et ajoutez-les plus tard.",
+      "missingDetails": "Des informations obligatoires manquent. Vérifiez le formulaire."
     }
   },
   "create": {
@@ -172,7 +187,8 @@
     "lastNameRequired": "Saisissez le nom.",
     "entityNameRequired": "Saisissez le nom.",
     "representativeRequired": "Saisissez le nom du représentant.",
-    "phoneRequired": "Saisissez un numéro de téléphone."
+    "phoneRequired": "Saisissez un numéro de téléphone.",
+    "taxIdInvalid": "Ce numéro fiscal ne correspond pas au format de votre pays."
   },
   "import": {
     "title": "Importer des propriétaires",

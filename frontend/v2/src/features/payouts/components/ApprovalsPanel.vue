@@ -264,6 +264,10 @@ function viewTarget(i: ApiException): Target {
     case 'owes_agency':
     case 'waiting_clearance':
       return i.payee_id ? { funds: i.payee_id } : null
+    case 'payout_held': {
+      const to = ownerPage(i, 'overview')
+      return to ? { to } : null
+    }
     case 'missing_bank': {
       const to = ownerPage(i, 'bank-accounts')
       return to ? { to } : i.entity_id ? { disbursement: i.entity_id } : null

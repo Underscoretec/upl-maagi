@@ -10,7 +10,8 @@ import { Button } from '@/components/ui/button'
 
 /**
  * One large photo (the cover first) and four thumbnails to switch it; the
- * fifth tile, "View All" over the next photo, opens every photo.
+ * fifth tile, "View All" over the next photo, opens every photo. With fewer
+ * photos the row is centred under the large one.
  */
 const props = defineProps<{ photos: ShownPhoto[]; title: string }>()
 const emit = defineEmits<{ viewAll: [] }>()
@@ -19,6 +20,8 @@ const { t } = useI18n()
 
 /** Thumbnails beside "View All". */
 const THUMBS = 4
+/** A fifth of the row, less the gaps (gap-2.5 = 0.625rem). */
+const TILE = 'w-[calc((100%-2.5rem)/5)] shrink-0'
 
 const selected = ref(0)
 const main = computed(() => props.photos[selected.value] ?? props.photos[0])
@@ -52,8 +55,9 @@ const behind = computed(() => props.photos[THUMBS] ?? props.photos[props.photos.
         <Skeleton v-else class="size-full rounded-none" />
       </div>
 
-      <ul class="grid grid-cols-5 gap-2.5">
-        <li v-for="(photo, index) in thumbs" :key="photo.id">
+      <!-- Five tiles fill the row; with fewer photos the tiles keep their size and sit centred. -->
+      <ul class="flex justify-center gap-2.5">
+        <li v-for="(photo, index) in thumbs" :key="photo.id" :class="TILE">
           <Button
             variant="ghost"
             class="block aspect-square h-auto w-full overflow-hidden rounded-lg bg-muted p-0 ring-offset-2 ring-offset-background hover:bg-muted"
@@ -75,7 +79,7 @@ const behind = computed(() => props.photos[THUMBS] ?? props.photos[props.photos.
             />
           </Button>
         </li>
-        <li :class="thumbs.length < THUMBS && 'col-start-5'">
+        <li :class="TILE">
           <Button
             variant="ghost"
             class="relative aspect-square h-auto w-full overflow-hidden rounded-lg bg-muted p-0 text-center text-sm leading-tight whitespace-normal text-white hover:bg-muted hover:text-white"

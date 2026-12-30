@@ -431,7 +431,12 @@
       "invalid_exception_resolution": "Cet élément ne peut pas être clos de cette façon.",
       "invalid_assignee_id": "Ce membre de l'équipe est introuvable.",
       "payment_exceptions_unavailable": "Les validations et anomalies ne sont pas disponibles pour le moment.",
-      "payment_exceptions_failed": "L'élément n'a pas pu être mis à jour. Réessayez."
+      "payment_exceptions_failed": "L'élément n'a pas pu être mis à jour. Réessayez.",
+      "financial": {
+        "disbursement": {
+          "payout_held": "Les versements de ce propriétaire sont suspendus jusqu’au règlement de la succession."
+        }
+      }
     }
   },
   "payables": {
@@ -851,7 +856,8 @@
       "failed_payment": "Paiement en échec",
       "statement_line": "Ligne de relevé à traiter",
       "owes_agency": "Doit à l'agence",
-      "waiting_clearance": "En attente d'encaissement"
+      "waiting_clearance": "En attente d'encaissement",
+      "payout_held": "Versement suspendu"
     },
     "hint": {
       "advance_approval": "Le dirigeant la valide ou la refuse",
@@ -880,7 +886,8 @@
       "failed_payment": "Ouvrir",
       "statement_line": "Traiter",
       "owes_agency": "Voir les fonds",
-      "waiting_clearance": "Voir les fonds"
+      "waiting_clearance": "Voir les fonds",
+      "payout_held": "Voir le propriétaire"
     },
     "status": {
       "advance_approval": "En attente de validation",

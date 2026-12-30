@@ -55,10 +55,15 @@
   },
   "types": {
     "individual": "Individual",
+    "individual_enterprise": "Sole proprietor",
     "company": "Company",
+    "nonprofit": "Association / NGO",
+    "public_body": "Public institution",
+    "other_organization": "Other organisation",
+    "succession": "Estate (succession)",
+    "joint_tenancy": "Joint tenancy",
     "trust": "Trust",
-    "partnership": "Partnership",
-    "joint_tenancy": "Joint tenancy"
+    "partnership": "Partnership"
   },
   "statuses": {
     "active": "Active",
@@ -111,19 +116,28 @@
     },
     "entityName": {
       "company": "Company name",
+      "nonprofit": "Name of the association",
+      "public_body": "Name of the institution",
+      "other_organization": "Name of the organisation",
+      "succession": "Name of the estate",
+      "joint_tenancy": "Name of the joint tenancy",
       "trust": "Trust name",
-      "partnership": "Partnership name",
-      "joint_tenancy": "Name of the joint tenancy"
+      "partnership": "Partnership name"
     },
     "typeHints": {
       "individual": "A person who owns in their own name.",
+      "individual_enterprise": "A person who owns through their own business.",
       "company": "A registered business.",
+      "nonprofit": "An association or an NGO.",
+      "public_body": "A state body, a municipality or an embassy.",
+      "other_organization": "Any other organisation.",
+      "succession": "The heirs of a deceased owner, with one representative.",
+      "joint_tenancy": "Co-owners with a single representative.",
       "trust": "Property held by trustees.",
-      "partnership": "Partners who own together.",
-      "joint_tenancy": "Co-owners with a single representative."
+      "partnership": "Partners who own together."
     },
     "hints": {
-      "representative": "The co-owner who speaks for the others.",
+      "representative": "The person who speaks for the co-owners or the heirs.",
       "contactPerson": "Who you deal with at this organisation.",
       "documents": "Stored encrypted. Fill in only what you have.",
       "invite": "They get an email to set a password and see their properties.",
@@ -143,7 +157,8 @@
       "invalidType": "Choose a valid owner type.",
       "generic": "The owner could not be saved. Try again.",
       "notFound": "This owner no longer exists. It may have been deleted.",
-      "encryption": "The identity documents could not be stored: the server cannot encrypt them right now. Remove the national ID, passport and tax ID to create the owner without them, and add them later."
+      "encryption": "The identity documents could not be stored: the server cannot encrypt them right now. Remove the national ID, passport and tax ID to create the owner without them, and add them later.",
+      "missingDetails": "Some required details are missing. Check the form."
     }
   },
   "create": {
@@ -172,7 +187,8 @@
     "lastNameRequired": "Enter the last name.",
     "entityNameRequired": "Enter the name.",
     "representativeRequired": "Enter the representative's name.",
-    "phoneRequired": "Enter a phone number."
+    "phoneRequired": "Enter a phone number.",
+    "taxIdInvalid": "This tax number does not match your country's format."
   },
   "import": {
     "title": "Import owners",

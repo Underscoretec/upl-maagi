@@ -355,6 +355,7 @@ export const QUEUE_KINDS: readonly ExceptionKind[] = [
   'missing_bank',
   'failed_payment',
   'statement_line',
+  'payout_held',
 ]
 export const MONITORING_KINDS: readonly ExceptionKind[] = ['owes_agency', 'waiting_clearance']
 
@@ -378,6 +379,7 @@ export function exceptionVariant(kind: string): NonNullable<BadgeVariants['varia
     case 'waiting_clearance':
       return 'info'
     case 'failed_payment':
+    case 'payout_held':
       return 'destructive'
     default:
       return 'muted'

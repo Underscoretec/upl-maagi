@@ -647,7 +647,8 @@
       "removeDescription": "Cette personne ne sera plus rattachée au bail.",
       "removed": "Partie retirée",
       "updated": "Partie mise à jour",
-      "shareValue": "Part : {share} %"
+      "shareValue": "Part : {share} %",
+      "renterOnly": "Le locataire principal et les colocataires doivent être des locataires : choisissez-en un parmi vos locataires."
     },
     "more": {
       "button": "Plus",
@@ -774,7 +775,9 @@
         "drivers_license": "Permis de conduire",
         "residence_permit": "Carte de séjour",
         "other": "Autre"
-      }
+      },
+      "taxNumber": "Numéro fiscal",
+      "taxNumberForWithholding": "Nécessaire car le locataire retient l’impôt sur le loyer."
     },
     "startDate": "Premier jour",
     "endDate": "Dernier jour",
@@ -870,7 +873,9 @@
       "conditions": "20 conditions de 500 caractères au maximum.",
       "partyRequired": "Choisissez une personne ou retirez cette ligne.",
       "parking": "Saisissez un nombre de 0 à 50.",
-      "tooLong": "Ce texte est trop long."
+      "tooLong": "Ce texte est trop long.",
+      "taxNumberRequired": "Saisissez le numéro fiscal du locataire : il est nécessaire pour retenir l’impôt sur le loyer.",
+      "taxNumberInvalid": "Ce numéro fiscal ne correspond pas au format de votre pays."
     },
     "errors": {
       "load": "Les réglages de bail de l’agence n’ont pas pu être chargés.",
@@ -886,7 +891,10 @@
       "renterCreate": "Le locataire n’a pas pu être ajouté. Réessayez.",
       "renterDuplicate": "Un locataire utilise déjà cet e-mail ou ce téléphone. Choisissez « Locataire existant » pour le reprendre.",
       "renterInvalid": "Les informations du locataire ont été refusées. Vérifiez la catégorie, le nom, l’e-mail et le téléphone.",
-      "renterForbidden": "Vous n’êtes pas autorisé à ajouter des locataires. Choisissez un locataire existant."
+      "renterForbidden": "Vous n’êtes pas autorisé à ajouter des locataires. Choisissez un locataire existant.",
+      "engagementMismatch": "Le mandat choisi n’est pas le mandat de location actif de ce bien. Choisissez à nouveau le bien.",
+      "withholdingNeedsTaxNumber": "La retenue nécessite le numéro fiscal du locataire. Ajoutez-le sur la fiche du locataire, puis réessayez.",
+      "renterTaxNumber": "Le numéro fiscal du locataire ne correspond pas au format de votre pays."
     },
     "noProspectProperties": "Aucun des biens du prospect n’est activement mis en location par l’agence. Modifiez d’abord le prospect ou le mandat.",
     "directDescription": "Définissez les conditions et les frais du bail. La création du bail génère aussi le contrat, sans proforma ni 1re facture.",

@@ -312,6 +312,8 @@ export interface NewRenterPayload {
   last_name: string
   company_name?: string
   contact_person_name?: string
+  /** An organisation's tax number, in the country's format (party_tax_identity). */
+  tax_number?: string
   email: string
   phone: string
 }
@@ -411,8 +413,7 @@ export interface LeaseTermsPayload {
 }
 
 export type CommissionOverridePayload =
-  | { type: 'percent'; rate_percent: number }
-  | { type: 'fixed'; amount: Money }
+  { type: 'percent'; rate_percent: number } | { type: 'fixed'; amount: Money }
 
 /** lease_party.go PartyRole, other than the primary renter. */
 export const PARTY_ROLES = [
@@ -443,6 +444,8 @@ export interface ApiFinancialDefaults {
 export interface ApiWithholdingRule {
   renter_types: string[]
   lease_types: string[]
+  /** The renter's tax number must be recorded before it withholds (Côte d'Ivoire). */
+  requires_renter_tax_number?: boolean
   rates: { rate_category: string; rate_bps: number }[]
 }
 

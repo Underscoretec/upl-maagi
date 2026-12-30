@@ -19,7 +19,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import type { OwnerFormInput } from '../schemas'
-import { OWNER_TYPES } from '../types'
+import { useOwnerCategories } from '../composables/useOwnerCategories'
+import { isPersonOwner, needsRepresentative } from '../types'
 
 /**
  * The owner form's sections, inside a parent's useForm (ownerFormSchema).
@@ -33,8 +34,9 @@ const { t } = useI18n()
 const values = useFormValues<OwnerFormInput>()
 const submitCount = useSubmitCount()
 
-const individual = computed(() => values.value.owner_type === 'individual')
-const representativeRequired = computed(() => values.value.owner_type === 'joint_tenancy')
+const categories = useOwnerCategories()
+const individual = computed(() => isPersonOwner(values.value.owner_type))
+const representativeRequired = computed(() => needsRepresentative(values.value.owner_type))
 const creating = computed(() => props.mode === 'create')
 /** Validate on blur; after the first submit, also while typing. */
 const live = computed(() => submitCount.value > 0)
@@ -55,7 +57,7 @@ const EDITABLE_STATUSES = ['active', 'inactive'] as const
             data-testid="owner-type"
           >
             <Label
-              v-for="type in OWNER_TYPES"
+              v-for="type in categories"
               :key="type"
               class="flex cursor-pointer items-start gap-3 rounded-lg border p-3 font-normal transition-colors hover:bg-muted/50 has-data-checked:border-primary has-data-checked:bg-primary/5"
             >

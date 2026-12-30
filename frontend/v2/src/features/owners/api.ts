@@ -150,7 +150,7 @@ export const OWNER_DIRECTORY_SIZE = 100
 /**
  * GET /owners → data: the standard page (SendPaginatedResponse).
  * Query: page, page_size, search (name, company, email, owner code), status,
- * owner_type (individual, company, trust, partnership, joint_tenancy).
+ * owner_type (any of OWNER_TYPES).
  */
 export async function listOwners(filters: OwnerListFilters, signal?: AbortSignal) {
   const data = await api.get<ApiPaginatedData<ApiOwner>>('/owners', {

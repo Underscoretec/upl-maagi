@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { phoneError } from '@/lib/phone'
 
-import { apiRenterType, isPersonType } from '@/features/renters/types'
+import { matchesPattern } from '@/features/renters/countryForms'
+import { isPersonType } from '@/features/renters/types'
 import { currencyDigits, fromMinorUnits as fromMinor } from '@/features/properties/create/units'
 import { NOTICE_DAYS, PARTY_ROLES } from './options'
 import {
@@ -240,7 +241,11 @@ const newRenter = z.object({
   company_name: z.string(),
   email: z.string(),
   phone: z.string(),
+  tax_number: z.string().max(50, { error: 'leases.form.validation.tooLong' }),
 })
+
+/** A private individual has no tax number (the backend ignores it). */
+const hasTaxNumber = (renterType: string) => renterType !== 'individual'
 
 /** What the schema needs to know besides the values. */
 export interface LeaseFormRules {
@@ -259,6 +264,11 @@ export interface LeaseFormRules {
   requireRenter?: boolean
   /** Editing a lease: its place is fixed, and its own dates stay acceptable. */
   saved?: { start_date: string; end_date: string }
+  /**
+   * What the country asks of a new renter's tax number (useRenterTaxNumberRule), read
+   * at each validation: the rule loads after the form is made.
+   */
+  renterTaxNumber?: () => { requiredToWithhold: boolean; pattern?: string }
 }
 
 const always = { when: () => true }
@@ -406,6 +416,16 @@ export function leaseFormSchema(rules: LeaseFormRules) {
           const problem = phoneError(r.phone)
           if (problem) issue(['new_renter', 'phone'], problem)
         }
+        // The country wants it before the renter withholds (rental.lease.withholding_needs_tax_number).
+        const tax = rules.renterTaxNumber?.()
+        if (hasTaxNumber(r.renter_type)) {
+          if (!r.tax_number.trim()) {
+            if (v.withholding && tax?.requiredToWithhold)
+              issue(['new_renter', 'tax_number'], 'leases.form.validation.taxNumberRequired')
+          } else if (!matchesPattern(r.tax_number, tax?.pattern)) {
+            issue(['new_renter', 'tax_number'], 'leases.form.validation.taxNumberInvalid')
+          }
+        }
       }
 
       const limits = leaseDateLimits(rules.today)
@@ -498,6 +518,7 @@ export function emptyLeaseForm(): LeaseFormValues {
       company_name: '',
       email: '',
       phone: '',
+      tax_number: '',
     },
     start_date: '',
     end_date: '',
@@ -606,7 +627,7 @@ export function toPreviewInput(v: LeaseFormValues, currency: string): FirstInvoi
 export function toNewRenter(r: LeaseFormValues['new_renter']): NewRenterPayload {
   const company = !isPersonType(r.renter_type)
   return {
-    renter_type: apiRenterType(r.renter_type),
+    renter_type: r.renter_type,
     first_name: company ? '' : r.first_name.trim(),
     last_name: company ? '' : r.last_name.trim(),
     ...(company ? { company_name: r.company_name.trim() } : {}),
@@ -619,6 +640,9 @@ export function toNewRenter(r: LeaseFormValues['new_renter']): NewRenterPayload 
       : {}),
     ...(r.id_type ? { id_type: r.id_type } : {}),
     ...(r.id_number.trim() ? { id_number: r.id_number.trim() } : {}),
+    ...(hasTaxNumber(r.renter_type) && r.tax_number.trim()
+      ? { tax_number: r.tax_number.trim().toUpperCase() }
+      : {}),
     email: r.email.trim(),
     phone: r.phone.trim(),
   }

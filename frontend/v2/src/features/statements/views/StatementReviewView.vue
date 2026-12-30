@@ -48,6 +48,7 @@ import {
 } from '../api'
 import { getOwner, ownerKeys } from '@/features/owners/api'
 import { ownerDisplayName } from '@/features/owners/display'
+import { isPersonOwner } from '@/features/owners/types'
 import StatementLines from '../components/StatementLines.vue'
 import StatementPdfDialog from '../components/StatementPdfDialog.vue'
 import StatementReasonDialog from '../components/StatementReasonDialog.vue'
@@ -110,7 +111,8 @@ const name = computed(() => {
   const record = owner.data.value
   return ownerName(t, {
     owner_name: record ? ownerDisplayName(record) : '',
-    salutation: record?.owner_type === 'individual' ? (record.salutation ?? undefined) : undefined,
+    salutation:
+      record && isPersonOwner(record.owner_type) ? (record.salutation ?? undefined) : undefined,
   })
 })
 const month = computed(() => statement.value?.period?.start_date?.slice(0, 7) ?? '')

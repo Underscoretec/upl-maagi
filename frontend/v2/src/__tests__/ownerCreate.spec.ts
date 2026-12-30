@@ -57,6 +57,27 @@ const emptyPage = ok({
 
 type Handlers = Parameters<typeof mockApi>[0]
 
+/** GET /settings/ui-schemas/owner_category for Côte d'Ivoire: no trust, no partnership. */
+const CI_OWNER_CATEGORIES = {
+  name: 'owner_category',
+  empty: false,
+  fields: [
+    {
+      key: 'category',
+      options: [
+        'individual',
+        'individual_enterprise',
+        'company',
+        'nonprofit',
+        'public_body',
+        'other_organization',
+        'succession',
+        'joint_tenancy',
+      ].map((value) => ({ value })),
+    },
+  ],
+}
+
 /** A returning agency user with the given permissions; GET /owners is an empty page. */
 function signedIn(extra: Handlers = {}, permissions = ['*:*']) {
   localStorage.setItem(REFRESH_TOKEN_KEY, 'stored-refresh')
@@ -214,19 +235,41 @@ describe('new owner page', () => {
     expect(postCalls(calls)).toHaveLength(0)
   })
 
-  it('asks a joint tenancy for its name and representative', async () => {
-    const calls = signedIn()
+  it("offers the categories of the agency's country", async () => {
+    signedIn({ 'GET /settings/ui-schemas/owner_category': ok(CI_OWNER_CATEGORIES) })
     const { wrapper } = await mountAt('/en/agency/owners/new')
+    await settle()
 
-    await chooseType(wrapper, 'joint_tenancy')
-    expect(wrapper.text()).toContain('Name of the joint tenancy')
+    for (const type of ['individual', 'individual_enterprise', 'succession', 'joint_tenancy'])
+      expect(wrapper.find(`[data-testid="owner-type-${type}"]`).exists()).toBe(true)
+    // Côte d'Ivoire has neither: the backend refuses them (invalid_party_category).
+    expect(wrapper.find('[data-testid="owner-type-trust"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="owner-type-partnership"]').exists()).toBe(false)
+  })
+
+  it('asks an estate (succession) for its name and representative', async () => {
+    const calls = signedIn({ 'GET /settings/ui-schemas/owner_category': ok(CI_OWNER_CATEGORIES) })
+    const { wrapper } = await mountAt('/en/agency/owners/new')
+    await settle()
+
+    await chooseType(wrapper, 'succession')
+    expect(wrapper.text()).toContain('Name of the estate')
     expect(wrapper.find('input[name="first_name"]').exists()).toBe(false)
-    await type(wrapper, 'email', 'indivision@example.com')
+    await type(wrapper, 'email', 'heirs.dosso@example.com')
     await submit(wrapper)
 
     expect(wrapper.text()).toContain('Enter the name.')
     expect(wrapper.text()).toContain("Enter the representative's name.")
     expect(postCalls(calls)).toHaveLength(0)
+  })
+
+  it('names a sole proprietor like a person', async () => {
+    signedIn()
+    const { wrapper } = await mountAt('/en/agency/owners/new')
+
+    await chooseType(wrapper, 'individual_enterprise')
+    expect(wrapper.find('input[name="first_name"]').exists()).toBe(true)
+    expect(wrapper.find('input[name="company_name"]').exists()).toBe(false)
   })
 
   it('rejects a malformed email and phone number', async () => {
@@ -418,6 +461,18 @@ describe('new owner page', () => {
     })
     expect(ownerErrorTarget(400, 'INVALID_OWNER_TYPE', undefined)).toEqual({
       key: 'owners.form.errors.invalidType',
+    })
+    // The country rules (owner and renter onboarding redesign).
+    expect(ownerErrorTarget(400, 'invalid_party_category', 'not offered')).toEqual({
+      field: 'owner_type',
+      key: 'owners.form.errors.invalidType',
+    })
+    expect(ownerErrorTarget(400, 'invalid_tax_number', 'bad format')).toEqual({
+      field: 'tax_id',
+      key: 'owners.validation.taxIdInvalid',
+    })
+    expect(ownerErrorTarget(400, 'owner.validation_failed', 'missing')).toEqual({
+      key: 'owners.form.errors.missingDetails',
     })
     // The same code on another status is not a field rule.
     expect(ownerErrorTarget(500, 'INVALID_PHONE', undefined)).toEqual({

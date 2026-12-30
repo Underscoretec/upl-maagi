@@ -8,6 +8,8 @@ import {
   ADVANCE_FUNDING_SOURCES,
   ADVANCE_RECOUPMENT_MODES,
   EXPENSE_CATEGORIES,
+  isPersonOwner,
+  needsRepresentative,
   OWNER_STATUSES,
   OWNER_TYPES,
 } from './types'
@@ -27,9 +29,9 @@ const always = { when: () => true }
 
 /**
  * The owner form (new and edit). Mirrors the backend's Owner.Validate (owner/domain/owner.go):
- * - individual: first and last name;
- * - company, trust, partnership, joint tenancy: the entity's name;
- * - joint tenancy: also its representative (manager_name).
+ * - a person (individual, sole proprietor): first and last name;
+ * - an organisation (every other category): its name;
+ * - joint tenancy and succession: also its representative (manager_name).
  * Plus what the backend should check but does not (see CreateOwnerPayload):
  * a valid email, and phone numbers that look like phone numbers.
  */
@@ -63,22 +65,22 @@ export const ownerFormSchema = z
     tax_id: text(50),
     send_invitation: z.boolean(),
   })
-  .refine((v) => v.owner_type !== 'individual' || !!v.first_name, {
+  .refine((v) => !isPersonOwner(v.owner_type) || !!v.first_name, {
     path: ['first_name'],
     error: 'owners.validation.firstNameRequired',
     ...always,
   })
-  .refine((v) => v.owner_type !== 'individual' || !!v.last_name, {
+  .refine((v) => !isPersonOwner(v.owner_type) || !!v.last_name, {
     path: ['last_name'],
     error: 'owners.validation.lastNameRequired',
     ...always,
   })
-  .refine((v) => v.owner_type === 'individual' || !!v.company_name, {
+  .refine((v) => isPersonOwner(v.owner_type) || !!v.company_name, {
     path: ['company_name'],
     error: 'owners.validation.entityNameRequired',
     ...always,
   })
-  .refine((v) => v.owner_type !== 'joint_tenancy' || !!v.manager_name, {
+  .refine((v) => !needsRepresentative(v.owner_type) || !!v.manager_name, {
     path: ['manager_name'],
     error: 'owners.validation.representativeRequired',
     ...always,
