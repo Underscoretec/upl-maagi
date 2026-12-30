@@ -18,7 +18,9 @@ afterEach(() => {
 
 const PATH = '/en/agency/operations/maintenance'
 
-const dashboard = (categories: unknown = []) => ok({ category_breakdown: categories })
+const STATS = { pending_requests: 3, in_progress_requests: 2, completed_this_month: 1 }
+const dashboard = (categories: unknown = [], quick_stats: unknown = STATS) =>
+  ok({ category_breakdown: categories, quick_stats })
 const kpis = (over: Record<string, unknown> = {}) =>
   ok({ pending_requests: 7, emergency_requests: 0, overdue_items: 0, completion_rate: 25, ...over })
 
@@ -32,21 +34,11 @@ const request = (id: string, over: Record<string, unknown> = {}) => ({
 })
 const recent = (items: unknown[], total = items.length) =>
   ok({ items, total, page_size: 20, total_pages: 1 })
-/** The status counts answer as usual; the recent list is what a test gives. */
 const withRecent = (
   rows: (query: Record<string, string>) => ReturnType<typeof ok>,
 ): Parameters<typeof mockApi>[0] => ({
-  'GET /maintenance/requests': (_body, _init, query) =>
-    query.page_size === '1' ? recent([], STATUS_TOTALS[query.status ?? ''] ?? 0) : rows(query),
+  'GET /maintenance/requests': (_body, _init, query) => rows(query),
 })
-
-const STATUS_TOTALS: Record<string, number> = {
-  '': 10,
-  submitted: 4,
-  'reviewing,assessing': 3,
-  approved: 1,
-  completed: 0,
-}
 
 function signedIn(handlers: Parameters<typeof mockApi>[0] = {}) {
   localStorage.setItem(REFRESH_TOKEN_KEY, 'stored')
@@ -54,16 +46,7 @@ function signedIn(handlers: Parameters<typeof mockApi>[0] = {}) {
     'POST /auth/refresh': () => ok(authResponse('agency_dashboard')),
     'GET /maintenance/dashboard': dashboard(),
     'GET /maintenance/analytics/kpis': kpis(),
-    // One row asked per status, for its total; more than one is the recent list.
-    'GET /maintenance/requests': (_body, _init, query) => {
-      if (query.page_size !== '1') return recent([])
-      const total = STATUS_TOTALS[query.status ?? ''] ?? 0
-      return ok(
-        query.status
-          ? { requests: [], total, limit: 20, total_pages: 1 }
-          : { items: [], total, page_size: 20, total_pages: 1 },
-      )
-    },
+    'GET /maintenance/requests': recent([]),
     ...handlers,
   })
 }
@@ -387,25 +370,83 @@ describe('maintenance refresh', () => {
   })
 })
 
-describe('maintenance status card and shortcuts', () => {
-  it('counts each status, puts the rest under Other, and links to the list', async () => {
-    signedIn()
+describe('maintenance live updates', () => {
+  it('asks once after a burst of events, and says Live only while connected', async () => {
+    const calls = signedIn()
+    let server: ReadableStreamDefaultController<Uint8Array> | null = null
+    const rest = globalThis.fetch
+    vi.stubGlobal('fetch', ((input, init) => {
+      if (!String(input).includes('/realtime/sse/maintenance')) return rest(input, init)
+      const body = new ReadableStream<Uint8Array>({ start: (c) => void (server = c) })
+      return Promise.resolve(new Response(body, { status: 200 }))
+    }) as typeof fetch)
     const { wrapper } = await mountAt(PATH)
-    await shown(wrapper, 'maintenance-status-other')
-    const part = (id: string) => wrapper.get(`[data-testid="maintenance-status-${id}"]`)
-    expect(part('submitted').text()).toBe('Submitted4')
-    expect(part('other').text()).toBe('Other2')
-    expect(part('submitted').get('a').attributes('href')).toContain('status=submitted')
-    expect(part('other').find('a').exists()).toBe(false)
-    expect(part('total').text()).toBe('10')
-    expect(part('share').text()).toBe('25%')
+    await loaded(wrapper)
+    await shown(wrapper, 'maintenance-live')
+    expect(asked(calls)).toEqual([1, 1, 1])
+
+    const send = (name: string) =>
+      server!.enqueue(new TextEncoder().encode(`event: ${name}\ndata: {}\n\n`))
+    send('heartbeat')
+    send('maintenance_update')
+    send('maintenance_update')
+    await vi.waitFor(() => expect(asked(calls)).toEqual([2, 2, 2]), { timeout: 3000 })
+
+    server!.close()
+    await vi.waitFor(() => expect(find(wrapper, 'maintenance-live').exists()).toBe(false))
   })
 
-  it('says the statuses could not be counted, and leaves the rest', async () => {
-    signedIn({ 'GET /maintenance/requests': fail(500, 'internal') })
+  it('does not say Live when the stream is refused', async () => {
+    signedIn()
+    const { wrapper } = await mountAt(PATH)
+    await loaded(wrapper)
+    expect(find(wrapper, 'maintenance-live').exists()).toBe(false)
+  })
+})
+
+describe('maintenance status card and shortcuts', () => {
+  it.each([
+    ['this month', { average_rating: 4.25 }, { average_rating: 3 }, /4\.3/],
+    ['the year when the month has none', { average_rating: 0 }, { average_rating: 3 }, /3\.0/],
+    ['N/A without any', { average_rating: 0 }, null, /N\/A/],
+  ])('shows the satisfaction rating of %s', async (_, month, year, expected) => {
+    signedIn({
+      'GET /maintenance/dashboard': ok({
+        category_breakdown: [],
+        quick_stats: STATS,
+        current_month: { metrics: month },
+        year_to_date: { metrics: year },
+      }),
+    })
+    const { wrapper } = await mountAt(PATH)
+    await shown(wrapper, 'maintenance-rating')
+    expect(value(wrapper, 'rating')).toMatch(expected)
+  })
+
+  it('takes the statuses from the dashboard, with one call for the requests', async () => {
+    const calls = signedIn()
+    const { wrapper } = await mountAt(PATH)
+    await shown(wrapper, 'maintenance-status-pending')
+    const part = (id: string) => wrapper.get(`[data-testid="maintenance-status-${id}"]`)
+    expect(part('pending').text()).toContain('3')
+    expect(part('inProgress').text()).toContain('2')
+    expect(part('completedThisMonth').text()).toContain('1')
+    expect(part('total').text()).toBe('6')
+    expect(part('share').text()).toBe('25%')
+    expect(part('pending').get('a').attributes('href')).toContain('status=submitted')
+    expect(calls.filter((c) => c.route === 'GET /maintenance/requests')).toHaveLength(1)
+    expect(calls.filter((c) => c.route === 'GET /maintenance/dashboard')).toHaveLength(1)
+  })
+
+  it('does not pass missing figures for zero, and leaves the rest', async () => {
+    signedIn({
+      'GET /maintenance/dashboard': dashboard([{ category: 'plumbing', count: 2 }], null),
+    })
     const { wrapper } = await mountAt(PATH)
     await loaded(wrapper)
     await shown(wrapper, 'maintenance-status-error')
+    expect(wrapper.find('[data-testid="maintenance-status-total"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Plumbing')
     expect(value(wrapper, 'pending')).toBe('7')
   })
 
@@ -417,6 +458,7 @@ describe('maintenance status card and shortcuts', () => {
       wrapper.get(`[data-testid="maintenance-action-${id}"] a`).attributes('href')
     expect(href('emergencies')).toContain('priority=emergency')
     expect(href('approvals')).toContain('status=submitted')
-    expect(find(wrapper, 'maintenance-action-overdue').find('a').exists()).toBe(false)
+    expect(href('overdue')).toContain('overdue=true')
+    expect(href('contractors')).toBe('/en/agency/operations/maintenance/contractors')
   })
 })

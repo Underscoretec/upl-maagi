@@ -7,6 +7,7 @@ import {
   watch,
   watchEffect,
   type MaybeRefOrGetter,
+  type Ref,
 } from 'vue'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { useRoute, useRouter } from 'vue-router'
@@ -14,9 +15,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { isApiError } from '@/lib/api'
 import { getDashboard, getKpis, maintenanceKeys, RECENT_MOST, RECENT_SHOWN } from '../api'
 import { CATEGORIES } from '../display'
-import { countRequestsByTab, listRequests, requestKeys } from '../requests/api'
-
-export const REFRESH_EVERY = 60_000
+import { listRequests, requestKeys } from '../requests/api'
+import { REFRESH_EVERY, SAFETY_REFRESH_EVERY, useMaintenanceLive } from './useMaintenanceLive'
 
 /** A refusal stays a refusal: only the person asks again (Refresh). */
 const refused = (query: { state: { error: unknown } }) =>
@@ -24,18 +24,23 @@ const refused = (query: { state: { error: unknown } }) =>
 
 /**
  * One part of the page: it loads and fails on its own, and refreshes every
- * minute while the tab is in view and when the person comes back to it.
+ * minute (`live`: less often, as events say when) while the tab is in view and
+ * when the person comes back to it.
  */
 function usePart<T>(
   queryKey: MaybeRefOrGetter<readonly unknown[]>,
   queryFn: (signal: AbortSignal) => Promise<T>,
+  live: Readonly<Ref<boolean>>,
 ) {
   const query = useQuery({
     queryKey: computed(() => toValue(queryKey)),
     // While another choice loads, the rows on screen stay.
     placeholderData: keepPreviousData,
     queryFn: ({ signal }) => queryFn(signal),
-    refetchInterval: (current) => (refused(current) ? false : REFRESH_EVERY),
+    refetchInterval: computed(() => {
+      const every = live.value ? SAFETY_REFRESH_EVERY : REFRESH_EVERY
+      return (current: { state: { error: unknown } }) => (refused(current) ? false : every)
+    }),
     refetchOnWindowFocus: (current) => (refused(current) ? false : 'always'),
   })
 
@@ -66,8 +71,9 @@ function usePart<T>(
 
 /** The page's data. */
 export function useMaintenanceDashboard() {
-  const kpis = usePart(maintenanceKeys.kpis(), getKpis)
-  const dashboard = usePart(maintenanceKeys.dashboard(), getDashboard)
+  const { connected: live } = useMaintenanceLive()
+  const kpis = usePart(maintenanceKeys.kpis(), getKpis, live)
+  const dashboard = usePart(maintenanceKeys.dashboard(), getDashboard, live)
 
   /** The category tab lives in the URL; an unknown one is ignored. */
   const route = useRoute()
@@ -85,14 +91,12 @@ export function useMaintenanceDashboard() {
   const recent = usePart(
     () => requestKeys.list(filters.value),
     (signal) => listRequests(filters.value, signal),
+    live,
   )
 
-  // The same figures, under the same key, as the request list's tabs.
-  const statuses = usePart(requestKeys.counts(), countRequestsByTab)
-
-  const parts = [kpis, dashboard, recent, statuses]
+  const parts = [kpis, dashboard, recent]
   const refreshing = computed(() => parts.some((part) => part.isFetching))
   const refresh = () => Promise.all(parts.map((part) => part.refetch()))
 
-  return { kpis, dashboard, recent, statuses, category, showCategory, more, refreshing, refresh }
+  return { live, kpis, dashboard, recent, category, showCategory, more, refreshing, refresh }
 }

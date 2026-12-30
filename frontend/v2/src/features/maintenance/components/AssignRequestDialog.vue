@@ -85,7 +85,7 @@ function close() {
         </DialogDescription>
       </DialogHeader>
 
-      <ContractorFields v-if="registering" @created="registered" @cancel="registering = false" />
+      <ContractorFields v-if="registering" @saved="registered" @cancel="registering = false" />
 
       <form v-else class="grid gap-4" novalidate data-testid="assign-form" @submit="submit">
         <p class="text-sm font-medium wrap-anywhere">{{ title }}</p>

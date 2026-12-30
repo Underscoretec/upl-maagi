@@ -96,7 +96,7 @@ const picked = shallowRef<CalendarItem | null>(null)
 </script>
 
 <template>
-  <div class="grid grid-cols-1 gap-4 py-2">
+  <div class="-mb-2 grid grid-cols-1 gap-3 pt-2">
     <h1 class="sr-only">
       {{ t(leasing ? 'calendar.tabs.title' : 'agency.nav.pages.calendar') }}
     </h1>
@@ -137,10 +137,10 @@ const picked = shallowRef<CalendarItem | null>(null)
 
     <div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <Card class="min-w-0 gap-0 overflow-hidden py-0">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b p-3 sm:p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b p-2 sm:px-4 sm:py-3">
           <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 max-sm:w-full">
             <h2
-              class="min-w-40 text-lg font-semibold tracking-tight first-letter:uppercase max-sm:flex-1 sm:text-xl"
+              class="min-w-40 text-base font-semibold tracking-tight first-letter:uppercase max-sm:flex-1 sm:text-lg"
               aria-live="polite"
             >
               {{ title }}
@@ -191,19 +191,18 @@ const picked = shallowRef<CalendarItem | null>(null)
             </ToggleGroupItem>
           </ToggleGroup>
         </div>
-        <!-- The list runs edge to edge; the grids sit inside a margin. -->
-        <div :class="view === 'listMonth' ? '' : 'p-1.5 sm:p-4'">
-          <CalendarBoard
-            :items="items"
-            :view="view"
-            :date="date"
-            @range="onRange"
-            @pick-day="(day) => (creating = { day })"
-            @pick-item="(item) => (picked = item)"
-          />
-        </div>
+        <!-- Edge to edge: the card's border is the grid's border. -->
+        <CalendarBoard
+          :items="items"
+          :view="view"
+          :date="date"
+          @range="onRange"
+          @pick-day="(day) => (creating = { day })"
+          @pick-item="(item) => (picked = item)"
+        />
         <ul
-          class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-4 py-2.5 text-xs text-muted-foreground"
+          class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-4 py-2 text-xs text-muted-foreground"
+          data-testid="calendar-legend"
         >
           <li v-for="source in sources" :key="source" class="flex items-center gap-1.5">
             <span class="h-3.5 border-l-4" :class="SOURCE_MARK[source]" aria-hidden="true" />

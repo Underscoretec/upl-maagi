@@ -65,7 +65,10 @@
       "status": "Statut",
       "category": "Catégorie",
       "priority": "Priorité",
-      "search": "Rechercher des demandes..."
+      "search": "Rechercher des demandes...",
+      "overdue": "Retards uniquement",
+      "emergency": "Urgences uniquement",
+      "unassigned": "Non assignées uniquement"
     },
     "cards": {
       "label": "Chiffres des demandes",
@@ -135,9 +138,12 @@
       "noRenter": "Sans locataire"
     },
     "sort": {
-      "newest": "Plus récentes",
-      "oldest": "Plus anciennes",
-      "label": "Trier"
+      "label": "Trier",
+      "reported": "Signalé le",
+      "priority": "Priorité",
+      "status": "Statut",
+      "ascending": "Croissant",
+      "descending": "Décroissant"
     },
     "approve": {
       "open": "Approuver {title}",
@@ -315,10 +321,13 @@
       "photoRefused": {
         "type": "Seules les photos JPEG et PNG peuvent être ajoutées.",
         "size": "Chaque photo doit faire 10 Mo au plus.",
-        "count": "Vous pouvez ajouter 5 photos au plus."
+        "count": "Vous pouvez ajouter 5 photos au plus.",
+        "empty": "Ce fichier est vide.",
+        "duplicate": "Cette photo est déjà ajoutée."
       },
       "detailsSection": "Détails de la demande",
       "optionsSection": "Options supplémentaires",
+      "locateHelp": "Indiquez au moins un moyen de localiser ce bien : adresse, référence cadastrale, coordonnées GPS ou description.",
       "select": "Sélectionner",
       "fields": {
         "title": "Titre de la demande",
@@ -327,8 +336,9 @@
         "category": "Catégorie",
         "priority": "Priorité",
         "preferredDate": "Date préférée",
-        "emergencyContact": "Contact d'urgence",
-        "warranty": "Problème de garantie"
+        "warranty": "Problème de garantie",
+        "tenantVisible": "Visible par le locataire",
+        "emergencyContact": "Contact d'urgence"
       },
       "placeholders": {
         "title": "ex: Robinet qui fuit dans la cuisine",
@@ -348,7 +358,9 @@
         "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
         "rateLimited": "Trop de tentatives. Patientez un instant puis réessayez.",
         "generic": "Échec de la création de la demande. Réessayez."
-      }
+      },
+      "unitsError": "Les lots n'ont pas pu être chargés. Le lot du bail sera utilisé.",
+      "clearDate": "Effacer la date"
     },
     "assign": {
       "title": "Assigner un prestataire",
@@ -407,12 +419,98 @@
   "categoriesSummary": "{requests} demandes dans {categories} catégories",
   "statusBreakdown": {
     "title": "Demandes par statut",
-    "summary": "{done} demandes terminées sur {total}",
-    "submitted": "Soumises",
-    "inReview": "En cours d’examen",
-    "approved": "Approuvées",
+    "summary": "En cours actuellement et terminées ce mois-ci",
+    "pending": "En attente",
+    "inProgress": "En cours",
+    "completedThisMonth": "Terminées ce mois-ci",
     "completed": "Terminées",
-    "other": "Autres",
-    "total": "Total des demandes"
+    "total": "Total",
+    "rating": "Note de satisfaction",
+    "noRating": "N/D"
+  },
+  "contractors": {
+    "title": "Gestion des prestataires",
+    "subtitle": "Gérez vos prestataires de maintenance et fournisseurs de services",
+    "back": "Retour au tableau de bord maintenance",
+    "add": "Ajouter un prestataire",
+    "edit": "Modifier le prestataire",
+    "search": "Rechercher des prestataires...",
+    "emergencyOnly": "Disponibles en urgence uniquement",
+    "emergencyBadge": "24h/24",
+    "loading": "Chargement des prestataires...",
+    "viewOf": "Voir les détails de {name}",
+    "editOf": "Modifier {name}",
+    "moreOf": "Changer le statut de {name}",
+    "cards": {
+      "total": "Total des prestataires",
+      "active": "Actifs",
+      "pending": "En attente d’approbation",
+      "rating": "Note moyenne"
+    },
+    "columns": {
+      "contractor": "Prestataire",
+      "specialties": "Spécialités",
+      "status": "Statut",
+      "rating": "Note",
+      "jobs": "Travaux terminés",
+      "action": "Action"
+    },
+    "statuses": {
+      "active": "Actif",
+      "inactive": "Inactif",
+      "suspended": "Suspendu",
+      "pending": "En attente",
+      "declined": "Refusé",
+      "blacklisted": "Sur liste noire"
+    },
+    "empty": {
+      "title": "Aucun prestataire trouvé",
+      "hint": "Commencez par ajouter votre premier prestataire",
+      "filtered": "Essayez d’ajuster vos filtres"
+    },
+    "detail": {
+      "contact": "Coordonnées",
+      "businessType": "Type d’entreprise",
+      "rating": "Note",
+      "jobs": "Travaux terminés",
+      "registered": "Enregistré le"
+    },
+    "form": {
+      "notes": "Notes",
+      "notesPlaceholder": "Notes complémentaires sur le prestataire...",
+      "notesTooLong": "Les notes sont limitées à 1000 caractères.",
+      "save": "Enregistrer",
+      "updated": "Prestataire mis à jour"
+    },
+    "status": {
+      "reason": "Motif",
+      "activate": {
+        "title": "Activer le prestataire",
+        "message": "{name} pourra recevoir des travaux.",
+        "confirm": "Activer",
+        "done": "Prestataire activé"
+      },
+      "deactivate": {
+        "title": "Désactiver le prestataire",
+        "message": "Voulez-vous vraiment désactiver {name} ? Aucun nouveau bon de travail ne lui sera confié.",
+        "confirm": "Désactiver",
+        "done": "Prestataire désactivé"
+      },
+      "suspend": {
+        "title": "Suspendre le prestataire",
+        "message": "Voulez-vous vraiment suspendre {name} ? Aucun travail ne lui sera confié pendant la suspension.",
+        "confirm": "Suspendre",
+        "done": "Prestataire suspendu"
+      }
+    },
+    "errors": {
+      "generic": "Impossible de charger les prestataires. Réessayez.",
+      "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+      "forbidden": "Vous n’êtes pas autorisé à voir les prestataires.",
+      "rateLimited": "Trop de tentatives. Patientez un instant puis réessayez.",
+      "notFound": "Prestataire introuvable.",
+      "refused": "Le serveur a refusé ce changement. Le prestataire a peut-être changé.",
+      "notChanged": "Le statut n’a pas pu être modifié. Réessayez."
+    }
   }
 }

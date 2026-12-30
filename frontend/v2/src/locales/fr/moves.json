@@ -68,5 +68,345 @@
     "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
     "forbidden": "Vous n’avez pas accès aux entrées et sorties.",
     "rateLimited": "Trop de requêtes. Patientez un instant puis réessayez."
+  },
+  "detail": {
+    "open": "Voir l’état des lieux de {name}",
+    "progress": "Avancement de l’état des lieux",
+    "actions": {
+      "start": "Démarrer",
+      "complete_inspection": "Terminer l’inspection",
+      "complete": "Terminer",
+      "cancel": "Annuler l’état des lieux"
+    },
+    "done": {
+      "start": "État des lieux démarré.",
+      "complete_inspection": "Inspection terminée.",
+      "complete": "État des lieux terminé.",
+      "cancel": "État des lieux annulé."
+    },
+    "confirm": {
+      "completeIn": "Terminer une entrée peut aussi activer le bail. Cette action est définitive.",
+      "complete": "L’état des lieux sera clôturé. Cette action est définitive.",
+      "cancel": "L’état des lieux sera annulé. Cette action est définitive."
+    },
+    "facts": {
+      "property": "Bien",
+      "scheduled": "Prévu le",
+      "started": "Démarré le",
+      "completed": "Terminé le",
+      "notes": "Notes"
+    },
+    "errors": {
+      "load": "Impossible de charger l’état des lieux.",
+      "notFound": "État des lieux introuvable.",
+      "action": "L’étape a échoué. Réessayez.",
+      "network": "Pas de réponse du serveur. Vérifiez le statut avant de réessayer.",
+      "refused": "Le serveur a refusé cette étape. L’état des lieux a pu changer : vérifiez son statut.",
+      "actionForbidden": "Vous n’avez pas le droit de faire cela."
+    }
+  },
+  "condition": {
+    "title": "État des lieux",
+    "kinds": {
+      "entry": "Entrée",
+      "exit": "Sortie"
+    },
+    "signed": "Signé",
+    "partlySigned": "Signé en partie",
+    "notes": "Notes",
+    "conditionOf": "État : {item}",
+    "notesOf": "Notes : {item}",
+    "addPhoto": "Ajouter une photo",
+    "addPhotoOf": "Ajouter une photo : {item}",
+    "savePhoto": "Enregistrer la photo : {item}",
+    "save": "Enregistrer",
+    "saved": "État des lieux enregistré.",
+    "locked": "Modifiable lorsque l’état des lieux est en cours ou l’inspection terminée.",
+    "signedNote": "Ce document porte une signature. L’enregistrer modifie ce qui a été signé.",
+    "templateFailed": "Impossible de charger la liste de contrôle.",
+    "roles": {
+      "renter": "Locataire",
+      "agency": "Agence"
+    },
+    "signedOn": "Signé le {date}",
+    "notSigned": "Non signé",
+    "saveFirst": "Enregistrez avant de signer.",
+    "comparison": "Entrée et sortie",
+    "comparisonFailed": "Impossible de charger l’état des lieux d’entrée.",
+    "noMoveIn": "Aucun état des lieux d’entrée à comparer.",
+    "nothingToCompare": "Rien n’a encore été évalué.",
+    "item": "Élément",
+    "changed": "Modifié",
+    "sign": {
+      "title": "Signature : {role}",
+      "description": "Enregistrez la signature de cette partie.",
+      "method": "Mode",
+      "methods": {
+        "typed": "Nom saisi",
+        "drawn": "Dessinée",
+        "uploaded_pdf": "Document scanné"
+      },
+      "name": "Nom du signataire",
+      "pad": "Dessin de la signature",
+      "clear": "Effacer",
+      "file": "Document signé (PDF ou image, 10 Mo au plus)",
+      "confirm": "Signer",
+      "done": "Signature enregistrée.",
+      "validation": {
+        "name": "Saisissez le nom du signataire.",
+        "drawing": "Dessinez la signature.",
+        "file": "Choisissez un PDF ou une image de 10 Mo au plus."
+      }
+    },
+    "document": {
+      "title": "Comparatif des états des lieux",
+      "generate": "Générer le PDF",
+      "preparing": "Préparation du PDF…",
+      "errors": {
+        "forbidden": "Vous n’avez pas le droit de créer ce document.",
+        "noTemplate": "Aucun modèle pour ce document.",
+        "preparing": "Le PDF est en cours de préparation. Réessayez dans un instant.",
+        "generic": "Impossible de créer le PDF."
+      }
+    },
+    "errors": {
+      "generic": "L’enregistrement a échoué. Réessayez.",
+      "network": "Pas de réponse du serveur. Vérifiez avant de réessayer.",
+      "refused": "Le serveur a refusé ces informations.",
+      "forbidden": "Vous n’avez pas le droit de faire cela.",
+      "notFound": "État des lieux introuvable.",
+      "tooLarge": "Le fichier est trop volumineux.",
+      "photo": "Choisissez une image JPEG, PNG ou WebP de 10 Mo au plus."
+    },
+    "validation": {
+      "notes": "Les notes sont limitées à 1000 caractères."
+    },
+    "areas": {
+      "general": "Général",
+      "entrance": "Entrée",
+      "living": "Séjour",
+      "kitchen": "Cuisine",
+      "bedroom": "Chambre",
+      "bathroom": "Salle de bain",
+      "toilet": "Toilettes",
+      "exterior": "Extérieur"
+    },
+    "items": {
+      "walls": "Murs",
+      "floor": "Sol",
+      "ceiling": "Plafond",
+      "door": "Porte",
+      "lighting": "Éclairage",
+      "windows": "Fenêtres",
+      "sink": "Évier",
+      "cabinets": "Placards de cuisine",
+      "closet": "Placard",
+      "shower": "Douche",
+      "balcony": "Balcon",
+      "parking": "Stationnement"
+    },
+    "conditions": {
+      "new": "Neuf",
+      "good": "Bon",
+      "worn": "Usé",
+      "bad": "Mauvais",
+      "na": "S. O.",
+      "fair": "Correct",
+      "poor": "Médiocre",
+      "damaged": "Abîmé"
+    }
+  },
+  "records": {
+    "meters": "Relevés de compteurs",
+    "noMeters": "Aucun relevé pour le moment.",
+    "utility": "Compteur",
+    "value": "Valeur",
+    "unit": "Unité",
+    "addMeter": "Ajouter le relevé",
+    "meterAdded": "Relevé ajouté.",
+    "noneConfigured": "Aucun compteur n’est configuré dans la grille d’inspection.",
+    "needsChecklist": "Les relevés pourront être ajoutés une fois la grille chargée.",
+    "keys": "Clés",
+    "noKeys": "Aucune clé enregistrée pour le moment.",
+    "label": "Clé / badge",
+    "count": "Nombre",
+    "action": "Action",
+    "addKey": "Ajouter la clé",
+    "keyAdded": "Clé ajoutée.",
+    "permanent": "Vérifiez avant d’ajouter : une ligne ne peut être ni modifiée ni supprimée.",
+    "utilities": {
+      "electricity": "Électricité",
+      "water": "Eau",
+      "gas": "Gaz"
+    },
+    "actions": {
+      "handed_over": "Remises",
+      "returned": "Rendues"
+    },
+    "validation": {
+      "utility": "Choisissez un compteur.",
+      "value": "Saisissez le relevé en chiffres, 0 ou plus.",
+      "unit": "20 caractères au plus.",
+      "label": "Saisissez la clé ou le badge.",
+      "labelLong": "100 caractères au plus.",
+      "count": "Saisissez 1 à 999."
+    }
+  },
+  "configure": {
+    "loading": "Chargement de la configuration…",
+    "save": "Enregistrer",
+    "confirm": "Confirmer",
+    "reason": "Motif de la modification",
+    "custom": "Personnalisé",
+    "inherited": "Hérité",
+    "customize": "Personnaliser",
+    "useInherited": "Rétablir l’héritage",
+    "code": "code",
+    "roomCode": "code pièce",
+    "label": "Libellé affiché (optionnel)",
+    "codeOf": "Code : {row}",
+    "unitOf": "Unité : {row}",
+    "labelOf": "Libellé affiché : {row}",
+    "amountOf": "Montant en {currency} : {row}",
+    "remove": "Supprimer {row}",
+    "meter": "Compteur {number}",
+    "level": "Niveau {number}",
+    "item": "Élément {number}",
+    "charge": "Charge {number}",
+    "newRoom": "Nouvelle pièce",
+    "items": "{n} élément | {n} élément | {n} éléments",
+    "rows": "{n} ligne | {n} ligne | {n} lignes",
+    "addItem": "Ajouter un élément",
+    "readOnly": "Lecture seule",
+    "sections": {
+      "meters": {
+        "title": "Compteurs",
+        "hint": "Compteurs relevés à l’entrée et à la sortie",
+        "add": "Ajouter un compteur"
+      },
+      "scale": {
+        "title": "Barème d’état",
+        "hint": "Notes utilisées pour chaque élément",
+        "add": "Ajouter un niveau"
+      },
+      "rooms": {
+        "title": "Pièces et éléments",
+        "hint": "Zones vérifiées pendant l’état des lieux",
+        "add": "Ajouter une pièce"
+      }
+    },
+    "checklist": {
+      "title": "Grille d’inspection",
+      "description": "Personnalisez la grille d’état des lieux, le barème et les compteurs de votre agence.",
+      "inheritNote": "Les sections laissées héritées suivent votre pack pays, puis la valeur par défaut de la plateforme. Seules les sections personnalisées sont enregistrées pour votre agence.",
+      "onlyCustom": "Seules les sections personnalisées sont enregistrées",
+      "afterSave": "Les valeurs héritées s’affichent après l’enregistrement.",
+      "resetAll": "Tout rétablir à l’héritage",
+      "saveTitle": "Enregistrer la grille",
+      "saveConfirm": "Cela modifie la grille utilisée par les états des lieux de votre agence.",
+      "resetConfirm": "Les compteurs, le barème et les pièces personnalisés de votre agence seront supprimés.",
+      "saved": "Grille enregistrée.",
+      "reset": "Grille rétablie à l’héritage."
+    },
+    "charges": {
+      "title": "Charges standard (barème)",
+      "description": "Charges standard de remise en état et de clés qui préremplissent les montants du solde pour votre agence.",
+      "own": "Vos charges",
+      "none": "Aucune charge propre pour le moment.",
+      "add": "Ajouter une charge",
+      "inherited": "Pack pays",
+      "noInherited": "Rien n’est hérité.",
+      "override": "Remplacer",
+      "overrideOf": "Remplacer {name}",
+      "hint": "Utilisez le même code qu’un élément du pack pays pour remplacer son montant pour votre agence.",
+      "resetAll": "Rétablir l’héritage",
+      "resetConfirm": "Les charges propres à votre agence seront supprimées.",
+      "saved": "Charges enregistrées.",
+      "reset": "Charges rétablies à l’héritage."
+    },
+    "validation": {
+      "code": "Saisissez un code.",
+      "duplicate": "Ce code est déjà utilisé.",
+      "tooLong": "Trop long.",
+      "empty": "Ajoutez au moins une ligne ou rétablissez l’héritage de cette section.",
+      "noItems": "Ajoutez au moins un élément.",
+      "reason": "Saisissez au moins 5 caractères.",
+      "amount": "Saisissez un montant valide."
+    },
+    "errors": {
+      "load": "Impossible de charger la configuration.",
+      "save": "Les modifications n’ont pas pu être enregistrées. Réessayez.",
+      "network": "Pas de réponse du serveur. Vérifiez avant de réessayer.",
+      "invalid": "Le serveur n’a pas accepté ces informations. Vérifiez-les puis réessayez.",
+      "forbidden": "Vous n’avez pas le droit de configurer les états des lieux.",
+      "unavailable": "La personnalisation n’est pas disponible sur ce serveur."
+    }
+  },
+  "settlement": {
+    "title": "Solde de tout compte",
+    "finalized": "Arrêté",
+    "deposit": "Dépôt de garantie (ressource)",
+    "ownerHeld": "Le propriétaire détient ce dépôt. Ce qu'il couvre est imputé au solde du propriétaire, et tout remboursement est pris sur ses fonds — s'ils ne suffisent pas, le propriétaire rembourse directement le locataire.",
+    "line": "Dépense {number}",
+    "sectionOf": "Rubrique de la {row}",
+    "label": "Libellé",
+    "labelOf": "Libellé de la {row}",
+    "amountOf": "Montant de la {row}, en {currency}",
+    "remove": "Retirer la {row}",
+    "noLines": "Aucune dépense",
+    "addLine": "Ajouter une dépense",
+    "addStandard": "Ajouter une charge standard…",
+    "noSchedule": "Les charges standard n'ont pas pu être chargées.",
+    "createRepair": "Créer une réparation",
+    "repairCreated": "Réparation créée",
+    "resources": "Ressources",
+    "expenses": "Dépenses",
+    "balance": "Solde",
+    "refundDeadline": "Date limite de remboursement",
+    "clearDate": "Effacer la date",
+    "inspectionRef": "Référence de l'état des lieux",
+    "notes": "Notes",
+    "save": "Enregistrer",
+    "finalize": "Arrêter le solde",
+    "statement": "Générer le solde",
+    "saveFirst": "Enregistrez avant d'arrêter le solde ou de le générer.",
+    "note": "Le dépôt et le solde dû sont récupérés automatiquement ; ajoutez les factures et les travaux de remise en état. Un solde négatif signifie que le locataire doit.",
+    "finalizeConfirm": "Arrêter ce solde ? Il ne pourra plus être modifié.",
+    "finalizeOwnerHeld": "Le propriétaire détient ce dépôt : arrêter le solde impute ce qu'il couvre au solde du propriétaire et prend tout remboursement sur ses fonds. Arrêter ? Il ne pourra plus être modifié.",
+    "sections": {
+      "unpaid_rent": "Loyer impayé",
+      "charges": "Charges / frais",
+      "utility_bills": "Solde factures",
+      "restoration_works": "Travaux de remise en état",
+      "other": "Autre"
+    },
+    "direction": {
+      "refund_to_renter": "À rembourser au locataire",
+      "owed_by_renter": "Dû par le locataire",
+      "zero": "Soldé"
+    },
+    "done": {
+      "save": "Solde enregistré",
+      "finalize": "Solde arrêté",
+      "repair": "Réparation créée"
+    },
+    "validation": {
+      "label": "Saisissez un libellé.",
+      "amount": "Saisissez un montant supérieur à zéro."
+    },
+    "errors": {
+      "load": "Impossible de charger le solde.",
+      "save": "Impossible d'enregistrer le solde.",
+      "finalize": "Impossible d'arrêter le solde.",
+      "repair": "Impossible de créer la réparation.",
+      "statement": "Impossible de générer le solde.",
+      "network": "Pas de connexion. Vérifiez ce qui est affiché avant de réessayer.",
+      "forbidden": "Vous n'avez pas l'autorisation de faire cela.",
+      "conflict": "Le solde a été modifié ou arrêté, ou il n'y a rien à solder. Vérifiez ce qui est affiché.",
+      "invalid": "Le serveur a refusé ces valeurs.",
+      "repairUnavailable": "Impossible de créer une réparation pour le moment. Réessayez plus tard.",
+      "noTemplate": "Aucun modèle de solde n'est disponible.",
+      "preparing": "Le solde est encore en préparation. Réessayez dans un instant."
+    }
   }
 }

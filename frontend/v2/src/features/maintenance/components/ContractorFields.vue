@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed, watch } from 'vue'
 import { LoaderCircle, CircleAlert } from '@lucide/vue'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
@@ -11,7 +12,9 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/composables/useToast'
+import { vendorKeys } from '@/features/vendors/api'
 import { toTypedSchema } from '@/lib/zodSchema'
 import { categoryLabel } from '../display'
 import {
@@ -19,39 +22,69 @@ import {
   contractorErrorKey,
   contractorKeys,
   contractorSchema,
+  contractorValues,
   createContractor,
   SPECIALTIES,
+  updateContractor,
   type ContractorValues,
 } from '../requests/contractors'
+import type { Contractor } from '../requests/types'
 
-/** "Register a Contractor", inside the assign dialog, as the old app has it. */
-const emit = defineEmits<{ created: [id: string]; cancel: [] }>()
+/**
+ * A contractor's form: registers one (here and inside the assign dialog), or
+ * changes `contractor`. `withNotes` adds the notes of the contractors page.
+ */
+const props = defineProps<{ contractor?: Contractor; withNotes?: boolean }>()
+const emit = defineEmits<{
+  saved: [id: string]
+  cancel: []
+  dirty: [value: boolean]
+  busy: [value: boolean]
+}>()
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const toast = useToast()
 const queryClient = useQueryClient()
 
 const form = useForm<ContractorValues>({
-  initialValues: {
-    company_name: '',
-    contact_name: '',
-    business_type: '',
-    email: '',
-    phone: '',
-    specialties: [],
-    emergency_available: false,
-  },
+  initialValues: contractorValues(props.contractor),
   validationSchema: toTypedSchema(contractorSchema),
 })
 
 const mutation = useMutation({
-  mutationFn: createContractor,
+  mutationFn: (values: ContractorValues) =>
+    props.contractor ? updateContractor(props.contractor, values) : createContractor(values),
   onSuccess: async (data) => {
     await queryClient.invalidateQueries({ queryKey: contractorKeys.all })
-    toast.success(t('maintenance.requests.contractor.done'))
-    emit('created', data?.id ?? '')
+    // Each contractor is also listed as a vendor.
+    void queryClient.invalidateQueries({ queryKey: vendorKeys.all })
+    toast.success(
+      t(
+        props.contractor
+          ? 'maintenance.contractors.form.updated'
+          : 'maintenance.requests.contractor.done',
+      ),
+    )
+    emit('saved', data?.id ?? props.contractor?.id ?? '')
   },
 })
+watch(
+  () => form.meta.value.dirty,
+  (value) => emit('dirty', value),
+)
+watch(mutation.isPending, (value) => emit('busy', value))
+
+/** What the record already holds stays selectable, even if we do not offer it. */
+const types = computed(() => [
+  ...new Set([...BUSINESS_TYPES, props.contractor?.businessType ?? ''].filter(Boolean)),
+])
+const specialties = computed(() => [
+  ...new Set([...SPECIALTIES, ...(props.contractor?.specialties ?? [])]),
+])
+const typeLabel = (type: string) =>
+  te(`maintenance.requests.contractor.types.${type}`)
+    ? t(`maintenance.requests.contractor.types.${type}`)
+    : type
 const submit = form.handleSubmit((values) => {
   if (!mutation.isPending.value) mutation.mutate(values)
 })
@@ -98,8 +131,8 @@ const toggle = (list: string[] = [], value: string) =>
               <NativeSelectOption value="">
                 {{ t('maintenance.requests.create.select') }}
               </NativeSelectOption>
-              <NativeSelectOption v-for="type in BUSINESS_TYPES" :key="type" :value="type">
-                {{ t(`maintenance.requests.contractor.types.${type}`) }}
+              <NativeSelectOption v-for="type in types" :key="type" :value="type">
+                {{ typeLabel(type) }}
               </NativeSelectOption>
             </NativeSelect>
           </FormControl>
@@ -130,7 +163,7 @@ const toggle = (list: string[] = [], value: string) =>
         <FormLabel>{{ t('maintenance.requests.contractor.specialties') }} *</FormLabel>
         <div class="flex flex-wrap gap-1.5" role="group">
           <Button
-            v-for="specialty in SPECIALTIES"
+            v-for="specialty in specialties"
             :key="specialty"
             type="button"
             size="sm"
@@ -156,6 +189,21 @@ const toggle = (list: string[] = [], value: string) =>
         </FormLabel>
       </FormItem>
     </FormField>
+    <FormField v-if="withNotes" v-slot="{ componentField }" name="notes">
+      <FormItem>
+        <FormLabel>{{ t('maintenance.contractors.form.notes') }}</FormLabel>
+        <FormControl>
+          <Textarea
+            v-bind="componentField"
+            rows="3"
+            maxlength="1000"
+            :placeholder="t('maintenance.contractors.form.notesPlaceholder')"
+            data-testid="contractor-notes"
+          />
+        </FormControl>
+        <FormMessage />
+      </FormItem>
+    </FormField>
     <div class="flex justify-end gap-2">
       <Button
         type="button"
@@ -163,11 +211,21 @@ const toggle = (list: string[] = [], value: string) =>
         :disabled="mutation.isPending.value"
         @click="emit('cancel')"
       >
-        {{ t('maintenance.requests.action.back') }}
+        {{ t(withNotes ? 'common.cancel' : 'maintenance.requests.action.back') }}
       </Button>
-      <Button type="submit" :disabled="mutation.isPending.value" data-testid="contractor-submit">
+      <Button
+        type="submit"
+        :disabled="mutation.isPending.value || (!!contractor && !form.meta.value.dirty)"
+        data-testid="contractor-submit"
+      >
         <LoaderCircle v-if="mutation.isPending.value" class="animate-spin" aria-hidden="true" />
-        {{ t('maintenance.requests.contractor.register') }}
+        {{
+          t(
+            contractor
+              ? 'maintenance.contractors.form.save'
+              : 'maintenance.requests.contractor.register',
+          )
+        }}
       </Button>
     </div>
   </form>

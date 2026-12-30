@@ -2,9 +2,9 @@
 import { computed, ref } from 'vue'
 import { ArrowLeftRight, CircleAlert, CircleDollarSign, Plus, Settings } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 
 import ClearFiltersButton from '@/components/ClearFiltersButton.vue'
-import ComingSoonButton from '@/components/ComingSoonButton.vue'
 import FilterPill from '@/components/FilterPill.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import ToolbarButton from '@/components/ToolbarButton.vue'
@@ -15,7 +15,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAuthStore } from '@/features/auth/store'
 import { isApiError } from '@/lib/api'
 import { MOVES_PAGE_SIZES } from '../api'
+import ChargesDialog from '../components/ChargesDialog.vue'
+import ChecklistDialog from '../components/ChecklistDialog.vue'
 import MoveCards from '../components/MoveCards.vue'
+import MovePanel from '../components/MovePanel.vue'
 import MoveTable from '../components/MoveTable.vue'
 import ScheduleMoveDialog from '../components/ScheduleMoveDialog.vue'
 import { useMoveList } from '../composables/useMoveList'
@@ -24,14 +27,21 @@ import { MOVE_DIRECTIONS, MOVE_STATUSES } from '../types'
 
 /**
  * Operations → Move-ins / Move-outs (GET /move-events). The layout of the
- * maintenance requests list. Opening a handover and the two settings are later
- * phases, shown as coming soon.
+ * maintenance requests list. move:configure adds the agency's checklist and
+ * standard charges.
  */
 const { t } = useI18n()
 const auth = useAuthStore()
 const { filters, narrowed, list, summary, show, setPage, setPageSize, clearFilters } = useMoveList()
 
+/** The open handover is in the URL, so a reload or a shared link keeps it. */
+const route = useRoute()
+const router = useRouter()
+const opened = computed(() => (typeof route.query.move === 'string' ? route.query.move : ''))
+const open = (id?: string) => void router.replace({ query: { ...route.query, move: id } })
+
 const scheduling = ref(false)
+const configuring = ref<'checklist' | 'charges' | null>(null)
 /** The new handover is on the first page. */
 function scheduled() {
   scheduling.value = false
@@ -67,12 +77,12 @@ const directions = computed(() => [
       <ClearFiltersButton v-if="narrowed" data-testid="moves-clear" @click="clearFilters" />
       <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
         <template v-if="auth.can('move:configure')">
-          <ComingSoonButton>
+          <ToolbarButton data-testid="moves-configure-checklist" @click="configuring = 'checklist'">
             <Settings aria-hidden="true" />{{ t('moves.configureChecklist') }}
-          </ComingSoonButton>
-          <ComingSoonButton>
+          </ToolbarButton>
+          <ToolbarButton data-testid="moves-configure-charges" @click="configuring = 'charges'">
             <CircleDollarSign aria-hidden="true" />{{ t('moves.configureCharges') }}
-          </ComingSoonButton>
+          </ToolbarButton>
         </template>
         <Button
           v-if="auth.can('move:manage')"
@@ -173,7 +183,7 @@ const directions = computed(() => [
         :class="list.isPlaceholderData.value && 'opacity-60'"
         :aria-busy="list.isPlaceholderData.value"
       >
-        <MoveTable :rows="rows" />
+        <MoveTable :rows="rows" @open="open" />
         <div class="border-t px-4 py-3">
           <ListPagination
             :page="Math.min(filters.page, list.data.value?.totalPages ?? 1)"
@@ -188,6 +198,15 @@ const directions = computed(() => [
       </div>
     </div>
 
+    <MovePanel
+      v-if="opened"
+      :key="opened"
+      :id="opened"
+      :row="rows.find((row) => row.id === opened)"
+      @close="open()"
+    />
+    <ChecklistDialog v-if="configuring === 'checklist'" @close="configuring = null" />
+    <ChargesDialog v-if="configuring === 'charges'" @close="configuring = null" />
     <ScheduleMoveDialog v-if="scheduling" @close="scheduling = false" @scheduled="scheduled" />
   </div>
 </template>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useTemplateRef, watch } from 'vue'
+import { useElementBounding, useResizeObserver, useWindowScroll } from '@vueuse/core'
 import type { CalendarOptions, EventInput } from '@fullcalendar/core'
 import frLocale from '@fullcalendar/core/locales/fr'
 import dayGridPlugin from '@fullcalendar/daygrid'
@@ -27,6 +28,17 @@ const emit = defineEmits<{
 
 const { t, locale } = useI18n()
 const calendar = useTemplateRef('calendar')
+
+// Where the grid starts on the page, so it can end at the bottom of the window.
+// Anything that appears above it changes the body's height: measure again.
+const root = useTemplateRef<HTMLElement>('root')
+const { top, update } = useElementBounding(root)
+const { y } = useWindowScroll()
+useResizeObserver(document.body, update)
+/** 3.75rem: the legend, and the same 1rem under the card as at its sides. */
+const fitted = computed(
+  () => `max(24rem, calc(100dvh - ${Math.round(top.value + y.value)}px - 3.75rem))`,
+)
 
 const find = (key: string) => props.items.find((item) => item.key === key)
 
@@ -84,13 +96,15 @@ const options = computed<CalendarOptions>(() => ({
   locales: [frLocale],
   locale: locale.value,
   firstDay: 1,
-  // Week and day fit the window and scroll inside, without a bar. Month and
-  // list grow with their content, so no title is cut.
-  height: props.view.startsWith('timeGrid') ? 'max(24rem, calc(100dvh - 16rem))' : 'auto',
+  // The grids end at the bottom of the window; what does not fit is behind
+  // "more" or scrolls inside, without a bar. The list grows with its content.
+  height: props.view === 'listMonth' ? 'auto' : fitted.value,
   expandRows: true,
   views: {
     dayGridMonth: {
       dayHeaderFormat: { weekday: 'short' },
+      // As many chips as the row has room for.
+      dayMaxEvents: true,
       eventContent: (arg) => monthChip(arg.event.id, arg.isStart),
     },
     // The hours down the side already say am or pm, and columns are narrow.
@@ -134,7 +148,7 @@ watch(
 </script>
 
 <template>
-  <div class="maagi-calendar min-w-0" data-testid="calendar-board">
+  <div ref="root" class="maagi-calendar min-w-0" data-testid="calendar-board">
     <FullCalendar ref="calendar" :options="options" />
   </div>
 </template>
@@ -152,7 +166,8 @@ watch(
   container-type: inline-size;
   font-size: 0.8125rem;
 }
-/* The month, week and day grids are boxed inside the card; the list is not. */
+/* No border of its own: the card around it has one. */
+.maagi-calendar .fc-scrollgrid,
 .maagi-calendar .fc-list {
   border: 0;
 }
@@ -164,9 +179,9 @@ watch(
 }
 .maagi-calendar .fc-col-header-cell-cushion {
   display: block;
-  padding: 0.625rem 0.75rem;
+  padding: 0.375rem 0.5rem;
   color: var(--muted-foreground);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 500;
   text-transform: uppercase;
 }
@@ -179,11 +194,7 @@ watch(
   display: none;
 }
 .maagi-calendar .fc-daygrid-day-events {
-  padding: 0.25rem 0.625rem 0.375rem;
-}
-/* A month day is at least this tall, and taller when its titles need it. */
-.maagi-calendar .fc-dayGridMonth-view .fc-daygrid-day-frame {
-  min-height: 8.25rem;
+  padding: 0.125rem 0.375rem;
 }
 /* One line per chip; the full text is in its tooltip and details. */
 .maagi-calendar .fc-daygrid-event .fc-event-main {
@@ -206,9 +217,9 @@ watch(
   flex-direction: row;
 }
 .maagi-calendar .fc-daygrid-day-number {
-  padding: 0.625rem 0.75rem 0;
-  font-size: 1.375rem;
-  font-weight: 700;
+  padding: 0.375rem 0.5rem 0;
+  font-size: 0.875rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 /* Today: an outlined, lightly tinted day. */
@@ -235,8 +246,8 @@ watch(
 .maagi-calendar .fc-daygrid-day-frame::after {
   content: '+';
   position: absolute;
-  top: 0.5rem;
-  right: 0.625rem;
+  top: 0.375rem;
+  right: 0.5rem;
   color: var(--muted-foreground);
   font-size: 1rem;
   line-height: 1;
@@ -338,15 +349,12 @@ watch(
 
 /* Narrower boards (tablets, a phone on its side): tighter days and chips. */
 @container (max-width: 56rem) {
-  .maagi-calendar .fc-dayGridMonth-view .fc-daygrid-day-frame {
-    min-height: 6rem;
-  }
   .maagi-calendar .fc-col-header-cell-cushion,
   .maagi-calendar .fc-daygrid-day-number {
     padding-inline: 0.375rem;
   }
   .maagi-calendar .fc-daygrid-day-number {
-    font-size: 1rem;
+    font-size: 0.8125rem;
   }
   .maagi-calendar .fc-daygrid-day-events {
     padding-inline: 0.1875rem;
@@ -363,12 +371,9 @@ watch(
     font-size: 0.625rem;
     text-align: center;
   }
-  .maagi-calendar .fc-dayGridMonth-view .fc-daygrid-day-frame {
-    min-height: 4.5rem;
-  }
   .maagi-calendar .fc-daygrid-day-number {
     padding-inline: 0.25rem;
-    font-size: 0.875rem;
+    font-size: 0.75rem;
   }
   .maagi-calendar .fc-daygrid-event {
     padding-inline: 0.125rem;

@@ -20,6 +20,8 @@ export interface RequestOptions {
   query?: Query
   body?: unknown
   signal?: AbortSignal
+  /** Extra request headers (e.g. X-Change-Reason); they cannot replace the token. */
+  headers?: Record<string, string>
   /** false for public endpoints (login, refresh…): no token, no refresh on 401. */
   auth?: boolean
   /**
@@ -81,6 +83,7 @@ function unwrap(body: unknown): unknown {
 async function send(method: string, path: string, options: RequestOptions, retried: boolean) {
   const useAuth = options.auth !== false
   const headers: Record<string, string> = {
+    ...options.headers,
     Accept: options.responseType === 'stream' ? 'text/event-stream' : 'application/json',
     'Accept-Language': document.documentElement.lang || 'en',
   }

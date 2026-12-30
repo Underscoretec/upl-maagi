@@ -177,7 +177,7 @@ category (bars) beside requests by status (donut); recent activity.
   counts the fetched rows.
 - Left out: date range, "vs last month" trends, activity type tabs (only one type
   exists), actor and unit tags (not sent).
-- Coming soon: the overdue list (no filter for it) and contractor management.
+- The overdue list and contractor management: see CONTRACTORS_AND_OVERDUE_PLAN.md (built 2026-12-30).
 - `category_breakdown` on dev totals 5 while the request list has 7.
 
 ## KPIs (2026-12-29)
@@ -199,3 +199,18 @@ Open, In progress, Completed this month and the rating are no longer shown.
 - Recent activity now shows the newest requests (`GET /maintenance/requests`),
   because the activity feed sends no category. Tabs are the categories the
   dashboard reports, kept in `?activity=`. `/maintenance/activity` is not called.
+
+## Requests by Status from the dashboard API (2026-12-30)
+
+The card asked `GET /maintenance/requests` five times, once per status, on every load and refresh. It now reads
+`quick_stats` of `GET /maintenance/dashboard`, which the page already loads: pending, in progress, completed this
+month. Seen on dev with 5 requests: pending 3, in progress 2 (approved ones count as in progress); `open_requests`
+repeats pending. Rejected, cancelled and older completed requests are not in it. No API gives
+submitted, in review and approved apart, so the requests list counts them itself (MAINTENANCE_REQUESTS_PLAN.md).
+
+## Live updates and satisfaction rating (2026-12-30)
+
+- The page listens to `GET /realtime/sse/maintenance` (`useMaintenanceLive`, on the shared `useEventStream`). The "Live"
+  badge shows only while that stream is open.
+- The satisfaction rating is under the status totals: `average_rating` of this month, or of the year when the month has
+  none, as the old card. "N/A" when nobody has rated.

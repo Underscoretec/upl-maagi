@@ -44,11 +44,11 @@ const choose = (id: string) => (renter.value = items.value.find((item) => item.i
 <template>
   <div
     v-if="renter"
-    class="flex items-center gap-3 rounded-lg border p-3"
+    class="flex items-center gap-3 rounded-lg border p-3 short:p-1.5"
     data-testid="create-renter"
   >
     <span
-      class="grid size-10 shrink-0 place-content-center rounded-lg border text-sm font-medium"
+      class="grid size-10 shrink-0 place-content-center rounded-lg border text-sm font-medium short:size-8"
       aria-hidden="true"
     >
       {{ initialsOf(renterDisplayName(renter)) }}

@@ -131,10 +131,24 @@ describe('create maintenance request', () => {
         location: 'Kitchen',
         requestor_type: 'agent',
         is_warranty_claim: false,
+        tenant_visible: true,
         contact_info: { name: 'Awa Koné', email: 'awa@example.com', phone: '+2250700000000' },
       },
     ])
     expect(calls.filter((c) => c.route.endsWith('/attachments'))).toHaveLength(1)
+  })
+
+  it('sends that the renter is not to see the request', async () => {
+    const { sent } = signedIn()
+    await open()
+    await chooseRenter()
+    await waitFor('create-unit')
+    await fill()
+    element('create-visible')!.click()
+    await flushPromises()
+    await submit()
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]).toMatchObject({ tenant_visible: false })
   })
 
   it('keeps the request when the photos fail', async () => {
@@ -165,6 +179,18 @@ describe('create maintenance request', () => {
     await addPhoto(new File(['x'], 'a.pdf', { type: 'application/pdf' }))
     expect(element('create-photo-error')!.textContent).toContain('Only JPEG and PNG')
     expect(element('create-photo')).toBeNull()
+  })
+
+  it('refuses an empty photo and the same one twice', async () => {
+    signedIn()
+    await open()
+    await addPhoto(new File([], 'blank.png', { type: 'image/png' }))
+    expect(element('create-photo-error')!.textContent).toContain('empty')
+    const photo = png()
+    await addPhoto(photo)
+    await addPhoto(photo)
+    expect(element('create-photo-error')!.textContent).toContain('already added')
+    expect(document.body.querySelectorAll('[data-testid="create-photo"]')).toHaveLength(1)
   })
 
   it('stays on the form and explains a refused creation', async () => {

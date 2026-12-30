@@ -14,6 +14,8 @@ export const REQUEST_STATUSES = [
   'cancelled',
 ] as const
 
+/** The old list's sort fields, besides the reported date. */
+export const REQUEST_SORTS = ['priority', 'status'] as const
 export const REQUEST_PRIORITIES = ['low', 'medium', 'high', 'emergency'] as const
 
 /** The status tabs. "In review" is both review steps. */
@@ -83,8 +85,15 @@ export interface RequestFilters {
   priority?: string
   category?: string
   search?: string
+  /** Only emergencies. */
+  emergency?: boolean
+  /** Only requests past their date. */
+  overdue?: boolean
+  unassigned?: boolean
   /** Newest first, unless this is set. */
-  oldestFirst?: boolean
+  /** Newest reported first unless asked. */
+  sortBy?: (typeof REQUEST_SORTS)[number]
+  ascending?: boolean
 }
 
 export type RequestCounts = Record<RequestTabId, number>
@@ -189,5 +198,13 @@ export interface Contractor {
   contact: string
   status: string
   specialties: string[]
+  /** 0 when nobody rated them yet. */
   rating: number
+  businessType: string
+  email: string
+  phone: string
+  emergency: boolean
+  completedJobs: number
+  notes: string
+  createdAt: string
 }

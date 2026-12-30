@@ -6,6 +6,13 @@
 export interface ApiMaintenanceDashboard {
   /** Not seen with data yet: these are the old app's field names. */
   category_breakdown?: { category?: string; count?: number; percentage?: number }[] | null
+  quick_stats?: {
+    pending_requests?: number
+    in_progress_requests?: number
+    completed_this_month?: number
+  } | null
+  current_month?: { metrics?: { average_rating?: number } | null } | null
+  year_to_date?: { metrics?: { average_rating?: number } | null } | null
 }
 
 export interface ApiMaintenanceKpis {
@@ -26,6 +33,20 @@ export interface MaintenanceCategory {
 export interface MaintenanceDashboard {
   /** Largest first; null when the rows could not be read. */
   categories: MaintenanceCategory[] | null
+  /** Null when the figures could not be read. */
+  statuses: StatusFigures | null
+  /** Average satisfaction, up to 5; null when nobody has rated yet. */
+  rating: number | null
+}
+
+/**
+ * Pending and in progress do not overlap (`open_requests` repeats pending). The
+ * server counts an approved request as in progress.
+ */
+export interface StatusFigures {
+  pending: number
+  inProgress: number
+  completedThisMonth: number
 }
 
 /** The figures on the cards. */

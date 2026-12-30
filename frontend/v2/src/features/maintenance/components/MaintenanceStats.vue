@@ -24,7 +24,7 @@ const percent = (value: number | undefined) =>
 const requests = (query: Record<string, string>) => ({ name: 'agency.maintenanceRequests', query })
 const alarm = (value: number | undefined) => (value ? 'text-destructive' : undefined)
 
-/** "View all" opens the list on those rows; it has no filter for overdue. */
+/** "View all" opens the list on those rows. */
 const cards = computed(() => [
   {
     id: 'pending',
@@ -44,7 +44,7 @@ const cards = computed(() => [
     icon: Clock,
     value: count(props.kpis?.overdue),
     tone: alarm(props.kpis?.overdue),
-    to: undefined,
+    to: requests({ overdue: 'true' }),
   },
   {
     id: 'completionRate',

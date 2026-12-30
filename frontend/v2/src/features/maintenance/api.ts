@@ -6,6 +6,7 @@ import type {
   MaintenanceCategory,
   MaintenanceDashboard,
   MaintenanceKpis,
+  StatusFigures,
 } from './types'
 
 export const maintenanceKeys = {
@@ -41,6 +42,24 @@ function toCategories(
     .sort((a, b) => b.count - a.count)
 }
 
+function toStatuses(stats: ApiMaintenanceDashboard['quick_stats']): StatusFigures | null {
+  const pending = stats?.pending_requests
+  const inProgress = stats?.in_progress_requests
+  const completedThisMonth = stats?.completed_this_month
+  // Missing is not zero.
+  if (!isCount(pending) || !isCount(inProgress) || !isCount(completedThisMonth)) return null
+  return { pending, inProgress, completedThisMonth }
+}
+
+/** This month's rating, or the year's when there is none, as the old card. 0 is "no rating". */
+function toRating(data: ApiMaintenanceDashboard): number | null {
+  const ratings = [
+    data.current_month?.metrics?.average_rating,
+    data.year_to_date?.metrics?.average_rating,
+  ]
+  return ratings.find((value) => typeof value === 'number' && value > 0 && value <= 5) ?? null
+}
+
 /** Recent requests shown at first, and added by each "Load more", up to the most. */
 export const RECENT_SHOWN = 5
 export const RECENT_MOST = 100
@@ -50,7 +69,11 @@ export async function getDashboard(signal?: AbortSignal): Promise<MaintenanceDas
   if (!data) {
     throw new ApiError(502, 'invalid_response', 'The maintenance dashboard cannot be read')
   }
-  return { categories: toCategories(data.category_breakdown) }
+  return {
+    categories: toCategories(data.category_breakdown),
+    statuses: toStatuses(data.quick_stats),
+    rating: toRating(data),
+  }
 }
 
 /** The four figures. A missing one is an error: zeros would say nothing is waiting. */

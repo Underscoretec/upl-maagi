@@ -13,7 +13,7 @@ import { useMaintenanceDashboard } from '../composables/useMaintenanceDashboard'
 
 const { t } = useI18n()
 
-const { kpis, dashboard, recent, statuses, category, showCategory, more, refreshing, refresh } =
+const { live, kpis, dashboard, recent, category, showCategory, more, refreshing, refresh } =
   useMaintenanceDashboard()
 </script>
 
@@ -71,18 +71,20 @@ const { kpis, dashboard, recent, statuses, category, showCategory, more, refresh
       />
       <StatusBreakdown
         class="@4xl:col-span-2 @4xl:col-start-4"
-        :counts="statuses.data"
+        :figures="dashboard.data?.statuses ?? undefined"
         :rate="kpis.data?.completionRate"
-        :loading="statuses.isPending"
-        :is-error="statuses.isError"
-        :error="statuses.error"
-        :busy="statuses.isFetching"
-        @retry="statuses.refetch()"
+        :rating="dashboard.data?.rating"
+        :loading="dashboard.isPending"
+        :is-error="dashboard.isError || dashboard.data?.statuses === null"
+        :error="dashboard.error"
+        :busy="dashboard.isFetching"
+        @retry="dashboard.refetch()"
       />
     </div>
 
     <RecentRequests
       :page="recent.data"
+      :live="live"
       :categories="dashboard.data?.categories?.map((item) => item.category) ?? []"
       :category="category"
       :loading="recent.isPending"

@@ -65,7 +65,10 @@
       "status": "Status",
       "category": "Category",
       "priority": "Priority",
-      "search": "Search requests..."
+      "search": "Search requests...",
+      "overdue": "Overdue Only",
+      "emergency": "Emergency Only",
+      "unassigned": "Unassigned Only"
     },
     "cards": {
       "label": "Request figures",
@@ -135,9 +138,12 @@
       "noRenter": "No renter"
     },
     "sort": {
-      "newest": "Newest first",
-      "oldest": "Oldest first",
-      "label": "Sort"
+      "label": "Sort",
+      "reported": "Reported",
+      "priority": "Priority",
+      "status": "Status",
+      "ascending": "Ascending",
+      "descending": "Descending"
     },
     "approve": {
       "open": "Approve {title}",
@@ -315,10 +321,13 @@
       "photoRefused": {
         "type": "Only JPEG and PNG photos can be added.",
         "size": "Each photo must be 10 MB or less.",
-        "count": "You can add 5 photos at most."
+        "count": "You can add 5 photos at most.",
+        "empty": "That file is empty.",
+        "duplicate": "That photo is already added."
       },
       "detailsSection": "Request Details",
       "optionsSection": "Additional Options",
+      "locateHelp": "Provide at least one way to locate this property: street address, cadastral reference, GPS coordinates, or description.",
       "select": "Select",
       "fields": {
         "title": "Request Title",
@@ -327,8 +336,9 @@
         "category": "Category",
         "priority": "Priority",
         "preferredDate": "Preferred Date",
-        "emergencyContact": "Emergency Contact",
-        "warranty": "Warranty Issue"
+        "warranty": "Warranty Issue",
+        "tenantVisible": "Visible to Renter",
+        "emergencyContact": "Emergency Contact"
       },
       "placeholders": {
         "title": "e.g., Leaking faucet in kitchen",
@@ -348,7 +358,9 @@
         "network": "No connection. Check your network and try again.",
         "rateLimited": "Too many attempts. Wait a moment and try again.",
         "generic": "Failed to create request. Try again."
-      }
+      },
+      "unitsError": "The units could not be loaded. The lease's unit will be used.",
+      "clearDate": "Clear date"
     },
     "assign": {
       "title": "Assign Contractor",
@@ -407,12 +419,98 @@
   "categoriesSummary": "{requests} requests across {categories} categories",
   "statusBreakdown": {
     "title": "Requests by Status",
-    "summary": "{done} of {total} requests completed",
-    "submitted": "Submitted",
-    "inReview": "In review",
-    "approved": "Approved",
+    "summary": "Open now, and completed this month",
+    "pending": "Pending",
+    "inProgress": "In progress",
+    "completedThisMonth": "Completed this month",
     "completed": "Completed",
-    "other": "Other",
-    "total": "Total requests"
+    "total": "Total",
+    "rating": "Satisfaction Rating",
+    "noRating": "N/A"
+  },
+  "contractors": {
+    "title": "Contractor Management",
+    "subtitle": "Manage your maintenance contractors and service providers",
+    "back": "Back to the maintenance dashboard",
+    "add": "Add Contractor",
+    "edit": "Edit Contractor",
+    "search": "Search contractors...",
+    "emergencyOnly": "Emergency Available Only",
+    "emergencyBadge": "24/7",
+    "loading": "Loading contractors...",
+    "viewOf": "View details of {name}",
+    "editOf": "Edit {name}",
+    "moreOf": "Change the status of {name}",
+    "cards": {
+      "total": "Total Contractors",
+      "active": "Active",
+      "pending": "Pending Approval",
+      "rating": "Avg. Rating"
+    },
+    "columns": {
+      "contractor": "Contractor",
+      "specialties": "Specialties",
+      "status": "Status",
+      "rating": "Rating",
+      "jobs": "Completed Jobs",
+      "action": "Action"
+    },
+    "statuses": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "suspended": "Suspended",
+      "pending": "Pending",
+      "declined": "Declined",
+      "blacklisted": "Blacklisted"
+    },
+    "empty": {
+      "title": "No contractors found",
+      "hint": "Get started by adding your first contractor",
+      "filtered": "Try adjusting your filters"
+    },
+    "detail": {
+      "contact": "Contact Information",
+      "businessType": "Business Type",
+      "rating": "Rating",
+      "jobs": "Completed Jobs",
+      "registered": "Registered"
+    },
+    "form": {
+      "notes": "Notes",
+      "notesPlaceholder": "Additional notes about the contractor...",
+      "notesTooLong": "Notes are limited to 1000 characters.",
+      "save": "Save",
+      "updated": "Contractor updated"
+    },
+    "status": {
+      "reason": "Reason",
+      "activate": {
+        "title": "Activate Contractor",
+        "message": "{name} will be able to receive work.",
+        "confirm": "Activate",
+        "done": "Contractor activated"
+      },
+      "deactivate": {
+        "title": "Deactivate Contractor",
+        "message": "Are you sure you want to deactivate {name}? They will no longer receive new work orders.",
+        "confirm": "Deactivate",
+        "done": "Contractor deactivated"
+      },
+      "suspend": {
+        "title": "Suspend Contractor",
+        "message": "Are you sure you want to suspend {name}? They will not receive work while suspended.",
+        "confirm": "Suspend",
+        "done": "Contractor suspended"
+      }
+    },
+    "errors": {
+      "generic": "The contractors could not be loaded. Try again.",
+      "network": "No connection. Check your network and try again.",
+      "forbidden": "You are not allowed to see the contractors.",
+      "rateLimited": "Too many attempts. Wait a moment and try again.",
+      "notFound": "This contractor was not found.",
+      "refused": "The server refused this change. The contractor may have changed.",
+      "notChanged": "The status could not be changed. Try again."
+    }
   }
 }

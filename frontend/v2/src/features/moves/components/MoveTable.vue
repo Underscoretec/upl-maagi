@@ -2,8 +2,8 @@
 import { Eye, LogIn, LogOut } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
-import ComingSoonButton from '@/components/ComingSoonButton.vue'
-import { Badge, type BadgeVariants } from '@/components/ui/badge'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import {
   Table,
   TableBody,
@@ -12,34 +12,22 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { salutationCode } from '@/features/owners/display'
 import { formatDate } from '@/lib/format'
+import { moveLabel, renterName, statusVariant } from '../display'
 import type { MoveRow } from '../types'
 
 /**
  * One page of handovers. On narrow screens the columns fold under the renter,
- * so nothing scrolls sideways. Opening a handover is not built yet.
+ * so nothing scrolls sideways. A row opens the
+ * handover.
  */
 defineProps<{ rows: MoveRow[] }>()
+const emit = defineEmits<{ open: [id: string] }>()
 
 const { t, te, locale } = useI18n()
 
-const STATUS_VARIANTS: Record<string, BadgeVariants['variant']> = {
-  scheduled: 'tag-warning',
-  in_progress: 'tag-info',
-  inspection_done: 'tag-info',
-  completed: 'tag-success',
-}
-
-/** A value the app does not know is shown as sent. */
-const label = (group: 'directions' | 'statuses', value: string) =>
-  te(`moves.${group}.${value}`) ? t(`moves.${group}.${value}`) : value
-
-function renter(row: MoveRow) {
-  if (!row.renter) return t('moves.unknownRenter')
-  const code = salutationCode(row.salutation)
-  return code ? `${t(`owners.salutations.${code}`)} ${row.renter}` : row.renter
-}
+const label = (group: 'directions' | 'statuses', value: string) => moveLabel(t, te, group, value)
+const renter = (row: MoveRow) => renterName(t, row)
 
 const tone = (direction: string) =>
   direction === 'move_in' ? 'text-success' : direction === 'move_out' ? 'text-warning' : ''
@@ -69,7 +57,13 @@ const tone = (direction: string) =>
         </TableRow>
       </TableHeader>
       <TableBody>
-        <TableRow v-for="row in rows" :key="row.id" data-testid="move-row">
+        <TableRow
+          v-for="row in rows"
+          :key="row.id"
+          class="cursor-pointer"
+          data-testid="move-row"
+          @click="emit('open', row.id)"
+        >
           <TableCell class="pl-4 whitespace-normal">
             <span class="inline-flex items-center gap-1.5 font-medium" :class="tone(row.direction)">
               <component
@@ -89,11 +83,7 @@ const tone = (direction: string) =>
               <span class="text-xs text-muted-foreground @xl:hidden">
                 {{ formatDate(row.scheduledAt, locale) }}
               </span>
-              <Badge
-                v-if="row.status"
-                :variant="STATUS_VARIANTS[row.status] ?? 'muted'"
-                class="@lg:hidden"
-              >
+              <Badge v-if="row.status" :variant="statusVariant(row.status)" class="@lg:hidden">
                 {{ label('statuses', row.status) }}
               </Badge>
             </div>
@@ -105,14 +95,20 @@ const tone = (direction: string) =>
             {{ formatDate(row.scheduledAt, locale) || '—' }}
           </TableCell>
           <TableCell class="hidden @lg:table-cell">
-            <Badge v-if="row.status" :variant="STATUS_VARIANTS[row.status] ?? 'muted'">
+            <Badge v-if="row.status" :variant="statusVariant(row.status)">
               {{ label('statuses', row.status) }}
             </Badge>
           </TableCell>
           <TableCell class="pr-4 text-right">
-            <ComingSoonButton variant="ghost" size="icon-sm">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              :aria-label="t('moves.detail.open', { name: renter(row) })"
+              data-testid="move-view"
+              @click.stop="emit('open', row.id)"
+            >
               <Eye aria-hidden="true" />
-            </ComingSoonButton>
+            </Button>
           </TableCell>
         </TableRow>
       </TableBody>

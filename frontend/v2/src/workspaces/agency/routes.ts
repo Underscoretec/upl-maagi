@@ -70,6 +70,12 @@ export const agencyRoutes: RouteRecordRaw[] = [
         meta: { titleKey: 'vendors.detail.title', navRoute: 'agency.vendors' },
       },
       {
+        path: 'operations/maintenance/contractors',
+        name: 'agency.contractors',
+        component: () => import('@/features/maintenance/views/ContractorsView.vue'),
+        meta: { titleKey: 'maintenance.contractors.title', navRoute: 'agency.maintenance' },
+      },
+      {
         path: 'operations/maintenance/requests/new',
         name: 'agency.maintenanceRequests.new',
         component: () => import('@/features/maintenance/views/MaintenanceRequestCreateView.vue'),

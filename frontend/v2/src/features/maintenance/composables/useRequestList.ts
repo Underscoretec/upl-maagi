@@ -12,15 +12,17 @@ import {
 import {
   REQUEST_GROUPS,
   REQUEST_PRIORITIES,
+  REQUEST_SORTS,
   REQUEST_STATUSES,
   REQUEST_TABS,
   type RequestFilters,
   type RequestGroup,
 } from '../requests/types'
 import { CATEGORIES } from '../display'
-import { REFRESH_EVERY } from './useMaintenanceDashboard'
+import { REFRESH_EVERY, SAFETY_REFRESH_EVERY, useMaintenanceLive } from './useMaintenanceLive'
 
-export type RequestFilterName = 'q' | 'status' | 'priority' | 'category'
+export type RequestFilterName =
+  'q' | 'status' | 'priority' | 'category' | 'emergency' | 'overdue' | 'unassigned'
 
 const first = (value: unknown) => String((Array.isArray(value) ? value[0] : value) ?? '')
 
@@ -40,9 +42,9 @@ export function useRequestList() {
     const q = route.query
     const page = Math.floor(Number(first(q.page)))
     const size = Number(first(q.size))
-    const statuses = first(q.status)
-      .split(',')
-      .filter((status) => (REQUEST_STATUSES as readonly string[]).includes(status))
+    // Always in the same order, so the same choice is the same tab and the same query.
+    const asked = first(q.status).split(',')
+    const statuses = REQUEST_STATUSES.filter((status) => asked.includes(status))
     return {
       page: Number.isSafeInteger(page) && page > 1 ? page : 1,
       pageSize: REQUEST_PAGE_SIZES.find((n) => n === size) ?? REQUESTS_PAGE_SIZE,
@@ -50,12 +52,16 @@ export function useRequestList() {
       priority: oneOf(first(q.priority), REQUEST_PRIORITIES),
       category: oneOf(first(q.category), CATEGORIES),
       search: first(q.q).trim().slice(0, 100) || undefined,
-      oldestFirst: first(q.sort) === 'oldest' || undefined,
+      emergency: first(q.emergency) === 'true' || undefined,
+      overdue: first(q.overdue) === 'true' || undefined,
+      unassigned: first(q.unassigned) === 'true' || undefined,
+      sortBy: REQUEST_SORTS.find((field) => field === first(q.sort)),
+      ascending: first(q.order) === 'asc' || undefined,
     }
   })
   const narrowed = computed(() => {
-    const { search, status, priority, category } = filters.value
-    return !!(search || status || priority || category)
+    const { search, status, priority, category, emergency, overdue, unassigned } = filters.value
+    return !!(search || status || priority || category || emergency || overdue || unassigned)
   })
   /** The tab that matches the status filter, if one does. */
   const tab = computed(() => REQUEST_TABS.find((t) => t.status === filters.value.status)?.id)
@@ -67,7 +73,7 @@ export function useRequestList() {
 
   function replaceQuery(
     patch: Partial<
-      Record<RequestFilterName | 'page' | 'size' | 'sort' | 'group', string | undefined>
+      Record<RequestFilterName | 'page' | 'size' | 'sort' | 'order' | 'group', string | undefined>
     >,
   ) {
     void router.replace({ query: { ...route.query, ...patch } })
@@ -84,6 +90,8 @@ export function useRequestList() {
   }
   const setSort = (sort: string | null) =>
     replaceQuery({ sort: sort ?? undefined, page: undefined })
+  const setAscending = (ascending: boolean) =>
+    replaceQuery({ order: ascending ? 'asc' : undefined, page: undefined })
   const setGroup = (group: string | null) => replaceQuery({ group: group ?? undefined })
   const clearFilters = () =>
     replaceQuery({
@@ -91,14 +99,21 @@ export function useRequestList() {
       status: undefined,
       priority: undefined,
       category: undefined,
+      emergency: undefined,
+      overdue: undefined,
+      unassigned: undefined,
       page: undefined,
     })
 
-  // New requests arrive from renters: ask again every minute and on return. Not
-  // after a failure, which keeps its message until someone presses Retry.
+  // New requests arrive from renters: ask again when an event says so, every
+  // minute without events, and on return. Not after a failure, which keeps its
+  // message until someone presses Retry.
+  const { connected } = useMaintenanceLive()
   const live = {
-    refetchInterval: (query: { state: { error: unknown } }) =>
-      query.state.error ? false : REFRESH_EVERY,
+    refetchInterval: computed(() => {
+      const every = connected.value ? SAFETY_REFRESH_EVERY : REFRESH_EVERY
+      return (query: { state: { error: unknown } }) => (query.state.error ? false : every)
+    }),
     refetchOnWindowFocus: (query: { state: { error: unknown } }) =>
       query.state.error ? false : ('always' as const),
   }
@@ -134,6 +149,7 @@ export function useRequestList() {
     counts,
     setFilter,
     setSort,
+    setAscending,
     setGroup,
     setPage,
     setPageSize,

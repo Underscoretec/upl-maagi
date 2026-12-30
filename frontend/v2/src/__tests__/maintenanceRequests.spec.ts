@@ -42,13 +42,17 @@ const TOTALS: Record<string, number> = {
   completed: 0,
 }
 
-/** Counts are asked one row at a time; anything else is the table's page. */
+/**
+ * The counts ask for 100 rows, then (when that is not all) one row per status;
+ * anything else is the table's page.
+ */
+const forCounts = (query: Record<string, string>) => ['1', '100'].includes(query.page_size ?? '')
 function signedIn(rows: () => ReturnType<typeof ok> = () => filtered([request()])) {
   localStorage.setItem(REFRESH_TOKEN_KEY, 'stored')
   return mockApi({
     'POST /auth/refresh': () => ok(authResponse('agency_dashboard')),
     'GET /maintenance/requests': (_body, _init, query) =>
-      query.page_size === '1' ? filtered([], TOTALS[query.status ?? ''] ?? 0) : rows(),
+      forCounts(query) ? filtered([], TOTALS[query.status ?? ''] ?? 0) : rows(),
   })
 }
 
@@ -61,7 +65,7 @@ const shown = async (wrapper: Wrapper, id: string) => {
   await flushPromises()
 }
 const tableCalls = (calls: ReturnType<typeof mockApi>) =>
-  calls.filter((c) => c.route === 'GET /maintenance/requests' && c.query.page_size !== '1')
+  calls.filter((c) => c.route === 'GET /maintenance/requests' && !forCounts(c.query))
 
 describe('maintenance requests list', () => {
   it('shows each request as text, newest first, with its figures', async () => {
@@ -82,6 +86,49 @@ describe('maintenance requests list', () => {
     expect(wrapper.get('[data-testid="request-count-all"]').text()).toBe('9')
     expect(wrapper.get('[data-testid="request-count-inReview"]').text()).toBe('3')
     expect(wrapper.get('[data-testid="request-tab-completed"]').text()).toContain('- 0')
+  })
+
+  it('counts every tab from one call when it brings them all', async () => {
+    localStorage.setItem(REFRESH_TOKEN_KEY, 'stored')
+    const all = ['submitted', 'reviewing', 'assessing', 'approved', 'cancelled'].map((status) =>
+      request({ id: status, status }),
+    )
+    const calls = mockApi({
+      'POST /auth/refresh': () => ok(authResponse('agency_dashboard')),
+      'GET /maintenance/requests': () => filtered(all),
+    })
+    const { wrapper } = await mountAt(PATH)
+    await shown(wrapper, 'request-row')
+    const count = (id: string) => wrapper.get(`[data-testid="request-count-${id}"]`).text()
+    await vi.waitFor(() => expect(count('all')).toBe('5'))
+    expect(['submitted', 'inReview', 'approved'].map(count)).toEqual(['1', '2', '1'])
+    // The table's page and the counts.
+    expect(calls.filter((c) => c.route === 'GET /maintenance/requests')).toHaveLength(2)
+  })
+
+  it('takes several statuses at once, and "All" clears them', async () => {
+    const calls = signedIn()
+    const { wrapper } = await mountAt(`${PATH}?status=completed`)
+    await shown(wrapper, 'request-row')
+    const pill = wrapper.get('[data-testid="requests-filter-status"]')
+    expect(pill.text()).toBe('Completed')
+    await pill.trigger('keydown', { key: 'Enter' })
+    const item = (name: string) =>
+      [...document.body.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')].find(
+        (el) => el.textContent?.trim() === name,
+      )
+    await vi.waitFor(() => expect(item('Submitted')).toBeDefined())
+    item('Submitted')!.click()
+    // Kept in the statuses' own order, with the menu still open.
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.query.status).toBe('submitted,completed'),
+    )
+    expect(pill.text()).toBe('Status: 2')
+    await vi.waitFor(() =>
+      expect(tableCalls(calls).slice(-1)[0]!.query.status).toBe('submitted,completed'),
+    )
+    item('All')!.click()
+    await vi.waitFor(() => expect(router.currentRoute.value.query.status).toBeUndefined())
   })
 
   it('reads the other response shape too', async () => {
@@ -134,6 +181,44 @@ describe('maintenance requests list', () => {
     const { wrapper } = await mountAt(path)
     await shown(wrapper, 'requests-empty')
     expect(wrapper.text()).toContain(message)
+  })
+
+  it('shows only the overdue ones, from the link or the button', async () => {
+    const calls = signedIn()
+    const { wrapper } = await mountAt(`${PATH}?overdue=true`)
+    await shown(wrapper, 'request-row')
+    expect(tableCalls(calls)[0]!.query.isOverdue).toBe('true')
+    const button = wrapper.get('[data-testid="requests-filter-overdue"]')
+    expect(button.attributes('aria-pressed')).toBe('true')
+    await button.trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.query.overdue).toBeUndefined())
+    await vi.waitFor(() =>
+      expect(tableCalls(calls).slice(-1)[0]!.query).not.toHaveProperty('isOverdue'),
+    )
+  })
+
+  it('combines emergency, overdue and unassigned, and clears them together', async () => {
+    const calls = signedIn()
+    const { wrapper } = await mountAt(`${PATH}?overdue=true`)
+    await shown(wrapper, 'request-row')
+    await wrapper.get('[data-testid="requests-filter-emergency"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(tableCalls(calls).slice(-1)[0]!.query).toMatchObject({
+        isEmergency: 'true',
+        isOverdue: 'true',
+      }),
+    )
+    await wrapper.get('[data-testid="requests-filter-unassigned"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(tableCalls(calls).slice(-1)[0]!.query).toMatchObject({
+        isEmergency: 'true',
+        isOverdue: 'true',
+        isUnassigned: 'true',
+      }),
+    )
+    expect(router.currentRoute.value.query.unassigned).toBe('true')
+    await wrapper.get('[data-testid="requests-clear"]').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({}))
   })
 
   it('goes back to the last page from one past the end', async () => {
@@ -192,7 +277,7 @@ describe('maintenance requests: order, grouping and approval', () => {
       'POST /auth/refresh': () => ok(authResponse('agency_dashboard')),
       'GET /tenants/current': () => ok({ currency: 'XOF', country: 'CI' }),
       'GET /maintenance/requests': (_body, _init, query) =>
-        query.page_size === '1' ? filtered([], 2) : filtered(rows),
+        forCounts(query) ? filtered([], 2) : filtered(rows),
       'PATCH /maintenance/requests/r-2': (body) => {
         sent.push(body)
         return (answers.patch ?? (() => ok({})))()
@@ -222,11 +307,38 @@ describe('maintenance requests: order, grouping and approval', () => {
     return wrapper
   }
 
-  it('asks for the oldest first when the URL says so', async () => {
+  it('sorts by reported date, priority or status, either way, as the URL says', async () => {
     const calls = signedIn()
-    const { wrapper } = await mountAt(`${PATH}?sort=oldest`)
+    const { wrapper } = await mountAt(`${PATH}?sort=priority&order=asc`)
     await shown(wrapper, 'request-row')
-    expect(tableCalls(calls)[0]!.query.sortOrder).toBe('asc')
+    expect(tableCalls(calls)[0]!.query).toMatchObject({ sortBy: 'priority', sortOrder: 'asc' })
+
+    // The chosen row of the Sort menu turns the direction round.
+    await wrapper.get('[data-testid="requests-sort"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const chosen = document.body.querySelector<HTMLElement>(
+      '[role="menuitemradio"][aria-checked="true"]',
+    )!
+    expect(chosen.textContent).toContain('Ascending')
+    chosen.click()
+    await flushPromises()
+    await vi.waitFor(() =>
+      expect(tableCalls(calls).slice(-1)[0]!.query).toMatchObject({
+        sortBy: 'priority',
+        sortOrder: 'desc',
+      }),
+    )
+    await router.replace({ query: { sort: 'status' } })
+    await vi.waitFor(() =>
+      expect(tableCalls(calls).slice(-1)[0]!.query).toMatchObject({ sortBy: 'status' }),
+    )
+    await router.replace({ query: { sort: 'bogus' } })
+    await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({ sort: 'bogus' }))
+    expect(
+      tableCalls(calls).every((call) =>
+        ['reportedDate', 'priority', 'status'].includes(call.query.sortBy as string),
+      ),
+    ).toBe(true)
   })
 
   it('groups the rows on screen by renter without asking the server again', async () => {
@@ -239,9 +351,36 @@ describe('maintenance requests: order, grouping and approval', () => {
     await router.replace({ query: { group: 'renter' } })
     await flushPromises()
     const names = wrapper.findAll('[data-testid="request-group"]').map((g) => g.text())
-    expect(names).toEqual(['Awa Koné', 'No renter'])
+    expect(names).toEqual(['Awa Koné2', 'No renter1'])
     expect(wrapper.findAll('[data-testid="request-row"]')).toHaveLength(3)
     expect(tableCalls(calls)).toHaveLength(before)
+  })
+
+  it('folds a group and opens it again', async () => {
+    signedIn(() => filtered([request(), request({ id: 'r-2', contact_info: null })]))
+    const { wrapper } = await mountAt(`${PATH}?group=renter`)
+    await shown(wrapper, 'request-group')
+    const heading = wrapper.get('[data-testid="request-group"] button')
+    expect(heading.attributes('aria-expanded')).toBe('true')
+    await heading.trigger('click')
+    expect(heading.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.findAll('[data-testid="request-row"]')).toHaveLength(1)
+    await heading.trigger('click')
+    expect(wrapper.findAll('[data-testid="request-row"]')).toHaveLength(2)
+  })
+
+  it('opens the request from its row, but not from a button in it', async () => {
+    withApproval()
+    const { wrapper } = await mountAt(PATH)
+    await shown(wrapper, 'request-row')
+    await wrapper.get('[data-testid="request-approve"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('agency.maintenanceRequests')
+    await wrapper.findAll('[data-testid="request-row"] td')[0]!.trigger('click')
+    // The first visit loads the page's code.
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`${PATH}/r-1`), {
+      timeout: 5000,
+    })
   })
 
   it('offers approval only for a request being assessed', async () => {

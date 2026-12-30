@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { CircleAlert, Group, Plus, Wrench } from '@lucide/vue'
+import { CircleAlert, Clock, Group, Plus, TriangleAlert, UserX, Wrench } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
 import ClearFiltersButton from '@/components/ClearFiltersButton.vue'
 import FilterPill from '@/components/FilterPill.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import ListSearch from '@/components/ListSearch.vue'
+import MultiFilterPill from '@/components/MultiFilterPill.vue'
 import SortPill from '@/components/SortPill.vue'
+import ToolbarButton from '@/components/ToolbarButton.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
@@ -24,6 +26,7 @@ import { requestListErrorKey } from '../requests/errors'
 import {
   REQUEST_GROUPS,
   REQUEST_PRIORITIES,
+  REQUEST_SORTS,
   REQUEST_STATUSES,
   REQUEST_TABS,
   type RequestRow,
@@ -44,6 +47,7 @@ const {
   counts,
   setFilter,
   setSort,
+  setAscending,
   setGroup,
   setPage,
   setPageSize,
@@ -54,19 +58,16 @@ const rows = computed(() => list.data.value?.rows ?? [])
 const forbidden = computed(() => isApiError(list.error.value) && list.error.value.status === 403)
 const figures = computed(() => (counts.isError.value ? undefined : counts.data.value))
 
-const statuses = computed(() => {
-  const options: { value: string; label: string }[] = REQUEST_STATUSES.map((value) => ({
-    value,
-    label: t(`maintenance.requests.statuses.${value}`),
-  }))
-  // The "In review" tab is two statuses: name it in the pill too.
-  const several = filters.value.status
-  if (several?.includes(',')) {
-    // "Process approvals" on the dashboard asks for everything not yet decided.
-    const name = several.includes('submitted') ? 'awaiting' : 'inReview'
-    options.unshift({ value: several, label: t(`maintenance.requests.tabs.${name}`) })
+const statuses = computed(() =>
+  REQUEST_STATUSES.map((value) => ({ value, label: t(`maintenance.requests.statuses.${value}`) })),
+)
+/** Sets of statuses with a name: a tab, or the dashboard's "Process approvals". */
+const statusSummary = computed(() => {
+  if (tab.value === 'inReview') return t('maintenance.requests.tabs.inReview')
+  if (filters.value.status === 'submitted,reviewing,assessing') {
+    return t('maintenance.requests.tabs.awaiting')
   }
-  return options
+  return undefined
 })
 const priorities = computed(() =>
   REQUEST_PRIORITIES.map((value) => ({
@@ -81,12 +82,19 @@ const categories = computed(() =>
 const groups = computed(() =>
   REQUEST_GROUPS.map((value) => ({ value, label: t(`maintenance.requests.groups.${value}`) })),
 )
-const orders = computed(() =>
-  (['newest', 'oldest'] as const).map((value) => ({
+const sorts = computed(() =>
+  (['reported', ...REQUEST_SORTS] as const).map((value) => ({
     value,
     label: t(`maintenance.requests.sort.${value}`),
   })),
 )
+
+/** The old list's "… only" checkboxes. */
+const ONLY = [
+  { id: 'emergency', icon: TriangleAlert },
+  { id: 'overdue', icon: Clock },
+  { id: 'unassigned', icon: UserX },
+] as const
 
 /** The row being approved, as it was when the button was pressed. */
 const approving = ref<RequestRow | null>(null)
@@ -100,12 +108,13 @@ const show = (id: RequestTabId) =>
     <h1 class="sr-only">{{ t('maintenance.requests.title') }}</h1>
 
     <div class="flex flex-wrap items-center gap-2">
-      <FilterPill
-        :model-value="filters.status ?? null"
+      <MultiFilterPill
+        :model-value="filters.status?.split(',') ?? []"
         :label="t('maintenance.requests.filters.status')"
         :options="statuses"
+        :summary="statusSummary"
         data-testid="requests-filter-status"
-        @update:model-value="setFilter('status', $event ?? null)"
+        @update:model-value="setFilter('status', $event.join(',') || null)"
       />
       <FilterPill
         :model-value="filters.category ?? null"
@@ -121,12 +130,29 @@ const show = (id: RequestTabId) =>
         data-testid="requests-filter-priority"
         @update:model-value="setFilter('priority', $event ?? null)"
       />
+      <ToolbarButton
+        v-for="only in ONLY"
+        :key="only.id"
+        :active="!!filters[only.id]"
+        :aria-pressed="!!filters[only.id]"
+        :data-testid="`requests-filter-${only.id}`"
+        @click="setFilter(only.id, filters[only.id] ? null : 'true')"
+      >
+        <component :is="only.icon" class="text-muted-foreground" aria-hidden="true" />
+        {{ t(`maintenance.requests.filters.${only.id}`) }}
+      </ToolbarButton>
       <ClearFiltersButton v-if="narrowed" data-testid="requests-clear" @click="clearFilters" />
-      <Button shape="pill" size="sm" class="ml-auto" as-child>
-        <RouterLink :to="{ name: 'agency.maintenanceRequests.new' }" data-testid="requests-create">
-          <Plus aria-hidden="true" />{{ t('maintenance.create') }}
-        </RouterLink>
-      </Button>
+      <!-- On a phone it has its own row, above the filters. -->
+      <div class="order-first flex w-full justify-end sm:order-none sm:ml-auto sm:w-auto">
+        <ToolbarButton variant="default" as-child>
+          <RouterLink
+            :to="{ name: 'agency.maintenanceRequests.new' }"
+            data-testid="requests-create"
+          >
+            <Plus aria-hidden="true" />{{ t('maintenance.create') }}
+          </RouterLink>
+        </ToolbarButton>
+      </div>
     </div>
 
     <RequestCards :counts="figures" :loading="counts.isPending.value" :active="tab" @show="show" />
@@ -150,12 +176,18 @@ const show = (id: RequestTabId) =>
           @update:model-value="setGroup($event ?? null)"
         />
         <SortPill
-          :model-value="filters.oldestFirst ? 'oldest' : null"
+          :model-value="filters.sortBy ?? null"
           :label="t('maintenance.requests.sort.label')"
-          :options="orders"
-          default-value="newest"
+          :options="sorts"
+          default-value="reported"
+          :ascending="!!filters.ascending"
+          :directions="{
+            ascending: t('maintenance.requests.sort.ascending'),
+            descending: t('maintenance.requests.sort.descending'),
+          }"
           data-testid="requests-sort"
           @update:model-value="setSort($event ?? null)"
+          @update:ascending="setAscending"
         />
       </div>
       <RequestTabs :counts="figures" :active="tab" @show="show" />

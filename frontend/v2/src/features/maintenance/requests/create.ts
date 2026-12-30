@@ -34,6 +34,7 @@ export const createSchema = z.object({
   }),
   preferred_date: z.string(),
   emergency_contact: z.string().trim().max(50, { error: tooLong }),
+  tenant_visible: z.boolean(),
   warranty: z.boolean(),
 })
 export type CreateValues = z.infer<typeof createSchema>
@@ -52,6 +53,8 @@ export function toCreatePayload(
     location: v.location,
     requestor_type: 'agent',
     is_warranty_claim: v.warranty,
+    // The old form showed this box but did not send it; not in the API docs yet.
+    tenant_visible: v.tenant_visible,
     contact_info: {
       name: ctx.renter.name,
       email: ctx.renter.email,

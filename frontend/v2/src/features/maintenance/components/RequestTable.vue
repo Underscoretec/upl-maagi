@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { Check, Eye } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
+import { Check, ChevronDown, Eye } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
 import { Badge } from '@/components/ui/badge'
@@ -13,7 +13,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { formatDateTime } from '@/lib/format'
+import { formatDateTime, formatNumber } from '@/lib/format'
+import { useOpenRequest } from '../composables/useOpenRequest'
 import { categoryLabel } from '../display'
 import { priorityVariant, statusVariant } from '../requests/display'
 import type { RequestGroup, RequestRow } from '../requests/types'
@@ -21,17 +22,15 @@ import type { RequestGroup, RequestRow } from '../requests/types'
 /**
  * One page of requests. On narrow screens the columns fold under the title, so
  * nothing scrolls sideways.
- * Grouping arranges this page's rows, in the order the server sent them.
+ * Grouping arranges this page's rows, in the order the server sent them; a group's
+ * heading folds it.
  */
 const props = defineProps<{ rows: RequestRow[]; groupBy: RequestGroup }>()
 const emit = defineEmits<{ approve: [row: RequestRow] }>()
 
 const { t, te, locale } = useI18n()
 
-const detail = (row: RequestRow) => ({
-  name: 'agency.maintenanceRequests.view',
-  params: { id: row.id },
-})
+const { detail, open } = useOpenRequest()
 
 const groups = computed(() => {
   const by = props.groupBy
@@ -45,6 +44,16 @@ const groups = computed(() => {
   }
   return [...named].map(([name, rows]) => ({ name, rows }))
 })
+
+/** The names of the folded groups; another grouping starts with all open. */
+const folded = ref(new Set<string>())
+watch(
+  () => props.groupBy,
+  () => folded.value.clear(),
+)
+function toggle(name: string) {
+  if (!folded.value.delete(name)) folded.value.add(name)
+}
 
 /** A value the app does not know is shown as sent. */
 const label = (group: 'statuses' | 'priorities', value: string) =>
@@ -74,7 +83,7 @@ const label = (group: 'statuses' | 'priorities', value: string) =>
           <TableHead class="hidden w-40 text-muted-foreground @5xl:table-cell">
             {{ t('maintenance.requests.columns.reported') }}
           </TableHead>
-          <TableHead class="w-20 pr-4 text-right text-muted-foreground">
+          <TableHead class="w-20 pr-2 text-right text-muted-foreground @2xl:pr-4">
             {{ t('maintenance.requests.columns.actions') }}
           </TableHead>
         </TableRow>
@@ -87,24 +96,42 @@ const label = (group: 'statuses' | 'priorities', value: string) =>
             class="bg-muted/30 hover:bg-muted/30"
             data-testid="request-group"
           >
-            <TableHead
-              scope="rowgroup"
-              colspan="3"
-              class="pl-4 font-medium whitespace-normal wrap-anywhere"
-            >
-              {{
-                group.name ||
-                t(
-                  `maintenance.requests.groups.${groupBy === 'property' ? 'noProperty' : 'noRenter'}`,
-                )
-              }}
+            <TableHead scope="rowgroup" colspan="3" class="pl-2 whitespace-normal">
+              <Button
+                variant="ghost"
+                size="sm"
+                class="h-auto min-h-7 max-w-full justify-start text-left whitespace-normal"
+                :aria-expanded="!folded.has(group.name)"
+                @click="toggle(group.name)"
+              >
+                <ChevronDown
+                  class="motion-safe:transition-transform"
+                  :class="folded.has(group.name) && '-rotate-90'"
+                  aria-hidden="true"
+                />
+                <span class="wrap-anywhere">
+                  {{
+                    group.name ||
+                    t(
+                      `maintenance.requests.groups.${groupBy === 'property' ? 'noProperty' : 'noRenter'}`,
+                    )
+                  }}
+                </span>
+                <Badge variant="muted">{{ formatNumber(group.rows.length, locale) }}</Badge>
+              </Button>
             </TableHead>
             <TableCell class="hidden @2xl:table-cell" />
             <TableCell class="hidden @4xl:table-cell" />
             <TableCell class="hidden @3xl:table-cell" />
             <TableCell class="hidden @5xl:table-cell" />
           </TableRow>
-          <TableRow v-for="row in group.rows" :key="row.id" data-testid="request-row">
+          <TableRow
+            v-for="row in folded.has(group.name) ? [] : group.rows"
+            :key="row.id"
+            class="cursor-pointer"
+            data-testid="request-row"
+            @click="open(row.id, $event)"
+          >
             <TableCell class="hidden pl-4 whitespace-normal @2xl:table-cell">
               <div class="grid gap-0.5 wrap-anywhere">
                 <span class="font-medium">{{ row.property || '—' }}</span>
@@ -116,7 +143,7 @@ const label = (group: 'statuses' | 'priorities', value: string) =>
             <TableCell class="pl-4 whitespace-normal @2xl:pl-2">
               <div class="grid gap-0.5 wrap-anywhere">
                 <RouterLink
-                  :to="detail(row)"
+                  :to="detail(row.id)"
                   class="font-medium hover:underline focus-visible:underline"
                 >
                   {{ row.title || '—' }}
@@ -151,14 +178,19 @@ const label = (group: 'statuses' | 'priorities', value: string) =>
               </Badge>
             </TableCell>
             <TableCell class="whitespace-normal">
-              <Badge v-if="row.status" :variant="statusVariant(row.status)">
+              <!-- A long status ("En cours d'examen") wraps in the narrow column, not clipped. -->
+              <Badge
+                v-if="row.status"
+                :variant="statusVariant(row.status)"
+                class="h-auto max-w-full text-center whitespace-normal"
+              >
                 {{ label('statuses', row.status) }}
               </Badge>
             </TableCell>
             <TableCell class="hidden whitespace-nowrap @5xl:table-cell">
               {{ formatDateTime(row.reportedAt, locale) || '—' }}
             </TableCell>
-            <TableCell class="pr-4">
+            <TableCell class="pr-2 @2xl:pr-4">
               <div class="flex justify-end gap-1">
                 <!-- The server approves only a request whose assessment has started. -->
                 <Button
@@ -174,7 +206,7 @@ const label = (group: 'statuses' | 'priorities', value: string) =>
                 </Button>
                 <Button variant="ghost" size="icon-sm" as-child>
                   <RouterLink
-                    :to="detail(row)"
+                    :to="detail(row.id)"
                     :aria-label="t('maintenance.requests.view', { title: row.title })"
                     data-testid="request-view"
                   >

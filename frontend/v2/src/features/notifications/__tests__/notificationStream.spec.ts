@@ -1,8 +1,8 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { authResponse, mockApi, mountAt, ok } from '@/__tests__/helpers'
-import { createEventParser } from '../sse'
+import { authResponse, mockApi, mountAt, ok, router } from '@/__tests__/helpers'
+import { createEventParser } from '@/lib/sse'
 
 describe('event parser', () => {
   const names = (...chunks: string[]) => {
@@ -74,5 +74,9 @@ describe('live notifications', () => {
     await auth.logout()
     await flushPromises()
     expect(streams[0]!.signal!.aborted).toBe(true)
+    // Signing out loads the login page: let it finish before the test ends.
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toContain('/login'), {
+      timeout: 5000,
+    })
   })
 })

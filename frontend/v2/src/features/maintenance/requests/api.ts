@@ -72,19 +72,38 @@ export async function listRequests(filters: RequestFilters, signal?: AbortSignal
       priority: filters.priority,
       category: filters.category,
       search: filters.search,
-      // Newest first unless asked, as the old list did.
-      sortBy: 'reportedDate',
-      sortOrder: filters.oldestFirst ? 'asc' : 'desc',
+      isEmergency: filters.emergency,
+      isOverdue: filters.overdue,
+      // Not filtered by the server yet: it is being added there.
+      isUnassigned: filters.unassigned,
+      // Newest first unless asked, as the old list did. The server sorts priority
+      // and status alphabetically for now.
+      sortBy: filters.sortBy ?? 'reportedDate',
+      sortOrder: filters.ascending ? 'asc' : 'desc',
     },
     signal,
   })
   return toPage(data, filters.pageSize)
 }
 
-/** How many requests each tab holds, whatever the filters. */
+/** The most rows one call brings. */
+const COUNT_BATCH = 100
+
+/**
+ * How many requests each tab holds, whatever the filters. No API gives these
+ * counts: up to 100 requests, one call brings them all and they are counted
+ * here; beyond that, each status is asked for its total.
+ */
 export async function countRequestsByTab(signal?: AbortSignal): Promise<RequestCounts> {
+  const { rows, total } = await listRequests({ page: 1, pageSize: COUNT_BATCH }, signal)
+  const complete = rows.length === total
   const counts = await Promise.all(
     REQUEST_TABS.map(async ({ id, status }) => {
+      if (!status) return [id, total] as const
+      if (complete) {
+        const statuses = status.split(',')
+        return [id, rows.filter((row) => statuses.includes(row.status)).length] as const
+      }
       const page = await listRequests({ page: 1, pageSize: 1, status }, signal)
       return [id, page.total] as const
     }),

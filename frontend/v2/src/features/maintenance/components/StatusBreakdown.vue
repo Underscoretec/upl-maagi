@@ -1,24 +1,26 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ArrowRight } from '@lucide/vue'
+import { ArrowRight, Star } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatNumber } from '@/lib/format'
 import { requestListErrorKey } from '../requests/errors'
-import { REQUEST_TABS, type RequestCounts } from '../requests/types'
+import type { StatusFigures } from '../types'
 
 /**
  * Requests by status, laid out as the design's Occupancy card: a ring with the
- * completed share in the middle, the rows and a total. The stages are in order, so they share the
- * brand's hue from light to dark; "Other" (assigned, on hold, rejected,
- * cancelled…) is neutral. The legend carries every number.
+ * completion rate in the middle, the rows and a total. The figures are the
+ * dashboard's own (`quick_stats`), so the card costs no call of its own. The
+ * stages are in order, so they share the brand's hue from light to dark.
  */
 const props = defineProps<{
-  counts?: RequestCounts
+  figures?: StatusFigures
   /** The server's completion rate, so this and the card above agree. */
   rate?: number
+  /** Average satisfaction, up to 5; null when nobody has rated yet. */
+  rating?: number | null
   loading?: boolean
   isError?: boolean
   error?: unknown
@@ -28,41 +30,43 @@ const emit = defineEmits<{ retry: [] }>()
 
 const { t, locale } = useI18n()
 const number = (value: number) => formatNumber(value, locale.value)
+const oneDecimal = (value: number) =>
+  new Intl.NumberFormat(locale.value, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(value)
 
 const TONES = {
-  submitted: 'text-[color-mix(in_oklab,var(--primary)_52%,var(--card))]',
-  inReview: 'text-[color-mix(in_oklab,var(--primary)_68%,var(--card))]',
-  approved: 'text-[color-mix(in_oklab,var(--primary)_84%,var(--card))]',
-  completed: 'text-primary',
-  other: 'text-muted-foreground/40',
+  pending: 'text-[color-mix(in_oklab,var(--primary)_52%,var(--card))]',
+  inProgress: 'text-[color-mix(in_oklab,var(--primary)_76%,var(--card))]',
+  completedThisMonth: 'text-primary',
 }
 type Part = keyof typeof TONES
 
+/** Only pending has a filter in the list that means the same. */
 const parts = computed(() => {
-  const counts = props.counts
-  if (!counts) return []
-  const stages = REQUEST_TABS.filter((tab) => tab.id !== 'all').map((tab) => ({
-    id: tab.id as Part,
-    count: counts[tab.id],
-    status: tab.status as string | undefined,
+  const figures = props.figures
+  if (!figures) return []
+  return (Object.keys(TONES) as Part[]).map((id) => ({
+    id,
+    count: figures[id],
+    status: id === 'pending' ? 'submitted,reviewing,assessing' : undefined,
   }))
-  const other = Math.max(0, counts.all - stages.reduce((sum, part) => sum + part.count, 0))
-  return [...stages, { id: 'other' as Part, count: other, status: undefined }]
 })
-const total = computed(() => props.counts?.all ?? 0)
+const total = computed(() => parts.value.reduce((sum, part) => sum + part.count, 0))
 
-const completedShare = computed(() => {
-  const share =
-    props.rate ?? (total.value ? ((props.counts?.completed ?? 0) / total.value) * 100 : 0)
-  return new Intl.NumberFormat(locale.value, {
-    style: 'percent',
-    maximumFractionDigits: 1,
-  }).format(share / 100)
-})
+const completedShare = computed(() =>
+  props.rate === undefined
+    ? '—'
+    : new Intl.NumberFormat(locale.value, {
+        style: 'percent',
+        maximumFractionDigits: 1,
+      }).format(props.rate / 100),
+)
 
 /** The ring is 100 long, so a share is its own length. */
 const arcs = computed(() => {
-  const sum = parts.value.reduce((n, part) => n + part.count, 0)
+  const sum = total.value
   if (!sum) return []
   const shown = parts.value.filter((part) => part.count)
   const gap = shown.length > 1 ? 1 : 0
@@ -92,13 +96,8 @@ const label = (id: Part) => t(`maintenance.statusBreakdown.${id}`)
         <h2 id="maintenance-status-title" class="text-sm font-semibold">
           {{ t('maintenance.statusBreakdown.title') }}
         </h2>
-        <p v-if="counts" class="text-xs text-muted-foreground">
-          {{
-            t('maintenance.statusBreakdown.summary', {
-              done: number(counts.completed),
-              total: number(total),
-            })
-          }}
+        <p class="text-xs text-muted-foreground">
+          {{ t('maintenance.statusBreakdown.summary') }}
         </p>
       </div>
       <Button variant="link" size="sm" class="h-auto p-0" as-child>
@@ -125,7 +124,7 @@ const label = (id: Part) => t(`maintenance.statusBreakdown.${id}`)
       <Skeleton class="h-20 w-full" />
     </div>
     <div
-      v-else-if="counts"
+      v-else-if="figures"
       class="grid items-center justify-items-center gap-4 p-4 @sm/status:grid-cols-[auto_minmax(0,1fr)]"
     >
       <div class="relative size-32">
@@ -196,6 +195,16 @@ const label = (id: Part) => t(`maintenance.statusBreakdown.${id}`)
             data-testid="maintenance-status-total"
           >
             {{ number(total) }}
+          </span>
+        </p>
+        <p class="flex justify-between px-1 pt-1 text-muted-foreground">
+          {{ t('maintenance.statusBreakdown.rating') }}
+          <span
+            class="flex items-center gap-1 font-semibold text-foreground tabular-nums"
+            data-testid="maintenance-rating"
+          >
+            {{ rating ? oneDecimal(rating) : t('maintenance.statusBreakdown.noRating') }}
+            <Star v-if="rating" class="size-3.5 fill-current text-warning" aria-hidden="true" />
           </span>
         </p>
       </div>

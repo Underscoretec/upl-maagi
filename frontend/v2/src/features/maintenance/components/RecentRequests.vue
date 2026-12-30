@@ -2,7 +2,6 @@
 import { computed } from 'vue'
 import { Activity, ArrowRight } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 
 import ToolbarButton from '@/components/ToolbarButton.vue'
 import { Badge } from '@/components/ui/badge'
@@ -18,6 +17,7 @@ import {
 } from '@/components/ui/table'
 import { formatNumber } from '@/lib/format'
 import { RECENT_MOST } from '../api'
+import { useOpenRequest } from '../composables/useOpenRequest'
 import { activityTime, categoryLabel } from '../display'
 import { canRetry } from '../errors'
 import { statusVariant } from '../requests/display'
@@ -30,6 +30,8 @@ import type { RequestPage } from '../requests/types'
  */
 const props = defineProps<{
   page?: RequestPage
+  /** The event stream is open: changes show at once. */
+  live?: boolean
   categories: string[]
   category?: string
   loading?: boolean
@@ -42,14 +44,7 @@ const props = defineProps<{
 const emit = defineEmits<{ retry: []; show: [category?: string]; more: [] }>()
 
 const { t, te, locale } = useI18n()
-const router = useRouter()
-
-const detail = (id: string) => ({ name: 'agency.maintenanceRequests.view', params: { id } })
-/** A click anywhere on the row; the title is the link for keyboard users. */
-function open(id: string, event: MouseEvent) {
-  if ((event.target as HTMLElement).closest('a') || window.getSelection()?.toString()) return
-  void router.push(detail(id))
-}
+const { detail, open } = useOpenRequest()
 
 const rows = computed(() => props.page?.rows ?? [])
 const tabs = computed(() => {
@@ -86,7 +81,7 @@ const list = computed(() => ({
           <h2 id="maintenance-activity-title" class="text-sm font-semibold">
             {{ t('maintenance.activity.title') }}
           </h2>
-          <Badge v-if="!isError && !loading" variant="tag-success">
+          <Badge v-if="live && !isError" variant="tag-success" data-testid="maintenance-live">
             <span class="size-1.5 rounded-full bg-current" aria-hidden="true" />
             {{ t('maintenance.activity.live') }}
           </Badge>

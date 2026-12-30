@@ -20,7 +20,7 @@ Result column: the status seen on dev. "Not called" means it writes data.
 | `GET /maintenance/preventive/schedules/{id}/effectiveness` | Same. |
 | `GET /maintenance/work-orders/{id}/timeline` | 501 not implemented. |
 | `GET /maintenance/work-orders/routes/optimize/{contractor_id}` | 501 not implemented (with `date`). |
-| `GET /maintenance/analytics/metrics` | Says "Metric type is required"; the parameter is undocumented (`type` and `metric_type` were refused). |
+| `GET /maintenance/analytics/metrics` | Its required parameter `metric` is undocumented. `start_date` and `end_date` look ignored: the answer always says `period: month`. |
 
 ## Dashboard, KPIs and reports
 
@@ -29,7 +29,7 @@ Result column: the status seen on dev. "Not called" means it writes data.
 | `GET /maintenance/dashboard` | 200 | `quick_stats`, `current_month.metrics`, `year_to_date.metrics`, `category_breakdown`, `recent_activities`, `upcoming_scheduled`, `alerts_and_warnings` |
 | `GET /maintenance/analytics/kpis` | 200 | flat figures: active work orders, pending, emergency, overdue, completion rate, rating, monthly spend, available contractors |
 | `GET /maintenance/analytics` | 200 with `start_date`, `end_date` | request, cost, performance, trend (12 months), category and contractor metrics |
-| `GET /maintenance/analytics/metrics` | 400 | see above |
+| `GET /maintenance/analytics/metrics` | 200 with `metric` | `cost`, `performance`, `requests`, `contractors`, `categories`, `trends` (2026-12-30). `requests` has total, pending, in progress, completed, cancelled and priorities; no submitted, in review or approved |
 | `GET /analytics/maintenance` | 200 with dates | **sample data, do not use** |
 | `GET /maintenance/activity` | 200, `[]` | recent activity |
 | `GET /maintenance/reports/history` | 200, `[]` | past reports |

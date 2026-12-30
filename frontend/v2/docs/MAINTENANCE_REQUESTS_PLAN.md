@@ -10,32 +10,32 @@ as on the dashboard.
 
 With two TEST requests created that day on "Villa Riviera Golf" (no lease). They are still there.
 
-| Request | State now |
-| --- | --- |
-| `TEST leaking tap (MAAGI v2 check)` | approved |
+| Request                                      | State now |
+| -------------------------------------------- | --------- |
+| `TEST leaking tap (MAAGI v2 check)`          | approved  |
 | `TEST no power (MAAGI v2 check)` (emergency) | submitted |
 
 ### The list has two response shapes
 
-| Call | Rows in | Page size in |
-| --- | --- | --- |
-| no filter or sort | `data.items` | `page_size` |
-| with `status`, `priority`, `category`, `search`, `sortBy`, `isOverdue`, `isEmergency` or `propertyId` | `data.requests` | `limit` |
+| Call                                                                                                  | Rows in         | Page size in |
+| ----------------------------------------------------------------------------------------------------- | --------------- | ------------ |
+| no filter or sort                                                                                     | `data.items`    | `page_size`  |
+| with `status`, `priority`, `category`, `search`, `sortBy`, `isOverdue`, `isEmergency` or `propertyId` | `data.requests` | `limit`      |
 
 We read both. Page size is set with `page_size` in both; a `limit` parameter is ignored (the old app sends it,
 so it always gets 20). `page_size` is capped at 100.
 
 ### Filters and sorting
 
-| Parameter | Result |
-| --- | --- |
-| `status=a,b` | works, several allowed |
-| `priority`, `category` | one value only; `a,b` returns nothing |
-| `search` | matches the title; a property name found nothing |
-| `sortBy=reportedDate` | works |
+| Parameter                   | Result                                                                 |
+| --------------------------- | ---------------------------------------------------------------------- |
+| `status=a,b`                | works, several allowed                                                 |
+| `priority`, `category`      | one value only; `a,b` returns nothing                                  |
+| `search`                    | matches the title; a property name found nothing                       |
+| `sortBy=reportedDate`       | works                                                                  |
 | `sortBy=priority`, `status` | sorts **alphabetically** (emergency, medium), not by severity or stage |
-| `isEmergency`, `propertyId` | work |
-| `isOverdue` | returned nothing; no overdue record to confirm |
+| `isEmergency`, `propertyId` | work                                                                   |
+| `isOverdue`                 | returned nothing; no overdue record to confirm                         |
 
 ### Workflow
 
@@ -65,29 +65,30 @@ pills (Status, Category, Priority), search, Create Request at the right; four ca
 (Total Requests, Submitted, In Review, Approved); Group By and Sort on the left with the status tabs (All,
 Submitted, In review, Approved, Completed) on the right; table; pagination with rows per page.
 
-| Column | Content |
-| --- | --- |
-| Property | name, unit under it |
-| Title | title, requester name under it |
-| Category | chip |
-| Priority | coloured chip |
-| Status | coloured chip |
-| Reported | date and time |
-| Action | view; approve |
+| Column   | Content                        |
+| -------- | ------------------------------ |
+| Property | name, unit under it            |
+| Title    | title, requester name under it |
+| Category | chip                           |
+| Priority | coloured chip                  |
+| Status   | coloured chip                  |
+| Reported | date and time                  |
+| Action   | view; approve                  |
 
-- Counts: one `page_size=1` call per figure, reading `total`. "In review" is `status=reviewing,assessing`.
+- Counts: one `page_size=100` call; when it brings every request, the tabs are counted from it. Beyond 100
+  requests, one `page_size=1` call per status, reading `total`. "In review" is `status=reviewing,assessing`.
 - Filters, tab, search, sort and page live in the URL, so the dashboard's links can open a filtered list.
 - Group By (property) groups the rows of the current page, as the old app does.
 
 ### Where the design is not followed
 
-| In the design | Plan | Why |
-| --- | --- | --- |
+| In the design                                                                        | Plan            | Why                                                              |
+| ------------------------------------------------------------------------------------ | --------------- | ---------------------------------------------------------------- |
 | Headers "Security Deposit", "Opened", "Expense category", "Renter / Email / Contact" | the table above | they look copied from another table and do not match their cells |
-| Two search boxes | one | same search |
-| Row checkboxes | left out | no bulk action exists |
-| "+10.1% vs last month" | left out | no data for it |
-| Footer "payments" | "requests" | |
+| Two search boxes                                                                     | one             | same search                                                      |
+| Row checkboxes                                                                       | left out        | no bulk action exists                                            |
+| "+10.1% vs last month"                                                               | left out        | no data for it                                                   |
+| Footer "payments"                                                                    | "requests"      |                                                                  |
 
 ### Row approve (built, phase 2)
 
@@ -138,11 +139,11 @@ on the left; request details and additional options on the right.
 - Emergency contact, when typed, is sent as the contact's phone (the old form dropped it if the renter had one).
 - Photos: JPEG/PNG, 10 MB, at most 5. If the upload fails the request is kept and the screen says so.
 
-| In the design | Built | Why |
-| --- | --- | --- |
-| "Visible to Renter" | left out | the old form never sends it, and the API has no such field |
-| Second "Request Title" | Emergency Contact | what the old form has there |
-| "Save as Draft" | left out | the API has no drafts |
+| In the design          | Built             | Why                                                        |
+| ---------------------- | ----------------- | ---------------------------------------------------------- |
+| "Visible to Renter"    | left out          | the old form never sends it, and the API has no such field |
+| Second "Request Title" | Emergency Contact | what the old form has there                                |
+| "Save as Draft"        | left out          | the API has no drafts                                      |
 
 ## Code structure
 
@@ -158,14 +159,14 @@ Renter search and leases come through the `renters` and `leases` features' publi
 
 ## Phases
 
-| # | Builds | Edge cases and errors |
-| --- | --- | --- |
-| 1 | List: data layer, table, filters, search, tabs, cards, pagination | both shapes; `requests: null`; no results vs no requests; page past the end; bad URL values ignored; stale search replies dropped; skeleton, error + Retry, 403 |
-| 2 | Group By, Sort, row approve with its dialog | approve only where allowed; double click; state changed meanwhile (400/409 → re-read, explain) |
-| 3 | Detail: information, message log, review, assess, approve, reject, hold, resume, cancel | unknown id (404); unsafe id never requested; buttons only from `transitions`; reason required where needed; confirm before reject and cancel |
-| 4 | Assign, start, complete, attachments | no contractors (say so); cost in minor units; file type and size checked; a failed upload does not lose the action |
-| 5 | Create Request | zod schema; renter with no active lease; lease changes reset the unit; no double submit; unsaved-changes prompt; upload fails after creation → keep the request, say which photos failed |
-| 6 | Dashboard: turn its "coming soon" items into links; fix activity icons | activity rows are `{type, description, timestamp}`, and the dashboard reads `activityType` |
+| #   | Builds                                                                                  | Edge cases and errors                                                                                                                                                                    |
+| --- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | List: data layer, table, filters, search, tabs, cards, pagination                       | both shapes; `requests: null`; no results vs no requests; page past the end; bad URL values ignored; stale search replies dropped; skeleton, error + Retry, 403                          |
+| 2   | Group By, Sort, row approve with its dialog                                             | approve only where allowed; double click; state changed meanwhile (400/409 → re-read, explain)                                                                                           |
+| 3   | Detail: information, message log, review, assess, approve, reject, hold, resume, cancel | unknown id (404); unsafe id never requested; buttons only from `transitions`; reason required where needed; confirm before reject and cancel                                             |
+| 4   | Assign, start, complete, attachments                                                    | no contractors (say so); cost in minor units; file type and size checked; a failed upload does not lose the action                                                                       |
+| 5   | Create Request                                                                          | zod schema; renter with no active lease; lease changes reset the unit; no double submit; unsaved-changes prompt; upload fails after creation → keep the request, say which photos failed |
+| 6   | Dashboard: turn its "coming soon" items into links; fix activity icons                  | activity rows are `{type, description, timestamp}`, and the dashboard reads `activityType`                                                                                               |
 
 Every phase: English and French, keyboard, phone to wide screen, dark mode, tests, `type-check`, `lint`,
 `vitest`, `build`.
@@ -180,12 +181,12 @@ Every phase: English and French, keyboard, phone to wide screen, dark mode, test
 
 ## Open decisions
 
-| # | Question | Plan assumes |
-| --- | --- | --- |
-| A | Approve button on a submitted row (in the design, refused by the server): show it only when approval is possible, or have one click run review, assessment and approval? | only when possible; one click would send three messages |
-| B | Sort by priority and status is alphabetical. Offer only "Reported date" until the backend fixes it? | yes |
-| C | No detail design. Follow the v2 Expense detail page, or will you share one? | follow Expense detail |
-| D | Verifying assign → complete needs a contractor. May one TEST contractor be created on dev before phase 4? | ask then |
+| #   | Question                                                                                                                                                                 | Plan assumes                                            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| A   | Approve button on a submitted row (in the design, refused by the server): show it only when approval is possible, or have one click run review, assessment and approval? | only when possible; one click would send three messages |
+| B   | Sort by priority and status is alphabetical. Offer only "Reported date" until the backend fixes it?                                                                      | yes                                                     |
+| C   | No detail design. Follow the v2 Expense detail page, or will you share one?                                                                                              | follow Expense detail                                   |
+| D   | Verifying assign → complete needs a contractor. May one TEST contractor be created on dev before phase 4?                                                                | ask then                                                |
 
 ## For the backend team
 
@@ -195,7 +196,22 @@ Every phase: English and French, keyboard, phone to wide screen, dark mode, test
 4. Document `requestor_type` and the other create fields, and the photo upload.
 5. Should the renter, not the agency user, receive the messages on agency-created requests?
 6. `dashboard.quick_stats.in_progress_requests` counts an approved, unassigned request.
+
 - Approve ignores `priority_override`, and the approval note is not returned when the request is read.
 - `schedule` is listed for an assigned request and refused as an unknown action; no way to start work.
 - Assign accepts `contractor_id` with 200 and assigns nobody.
 - A rejected request still lists `reject`, `cancel` and `put_on_hold` as transitions.
+
+## Added from the old list (2026-12-30)
+
+- Live updates: `GET /realtime/sse/maintenance`, event `maintenance_update`, asks again after 800 ms. While the stream
+  is open the minute refresh slows to five minutes; without it, every minute as before. Not tried on dev.
+- A click on a row opens the request; links and buttons in it keep their own action.
+- A group's heading folds it and says how many rows it has.
+- Several statuses at once (`status=a,b`). Priority and category stay single: the server takes one.
+
+## Sort fields (2026-12-30)
+
+Priority and Status were left out because the server sorts them alphabetically. They are now offered beside
+Reported. The chosen row of the Sort menu shows an arrow, and choosing it again flips it (asked for by the user). `?sort=priority|status&order=asc`.
+The order stays alphabetical until the backend sorts by severity and stage.

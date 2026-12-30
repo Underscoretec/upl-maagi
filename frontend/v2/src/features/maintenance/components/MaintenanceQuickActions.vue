@@ -4,15 +4,13 @@ import { ClipboardCheck, Clock, Plus, TriangleAlert, Users } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
 
-import ComingSoonButton from '@/components/ComingSoonButton.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatNumber } from '@/lib/format'
 
 /**
  * The quick actions bar: the old dashboard's four shortcuts with their counts,
- * and create at the right end. The list has no "overdue" filter and there is no contractors
- * page, so those two are coming soon.
+ * and create at the right end.
  */
 const props = defineProps<{
   emergency?: number
@@ -40,7 +38,7 @@ const actions = computed(() => [
     icon: Clock,
     count: props.overdue,
     badge: 'tag-warning' as const,
-    to: undefined,
+    to: requests({ overdue: 'true' }),
   },
   {
     id: 'approvals',
@@ -54,7 +52,7 @@ const actions = computed(() => [
     icon: Users,
     count: undefined,
     badge: 'tag-info' as const,
-    to: undefined,
+    to: { name: 'agency.contractors' },
   },
 ])
 </script>
@@ -77,7 +75,7 @@ const actions = computed(() => [
       class="inline-flex max-w-full"
       :data-testid="`maintenance-action-${action.id}`"
     >
-      <Button v-if="action.to" variant="outline" shape="pill" size="sm" as-child>
+      <Button variant="outline" shape="pill" size="sm" as-child>
         <RouterLink :to="action.to">
           <component :is="action.icon" class="text-muted-foreground" aria-hidden="true" />
           {{ t(`maintenance.quickActions.${action.id}`) }}
@@ -86,13 +84,6 @@ const actions = computed(() => [
           </Badge>
         </RouterLink>
       </Button>
-      <ComingSoonButton v-else>
-        <component :is="action.icon" aria-hidden="true" />
-        {{ t(`maintenance.quickActions.${action.id}`) }}
-        <Badge v-if="action.count" :variant="action.badge">
-          {{ formatNumber(action.count, locale) }}
-        </Badge>
-      </ComingSoonButton>
     </span>
     <Button class="ml-auto" shape="pill" size="sm" as-child>
       <RouterLink :to="{ name: 'agency.maintenanceRequests.new' }" data-testid="maintenance-create">

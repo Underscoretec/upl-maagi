@@ -68,5 +68,345 @@
     "network": "No connection. Check your network and try again.",
     "forbidden": "You do not have access to move-ins and move-outs.",
     "rateLimited": "Too many requests. Wait a moment and try again."
+  },
+  "detail": {
+    "open": "View the handover of {name}",
+    "progress": "Progress of the handover",
+    "actions": {
+      "start": "Start",
+      "complete_inspection": "Complete inspection",
+      "complete": "Complete",
+      "cancel": "Cancel handover"
+    },
+    "done": {
+      "start": "Handover started.",
+      "complete_inspection": "Inspection completed.",
+      "complete": "Handover completed.",
+      "cancel": "Handover cancelled."
+    },
+    "confirm": {
+      "completeIn": "Completing a move-in can also activate the lease. This cannot be undone.",
+      "complete": "The handover will be closed. This cannot be undone.",
+      "cancel": "The handover will be cancelled. This cannot be undone."
+    },
+    "facts": {
+      "property": "Property",
+      "scheduled": "Scheduled",
+      "started": "Started",
+      "completed": "Completed",
+      "notes": "Notes"
+    },
+    "errors": {
+      "load": "The handover could not be loaded.",
+      "notFound": "This handover was not found.",
+      "action": "The step could not be taken. Try again.",
+      "network": "No answer from the server. Check the status before trying again.",
+      "refused": "The server refused this step. The handover may have changed: check its status.",
+      "actionForbidden": "You do not have permission to do this."
+    }
+  },
+  "condition": {
+    "title": "Condition report",
+    "kinds": {
+      "entry": "Move-in",
+      "exit": "Move-out"
+    },
+    "signed": "Signed",
+    "partlySigned": "Partly signed",
+    "notes": "Notes",
+    "conditionOf": "Condition of {item}",
+    "notesOf": "Notes on {item}",
+    "addPhoto": "Add photo",
+    "addPhotoOf": "Add a photo of {item}",
+    "savePhoto": "Save the photo of {item}",
+    "save": "Save report",
+    "saved": "Report saved.",
+    "locked": "The report can be changed while the handover is in progress or the inspection is done.",
+    "signedNote": "This report has a signature. Saving changes what was signed.",
+    "templateFailed": "The checklist could not be loaded.",
+    "roles": {
+      "renter": "Renter",
+      "agency": "Agency"
+    },
+    "signedOn": "Signed on {date}",
+    "notSigned": "Not signed",
+    "saveFirst": "Save the report before signing.",
+    "comparison": "Move-in and move-out",
+    "comparisonFailed": "The move-in report could not be loaded.",
+    "noMoveIn": "There is no move-in report to compare with.",
+    "nothingToCompare": "Nothing has been rated yet.",
+    "item": "Item",
+    "changed": "Changed",
+    "sign": {
+      "title": "Signature: {role}",
+      "description": "Record this party’s signature on the saved report.",
+      "method": "How",
+      "methods": {
+        "typed": "Typed name",
+        "drawn": "Drawn",
+        "uploaded_pdf": "Scanned document"
+      },
+      "name": "Name of the signer",
+      "pad": "Signature drawing",
+      "clear": "Clear",
+      "file": "Signed document (PDF or image, 10 MB at most)",
+      "confirm": "Sign",
+      "done": "Signature recorded.",
+      "validation": {
+        "name": "Enter the signer’s name.",
+        "drawing": "Draw the signature.",
+        "file": "Choose a PDF or image of at most 10 MB."
+      }
+    },
+    "document": {
+      "title": "Condition report comparison",
+      "generate": "Generate PDF",
+      "preparing": "Preparing the PDF…",
+      "errors": {
+        "forbidden": "You do not have permission to create this document.",
+        "noTemplate": "No template exists for this document.",
+        "preparing": "The PDF is still being prepared. Try again in a moment.",
+        "generic": "The PDF could not be created."
+      }
+    },
+    "errors": {
+      "generic": "It could not be saved. Try again.",
+      "network": "No answer from the server. Check before trying again.",
+      "refused": "The server refused these details.",
+      "forbidden": "You do not have permission to do this.",
+      "notFound": "This handover was not found.",
+      "tooLarge": "The file is too large.",
+      "photo": "Choose a JPEG, PNG or WebP image of at most 10 MB."
+    },
+    "validation": {
+      "notes": "Notes are limited to 1000 characters."
+    },
+    "areas": {
+      "general": "General",
+      "entrance": "Entrance",
+      "living": "Living room",
+      "kitchen": "Kitchen",
+      "bedroom": "Bedroom",
+      "bathroom": "Bathroom",
+      "toilet": "Toilet",
+      "exterior": "Exterior"
+    },
+    "items": {
+      "walls": "Walls",
+      "floor": "Floor",
+      "ceiling": "Ceiling",
+      "door": "Door",
+      "lighting": "Lighting",
+      "windows": "Windows",
+      "sink": "Sink",
+      "cabinets": "Cabinets",
+      "closet": "Closet",
+      "shower": "Shower",
+      "balcony": "Balcony",
+      "parking": "Parking"
+    },
+    "conditions": {
+      "new": "New",
+      "good": "Good",
+      "worn": "Worn",
+      "bad": "Bad",
+      "na": "N/A",
+      "fair": "Fair",
+      "poor": "Poor",
+      "damaged": "Damaged"
+    }
+  },
+  "records": {
+    "meters": "Meter readings",
+    "noMeters": "No meter readings yet.",
+    "utility": "Utility",
+    "value": "Value",
+    "unit": "Unit",
+    "addMeter": "Add reading",
+    "meterAdded": "Meter reading added.",
+    "noneConfigured": "No meters are set up in the inspection checklist.",
+    "needsChecklist": "Readings can be added once the checklist has loaded.",
+    "keys": "Keys",
+    "noKeys": "No keys recorded yet.",
+    "label": "Key / badge",
+    "count": "Count",
+    "action": "Action",
+    "addKey": "Add key",
+    "keyAdded": "Key entry added.",
+    "permanent": "Check before adding: an entry cannot be changed or removed.",
+    "utilities": {
+      "electricity": "Electricity",
+      "water": "Water",
+      "gas": "Gas"
+    },
+    "actions": {
+      "handed_over": "Handed over",
+      "returned": "Returned"
+    },
+    "validation": {
+      "utility": "Choose a meter.",
+      "value": "Enter the reading as a number, 0 or more.",
+      "unit": "20 characters at most.",
+      "label": "Enter the key or badge.",
+      "labelLong": "100 characters at most.",
+      "count": "Enter 1 to 999."
+    }
+  },
+  "configure": {
+    "loading": "Loading the configuration…",
+    "save": "Save",
+    "confirm": "Confirm",
+    "reason": "Reason for the change",
+    "custom": "Custom",
+    "inherited": "Inherited",
+    "customize": "Customize",
+    "useInherited": "Reset to inherited",
+    "code": "code",
+    "roomCode": "room code",
+    "label": "Display label (optional)",
+    "codeOf": "Code: {row}",
+    "unitOf": "Unit: {row}",
+    "labelOf": "Display label: {row}",
+    "amountOf": "Amount in {currency}: {row}",
+    "remove": "Remove {row}",
+    "meter": "Meter {number}",
+    "level": "Level {number}",
+    "item": "Item {number}",
+    "charge": "Charge {number}",
+    "newRoom": "New room",
+    "items": "{n} items | {n} item | {n} items",
+    "rows": "{n} rows | {n} row | {n} rows",
+    "addItem": "Add item",
+    "readOnly": "Read-only",
+    "sections": {
+      "meters": {
+        "title": "Utility meters",
+        "hint": "Meters read at move-in and move-out",
+        "add": "Add meter"
+      },
+      "scale": {
+        "title": "Condition scale",
+        "hint": "Ratings used for every checklist item",
+        "add": "Add level"
+      },
+      "rooms": {
+        "title": "Rooms & items",
+        "hint": "Areas checked during the condition report",
+        "add": "Add room"
+      }
+    },
+    "checklist": {
+      "title": "Inspection checklist",
+      "description": "Customize the condition-report checklist, scale and meters for your agency.",
+      "inheritNote": "Sections you leave inherited follow your country pack, then the platform default. Only sections you customize are stored for your agency.",
+      "onlyCustom": "Only customized sections are saved",
+      "afterSave": "The inherited values show after you save.",
+      "resetAll": "Reset all to inherited",
+      "saveTitle": "Save the checklist",
+      "saveConfirm": "This changes the checklist used by your agency’s handovers.",
+      "resetConfirm": "Your agency’s custom meters, scale and rooms will be removed.",
+      "saved": "Checklist saved.",
+      "reset": "Checklist reset to inherited."
+    },
+    "charges": {
+      "title": "Standard charges (barème)",
+      "description": "Standard restoration and key charges that pre-fill settlement amounts for your agency.",
+      "own": "Your charges",
+      "none": "No charges of your own yet.",
+      "add": "Add charge",
+      "inherited": "Country pack",
+      "noInherited": "Nothing is inherited.",
+      "override": "Override",
+      "overrideOf": "Override {name}",
+      "hint": "Use the same code as a country-pack item to override its amount for your agency.",
+      "resetAll": "Reset to inherited",
+      "resetConfirm": "Your agency’s own charges will be removed.",
+      "saved": "Charges saved.",
+      "reset": "Charges reset to inherited."
+    },
+    "validation": {
+      "code": "Enter a code.",
+      "duplicate": "This code is already used.",
+      "tooLong": "Too long.",
+      "empty": "Add at least one row, or reset this section to inherited.",
+      "noItems": "Add at least one item.",
+      "reason": "Enter at least 5 characters.",
+      "amount": "Enter a valid amount."
+    },
+    "errors": {
+      "load": "The configuration could not be loaded.",
+      "save": "The changes could not be saved. Try again.",
+      "network": "No answer from the server. Check before trying again.",
+      "invalid": "The server did not accept these details. Check them and try again.",
+      "forbidden": "You do not have permission to configure move-ins and move-outs.",
+      "unavailable": "Custom settings are not available on this server."
+    }
+  },
+  "settlement": {
+    "title": "Final settlement (solde de tout compte)",
+    "finalized": "Finalized",
+    "deposit": "Security deposit (resource)",
+    "ownerHeld": "The owner holds this deposit. What it covers is charged to the owner's balance, and any refund is paid from the owner's funds — if they fall short, the owner refunds the renter directly.",
+    "line": "Charge {number}",
+    "sectionOf": "Section of {row}",
+    "label": "Label",
+    "labelOf": "Label of {row}",
+    "amountOf": "Amount of {row}, in {currency}",
+    "remove": "Remove {row}",
+    "noLines": "No charges yet",
+    "addLine": "Add charge",
+    "addStandard": "Add standard charge…",
+    "noSchedule": "Standard charges could not be loaded.",
+    "createRepair": "Create repair",
+    "repairCreated": "Repair created",
+    "resources": "Resources",
+    "expenses": "Expenses",
+    "balance": "Balance",
+    "refundDeadline": "Refund deadline",
+    "clearDate": "Clear date",
+    "inspectionRef": "Inspection reference",
+    "notes": "Notes",
+    "save": "Save",
+    "finalize": "Finalize",
+    "statement": "Generate statement",
+    "saveFirst": "Save before finalizing or generating the statement.",
+    "note": "The deposit and outstanding balance are filled in for you; add utility bills and restoration works. A negative balance means the renter owes.",
+    "finalizeConfirm": "Finalize this settlement? It can no longer be edited.",
+    "finalizeOwnerHeld": "The owner holds this deposit: finalizing charges what it covers to the owner's balance and pays any refund from the owner's funds. Finalize? It can no longer be edited.",
+    "sections": {
+      "unpaid_rent": "Unpaid rent",
+      "charges": "Charges / fees",
+      "utility_bills": "Utility bills",
+      "restoration_works": "Restoration works",
+      "other": "Other"
+    },
+    "direction": {
+      "refund_to_renter": "Refund to renter",
+      "owed_by_renter": "Owed by renter",
+      "zero": "Settled"
+    },
+    "done": {
+      "save": "Settlement saved",
+      "finalize": "Settlement finalized",
+      "repair": "Repair created"
+    },
+    "validation": {
+      "label": "Enter a label.",
+      "amount": "Enter an amount above zero."
+    },
+    "errors": {
+      "load": "Could not load the settlement.",
+      "save": "Could not save the settlement.",
+      "finalize": "Could not finalize the settlement.",
+      "repair": "Could not create the repair.",
+      "statement": "Could not generate the statement.",
+      "network": "No connection. Check what is shown before trying again.",
+      "forbidden": "You do not have permission to do this.",
+      "conflict": "The settlement was changed or finalized, or there is nothing to settle. Check what is shown.",
+      "invalid": "The server did not accept these values.",
+      "repairUnavailable": "Repairs cannot be created right now. Try again later.",
+      "noTemplate": "There is no statement template.",
+      "preparing": "The statement is still being prepared. Try again in a moment."
+    }
   }
 }
