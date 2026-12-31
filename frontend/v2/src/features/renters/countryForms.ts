@@ -14,6 +14,7 @@ export interface UiField {
   key: string
   options?: UiOption[] | null
   validation?: { pattern?: string; max_length?: number } | null
+  required?: boolean
 }
 export interface UiSchema {
   empty?: boolean

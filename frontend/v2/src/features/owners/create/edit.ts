@@ -1,6 +1,6 @@
-import type { ApiOwner, OwnerSuccessionCase, UpdateOwnerPayload } from '../types'
+import type { ApiOwner, OwnerSuccessionCase, SuccessionDetailsPayload, UpdateOwnerPayload } from '../types'
 import { EMPTY_WIZARD, type OwnerWizardInput, type OwnerWizardValues } from './schema'
-import { ownerKind, toSuccessionPayload } from './wizard'
+import { ownerKind } from './wizard'
 
 /**
  * Editing an owner with the wizard's fields (as maagi-ui's utils/ownerEdit.ts):
@@ -75,6 +75,13 @@ function postalFields(form: OwnerWizardValues) {
 }
 const signature = (fields?: Record<string, string> | null) =>
   POSTAL_KEYS.map((key) => (fields?.[key] ?? '').trim()).join('|')
+/** Stored parts the form does not show (the country, say): kept when the address is saved. */
+const hiddenPostalParts = (owner: ApiOwner) =>
+  Object.fromEntries(
+    Object.entries(owner.postal_address?.fields ?? {}).filter(
+      ([key, value]) => !(POSTAL_KEYS as readonly string[]).includes(key) && !!value,
+    ),
+  ) as Record<string, string>
 
 export interface UpdateInputs {
   form: OwnerWizardValues
@@ -121,8 +128,10 @@ export function toOwnerUpdate({ form, initial, owner, capacityAvailable, asksPos
   // An address shown from the old flat one is saved as the postal address.
   if (asksPostalAddress && !form.postal_later) {
     const fields = postalFields(form)
-    if (signature(fields) !== signature(owner.postal_address?.fields)) {
-      out.postal_address = fields.line1 ? { fields } : {}
+    // No line 1: no address (an untouched empty form only has its default kind).
+    const next = fields.line1 ? fields : {}
+    if (signature(next) !== signature(owner.postal_address?.fields)) {
+      out.postal_address = fields.line1 ? { fields: { ...hiddenPostalParts(owner), ...fields } } : {}
     }
   }
 
@@ -134,10 +143,26 @@ export function toOwnerUpdate({ form, initial, owner, capacityAvailable, asksPos
   return out
 }
 
-/** The estate's deceased details to save, or null when they did not change. */
+/**
+ * The estate's deceased details that changed, or null when none did. A detail
+ * that was saved and is now empty is sent empty (0 heirs), which clears it.
+ */
 export function successionUpdate(form: OwnerWizardValues, initial: OwnerWizardInput) {
   if (ownerKind(form.owner_type) !== 'estate') return null
-  const now = toSuccessionPayload(form)
-  const before = toSuccessionPayload(initial as OwnerWizardValues)
-  return now && JSON.stringify(now) !== JSON.stringify(before) ? now : null
+  const body: SuccessionDetailsPayload = {}
+  if (form.deceased_salutation !== (initial.deceased_salutation ?? '')) {
+    body.deceased_salutation = form.deceased_salutation
+  }
+  if (form.deceased_name.trim() !== (initial.deceased_name ?? '').trim()) {
+    body.deceased_name = form.deceased_name.trim()
+  }
+  if (form.death_date !== (initial.death_date ?? '')) body.death_date = form.death_date
+  const heirs = heirCount(form.heir_count)
+  if (heirs !== heirCount(initial.heir_count ?? '')) body.heir_count = heirs
+  return Object.keys(body).length ? body : null
+}
+
+const heirCount = (value: string) => {
+  const n = Number.parseInt(value, 10)
+  return Number.isFinite(n) && n > 0 ? n : 0
 }

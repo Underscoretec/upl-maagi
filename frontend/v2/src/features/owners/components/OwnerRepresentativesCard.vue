@@ -6,12 +6,9 @@ import { useI18n } from 'vue-i18n'
 
 import ConfirmActionDialog from '@/components/ConfirmActionDialog.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToast } from '@/composables/useToast'
-import { formatDate } from '@/lib/format'
-import { formatPhone } from '@/lib/phone'
 import {
   listOwnerRepresentatives,
   ownerKeys,
@@ -19,7 +16,6 @@ import {
   updateOwnerRepresentative,
 } from '../api'
 import { ownerErrorKey } from '../composables/useOwnerDetails'
-import { useOwnerCountryLists } from '../create/composables/useOwnerCountryLists'
 import {
   isPersonOwner,
   OWNER_REPRESENTATIVE_ROLES,
@@ -28,6 +24,7 @@ import {
 } from '../types'
 import OwnerDetailSection from './OwnerDetailSection.vue'
 import OwnerRepresentativeDialog from './OwnerRepresentativeDialog.vue'
+import OwnerRepresentativeRow from './OwnerRepresentativeRow.vue'
 
 /**
  * The people who act for the owner (maagi-ui's OwnerRepresentativesCard):
@@ -38,10 +35,9 @@ import OwnerRepresentativeDialog from './OwnerRepresentativeDialog.vue'
  */
 const props = defineProps<{ owner: ApiOwner; canEdit: boolean; canApprove: boolean }>()
 
-const { t, te, locale } = useI18n()
+const { t } = useI18n()
 const toast = useToast()
 const queryClient = useQueryClient()
-const { capacityLabel } = useOwnerCountryLists()
 
 const list = useQuery({
   queryKey: computed(() => ownerKeys.representatives(props.owner.id)),
@@ -62,12 +58,14 @@ const sorted = computed(() =>
   ),
 )
 
+// The owners list shows the main contact: it is reloaded too.
 const reload = () =>
-  Promise.all(
-    [ownerKeys.representatives, ownerKeys.succession, ownerKeys.detail].map((key) =>
+  Promise.all([
+    ...[ownerKeys.representatives, ownerKeys.succession, ownerKeys.detail].map((key) =>
       queryClient.invalidateQueries({ queryKey: key(props.owner.id) }),
     ),
-  )
+    queryClient.invalidateQueries({ queryKey: ownerKeys.lists() }),
+  ])
 
 type Change = 'primary' | 'verify' | 'reject' | 'remove'
 const change = useMutation({
@@ -96,29 +94,17 @@ async function run(id: string, kind: Change) {
 /** undefined: closed; null: a new one. */
 const editing = ref<OwnerRepresentative | null>()
 function saved() {
-  toast.success(t(editing.value ? 'owners.representatives.updated' : 'owners.representatives.saved'))
+  toast.success(
+    t(editing.value ? 'owners.representatives.updated' : 'owners.representatives.saved'),
+  )
   editing.value = undefined
   void reload()
 }
 
-const label = (group: 'roles' | 'status', value: string) =>
-  te(`owners.representatives.${group}.${value}`) ? t(`owners.representatives.${group}.${value}`) : value
-const statusVariant = (status: string) =>
-  status === 'verified' ? 'success' : status === 'rejected' ? 'destructive' : 'muted'
 const nameOf = (rep: OwnerRepresentative) =>
-  [rep.salutation ? t(`owners.salutations.${rep.salutation}`) : '', rep.full_name].filter(Boolean).join(' ')
-const lineOf = (rep: OwnerRepresentative) =>
-  [
-    rep.capacity ? capacityLabel(rep.capacity) : '',
-    rep.phone ? formatPhone(rep.phone) : '',
-    rep.email,
-    rep.effective_from &&
-      t('owners.representatives.since', { date: formatDate(rep.effective_from, locale.value) }),
-    rep.effective_to &&
-      t('owners.representatives.until', { date: formatDate(rep.effective_to, locale.value) }),
-  ]
+  [rep.salutation ? t(`owners.salutations.${rep.salutation}`) : '', rep.full_name]
     .filter(Boolean)
-    .join(' · ')
+    .join(' ')
 const r = (key: string, params?: Record<string, unknown>) =>
   t(`owners.representatives.${key}`, params ?? {})
 </script>
@@ -160,77 +146,18 @@ const r = (key: string, params?: Record<string, unknown>) =>
       </Alert>
       <p v-if="!sorted.length" class="text-sm text-muted-foreground">{{ r('empty') }}</p>
       <ul v-else class="grid divide-y rounded-lg border">
-        <li
+        <OwnerRepresentativeRow
           v-for="rep in sorted"
           :key="rep.id"
-          class="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5"
-          data-testid="representative"
-        >
-          <div class="grid min-w-0 gap-0.5">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="text-sm font-medium" data-testid="representative-name">{{ nameOf(rep) }}</span>
-              <Badge variant="muted">{{ label('roles', rep.role) }}</Badge>
-              <Badge v-if="rep.is_primary" variant="info">{{ r('primary') }}</Badge>
-              <Badge
-                :variant="statusVariant(rep.verification_status ?? '')"
-                data-testid="representative-status"
-              >
-                {{ label('status', rep.verification_status || 'unverified') }}
-              </Badge>
-            </div>
-            <span class="text-xs break-words text-muted-foreground">{{ lineOf(rep) }}</span>
-          </div>
-          <div v-if="canEdit || canApprove" class="flex flex-wrap gap-1">
-            <template v-if="canEdit">
-              <Button type="button" variant="ghost" size="sm" @click="editing = rep">
-                {{ r('edit') }}
-              </Button>
-              <Button
-                v-if="!rep.is_primary"
-                type="button"
-                variant="ghost"
-                size="sm"
-                :disabled="change.isPending.value"
-                @click="run(rep.id, 'primary')"
-              >
-                {{ r('makePrimary') }}
-              </Button>
-            </template>
-            <template v-if="canApprove">
-              <Button
-                v-if="rep.verification_status !== 'verified'"
-                type="button"
-                variant="ghost"
-                size="sm"
-                :disabled="change.isPending.value"
-                data-testid="representative-verify"
-                @click="run(rep.id, 'verify')"
-              >
-                {{ r('verify') }}
-              </Button>
-              <Button
-                v-if="rep.verification_status !== 'rejected'"
-                type="button"
-                variant="ghost"
-                size="sm"
-                :disabled="change.isPending.value"
-                @click="run(rep.id, 'reject')"
-              >
-                {{ r('reject') }}
-              </Button>
-            </template>
-            <Button
-              v-if="canEdit"
-              type="button"
-              variant="ghost"
-              size="sm"
-              class="text-destructive"
-              @click="removing = rep"
-            >
-              {{ r('remove') }}
-            </Button>
-          </div>
-        </li>
+          :rep="rep"
+          :name="nameOf(rep)"
+          :can-edit="canEdit"
+          :can-approve="canApprove"
+          :pending="change.isPending.value"
+          @edit="editing = rep"
+          @change="(kind) => run(rep.id, kind)"
+          @remove="removing = rep"
+        />
       </ul>
     </template>
 

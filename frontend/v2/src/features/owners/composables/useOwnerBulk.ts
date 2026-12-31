@@ -131,7 +131,10 @@ export async function assignOwnerContact(
   const wanted = input.full_name.trim().toLowerCase()
   const outcome: AssignContactOutcome = { assigned: [], skipped: [], failed: [] }
   const todo = owners.filter((owner) => {
-    const same = (owner.primary_contact?.full_name ?? '').trim().toLowerCase() === wanted
+    // primary_contact falls back to the legal representative: only a contact counts.
+    const current = owner.primary_contact
+    const same =
+      current?.role === 'contact' && (current.full_name ?? '').trim().toLowerCase() === wanted
     if (same) outcome.skipped.push(owner.id)
     return !same
   })

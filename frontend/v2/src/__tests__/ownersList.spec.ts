@@ -545,11 +545,16 @@ describe('owner directory', () => {
   it('assigns a main contact to the ticked owners, skipping one who already has that person', async () => {
     const all = signedIn(
       page([
-        owner(1, { owner_type: 'company', company_name: 'Baobab Immobilier' }),
+        // Shown through its legal representative (no contact yet): still assigned.
+        owner(1, {
+          owner_type: 'company',
+          company_name: 'Baobab Immobilier',
+          primary_contact: { full_name: 'Yao Kouadio', role: 'legal_representative' },
+        }),
         owner(2, {
           owner_type: 'company',
           company_name: 'Lagune Invest',
-          primary_contact: { full_name: 'Yao Kouadio' },
+          primary_contact: { full_name: 'Yao Kouadio', role: 'contact' },
         }),
       ]),
       undefined,

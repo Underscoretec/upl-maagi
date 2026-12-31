@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/select'
 import { usePhoneDefaults } from '@/composables/usePhoneDefaults'
 import { countryByDialCode, countryByIso, countryName, sortedCountries } from '@/lib/countries'
-import { examplePhone, splitPhone, toE164 } from '@/lib/phone'
+import { examplePhone, formatPhone, splitPhone, toE164 } from '@/lib/phone'
 
 /**
  * A phone number: the country (flag and dial code) and the number as that
@@ -74,8 +74,17 @@ function assemble(): string {
 
 function load(value: string) {
   const parts = splitPhone(value)
-  if (parts.country && countryByIso(parts.country)) country.value = parts.country
-  national.value = parts.national
+  if (parts.country && countryByIso(parts.country)) {
+    country.value = parts.country
+    national.value = parts.national
+    return
+  }
+  // A country the list does not have: keep the whole number with its "+", shown under
+  // "Intl", so editing it never drops the country code. An empty value keeps the country.
+  if (value.trim().startsWith('+')) {
+    country.value = INTL
+    national.value = formatPhone(value.trim())
+  } else national.value = parts.national
 }
 
 load(props.modelValue ?? '')

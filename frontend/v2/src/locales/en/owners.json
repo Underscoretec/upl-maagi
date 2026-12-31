@@ -286,7 +286,11 @@
     "entityNameRequired": "Enter the name.",
     "representativeRequired": "Enter the representative's name.",
     "phoneRequired": "Enter a phone number.",
-    "taxIdInvalid": "This tax number does not match your country's format."
+    "taxIdInvalid": "This tax number does not match your country's format.",
+    "addressPartRequired": "Enter this to complete the postal address.",
+    "postalAddressInvalid": "This postal address does not match the agency's country. Check each part.",
+    "legalFormInvalid": "Choose one of the legal forms in the list.",
+    "capacityInvalid": "Choose one of the capacities in the list."
   },
   "import": {
     "title": "Import owners",
