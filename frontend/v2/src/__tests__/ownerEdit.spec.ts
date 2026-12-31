@@ -9,6 +9,7 @@ import {
   toOwnerUpdate,
 } from '../features/owners/create/edit'
 import { ownerWizardSchema } from '../features/owners/create/schema'
+import { ownerErrorTarget } from '../features/owners/payload'
 import type { ApiOwner, ApiOwnerDetail, OwnerSuccessionCase } from '../features/owners/types'
 import { applyBrand } from '../lib/brand'
 import {
@@ -105,7 +106,14 @@ const CI_SCHEMAS = {
   'GET /settings/ui-schemas/postal_address': ok({
     name: 'postal_address',
     parties: ['owner', 'renter_organization'],
-    fields: [{ key: 'kind', options: [{ value: 'po_box' }, { value: 'street' }] }],
+    fields: [
+      { key: 'kind', required: true, options: [{ value: 'po_box' }, { value: 'street' }] },
+      { key: 'line1', required: true },
+      { key: 'line2' },
+      { key: 'locality', required: true },
+      { key: 'region' },
+      { key: 'postal_code' },
+    ],
   }),
   'GET /settings/ui-schemas/party_tax_identity': ok({
     name: 'party_tax_identity',
@@ -252,15 +260,58 @@ describe('owner edit payload', () => {
     ).toEqual({ fields: { kind: 'street', line1: 'Rue des Jardins', locality: 'Abidjan' } })
   })
 
-  it("saves an estate's deceased only when it changed", () => {
+  it("saves only the estate's deceased details that changed, and clears an emptied one", () => {
     const initial = ownerToWizardValues(ESTATE, { capacity: '', succession: ESTATE_CASE })
     expect(initial).toMatchObject({ deceased_name: 'Rajesh Nair', death_date: '2026-11-02', heir_count: '2' })
     expect(successionUpdate(parse(initial), initial)).toBeNull()
-    expect(successionUpdate(parse({ ...initial, heir_count: '3' }), initial)).toEqual({
-      deceased_salutation: 'mr',
-      deceased_name: 'Rajesh Nair',
-      death_date: '2026-11-02',
-      heir_count: 3,
+    expect(successionUpdate(parse({ ...initial, heir_count: '3' }), initial)).toEqual({ heir_count: 3 })
+    expect(successionUpdate(parse({ ...initial, death_date: '', heir_count: '' }), initial)).toEqual({
+      death_date: '',
+      heir_count: 0,
+    })
+  })
+
+  it('sends no postal address for an owner without one when the address was left empty', () => {
+    const bare = { ...COMPANY, postal_address: null, address: undefined }
+    const initial = ownerToWizardValues(bare, { capacity: '', succession: null })
+    expect(initial.address_kind).toBe('po_box')
+    const body = toOwnerUpdate({ form: parse(initial), initial, owner: bare, ...EDIT_INPUTS })
+    expect(body).toEqual({})
+  })
+
+  it('keeps the stored parts the form does not show when the address changes', () => {
+    const withCountry = {
+      ...COMPANY,
+      postal_address: { fields: { kind: 'po_box', line1: '01 BP 4521', locality: 'Abidjan 01', country: 'CI' } },
+    }
+    const initial = ownerToWizardValues(withCountry, { capacity: '', succession: null })
+    const form = parse({ ...initial, address_line1: '01 BP 9000' })
+    expect(toOwnerUpdate({ form, initial, owner: withCountry, ...EDIT_INPUTS }).postal_address).toEqual({
+      fields: { country: 'CI', kind: 'po_box', line1: '01 BP 9000', locality: 'Abidjan 01' },
+    })
+  })
+
+  it('asks for every postal part the country requires once an address is given', () => {
+    const rules = () => ({ postalRequired: ['kind', 'line1', 'locality'] })
+    const initial = ownerToWizardValues(COMPANY, { capacity: '', succession: null })
+    const issues = (values: object) =>
+      (ownerWizardSchema(rules).safeParse(values).error?.issues ?? []).map((i) => [i.path[0], i.message])
+
+    expect(issues({ ...initial, address_locality: '' })).toEqual([
+      ['address_locality', 'owners.validation.addressPartRequired'],
+    ])
+    expect(issues({ ...initial, address_line1: '', address_locality: '' })).toEqual([])
+    expect(issues({ ...initial, address_locality: '', postal_later: true })).toEqual([])
+  })
+
+  it("points the server's country rule errors at their fields", () => {
+    expect(ownerErrorTarget(400, 'invalid_postal_address', null)).toEqual({
+      field: 'address_line1',
+      key: 'owners.validation.postalAddressInvalid',
+    })
+    expect(ownerErrorTarget(400, 'invalid_legal_form', null)).toEqual({
+      field: 'legal_form',
+      key: 'owners.validation.legalFormInvalid',
     })
   })
 })
@@ -337,6 +388,37 @@ describe('edit owner page', () => {
     expect(document.body.textContent).toContain("Baobab Immobilier SARL's details are saved.")
   })
 
+  it("asks for the town before saving an old address that has none", async () => {
+    const noTown = {
+      ...COMPANY,
+      postal_address: null,
+      address: { street: 'Rue des Jardins', city: '', postal_code: '', country: 'CI' },
+    }
+    const calls = signedIn({ 'GET /owners/owner-1': ok(noTown), 'PUT /owners/owner-1': ok(noTown) })
+    const { wrapper } = await mountAt('/en/agency/owners/owner-1/edit')
+
+    await type(wrapper, 'email', 'office@baobab.example')
+    await submit(wrapper)
+
+    expect(putCalls(calls)).toHaveLength(0)
+    expect(wrapper.text()).toContain('Enter this to complete the postal address.')
+  })
+
+  it("keeps a phone from a country the list does not have, with its country code, when edited", async () => {
+    const indian = { ...COMPANY, phone: '+919820041873' }
+    const calls = signedIn({ 'GET /owners/owner-1': ok(indian), 'PUT /owners/owner-1': ok(indian) })
+    const { wrapper } = await mountAt('/en/agency/owners/owner-1/edit')
+
+    const number = wrapper.get<HTMLInputElement>('input[name="phone"]')
+    expect(number.element.value).toBe('+91 98200 41873')
+    await number.setValue('+91 98200 41874')
+    await number.trigger('blur')
+    await settle()
+    await submit(wrapper)
+
+    expect(lastCall(putCalls(calls))?.body).toEqual({ phone: '+919820041874' })
+  })
+
   it('goes back to the owner without a request when nothing changed', async () => {
     const calls = signedIn()
     const { wrapper } = await mountAt('/en/agency/owners/owner-1/edit')
@@ -388,10 +470,8 @@ describe('edit owner page', () => {
     await submit(wrapper)
 
     expect(putCalls(calls)).toHaveLength(0)
+    // Only the detail that changed: the others are kept by the server.
     expect(lastCall(calls.filter((c) => c.route === 'PUT /owners/owner-1/succession'))?.body).toEqual({
-      deceased_salutation: 'mr',
-      deceased_name: 'Rajesh Nair',
-      death_date: '2026-11-02',
       heir_count: 3,
     })
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('agency.owners.detail'))

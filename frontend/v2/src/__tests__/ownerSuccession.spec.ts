@@ -183,6 +183,26 @@ describe("an estate's succession", () => {
     expect(document.body.textContent).toContain('Succession saved.')
   })
 
+  it('clears a saved name that was emptied', async () => {
+    const calls = signedIn(ESTATE, {
+      'GET /owners/owner-7/succession': ok({ case: CASE, payout_held: true, payout_hold_reason: 'succession_not_verified' }),
+      'PUT /owners/owner-7/succession': ok({ case: { ...CASE, deceased_name: '' }, payout_held: true }),
+    })
+    const { wrapper } = await open()
+
+    await byId(wrapper, 'succession-edit').trigger('click')
+    await flushPromises()
+    const name = document.querySelector<HTMLInputElement>('[data-testid="succession-dialog"] input[name="deceased_name"]')!
+    expect(name.value).toBe('Suresh Nair')
+    name.value = ''
+    name.dispatchEvent(new Event('input'))
+    await settle()
+    doc('succession-save')!.click()
+    await settle()
+
+    expect(lastCall(routes(calls, 'PUT /owners/owner-7/succession'))?.body).toMatchObject({ deceased_name: '' })
+  })
+
   it('offers no verification without owners:approve', async () => {
     signedIn(
       ESTATE,

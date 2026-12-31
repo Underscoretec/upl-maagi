@@ -8,9 +8,7 @@ import ListPagination from '@/components/ListPagination.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useAuthStore } from '@/features/auth/store'
 import { isApiError } from '@/lib/api'
-import type { BulkOwnerStatus } from '../api'
 import { shownColumns } from '../columns'
 import OwnerAssignContactDialog from '../components/OwnerAssignContactDialog.vue'
 import OwnerAddToGroupDialog from '../components/groups/OwnerAddToGroupDialog.vue'
@@ -20,19 +18,11 @@ import OwnerImportDialog from '../components/OwnerImportDialog.vue'
 import OwnerKpiCards from '../components/OwnerKpiCards.vue'
 import OwnersTable from '../components/OwnersTable.vue'
 import OwnersToolbar from '../components/OwnersToolbar.vue'
-import {
-  bulkStatusErrorKey,
-  importErrorKey,
-  useBulkOwnerStatus,
-  useOwnerExport,
-  useOwnerImport,
-} from '../composables/useOwnerBulk'
+import { useOwnerCreatedNotice } from '../composables/useOwnerCreatedNotice'
+import { useOwnerListFlows } from '../composables/useOwnerListFlows'
 import { useOwnerSelectionActions } from '../composables/useOwnerSelectionActions'
 import { useOwnerColumns } from '../composables/useOwnerColumns'
 import { hasOwnerFilters, useOwnerList } from '../composables/useOwnerList'
-import type { ApiOwner } from '../types'
-import { takeOwnerNotice } from '../created'
-import { ownerDisplayName } from '../display'
 import {
   Empty,
   EmptyContent,
@@ -41,7 +31,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
-import { useToast } from '@/composables/useToast'
 
 /** Portfolio → Owners: KPIs, filters and the paginated list of the agency's owners. */
 const { t } = useI18n()
@@ -61,17 +50,7 @@ const tab = computed({
     }),
 })
 
-// Back from "New owner" or "Edit owner": confirm it once.
-const notice = ref(takeOwnerNotice())
-const noticeText = computed(() => {
-  if (!notice.value) return ''
-  const { action, owner } = notice.value
-  const name = ownerDisplayName(owner)
-  if (action === 'updated') return t('owners.created.updated', { name })
-  return owner.owner_code
-    ? t('owners.created.withCode', { name, code: owner.owner_code })
-    : t('owners.created.plain', { name })
-})
+useOwnerCreatedNotice()
 
 const selected = ref<string[]>([])
 watch(filters, () => (selected.value = []))
@@ -87,173 +66,39 @@ function clearFilters() {
   void router.replace({ query: { tab: route.query.tab } })
 }
 
-// --- Bulk options: export to CSV, change the status of the ticked owners ------------
-const auth = useAuthStore()
-/** PATCH /owners/bulk-status needs owners:approve. */
-const canChangeStatus = computed(() => auth.can('owners:approve'))
+const flows = useOwnerListFlows(data, selected, filters)
+const {
+  canChangeStatus,
+  ownerExport,
+  canExport,
+  exportOwners,
+  bulk,
+  bulkTarget,
+  bulkErrorKey,
+  askBulkStatus,
+  confirmBulkStatus,
+  askOwnerStatus,
+  cancelBulkStatus,
+  canImport,
+  importOpen,
+  ownerImport,
+  importError,
+  openImport,
+  runImport,
+  importAnother,
+} = flows
 
-interface BulkNotice {
-  kind: 'success' | 'warning' | 'error'
-  /** An i18n key under owners.bulk. */
-  key: string
-  params?: Record<string, unknown>
-  /** Picks the singular or plural wording. */
-  count?: number
-}
-const bulkNotice = ref<BulkNotice | null>(null)
-
-const ownerExport = useOwnerExport(() => filters.value)
-/** Nothing to export when the filtered list is empty. */
-const canExport = computed(() => (data.value?.total ?? 0) > 0)
-function exportOwners() {
-  bulkNotice.value = null
-  ownerExport.run()
-}
-watch(ownerExport.done, (done) => {
-  if (done) bulkNotice.value = { kind: 'success', key: 'owners.bulk.exported' }
-})
-watch(ownerExport.errorKey, (key) => {
-  if (key) bulkNotice.value = { kind: 'error', key }
-})
-
-const bulk = useBulkOwnerStatus()
-/** What the open confirmation will change: the new status and the owners that are not in it yet. */
-const bulkTarget = ref<{ status: BulkOwnerStatus; ids: string[] } | null>(null)
-const bulkErrorKey = ref<string | null>(null)
-
-function askBulkStatus(status: BulkOwnerStatus) {
-  bulkNotice.value = null
-  bulkErrorKey.value = null
-  bulk.reset()
-  const ticked = (data.value?.items ?? []).filter((owner) => selected.value.includes(owner.id))
-  if (ticked.length === 0) return
-  const ids = ticked.filter((owner) => owner.status !== status).map((owner) => owner.id)
-  if (ids.length === 0) {
-    bulkNotice.value = {
-      kind: 'warning',
-      key: `owners.bulk.already.${status}`,
-      params: { n: ticked.length },
-      count: ticked.length,
-    }
-    return
-  }
-  bulkTarget.value = { status, ids }
-}
-
-async function confirmBulkStatus(reason: string) {
-  const target = bulkTarget.value
-  if (!target || bulk.isPending.value) return
-  bulkErrorKey.value = null
-  try {
-    const result = await bulk.mutateAsync({ ids: target.ids, status: target.status, reason })
-    if (result.processed === 0) {
-      // Nothing changed: stay in the dialog, with the owners still ticked.
-      bulkErrorKey.value = 'owners.bulk.errors.allFailed'
-      return
-    }
-    bulkTarget.value = null
-    // The owners that failed stay ticked, to try them again.
-    selected.value = result.failedIds
-    bulkNotice.value =
-      result.failed === 0
-        ? {
-            kind: 'success',
-            key: `owners.bulk.done.${target.status}`,
-            params: { n: result.processed },
-            count: result.processed,
-          }
-        : {
-            kind: 'warning',
-            key: 'owners.bulk.partial',
-            params: { done: result.processed, failed: result.failed },
-            count: result.failed,
-          }
-  } catch (error) {
-    bulkErrorKey.value = bulkStatusErrorKey(error)
-  }
-}
-
-// --- Import owners from a CSV file (needs tenant:bulk_import) ----------------------
-const canImport = computed(() => auth.can('tenant:bulk_import'))
-const importOpen = ref(false)
-const ownerImport = useOwnerImport()
-const importError = ref<string | null>(null)
-
-function openImport() {
-  if (!canImport.value) return
-  ownerImport.reset()
-  importError.value = null
-  importOpen.value = true
-}
-async function runImport(file: File) {
-  if (ownerImport.isPending.value) return
-  importError.value = null
-  try {
-    await ownerImport.mutateAsync(file)
-  } catch (error) {
-    importError.value = importErrorKey(error)
-  }
-}
-function importAnother() {
-  ownerImport.reset()
-  importError.value = null
-}
-
-/** Activate or deactivate one owner from its row menu, through the same confirmation. */
-function askOwnerStatus(owner: ApiOwner, status: BulkOwnerStatus) {
-  bulkNotice.value = null
-  bulkErrorKey.value = null
-  bulk.reset()
-  selected.value = [owner.id]
-  bulkTarget.value = { status, ids: [owner.id] }
-}
-
-const ticked = computed(() => (data.value?.items ?? []).filter((o) => selected.value.includes(o.id)))
+const ticked = computed(() =>
+  (data.value?.items ?? []).filter((o) => selected.value.includes(o.id)),
+)
 const groupOpen = ref(false)
 function onAddedToGroup() {
   groupOpen.value = false
   selected.value = []
 }
-const { exportSelected, assignOpen, assigning, assignContact } = useOwnerSelectionActions(ticked, selected)
-
-function cancelBulkStatus() {
-  if (bulk.isPending.value) return
-  bulkTarget.value = null
-  bulkErrorKey.value = null
-}
-
-const toast = useToast()
-toast.follow(
-  notice,
-  ({ invitation, owner }) => {
-    const testId = 'owner-notice'
-    if (invitation === 'sent') {
-      return { message: `${noticeText.value} ${t('owners.created.invitationSent')}`, testId }
-    }
-    if (invitation === 'failed') {
-      return {
-        kind: 'warning',
-        message: `${noticeText.value} ${t('owners.created.invitationFailed')}`,
-        testId,
-        action: {
-          label: t('owners.created.inviteAgain'),
-          onClick: () =>
-            void router.push({ name: 'agency.owners.detail', params: { id: owner.id } }),
-        },
-      }
-    }
-    return { message: noticeText.value, testId }
-  },
-  () => (notice.value = null),
-)
-toast.follow(
-  bulkNotice,
-  ({ kind, key, params, count }) => ({
-    kind,
-    message: t(key, params ?? {}, count ?? 1),
-    testId: 'owner-bulk-notice',
-  }),
-  () => (bulkNotice.value = null),
+const { exportSelected, assignOpen, assigning, assignContact } = useOwnerSelectionActions(
+  ticked,
+  selected,
 )
 </script>
 

@@ -76,8 +76,8 @@ const errorKey = ref<string | null>(null)
 function body(values: z.output<typeof schema>): SuccessionDetailsPayload {
   const out: SuccessionDetailsPayload = {}
   if (values.salutation || c?.deceased_salutation) out.deceased_salutation = values.salutation
-  if (values.deceased_name) out.deceased_name = values.deceased_name
-  if (values.death_date) out.death_date = values.death_date
+  if (values.deceased_name || c?.deceased_name) out.deceased_name = values.deceased_name
+  if (values.death_date || c?.death_date) out.death_date = values.death_date
   if (values.reported_on) out.reported_on = values.reported_on
   const heirs = Number.parseInt(values.heir_count, 10)
   if (Number.isFinite(heirs) && heirs > 0) out.heir_count = heirs

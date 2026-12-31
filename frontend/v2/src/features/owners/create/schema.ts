@@ -20,7 +20,24 @@ const always = { when: () => true }
 export interface OwnerWizardRules {
   /** The tax number's pattern (party_tax_identity), when the country has one. */
   taxPattern?: string
+  /** The postal address parts the country requires (postal_address), e.g. line1 and locality. */
+  postalRequired?: string[]
 }
+
+/** The postal address parts the form asks for, by the country pack's key. */
+const ADDRESS_PARTS = {
+  line1: 'address_line1',
+  line2: 'address_line2',
+  locality: 'address_locality',
+  region: 'address_region',
+  postal_code: 'address_postal_code',
+} as const
+type AddressValues = Record<(typeof ADDRESS_PARTS)[keyof typeof ADDRESS_PARTS], string> & {
+  postal_later: boolean
+}
+/** Whether the form is giving a postal address now (any part typed, not "later"). */
+const givesAddress = (v: AddressValues) =>
+  !v.postal_later && Object.values(ADDRESS_PARTS).some((field) => !!v[field].trim())
 
 /**
  * The owner wizard (maagi-ui's OwnerCreateView). Its rules:
@@ -28,7 +45,9 @@ export interface OwnerWizardRules {
  * - an organisation or an estate: its name and its representative;
  * - an email, valid phone numbers, a tax number in the country's format;
  * - the estate's heirs a whole number, its date of death not in the future;
- * The postal address and the legal form are optional, as in maagi-ui.
+ * - a postal address is optional, but once one is given, every part the
+ *   country requires (the server refuses it otherwise);
+ * The legal form is optional, as in maagi-ui.
  */
 export function ownerWizardSchema(rules: () => OwnerWizardRules = () => ({})) {
   return z
@@ -109,6 +128,14 @@ export function ownerWizardSchema(rules: () => OwnerWizardRules = () => ({})) {
       error: 'owners.validation.taxIdInvalid',
       ...always,
     })
+    .superRefine((v, ctx) => {
+      if (!givesAddress(v)) return
+      for (const [key, field] of Object.entries(ADDRESS_PARTS)) {
+        if ((rules().postalRequired ?? []).includes(key) && !v[field].trim()) {
+          ctx.addIssue({ code: 'custom', path: [field], message: 'owners.validation.addressPartRequired' })
+        }
+      }
+    }, always)
 }
 
 export type OwnerWizardInput = z.input<ReturnType<typeof ownerWizardSchema>>

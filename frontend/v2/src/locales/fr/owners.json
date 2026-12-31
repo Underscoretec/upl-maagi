@@ -286,7 +286,11 @@
     "entityNameRequired": "Saisissez le nom.",
     "representativeRequired": "Saisissez le nom du représentant.",
     "phoneRequired": "Saisissez un numéro de téléphone.",
-    "taxIdInvalid": "Ce numéro fiscal ne correspond pas au format de votre pays."
+    "taxIdInvalid": "Ce numéro fiscal ne correspond pas au format de votre pays.",
+    "addressPartRequired": "Renseignez ce champ pour compléter l'adresse postale.",
+    "postalAddressInvalid": "Cette adresse postale ne correspond pas au pays de l'agence. Vérifiez chaque partie.",
+    "legalFormInvalid": "Choisissez une des formes juridiques de la liste.",
+    "capacityInvalid": "Choisissez une des qualités de la liste."
   },
   "import": {
     "title": "Importer des propriétaires",

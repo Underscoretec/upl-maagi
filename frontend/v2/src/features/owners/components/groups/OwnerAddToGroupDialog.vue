@@ -61,10 +61,13 @@ const submit = handleSubmit(async ({ group_id }) => {
       /* the add below still runs */
     }
     const todo = props.ownerIds.filter((id) => !members.has(id))
-    const skipped = props.ownerIds.length - todo.length
-    if (todo.length) await addOwnerGroupMembers(group_id, todo)
+    // The server quietly skips owners already in the group: its count is the truth.
+    const added = todo.length
+      ? ((await addOwnerGroupMembers(group_id, todo)).added_count ?? todo.length)
+      : 0
+    const skipped = props.ownerIds.length - added
     const name = group?.name ?? ''
-    if (todo.length) toast.success(g('addedTo', { n: todo.length, name }, todo.length))
+    if (added) toast.success(g('addedTo', { n: added, name }, added))
     if (skipped) toast.warning(g('alreadyIn', { n: skipped, name }, skipped))
     await queryClient.invalidateQueries({ queryKey: ownerKeys.groups() })
     emit('done')

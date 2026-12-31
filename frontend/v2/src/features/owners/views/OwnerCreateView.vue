@@ -25,20 +25,13 @@ import OwnerReviewStep from '../create/components/OwnerReviewStep.vue'
 import OwnerTypePicker from '../create/components/OwnerTypePicker.vue'
 import { useCreateOwner } from '../create/composables/useCreateOwner'
 import { useOwnerCountryLists } from '../create/composables/useOwnerCountryLists'
+import { useOwnerTypeChange } from '../create/composables/useOwnerTypeChange'
 import { useOwnerDraft } from '../create/composables/useOwnerDraft'
 import { useOwnerDuplicates } from '../create/composables/useOwnerDuplicates'
 import { EMPTY_WIZARD, ownerWizardSchema, type OwnerWizardInput } from '../create/schema'
-import {
-  STEP_FIELDS,
-  WIZARD_STEPS,
-  clearedOnTypeChange,
-  detailsLostOnTypeChange,
-  type LostGroup,
-  type WizardStep,
-} from '../create/wizard'
-import { ownerDisplayName } from '../display'
+import { STEP_FIELDS, WIZARD_STEPS, type WizardStep } from '../create/wizard'
 import { ownerErrorTarget } from '../payload'
-import { invitationOutcome, type CreateOwnerBankAccountPayload } from '../types'
+import type { CreateOwnerBankAccountPayload } from '../types'
 
 /**
  * Portfolio → Owners → New owner, in three steps as maagi-ui's wizard: who the
@@ -48,24 +41,28 @@ import { invitationOutcome, type CreateOwnerBankAccountPayload } from '../types'
 const { t } = useI18n()
 const router = useRouter()
 const toast = useToast()
-const { taxPattern } = useOwnerCountryLists()
+const { taxPattern, postalRequired } = useOwnerCountryLists()
 
 const { values, handleSubmit, validateField, setValues, setFieldError, resetForm, meta } = useForm({
-  validationSchema: toTypedSchema(ownerWizardSchema(() => ({ taxPattern: taxPattern.value }))),
+  validationSchema: toTypedSchema(ownerWizardSchema(() => ({ taxPattern: taxPattern.value, postalRequired: postalRequired.value }))),
   initialValues: { ...EMPTY_WIZARD },
   keepValuesOnUnmount: true,
 })
 
 const step = ref<WizardStep>('details')
 const index = computed(() => WIZARD_STEPS.indexOf(step.value))
-const steps = computed(() => WIZARD_STEPS.map((id) => ({ id, label: t(`owners.wizard.steps.${id}`) })))
+const steps = computed(() =>
+  WIZARD_STEPS.map((id) => ({ id, label: t(`owners.wizard.steps.${id}`) })),
+)
 const accounts = ref<CreateOwnerBankAccountPayload[]>([])
 const errorKey = ref<string | null>(null)
 const formEl = useTemplateRef<HTMLFormElement>('formEl')
 
-const { create, pending } = useCreateOwner()
+const { create, announce, pending } = useCreateOwner()
 const done = ref(false)
-const guard = useLeaveGuard(computed(() => (meta.value.dirty || accounts.value.length > 0) && !pending.value && !done.value))
+const guard = useLeaveGuard(
+  computed(() => (meta.value.dirty || accounts.value.length > 0) && !pending.value && !done.value),
+)
 
 const { emailMatches, phoneMatches } = useOwnerDuplicates(
   computed(() => values.email ?? ''),
@@ -90,23 +87,13 @@ const stepOf = (field: string) =>
   WIZARD_STEPS.find((id) => (STEP_FIELDS[id] as string[]).includes(field)) ?? 'details'
 
 // ---- Owner type: warn before dropping typed details ---------------------------------
-const proposedType = ref<string | null>(null)
-const lost = ref<LostGroup[]>([])
-function onSelectType(type: string) {
-  lost.value = detailsLostOnTypeChange(values as OwnerWizardInput, type)
-  if (lost.value.length) proposedType.value = type
-  else applyType(type)
-}
-function applyType(type: string) {
-  setValues({ ...clearedOnTypeChange(values.owner_type ?? '', type), owner_type: type }, false)
-  proposedType.value = null
-}
-const lostText = computed(() => lost.value.map((group) => t(`owners.wizard.lost.${group}`)).join(', '))
+const { proposedType, lostText, onSelectType, applyType } = useOwnerTypeChange(values, setValues)
 
 // ---- Draft ------------------------------------------------------------------------------
 const draft = useOwnerDraft()
 function onSaveDraft() {
-  if (draft.save(values as OwnerWizardInput, step.value)) toast.success(t('owners.wizard.draft.saved'))
+  if (draft.save(values as OwnerWizardInput, step.value))
+    toast.success(t('owners.wizard.draft.saved'))
   else toast.error(t('owners.wizard.draft.saveFailed'))
 }
 function onResume() {
@@ -125,17 +112,7 @@ const onSubmit = handleSubmit(
       done.value = true
       draft.discard()
       guard.release()
-      const name = ownerDisplayName(owner)
-      const invitation = invitationOutcome(owner)
-      const created = owner.owner_code
-        ? t('owners.created.withCode', { name, code: owner.owner_code })
-        : t('owners.created.plain', { name })
-      if (invitation === 'failed') {
-        toast.warning(`${created} ${t('owners.created.invitationFailed')} ${t('owners.created.inviteLater')}`)
-      } else {
-        toast.success(invitation === 'sent' ? `${created} ${t('owners.created.invitationSent')}` : created)
-      }
-      warnings.forEach((warning) => toast.warning(t(warning.key, warning.params ?? {})))
+      announce(owner, warnings)
       await router.push({ name: 'agency.owners.detail', params: { id: owner.id } })
     } catch (error) {
       const target: { field?: string; key: string } = isApiError(error)
@@ -151,7 +128,9 @@ const onSubmit = handleSubmit(
     }
   },
   ({ errors }) => {
-    const first = WIZARD_STEPS.find((id) => (STEP_FIELDS[id] as string[]).some((f) => errors[f as keyof typeof errors]))
+    const first = WIZARD_STEPS.find((id) =>
+      (STEP_FIELDS[id] as string[]).some((f) => errors[f as keyof typeof errors]),
+    )
     goTo(first ?? 'details')
     void focusFirstError()
   },
@@ -224,7 +203,8 @@ function onPrimary() {
           <RouterLink :to="{ name: 'agency.owners' }">{{ t('owners.create.cancel') }}</RouterLink>
         </Button>
         <div class="flex items-center gap-2">
-          <Button type="button"
+          <Button
+            type="button"
             v-if="index > 0"
             variant="outline"
             data-testid="owner-wizard-back"

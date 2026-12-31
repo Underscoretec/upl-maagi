@@ -46,6 +46,12 @@ export function useOwnerCountryLists() {
     const schema = postal.data.value
     return !!schema && !schema.empty && (schema.parties ?? []).includes('owner')
   })
+  /** The postal address parts the country requires once an address is given (line1, locality…). */
+  const postalRequired = computed(() =>
+    asksPostalAddress.value
+      ? (postal.data.value?.fields ?? []).filter((field) => field.required).map((field) => field.key)
+      : [],
+  )
   const taxPattern = computed(
     () =>
       tax.data.value?.fields?.find((field) => field.key === 'tax_number')?.validation?.pattern ??
@@ -61,6 +67,7 @@ export function useOwnerCountryLists() {
     capacities,
     addressKinds,
     asksPostalAddress,
+    postalRequired,
     taxPattern,
     legalFormLabel,
     capacityLabel,

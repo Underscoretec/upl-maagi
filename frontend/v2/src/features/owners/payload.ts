@@ -74,6 +74,10 @@ const OWNER_RULE_CODES: Record<string, { field?: string; key: string }> = {
   INVALID_PARTY_CATEGORY: { field: 'owner_type', key: 'owners.form.errors.invalidType' },
   // The tax number does not match the country's format (Côte d'Ivoire: the NCC).
   INVALID_TAX_NUMBER: { field: 'tax_id', key: 'owners.validation.taxIdInvalid' },
+  // A postal address, legal form or capacity the agency's country does not accept.
+  INVALID_POSTAL_ADDRESS: { field: 'address_line1', key: 'owners.validation.postalAddressInvalid' },
+  INVALID_LEGAL_FORM: { field: 'legal_form', key: 'owners.validation.legalFormInvalid' },
+  'OWNER.REPRESENTATIVE.INVALID': { field: 'manager_capacity', key: 'owners.validation.capacityInvalid' },
   'OWNER.VALIDATION_FAILED': { key: 'owners.form.errors.missingDetails' },
 }
 

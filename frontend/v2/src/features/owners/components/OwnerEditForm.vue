@@ -23,6 +23,7 @@ import OwnerNameFields from '../create/components/OwnerNameFields.vue'
 import OwnerPreviewPanel from '../create/components/OwnerPreviewPanel.vue'
 import OwnerTypePicker from '../create/components/OwnerTypePicker.vue'
 import { useOwnerCountryLists } from '../create/composables/useOwnerCountryLists'
+import { useOwnerTypeChange } from '../create/composables/useOwnerTypeChange'
 import {
   hasLegacyAddressOnly,
   ownerToWizardValues,
@@ -31,7 +32,6 @@ import {
   type OwnerEditContext,
 } from '../create/edit'
 import { ownerWizardSchema, type OwnerWizardInput } from '../create/schema'
-import { clearedOnTypeChange, detailsLostOnTypeChange, type LostGroup } from '../create/wizard'
 import { ownerDisplayName } from '../display'
 import { ownerErrorTarget } from '../payload'
 import type { ApiOwnerDetail } from '../types'
@@ -48,11 +48,11 @@ const { t } = useI18n()
 const router = useRouter()
 const toast = useToast()
 const queryClient = useQueryClient()
-const { taxPattern, capacities, asksPostalAddress } = useOwnerCountryLists()
+const { taxPattern, postalRequired, capacities, asksPostalAddress } = useOwnerCountryLists()
 
 const initial = ownerToWizardValues(props.owner, props.context)
 const { values, handleSubmit, isSubmitting, meta, setValues, setFieldError } = useForm({
-  validationSchema: toTypedSchema(ownerWizardSchema(() => ({ taxPattern: taxPattern.value }))),
+  validationSchema: toTypedSchema(ownerWizardSchema(() => ({ taxPattern: taxPattern.value, postalRequired: postalRequired.value }))),
   initialValues: initial,
   keepValuesOnUnmount: true,
 })
@@ -68,18 +68,7 @@ const currentTax = computed(() => {
 })
 
 // ---- Owner type: warn before dropping typed details ---------------------------------
-const proposedType = ref<string | null>(null)
-const lost = ref<LostGroup[]>([])
-function onSelectType(type: string) {
-  lost.value = detailsLostOnTypeChange(values as OwnerWizardInput, type)
-  if (lost.value.length) proposedType.value = type
-  else applyType(type)
-}
-function applyType(type: string) {
-  setValues({ ...clearedOnTypeChange(values.owner_type ?? '', type), owner_type: type }, false)
-  proposedType.value = null
-}
-const lostText = computed(() => lost.value.map((group) => t(`owners.wizard.lost.${group}`)).join(', '))
+const { proposedType, lostText, onSelectType, applyType } = useOwnerTypeChange(values, setValues)
 
 // ---- Save -------------------------------------------------------------------------------
 async function toOwnerPage() {

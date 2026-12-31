@@ -4,7 +4,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { REFRESH_TOKEN_KEY } from '../features/auth/store'
 import type { ApiOwner, OwnerGroup } from '../features/owners/types'
 import { applyBrand } from '../lib/brand'
-import { authResponse, lastCall, mockApi, mountAt, ok, setBrowserLanguages } from './helpers'
+import { authResponse, fail, lastCall, mockApi, mountAt, ok, setBrowserLanguages } from './helpers'
 
 beforeEach(() => {
   localStorage.clear()
@@ -216,6 +216,34 @@ describe('owner groups', () => {
 
     await vi.waitFor(() => expect(element('add-to-group-dialog')).toBeNull())
     expect(lastCall(routes(calls, 'POST /owners/groups/g-1/members'))?.body).toEqual({ owner_ids: ['owner-2'] })
+    expect(bodyText()).toContain('1 owner added to Cocody owners.')
+    expect(bodyText()).toContain('1 owner was already in Cocody owners.')
+  })
+
+  it("counts what the server added when the group's members could not be read", async () => {
+    const calls = signedIn({
+      'GET /owners/groups/g-1': fail(500, 'internal_error'),
+      'POST /owners/groups/g-1/members': ok({ added_count: 1 }),
+    })
+    const { wrapper } = await mountAt('/en/agency/owners')
+    mounted = wrapper
+    await vi.waitFor(() => expect(wrapper.findAll('[data-testid="owner-row"]')).toHaveLength(2))
+    await wrapper.get('[aria-label="Select all owners on this page"]').trigger('click')
+    element('bulk-options')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await flushPromises()
+    element('owners-add-to-group')!.click()
+    await vi.waitFor(() => expect(element('add-to-group-dialog')).not.toBeNull())
+    Element.prototype.scrollIntoView = () => {}
+    element('field-group_id')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await flushPromises()
+    document.querySelector<HTMLElement>('[role="option"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await flushPromises()
+    element('add-to-group-save')!.click()
+
+    await vi.waitFor(() => expect(element('add-to-group-dialog')).toBeNull())
+    expect(lastCall(routes(calls, 'POST /owners/groups/g-1/members'))?.body).toEqual({
+      owner_ids: ['owner-1', 'owner-2'],
+    })
     expect(bodyText()).toContain('1 owner added to Cocody owners.')
     expect(bodyText()).toContain('1 owner was already in Cocody owners.')
   })
