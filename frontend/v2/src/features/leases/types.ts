@@ -312,6 +312,9 @@ export interface NewRenterPayload {
   last_name: string
   company_name?: string
   contact_person_name?: string
+  /** An organisation's legal form, from the country. */
+  legal_form?: string
+  postal_address?: { fields: Record<string, string> }
   /** An organisation's tax number, in the country's format (party_tax_identity). */
   tax_number?: string
   email: string
@@ -598,6 +601,7 @@ export interface ApiLeaseParty {
   id: string
   /** None for a person who is not a renter. */
   renter_id?: string | null
+  salutation?: string | null
   full_name?: string | null
   phone?: string | null
   email?: string | null

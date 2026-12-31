@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { shallowRef } from 'vue'
+import { computed, shallowRef } from 'vue'
 import { CircleAlert } from '@lucide/vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
@@ -23,9 +23,10 @@ import { toTypedSchema } from '@/lib/zodSchema'
 import { leaseKeys, setRentWithholding } from '../api'
 import { withholdingErrorKey, withholdingPayload, withholdingSchema } from '../rates'
 import type { ApiLease } from '../types'
+import RenterTaxNumberPrompt from './RenterTaxNumberPrompt.vue'
 
 /** When the renter starts, and possibly stops, withholding. Mounted only while open. */
-const props = defineProps<{ lease: ApiLease }>()
+const props = defineProps<{ lease: ApiLease; requiresTaxNumber: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 
 const { t } = useI18n()
@@ -40,8 +41,11 @@ const { handleSubmit, isSubmitting } = useForm({
   },
 })
 const errorKey = shallowRef<string | null>(null)
+const taxNumberMissing = shallowRef(false)
+const blocked = computed(() => props.requiresTaxNumber && taxNumberMissing.value)
 
 const submit = handleSubmit(async (values) => {
+  if (blocked.value) return
   errorKey.value = null
   try {
     await setRentWithholding(props.lease.id, withholdingPayload(values))
@@ -85,6 +89,16 @@ function close() {
           </FormItem>
         </FormField>
       </form>
+      <div v-if="lease.renter_id" class="grid gap-2">
+        <p
+          v-if="blocked"
+          class="text-sm text-destructive"
+          data-testid="withholding-needs-tax-number"
+        >
+          {{ t('leases.detail.withholding.needsTaxNumber') }}
+        </p>
+        <RenterTaxNumberPrompt :renter-id="lease.renter_id" @missing="taxNumberMissing = $event" />
+      </div>
       <DialogFooter>
         <Button variant="outline" :disabled="isSubmitting" @click="close">
           {{ t('common.cancel') }}
@@ -92,7 +106,7 @@ function close() {
         <Button
           type="submit"
           form="withholding-form"
-          :disabled="isSubmitting"
+          :disabled="isSubmitting || blocked"
           data-testid="withholding-save"
         >
           <Spinner v-if="isSubmitting" />

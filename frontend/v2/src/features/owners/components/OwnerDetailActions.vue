@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { Pencil, Trash2, UserRoundX } from '@lucide/vue'
+import { Handshake, Pencil, Trash2, UserRoundX } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
 import ComingSoonButton from '@/components/ComingSoonButton.vue'
 import { Button } from '@/components/ui/button'
+import { useAuthStore } from '@/features/auth/store'
 
 /**
  * The page's actions, as in the design. Deactivate has no working API yet
@@ -20,10 +21,19 @@ defineProps<{
 const emit = defineEmits<{ delete: [] }>()
 
 const { t } = useI18n()
+const auth = useAuthStore()
 </script>
 
 <template>
   <div class="flex flex-wrap items-center gap-2" data-testid="owner-actions">
+    <Button v-if="auth.can('engagements:write')" variant="outline" size="sm" shape="pill" as-child>
+      <RouterLink
+        :to="{ name: 'agency.engagements.new', query: { owner_id: ownerId } }"
+        data-testid="owner-new-engagement"
+      >
+        <Handshake aria-hidden="true" />{{ t('owners.detail.actions.newEngagement') }}
+      </RouterLink>
+    </Button>
     <Button v-if="canEdit" variant="outline" size="sm" shape="pill" as-child>
       <RouterLink
         :to="{ name: 'agency.owners.edit', params: { id: ownerId } }"

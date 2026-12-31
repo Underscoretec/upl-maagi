@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { ArrowLeft, CircleAlert } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -15,10 +15,12 @@ import RenterFacts from '../components/RenterFacts.vue'
 import RenterHeader from '../components/RenterHeader.vue'
 import RenterIdentityCard from '../components/RenterIdentityCard.vue'
 import RenterLeasesCard from '../components/RenterLeasesCard.vue'
+import RenterPostalAddressDialog from '../components/RenterPostalAddressDialog.vue'
 import RenterPortalCard from '../components/RenterPortalCard.vue'
 import RenterRepresentativesCard from '../components/RenterRepresentativesCard.vue'
 import RenterSection from '../components/RenterSection.vue'
-import { optionLabel } from '../countryForms'
+import { asksPostalAddress, optionLabel } from '../countryForms'
+import { useUiSchema } from '../composables/useCountryForms'
 import { useRenterActions, useRenterDetail } from '../composables/useRenterDetail'
 import { renterEnumLabel } from '../display'
 import { isRetryable, renterErrorKey } from '../errors'
@@ -56,6 +58,15 @@ const editTo = computed(() => ({
 }))
 const blank = (facts: { value?: unknown }[]) => facts.every((fact) => !fact.value)
 
+const postalSchema = useUiSchema('postal_address')
+/** The agency's country wants an address for this kind of renter. */
+const asksAddress = computed(
+  () =>
+    !!renter.value &&
+    asksPostalAddress(postalSchema.data.value, isPersonType(renter.value.renter_type)),
+)
+const editingAddress = shallowRef(false)
+
 const contact = computed(() => {
   const r = renter.value
   if (!r) return []
@@ -68,7 +79,11 @@ const contact = computed(() => {
       href: link('tel', r.secondary_phone),
     },
     { label: t('renters.detail.fields.email'), value: r.email, href: link('mailto', r.email) },
-    { label: t('renters.detail.fields.address'), value: r.postal_address?.line },
+    {
+      label: t('renters.detail.fields.address'),
+      value:
+        r.postal_address?.line || (asksAddress.value ? t('renters.detail.postal.pending') : ''),
+    },
     {
       label: t('renters.detail.fields.legalForm'),
       value:
@@ -184,6 +199,17 @@ const system = computed(() => {
       <RenterLeasesCard :renter="renter" />
       <div class="grid items-start gap-4 lg:grid-cols-2">
         <RenterSection :title="t('renters.detail.sections.contact')">
+          <template v-if="asksAddress && auth.can('renters:write')" #actions>
+            <Button
+              variant="link"
+              size="sm"
+              class="h-auto p-0"
+              data-testid="renter-postal-edit"
+              @click="editingAddress = true"
+            >
+              {{ t(`renters.detail.postal.${renter.postal_address?.line ? 'edit' : 'complete'}`) }}
+            </Button>
+          </template>
           <RenterFacts :facts="contact" :empty="t('renters.detail.nothing')" />
         </RenterSection>
         <RenterIdentityCard :renter="renter" />
@@ -216,6 +242,11 @@ const system = computed(() => {
       </div>
     </template>
 
+    <RenterPostalAddressDialog
+      v-if="editingAddress && renter"
+      :renter="renter"
+      @close="editingAddress = false"
+    />
     <RenterDeleteDialog v-model:renter="deleting" @deleted="router.push(toList())" />
   </div>
 </template>

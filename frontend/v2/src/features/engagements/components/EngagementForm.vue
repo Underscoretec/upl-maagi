@@ -70,6 +70,8 @@ const props = defineProps<{
   engagement?: ApiEngagement
   /** New: the property and service to start with (from the property page). */
   initial?: { property_id?: string; engagement_type?: EngagementType }
+  /** New only: offer this owner's properties. */
+  ownerId?: string
 }>()
 
 const { t, te } = useI18n()
@@ -217,6 +219,7 @@ const saveKey = computed(() =>
         <fieldset :disabled="closed" class="grid min-w-0 gap-5">
           <FormSection :title="t('engagements.form.sections.property')">
             <EngagementPropertyField
+              :owner-id="ownerId"
               :locked="
                 original
                   ? {

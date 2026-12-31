@@ -211,6 +211,7 @@ export function createRenterErrorKey(error: unknown): string {
   // 409: the email or phone is already a renter's. 400: the details were refused.
   if (error.status === 409) return 'leases.form.errors.renterDuplicate'
   if (error.code === 'invalid_tax_number') return 'leases.form.errors.renterTaxNumber'
+  if (error.code === 'invalid_postal_address') return 'leases.form.errors.renterAddress'
   if (error.status === 400 || error.status === 422) return 'leases.form.errors.renterInvalid'
   return 'leases.form.errors.renterCreate'
 }
@@ -506,7 +507,16 @@ const partyPath = (leaseId: string, partyId: string) =>
 export function updateLeaseParty(
   leaseId: string,
   partyId: string,
-  body: { role: string; responsible_share?: number; notes: string },
+  body: {
+    role: string
+    responsible_share?: number
+    notes: string
+    /** For a party who is not a renter; "" clears. */
+    salutation?: string
+    full_name?: string
+    phone?: string
+    email?: string
+  },
 ) {
   return api.patch(partyPath(leaseId, partyId), body)
 }

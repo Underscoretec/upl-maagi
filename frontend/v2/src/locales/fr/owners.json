@@ -476,7 +476,8 @@
       "statements": "Voir les relevés",
       "edit": "Modifier",
       "deactivate": "Désactiver",
-      "delete": "Supprimer"
+      "delete": "Supprimer",
+      "newEngagement": "Nouveau mandat"
     },
     "bank": {
       "title": "Comptes bancaires",

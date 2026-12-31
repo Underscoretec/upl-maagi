@@ -165,6 +165,7 @@ export function renterEditSchema(saved: {
       address_region: text(100),
       address_postal_code: text(20),
       address_country: text(2),
+      address_kind: text(30),
       salutation: z.enum(['', ...SALUTATIONS]),
       first_name: text(100),
       last_name: text(100),

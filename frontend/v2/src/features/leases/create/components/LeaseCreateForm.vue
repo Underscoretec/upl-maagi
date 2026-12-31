@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { useLeaveGuard } from '@/composables/useLeaveGuard'
 import { todayUtc } from '@/features/engagements/display'
+import { agencyFigures, useCurrentAgency } from '@/features/agency/useAgencyCurrency'
 import { propertyKeys } from '@/features/properties/api'
 import { toTypedSchema } from '@/lib/zodSchema'
 import {
@@ -40,6 +41,9 @@ import { addLeaseExtras } from '../afterCreate'
 import LeaseAdditionalTerms from './LeaseAdditionalTerms.vue'
 import LeaseExtraTerms from './LeaseExtraTerms.vue'
 import { isRenterId } from '@/features/renters/api'
+import { useUiSchema } from '@/features/renters/composables/useCountryForms'
+import { asksPostalAddress } from '@/features/renters/countryForms'
+import { isPersonType } from '@/features/renters/types'
 import LeaseFirstInvoicePreview from './LeaseFirstInvoicePreview.vue'
 import LeaseRenterField from './LeaseRenterField.vue'
 import { useRenterTaxNumberRule } from '../composables/useRenterTaxNumberRule'
@@ -78,6 +82,10 @@ const today = todayUtc()
 // Read through a getter: the form's values (the start date) come after useForm.
 const startDay = ref('')
 const renterTaxNumber = useRenterTaxNumberRule(startDay)
+const agency = useCurrentAgency()
+const postalSchema = useUiSchema('postal_address')
+const renterAsksAddress = (renterType: string) =>
+  asksPostalAddress(postalSchema.data.value, isPersonType(renterType))
 
 const { handleSubmit, values, meta, isSubmitting, setFieldError } = useForm({
   validationSchema: toTypedSchema(
@@ -86,6 +94,7 @@ const { handleSubmit, values, meta, isSubmitting, setFieldError } = useForm({
       defaultDepositMonths: defaults.depositMonths,
       today,
       renterTaxNumber: () => renterTaxNumber.value,
+      renterAsksAddress,
     }),
   ),
   initialValues: {
@@ -148,6 +157,10 @@ const submit = handleSubmit(
     const payload = toCreateLeasePayload(formValues, props.currency, {
       ...defaults,
       terms: props.terms,
+      renterAddress: {
+        asks: renterAsksAddress,
+        country: agencyFigures(agency.data.value).country,
+      },
     })
     const { new_renter: newRenter, ...body } = payload
     if (newRenter) {

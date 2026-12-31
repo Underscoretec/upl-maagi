@@ -35,6 +35,8 @@ defineProps<{
   /** Shown but not changeable (a select only). */
   disabled?: boolean
   description?: string
+  /** What a select shows while the field is still empty. */
+  defaultValue?: string
 }>()
 
 const { t } = useI18n()
@@ -49,7 +51,7 @@ const NONE = '__none__'
       <Select
         v-if="options"
         :disabled="disabled"
-        :model-value="componentField.modelValue || (required ? undefined : NONE)"
+        :model-value="componentField.modelValue || defaultValue || (required ? undefined : NONE)"
         @update:model-value="componentField['onUpdate:modelValue']?.($event === NONE ? '' : $event)"
       >
         <FormControl>

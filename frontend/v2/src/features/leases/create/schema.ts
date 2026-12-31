@@ -2,6 +2,8 @@ import { z } from 'zod'
 import { phoneError } from '@/lib/phone'
 
 import { matchesPattern } from '@/features/renters/countryForms'
+import { postalAddressPayload } from '@/features/renters/edit'
+import { ADDRESS_KEYS } from '@/features/renters/schemas'
 import { isPersonType } from '@/features/renters/types'
 import { currencyDigits, fromMinorUnits as fromMinor } from '@/features/properties/create/units'
 import { NOTICE_DAYS, PARTY_ROLES } from './options'
@@ -234,6 +236,14 @@ const newRenter = z.object({
   salutation: z.string(),
   registration_number: z.string().max(100, { error: 'leases.form.validation.tooLong' }),
   contact_person_name: z.string().max(200, { error: 'leases.form.validation.tooLong' }),
+  legal_form: z.string(),
+  address_line1: z.string().max(200, { error: 'leases.form.validation.tooLong' }),
+  address_line2: z.string().max(200, { error: 'leases.form.validation.tooLong' }),
+  address_locality: z.string().max(100, { error: 'leases.form.validation.tooLong' }),
+  address_region: z.string().max(100, { error: 'leases.form.validation.tooLong' }),
+  address_postal_code: z.string().max(20, { error: 'leases.form.validation.tooLong' }),
+  address_country: z.string(),
+  address_kind: z.string(),
   id_type: z.string(),
   id_number: z.string().max(100, { error: 'leases.form.validation.tooLong' }),
   first_name: z.string(),
@@ -269,6 +279,8 @@ export interface LeaseFormRules {
    * at each validation: the rule loads after the form is made.
    */
   renterTaxNumber?: () => { requiredToWithhold: boolean; pattern?: string }
+  /** Whether the country asks this kind of new renter for a postal address. */
+  renterAsksAddress?: (renterType: string) => boolean
 }
 
 const always = { when: () => true }
@@ -416,6 +428,12 @@ export function leaseFormSchema(rules: LeaseFormRules) {
           const problem = phoneError(r.phone)
           if (problem) issue(['new_renter', 'phone'], problem)
         }
+        // Optional, but once something is entered the street and the city are needed.
+        if (rules.renterAsksAddress?.(r.renter_type) && ADDRESS_KEYS.some((key) => r[key].trim())) {
+          for (const key of ['address_line1', 'address_locality'] as const)
+            if (!r[key].trim())
+              issue(['new_renter', key], 'leases.form.validation.addressIncomplete')
+        }
         // The country wants it before the renter withholds (rental.lease.withholding_needs_tax_number).
         const tax = rules.renterTaxNumber?.()
         if (hasTaxNumber(r.renter_type)) {
@@ -511,6 +529,14 @@ export function emptyLeaseForm(): LeaseFormValues {
       salutation: '',
       registration_number: '',
       contact_person_name: '',
+      legal_form: '',
+      address_line1: '',
+      address_line2: '',
+      address_locality: '',
+      address_region: '',
+      address_postal_code: '',
+      address_country: '',
+      address_kind: '',
       id_type: '',
       id_number: '',
       first_name: '',
@@ -566,6 +592,14 @@ export interface FirstPaymentDefaults {
   depositMonths: number
   prepaidMonths: number
   terms?: AgencyTerms
+  /** The postal address the country asks of a new renter. */
+  renterAddress?: RenterAddressRule
+}
+
+export interface RenterAddressRule {
+  asks: (renterType: string) => boolean
+  /** The agency's own country: an address there carries no country or region. */
+  country: string
 }
 
 /** Filled entries of a code → text map, as numbers (minor units for amounts). */
@@ -624,10 +658,16 @@ export function toPreviewInput(v: LeaseFormValues, currency: string): FirstInvoi
   }
 }
 
-export function toNewRenter(r: LeaseFormValues['new_renter']): NewRenterPayload {
+export function toNewRenter(
+  r: LeaseFormValues['new_renter'],
+  address?: RenterAddressRule,
+): NewRenterPayload {
   const company = !isPersonType(r.renter_type)
+  const postal = address?.asks(r.renter_type) ? postalAddressPayload(r, address.country) : undefined
   return {
     renter_type: r.renter_type,
+    ...(company && r.legal_form ? { legal_form: r.legal_form } : {}),
+    ...(postal?.fields ? { postal_address: { fields: postal.fields } } : {}),
     first_name: company ? '' : r.first_name.trim(),
     last_name: company ? '' : r.last_name.trim(),
     ...(company ? { company_name: r.company_name.trim() } : {}),
@@ -732,7 +772,7 @@ export function toCreateLeasePayload(
         ? { renter_id: v.renter_id }
         : v.renter_mode === 'prospect'
           ? { prospect_id: v.prospect_id }
-          : { new_renter: toNewRenter(v.new_renter) }),
+          : { new_renter: toNewRenter(v.new_renter, defaults.renterAddress) }),
     monthly_rent: { amount: rent, currency },
     security_deposit: { amount: rent * depositMonths, currency },
     ...(v.deposit_custody !== 'default' && depositMonths > 0

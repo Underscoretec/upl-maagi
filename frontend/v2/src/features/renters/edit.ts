@@ -25,17 +25,11 @@ export function editValues(
   identity?: ApiRenterIdentity | null,
 ): RenterEditValues {
   const job = renter.employment_info
-  const address = renter.postal_address?.fields
   return {
     renter_type: partyType(renter.renter_type),
     legal_form: renter.legal_form ?? '',
     tax_number: renter.tax_number ?? '',
-    address_line1: address?.line1 ?? '',
-    address_line2: address?.line2 ?? '',
-    address_locality: address?.locality ?? '',
-    address_region: address?.region ?? '',
-    address_postal_code: address?.postal_code ?? '',
-    address_country: address?.country ?? '',
+    ...postalFormValues(renter),
     salutation: known(SALUTATIONS, renter.salutation),
     first_name: renter.first_name ?? '',
     last_name: renter.last_name ?? '',
@@ -74,6 +68,7 @@ export const EDIT_STEPS = {
     'address_region',
     'address_postal_code',
     'address_country',
+    'address_kind',
     'salutation',
     'first_name',
     'last_name',
@@ -117,19 +112,43 @@ const UNDOCUMENTED: Partial<Record<Key, (r: ApiRenter, sent: string) => boolean>
 }
 
 /** `{ fields }`, or `{}` to clear it. Region and postcode are for addresses abroad. */
-function addressPayload(renter: ApiRenter, values: RenterEditValues, country: string) {
+export function postalAddressPayload(
+  values: PostalFormValues,
+  country: string,
+  saved: Record<string, string> = {},
+) {
   if (!ADDRESS_KEYS.some((key) => values[key])) return {}
   const abroad = !!values.address_country && values.address_country !== country
   const fields = Object.entries({
-    ...renter.postal_address?.fields,
-    line1: values.address_line1,
-    line2: values.address_line2,
-    locality: values.address_locality,
-    region: abroad ? values.address_region : '',
-    postal_code: abroad ? values.address_postal_code : '',
+    ...saved,
+    kind: values.address_kind || saved.kind || '',
+    line1: values.address_line1.trim(),
+    line2: values.address_line2.trim(),
+    locality: values.address_locality.trim(),
+    region: abroad ? values.address_region.trim() : '',
+    postal_code: abroad ? values.address_postal_code.trim() : '',
     country: abroad ? values.address_country : '',
   }).filter(([, value]) => value)
   return { fields: Object.fromEntries(fields) }
+}
+
+export type PostalFormValues = Record<
+  (typeof ADDRESS_KEYS)[number] | 'address_country' | 'address_kind',
+  string
+>
+
+/** A saved address as the form's inputs. */
+export function postalFormValues(renter: ApiRenter): PostalFormValues {
+  const address = renter.postal_address?.fields
+  return {
+    address_kind: address?.kind ?? '',
+    address_line1: address?.line1 ?? '',
+    address_line2: address?.line2 ?? '',
+    address_locality: address?.locality ?? '',
+    address_region: address?.region ?? '',
+    address_postal_code: address?.postal_code ?? '',
+    address_country: address?.country ?? '',
+  }
 }
 
 /** The documented body, plus what the old app also sends, only where it changed. */
@@ -153,8 +172,12 @@ function detailsPayload(
       ? { legal_form: person ? '' : values.legal_form }
       : {}),
     ...(changed.has('tax_number') ? { tax_number: normalized(values.tax_number) } : {}),
-    ...([...ADDRESS_KEYS, 'address_country' as const].some((key) => changed.has(key))
-      ? { postal_address: addressPayload(renter, values, country) }
+    ...([...ADDRESS_KEYS, 'address_country' as const, 'address_kind' as const].some((key) =>
+      changed.has(key),
+    )
+      ? {
+          postal_address: postalAddressPayload(values, country, renter.postal_address?.fields),
+        }
       : {}),
     ...Object.fromEntries(
       (Object.keys(emergency) as (keyof typeof emergency)[])

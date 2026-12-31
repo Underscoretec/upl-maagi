@@ -25,7 +25,7 @@ const linkClass =
 <template>
   <Card class="gap-3 p-4 sm:p-6" data-testid="lease-renter">
     <h2 class="text-base font-medium">{{ t('leases.detail.sections.renter') }}</h2>
-    <dl v-if="lease.renter_name || lease.renter_code" class="grid gap-3 text-sm">
+    <dl v-if="lease.renter_name || lease.renter_code" class="grid grid-cols-1 gap-3 text-sm">
       <div class="grid gap-0.5">
         <dt class="sr-only">{{ t('leases.detail.parties.name') }}</dt>
         <dd class="font-medium" data-testid="lease-renter-name">
@@ -75,10 +75,10 @@ const linkClass =
 
   <Card class="gap-3 p-4 sm:p-6" data-testid="lease-property">
     <h2 class="text-base font-medium">{{ t('leases.detail.sections.property') }}</h2>
-    <dl class="grid gap-3 text-sm">
+    <dl class="grid grid-cols-1 gap-3 text-sm">
       <div class="grid gap-0.5">
         <dt class="text-muted-foreground">{{ t('leases.columns.property') }}</dt>
-        <dd class="grid justify-items-start gap-0.5">
+        <dd class="grid grid-cols-1 justify-items-start gap-0.5">
           <RouterLink
             :to="{ name: 'agency.properties.view', params: { id: lease.property_id } }"
             :class="linkClass"
@@ -116,7 +116,7 @@ const linkClass =
 
   <Card class="gap-3 p-4 sm:p-6" data-testid="lease-record">
     <h2 class="text-base font-medium">{{ t('leases.detail.sections.record') }}</h2>
-    <dl class="grid gap-3 text-sm">
+    <dl class="grid grid-cols-1 gap-3 text-sm">
       <div class="flex justify-between gap-3">
         <dt class="text-muted-foreground">{{ t('leases.detail.created') }}</dt>
         <dd class="tabular-nums">{{ day(lease.created_at) }}</dd>

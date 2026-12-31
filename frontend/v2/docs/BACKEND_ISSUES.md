@@ -1,20 +1,21 @@
 # Backend issues found by the v2 frontend
 
-The one list of backend problems found while building and testing v2, kept up to date. **Last updated 2026-12-30.**
+The one list of backend problems found while building and testing v2, kept up to date. **Last updated 2026-12-31.**
 
-Tested against `https://dev.api.maagi.utplco.com` through the v2 web app, with an agency administrator account. Tenant: KCRA Homes `693c6b64-6588-44c6-a42e-db0e676b43c6`. Paths are under `/api/v1`.
+Tested against `https://dev.api.maagi.utplco.com` through the v2 web app, with an agency administrator account. Tenant: KCRA Homes, `b7fdd273-d3d8-4047-a06f-f8d90b3a8832` since 2026-12-31; the record ids in older items are from the earlier test data (`693c6b64-6588-44c6-a42e-db0e676b43c6`). Paths are under `/api/v1`.
 
 Every item comes from a feature that v2 has and the old app has too; nothing here asks for a new feature. In every case the frontend shows what the API returns. Each item says whether it was **checked in the code** or seen **from the API** only. Item numbers never change: a fixed item keeps its number and is marked Fixed.
 
 ## Changes
 
-| Date       | Change                                                                                                                                                                                                                                                 |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2026-12-30 | Items 52 and 53 added from the owner groups and owner list work: group routes have no permission checks; the owners CSV export ignores the newer filters.                                                                                              |
-| 2026-12-30 | Item 51 added: the owner response sends identity and tax numbers in full.                                                                                                                                                                              |
-| 2026-12-28 | Items 28–31 added from the end-to-end test (sales listings, renter categories, payment summary, lease terms). The separate 2026-12-26 list is merged in and removed: its open items are 32–50; its items 1, 3 and 4 were already here as 6, 30 and 31. |
-| 2026-12-28 | Re-check after syncing with main. **Item 7 fixed** (PR #17 `8f331fa`). Item 1: fix merged (PR #18 `3e0faf5`) but not working on hosted. Every other item still open. No other backend code changed since 2026-12-24.                                   |
-| 2026-12-24 | Items 1–27 sent to the backend developer.                                                                                                                                                                                                              |
+| Date       | Change                                                                                                                                                                                                                                                                       |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-31 | Re-check on hosted after the maagi-ui sync, with new test data. **Fixed: 3, 15, 16, 17, 23, 24, 30, 34, 39. Partly fixed: 29.** 21 and 28 are reported fixed but were not re-tested (both need new records); 50 is reported answered, but the answer is not in the API docs. |
+| 2026-12-30 | Items 52 and 53 added from the owner groups and owner list work: group routes have no permission checks; the owners CSV export ignores the newer filters.                                                                                                                    |
+| 2026-12-30 | Item 51 added: the owner response sends identity and tax numbers in full.                                                                                                                                                                                                    |
+| 2026-12-28 | Items 28–31 added from the end-to-end test (sales listings, renter categories, payment summary, lease terms). The separate 2026-12-26 list is merged in and removed: its open items are 32–50; its items 1, 3 and 4 were already here as 6, 30 and 31.                       |
+| 2026-12-28 | Re-check after syncing with main. **Item 7 fixed** (PR #17 `8f331fa`). Item 1: fix merged (PR #18 `3e0faf5`) but not working on hosted. Every other item still open. No other backend code changed since 2026-12-24.                                                         |
+| 2026-12-24 | Items 1–27 sent to the backend developer.                                                                                                                                                                                                                                    |
 
 ## Status
 
@@ -24,9 +25,9 @@ Every item comes from a feature that v2 has and the old app has too; nothing her
 | --- | -------------- | --------------------------------------------------------------------------------------- | -------- | ----------------------------------------------- |
 | 1   | Statements     | Owner statements saved with 0                                                           | Blocker  | **Fix merged, not working on hosted** (12-28)   |
 | 2   | Statements     | Deposits and fees counted as rent; commission 0                                         | Blocker  | Open, not re-tested                             |
-| 3   | Owner accounts | New owners get no owner account                                                         | Blocker  | Open (12-28)                                    |
+| 3   | Owner accounts | New owners get no owner account                                                         | Blocker  | **Fixed** (12-31)                               |
 | 4   | Leases         | Lease refused when the property also has a closed engagement                            | Blocker  | Open, not re-tested                             |
-| 16  | Rent notices   | No rent-notice PDF can be made                                                          | Blocker  | Open                                            |
+| 16  | Rent notices   | No rent-notice PDF can be made                                                          | Blocker  | **Fixed** (12-31)                               |
 | 32  | Storage        | Thumbnail storage path has no tenant ID                                                 | Blocker  | Open, not re-tested since 12-26                 |
 | 51  | Owners         | Owner response sends passport, national ID and tax numbers in full                      | High     | Open (12-30, in the code)                       |
 | 5   | Advances       | Rejected advance still outstanding                                                      | High     | Open (12-28)                                    |
@@ -34,26 +35,26 @@ Every item comes from a feature that v2 has and the old app has too; nothing her
 | 7   | Payments       | Owner and payee names empty                                                             | High     | **Fixed** (PR #17), see item 3 for what remains |
 | 8   | Statements     | Company owner name blank                                                                | High     | Open (12-28, in the code)                       |
 | 12  | Statements     | Review actions save before the owner check                                              | High     | Open (12-28, in the code)                       |
-| 21  | Invoices       | Mark paid does not reach the renter's account                                           | High     | Open                                            |
-| 24  | Ledger         | Renter entries have a running balance of 0                                              | High     | Open                                            |
+| 21  | Invoices       | Mark paid does not reach the renter's account                                           | High     | Reported fixed, not re-tested (12-31)           |
+| 24  | Ledger         | Renter entries have a running balance of 0                                              | High     | **Fixed** (12-31)                               |
 | 25  | Ledger         | Trust cash does not add up                                                              | High     | Open                                            |
-| 29  | Renters        | Renter categories: unknown values refused or downgraded                                 | High     | Open (12-28)                                    |
-| 30  | Leases         | Payment summary answers 500 for a lease not started yet                                 | High     | Open (12-28)                                    |
+| 29  | Renters        | Renter categories: unknown values refused or downgraded                                 | High     | **Partly fixed** (12-31)                        |
+| 30  | Leases         | Payment summary answers 500 for a lease not started yet                                 | High     | **Fixed** (12-31)                               |
 | 33  | Properties     | Property documents refuse images                                                        | High     | Open, not re-tested since 12-26                 |
-| 34  | Renters        | Account statement answers 500 when the renter has no active lease                       | High     | Open (12-28)                                    |
+| 34  | Renters        | Account statement answers 500 when the renter has no active lease                       | High     | **Fixed** (12-31)                               |
 | 9   | Expenses       | `page_size` ignored                                                                     | Medium   | Open (12-28)                                    |
 | 10  | Schedules      | Deleted schedule still active                                                           | Medium   | Open (12-28)                                    |
 | 11  | Owners         | Resend invitation answers 500                                                           | Medium   | Open, not re-tested                             |
-| 17  | Rent notices   | `can_send` false although the renter has an email                                       | Medium   | Open                                            |
+| 17  | Rent notices   | `can_send` false although the renter has an email                                       | Medium   | **Fixed** (12-31)                               |
 | 18  | Invoices       | Preview shows `<nil>` and 0.00                                                          | Medium   | Open                                            |
 | 19  | Invoices       | List filters apply one at a time                                                        | Medium   | Open                                            |
 | 20  | Invoices       | Cancel keeps the outstanding amount                                                     | Medium   | Open                                            |
-| 28  | Sales          | Activated sales engagement gets no draft listing                                        | Medium   | Open (12-28)                                    |
+| 28  | Sales          | Activated sales engagement gets no draft listing                                        | Medium   | Reported fixed, not re-tested (12-31)           |
 | 35  | Owners         | A second owner with the same email is accepted                                          | Medium   | Open, not re-tested since 12-26                 |
 | 36  | Prospects      | First-payment receipt not linked to the prospect                                        | Medium   | Open, not re-tested since 12-26                 |
 | 37  | Prospects      | "Standard" vetting has no checks configured                                             | Medium   | Open, not re-tested since 12-26                 |
 | 38  | Prospects      | "Reject" offered after the keys are handed over                                         | Medium   | Open, not re-tested since 12-26                 |
-| 39  | Renters        | `GET /renters/{id}/representatives` does not exist                                      | Medium   | Open (12-28)                                    |
+| 39  | Renters        | `GET /renters/{id}/representatives` does not exist                                      | Medium   | **Fixed** (12-31)                               |
 | 40  | Expenses       | Statistics cannot be filtered by owner                                                  | Medium   | Open, not re-tested since 12-26                 |
 | 53  | Owners         | Owners CSV export ignores the newer list filters and owner types                        | Medium   | Open (12-30, in the code)                       |
 | 52  | Owner groups   | No permission checks on the owner group routes                                          | Medium   | Open (12-30, in the code)                       |
@@ -65,7 +66,7 @@ Every item comes from a feature that v2 has and the old app has too; nothing her
 | 46  | Schedules      | Recurring events not expanded; dates cannot be cleared; test notification sends nothing | Medium   | Open, not re-tested since 12-26                 |
 | 13  | Renters        | Unknown renter statement answers 500                                                    | Minor    | Open (12-28)                                    |
 | 14  | Renters        | Renter from a prospect has no R- code                                                   | Minor    | Open, not re-tested                             |
-| 15  | Invoices       | First-payment invoice labelled as rent only                                             | Minor    | Open, not re-tested                             |
+| 15  | Invoices       | First-payment invoice labelled as rent only                                             | Minor    | **Fixed** (12-31)                               |
 | 26  | Ledger         | Renter and owner amounts unsigned                                                       | Minor    | Open                                            |
 | 47  | Schedules      | Request: status counts in the `GET /schedules` response                                 | Request  | Open, not re-tested since 12-26                 |
 | 48  | Schedules      | Request: `has_failures` filter; `occurrence_type` and `last_error`                      | Request  | Open, not re-tested since 12-26                 |
@@ -73,8 +74,8 @@ Every item comes from a feature that v2 has and the old app has too; nothing her
 | 22  | Invoices       | Question: resend issued invoices?                                                       | Question | Open                                            |
 | 27  | Ledger         | Question: page vs API permission                                                        | Question | Open                                            |
 | 31  | Leases         | Question: lease terms defaults and the late-fee unit                                    | Question | Open                                            |
-| 50  | Schedules      | Question: does `POST /schedules/run-due` run only the caller's tenant?                  | Question | Open                                            |
-| 23  | Docs           | Wrong path for the document culture                                                     | Docs     | Open                                            |
+| 50  | Schedules      | Question: does `POST /schedules/run-due` run only the caller's tenant?                  | Question | Reported answered, answer not written down      |
+| 23  | Docs           | Wrong path for the document culture                                                     | Docs     | **Fixed** (12-31)                               |
 
 ## Security
 
@@ -114,6 +115,8 @@ _From the API._
 
 ### 3. New owners never get an owner account
 
+**Fixed.** Re-checked 2026-12-31: `GET /accounts/owners/funds/{id}` answers 200 with an `account_id` for all three new owners (P-3NQWG, P-HV4GZ, P-F4VWU). Approving an advance and voiding an expense were not re-run.
+
 _From the API._ Owners Mariam Traoré `b652ebba-2a40-4dc8-a5ec-af7fc7f08429` and Ivoire Habitat SARL `aa19d56d-8a10-421e-9745-d782a3149baf`. Ivoire has three active leases with rent collected.
 
 | Action                                                 | What the API returns                                                                                       |
@@ -134,6 +137,8 @@ _From the API._ Property Résidence Les Palmiers `4422b343-ace5-492e-96cf-c8d7c7
 
 ### 16. No rent-notice PDF can be made
 
+**Fixed.** Re-checked 2026-12-31: notice AV-R-JZJNT-2026-0001 (lease LSE-20261231-313a532c, its first-payment invoice) has `has_pdf: true` and `can_send: true`. Regenerating and sending were not tried.
+
 _Checked in the code._
 
 - `PATCH /rent-notices/{id}` with `{"action":"generate"}` (and `regenerate`) returns **404** "No invoice found for this statement's period" for every notice tried: `06a81e2d-f28a-4709-a177-ebb10c2ed45e`, `405063d9-507e-4e2a-b61d-876a3599f8ee`, `41455bfe-474b-4d6c-a0dc-c1541f8b366f`, `c8f1c5c7-6bab-41f4-a448-ccb61f3f16d4`, `e5448c41-793e-4ac1-9190-3d8b69a2d20a`, `f0b634d2-8272-474c-8ebe-22dbf1930000`.
@@ -143,12 +148,16 @@ _Checked in the code._
 
 ### 21. Mark paid does not reach the renter's account
 
+Reported fixed after the sync; **not re-tested** (needs an issued invoice to mark paid). A payment recorded and cleared through `PATCH /payments/invoice-settlement/{id}` does reach the renter's account (2026-12-31).
+
 _From the API._
 
 - `PATCH /invoices/15ea3d58-e52b-4807-8434-9b83379190ee` with `{"action":"mark-paid","payment_method":"mobile_money","payment_reference":"OM-CI-2612-778310"}` returned 200; invoice INV-R-PCXGM-2026-0012 (Seydou Ouattara) is now Paid, with 190,000 paid.
 - No payment or allocation was recorded. Seydou's renter account (`GET /accounts/renters/559b4c8f-baea-43df-9d61-8a69b51d2150`) still shows a balance of 190,000 and status `in_arrears`, and its ledger has the 190,000 charge with no payment against it.
 
 ### 29. Renter categories: unknown values are refused or downgraded
+
+**Partly fixed.** 2026-12-31: `GET /settings/ui-schemas/renter_category` is no longer empty and lists the categories, `individual_enterprise` among them; creating a `company` renter works. Not re-tested: saving each of the other categories, and the answer to an unknown value.
 
 _Checked in the code, and seen from the API._ The backend stores four renter types: `individual`, `company`, `association`, `government` (`rental/domain/renter.go:18`). `CreateRenterProfile` (`renter_service.go:358`) does not check the value; a type that is not a company type goes down the individual branch. On 2026-12-28 v2 offered six categories (individual, individual enterprise, company, non-profit, public body, other organisation) and sent them as they were:
 
@@ -163,6 +172,8 @@ Had a non-company unknown type been saved as sent, `RenterType.Scan` would refus
 
 ### 30. The payment summary answers 500 for a lease that has not started
 
+**Fixed.** Re-checked 2026-12-31: a lease starting 2027-01-01 gets 200.
+
 _From the API._ `GET /leases/{id}/payment-summary` → **500**, details `'from' date must not be after 'to' date`, for any draft or pending lease with a future start date. The app shows "The billing figures could not be loaded". First reported on 2026-12-26; seen again on 2026-12-28 for `937a7355-2243-4711-ab2e-bfc687315bba` (draft lease starting 2027-01-01).
 
 **Needed:** 200 with zero figures, as for a lease that has started.
@@ -172,6 +183,8 @@ _From the API._ `GET /leases/{id}/payment-summary` → **500**, details `'from' 
 _From the API (2026-12-26)._ The path is `maagi-storage/tenants//general/2026/12/25/..._thumb_....jpg`: the segment after `tenants/` is empty. Storage isolation between agencies is path-based.
 
 ### 34. Account statement answers 500 when the renter has no active lease
+
+**Fixed.** Re-checked 2026-12-31: 400 `renter_has_no_active_lease`. v2 already handles the 400.
 
 _From the API._ `GET /renters/{id}/account-statement` → **500**, details `renter ... has no active lease`, for every renter whose lease has not started or is still a draft. Seen again on 2026-12-28 for renter `a4f4f62a-1ed8-480a-a6ea-a454d3c017a3` (Adjoua Kouassi, draft lease).
 
@@ -280,6 +293,8 @@ _From the API._ `POST /owners/{id}/send-invitation` returns 500 "pending invitat
 
 ### 28. An activated sales engagement gets no draft listing
 
+Reported fixed after the sync; **not re-tested** (the test data has no sales engagement, and sales is outside the current rental scope).
+
 _From the API, and the handler checked in the code._ On activation, `EngagementActivatedHandler` should create a draft sale listing (`sales/infrastructure/events/engagement_handler.go`, subscribed in `cmd/api/bootstrap/modules/sales.go:151`). On hosted, no sales engagement has one:
 
 - Villa 5 pièces avec piscine – Assinie and Terrain 1 000 m² – Bingerville, activated 2026-12-28.
@@ -299,7 +314,7 @@ _From the API (2026-12-26)._ `POST /properties/{id}/documents` accepts PDF but a
 | 36  | Prospect documents                  | The first payment creates an invoice and a receipt, but `GET /files?entity_type=prospect&...&type=receipts` returns nothing. The receipt is stored on the lease only.                                                                                                                                                                                        | Also link them to the prospect, or confirm the prospect page should read the lease's files. |
 | 37  | Prospect vetting                    | "Standard" vetting starts with no checks configured.                                                                                                                                                                                                                                                                                                         | Configure the checks for each vetting level.                                                |
 | 38  | `GET /prospects/{id}/transitions`   | "Reject" is still offered after the keys are handed over.                                                                                                                                                                                                                                                                                                    | Confirm, or remove it.                                                                      |
-| 39  | `GET /renters/{id}/representatives` | 404, the route does not exist (seen again on 2026-12-28).                                                                                                                                                                                                                                                                                                    | Add the endpoint; the app shows "not available on this server yet".                         |
+| 39  | `GET /renters/{id}/representatives` | 404, the route does not exist (seen again on 2026-12-28).                                                                                                                                                                                                                                                                                                    | **Fixed** (12-31): 200 with the representatives.                                            |
 | 40  | `GET /expenses/statistics`          | Cannot be filtered by owner, so an owner's Expenses tab shows agency-wide totals.                                                                                                                                                                                                                                                                            | Accept `bearer_type` and `bearer_id`.                                                       |
 | 53  | `GET /owners?format=csv`            | Only `search`, `status`, the verification statuses and the older `owner_type` values are applied (`writeOwnersCSV`). The list's other filters (`categories`, `contact`, `contact_name`, `properties`, `engagement`, `payout_account`, `documents`) are ignored, so the file holds more owners than the screen. A newer type such as `succession` is refused. | Apply the same filters as the JSON list (`ListOwnerDirectory`), including `categories`.     |
 

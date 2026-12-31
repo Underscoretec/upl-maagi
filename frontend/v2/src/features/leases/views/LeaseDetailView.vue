@@ -325,9 +325,9 @@ toast.follow(
         <!-- The lease on the left, who and where beside it: both start on one line. -->
         <TabsContent
           value="information"
-          class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]"
+          class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]"
         >
-          <div class="grid min-w-0 gap-5">
+          <div class="grid min-w-0 grid-cols-1 gap-5">
             <LeaseRentCard :lease="lease" />
             <LeaseDatesCard :lease="lease" />
             <LeaseFirstPaymentCard
@@ -342,7 +342,7 @@ toast.follow(
               :lease="lease"
             />
           </div>
-          <aside class="grid min-w-0 gap-5 lg:sticky lg:top-4">
+          <aside class="grid min-w-0 grid-cols-1 gap-5 lg:sticky lg:top-4">
             <LeasePartiesCard :lease="lease" />
           </aside>
         </TabsContent>

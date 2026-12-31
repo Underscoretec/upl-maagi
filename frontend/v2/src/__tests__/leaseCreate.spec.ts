@@ -436,6 +436,14 @@ describe('new lease helpers', () => {
           salutation: '',
           registration_number: '',
           contact_person_name: '',
+          legal_form: 'sarl',
+          address_line1: ' BP 12 ',
+          address_line2: '',
+          address_locality: 'Abidjan',
+          address_region: 'hidden at home',
+          address_postal_code: '',
+          address_country: '',
+          address_kind: 'po_box',
           id_type: '',
           id_number: '',
           first_name: 'ignored',
@@ -447,7 +455,7 @@ describe('new lease helpers', () => {
         },
       }),
       'XOF',
-      { depositMonths: 2, prepaidMonths: 2 },
+      { depositMonths: 2, prepaidMonths: 2, renterAddress: { asks: () => true, country: 'CI' } },
     )
     expect(payload.renter_id).toBeUndefined()
     expect(payload.new_renter).toEqual({
@@ -455,6 +463,8 @@ describe('new lease helpers', () => {
       first_name: '',
       last_name: '',
       company_name: 'Test SARL',
+      legal_form: 'sarl',
+      postal_address: { fields: { kind: 'po_box', line1: 'BP 12', locality: 'Abidjan' } },
       email: 'contact@example.com',
       phone: '+2250700000001',
     })
@@ -607,6 +617,24 @@ describe('new lease form', () => {
     expect(wrapper.get('[data-testid="lease-created"]').text()).toContain(
       'Lease LSE-0009 was created as a draft.',
     )
+  })
+
+  it('asks a chosen organisation for its tax number once it withholds', async () => {
+    const company = { ...RENTER, renter_type: 'company' }
+    signedIn({
+      'GET /renters': ok({ renter_profiles: [company], total: 1 }),
+      'GET /renters/renter-1': ok({ renter: company }),
+      'GET /leases/withholding-rule': ok({ available: true, rule: {} }),
+    })
+    const wrapper = await openForm()
+    await fillIn(wrapper)
+    expect(wrapper.find('[data-testid="renter-tax-number-input"]').exists()).toBe(false)
+    await vi.waitFor(() => wrapper.get('[name="withholding"], [role="checkbox"]'))
+    const tick = wrapper
+      .findAll('[data-slot="form-item"]')
+      .find((item) => item.text().includes('withholds'))!
+    await tick.get('[role="checkbox"]').trigger('click')
+    await vi.waitFor(() => wrapper.get('[data-testid="renter-tax-number-input"]'))
   })
 
   it('previews and sends a different deposit', async () => {

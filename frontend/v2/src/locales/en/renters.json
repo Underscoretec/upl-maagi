@@ -72,7 +72,8 @@
     "duplicateContact": "Another renter already uses this email address or phone number.",
     "invalidType": "This renter type is not accepted.",
     "pdfPreparing": "The PDF is still being prepared. Try again in a moment.",
-    "pdfFailed": "The PDF could not be created. Try again."
+    "pdfFailed": "The PDF could not be created. Try again.",
+    "invalidAddress": "The postal address was refused. Check it and try again."
   },
   "subtitle": "Everyone who rents from your agency.",
   "kpi": {
@@ -226,7 +227,16 @@
     },
     "edit": "Edit",
     "more": "More actions",
-    "add": "Add"
+    "add": "Add",
+    "postal": {
+      "title": "Postal address",
+      "description": "Where letters to this renter are sent.",
+      "complete": "Complete postal address",
+      "edit": "Edit postal address",
+      "pending": "To be completed",
+      "save": "Save address",
+      "saved": "Postal address saved."
+    }
   },
   "edit": {
     "pageTitle": "Edit renter",
@@ -274,7 +284,8 @@
       "locality": "Town or district",
       "country": "Country",
       "region": "Region",
-      "postalCode": "Postcode"
+      "postalCode": "Postcode",
+      "kind": "Address type"
     }
   },
   "relationships": {

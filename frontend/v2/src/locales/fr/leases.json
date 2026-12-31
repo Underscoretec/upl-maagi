@@ -543,7 +543,8 @@
         "generic": "Enregistrement impossible. Réessayez."
       },
       "rateOne": "Retenue de {rate} du loyer, versée à l'administration fiscale par le locataire.",
-      "rateByOwner": "Retenue de {low} ou {high} du loyer selon le propriétaire, versée à l'administration fiscale par le locataire."
+      "rateByOwner": "Retenue de {low} ou {high} du loyer selon le propriétaire, versée à l'administration fiscale par le locataire.",
+      "needsTaxNumber": "Enregistrez d’abord le numéro fiscal du locataire : il est requis pour la retenue d’impôt sur le loyer."
     },
     "commission": {
       "title": "Commission",
@@ -777,7 +778,9 @@
         "other": "Autre"
       },
       "taxNumber": "Numéro fiscal",
-      "taxNumberForWithholding": "Nécessaire car le locataire retient l’impôt sur le loyer."
+      "taxNumberForWithholding": "Nécessaire car le locataire retient l’impôt sur le loyer.",
+      "legalForm": "Forme juridique",
+      "address": "Adresse postale"
     },
     "startDate": "Premier jour",
     "endDate": "Dernier jour",
@@ -875,7 +878,8 @@
       "parking": "Saisissez un nombre de 0 à 50.",
       "tooLong": "Ce texte est trop long.",
       "taxNumberRequired": "Saisissez le numéro fiscal du locataire : il est nécessaire pour retenir l’impôt sur le loyer.",
-      "taxNumberInvalid": "Ce numéro fiscal ne correspond pas au format de votre pays."
+      "taxNumberInvalid": "Ce numéro fiscal ne correspond pas au format de votre pays.",
+      "addressIncomplete": "Saisissez l’adresse et la ville, ou laissez l’adresse postale vide."
     },
     "errors": {
       "load": "Les réglages de bail de l’agence n’ont pas pu être chargés.",
@@ -893,8 +897,9 @@
       "renterInvalid": "Les informations du locataire ont été refusées. Vérifiez la catégorie, le nom, l’e-mail et le téléphone.",
       "renterForbidden": "Vous n’êtes pas autorisé à ajouter des locataires. Choisissez un locataire existant.",
       "engagementMismatch": "Le mandat choisi n’est pas le mandat de location actif de ce bien. Choisissez à nouveau le bien.",
-      "withholdingNeedsTaxNumber": "La retenue nécessite le numéro fiscal du locataire. Ajoutez-le sur la fiche du locataire, puis réessayez.",
-      "renterTaxNumber": "Le numéro fiscal du locataire ne correspond pas au format de votre pays."
+      "withholdingNeedsTaxNumber": "La retenue exige le numéro fiscal du locataire. Ajoutez-le sous le locataire, puis réessayez.",
+      "renterTaxNumber": "Le numéro fiscal du locataire ne correspond pas au format de votre pays.",
+      "renterAddress": "L’adresse postale du locataire a été refusée. Vérifiez-la et réessayez."
     },
     "noProspectProperties": "Aucun des biens du prospect n’est activement mis en location par l’agence. Modifiez d’abord le prospect ou le mandat.",
     "directDescription": "Définissez les conditions et les frais du bail. La création du bail génère aussi le contrat, sans proforma ni 1re facture.",
@@ -1210,5 +1215,16 @@
       "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
       "generic": "L’export a échoué. Réessayez."
     }
+  },
+  "taxNumberPrompt": {
+    "label": "Numéro fiscal du locataire",
+    "hint": "Enregistré sur la fiche du locataire.",
+    "save": "Enregistrer le numéro",
+    "saved": "Numéro fiscal enregistré.",
+    "required": "Saisissez le numéro fiscal du locataire.",
+    "saveFailed": "Impossible d’enregistrer le numéro fiscal. Réessayez.",
+    "forbidden": "Vous n’êtes pas autorisé à modifier ce locataire.",
+    "noPermission": "Le locataire n’a pas de numéro fiscal. Demandez à une personne autorisée à modifier les locataires de l’ajouter.",
+    "loadError": "Impossible de charger le numéro fiscal du locataire."
   }
 }

@@ -9,6 +9,7 @@ const BY_CODE: Record<string, string> = {
   NAME_REQUIRED: 'nameRequired',
   INVALID_EMAIL: 'invalidEmail',
   INVALID_PHONE: 'invalidPhone',
+  invalid_postal_address: 'invalidAddress',
   INVALID_RENTER_TYPE: 'invalidType',
   'entitlement.quota_exceeded': 'quota',
   export_invalid: 'exportInvalid',

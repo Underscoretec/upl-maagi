@@ -8,6 +8,7 @@ import { ENGAGEMENT_TYPES, type EngagementType } from '../types'
 /**
  * Portfolio → Engagements → New engagement. ?property_id= and ?type= start it
  * on a property and service (the property page's "Add Another Engagement").
+ * ?owner_id= (the owner page) offers only that owner's properties.
  */
 const route = useRoute()
 
@@ -22,8 +23,12 @@ const initial = computed(() => {
       : {}),
   }
 })
+const ownerId = computed(() => {
+  const id = first(route.query.owner_id)
+  return typeof id === 'string' && id ? id : undefined
+})
 </script>
 
 <template>
-  <EngagementForm :initial="initial" />
+  <EngagementForm :initial="initial" :owner-id="ownerId" />
 </template>

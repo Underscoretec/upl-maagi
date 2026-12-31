@@ -14,6 +14,7 @@ import { getWithholdingRule, leaseKeys, setRentWithholding } from '../api'
 import { withholdingErrorKey } from '../rates'
 import type { ApiLease } from '../types'
 import LeaseWithholdingDialog from './LeaseWithholdingDialog.vue'
+import RenterTaxNumberPrompt from './RenterTaxNumberPrompt.vue'
 
 /**
  * Whether the renter keeps the owner's tax instalment back from the rent.
@@ -99,6 +100,11 @@ async function stop() {
           {{ rateHint }}
         </p>
       </div>
+      <!-- Hidden while the dialog asks, so the number is asked for once. -->
+      <RenterTaxNumberPrompt
+        v-if="current && lease.renter_id && !editing"
+        :renter-id="lease.renter_id"
+      />
       <div v-if="canEdit" class="flex flex-wrap gap-2">
         <Button
           v-if="available"
@@ -120,7 +126,12 @@ async function stop() {
         </Button>
       </div>
     </CardContent>
-    <LeaseWithholdingDialog v-if="editing" :lease="lease" @close="editing = false" />
+    <LeaseWithholdingDialog
+      v-if="editing"
+      :lease="lease"
+      :requires-tax-number="rule.data.value?.rule?.requires_renter_tax_number === true"
+      @close="editing = false"
+    />
     <ConfirmActionDialog
       :open="stopping"
       :title="t('leases.detail.withholding.stopTitle')"

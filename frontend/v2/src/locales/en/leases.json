@@ -543,7 +543,8 @@
         "generic": "It could not be saved. Try again."
       },
       "rateOne": "Withheld at {rate} of the rent and paid to the tax authority by the renter.",
-      "rateByOwner": "Withheld at {low} or {high} of the rent depending on the owner, and paid to the tax authority by the renter."
+      "rateByOwner": "Withheld at {low} or {high} of the rent depending on the owner, and paid to the tax authority by the renter.",
+      "needsTaxNumber": "Record the renter's tax number first: it is needed to withhold tax from the rent."
     },
     "commission": {
       "title": "Commission",
@@ -777,7 +778,9 @@
         "other": "Other"
       },
       "taxNumber": "Tax number",
-      "taxNumberForWithholding": "Needed because the renter withholds tax from the rent."
+      "taxNumberForWithholding": "Needed because the renter withholds tax from the rent.",
+      "legalForm": "Legal form",
+      "address": "Postal address"
     },
     "startDate": "First day",
     "endDate": "Last day",
@@ -875,7 +878,8 @@
       "parking": "Enter a number from 0 to 50.",
       "tooLong": "This text is too long.",
       "taxNumberRequired": "Enter the renter's tax number: it is needed to withhold tax from the rent.",
-      "taxNumberInvalid": "This tax number does not match your country's format."
+      "taxNumberInvalid": "This tax number does not match your country's format.",
+      "addressIncomplete": "Enter the address and the city, or leave the postal address empty."
     },
     "errors": {
       "load": "The agency's lease settings could not be loaded.",
@@ -893,8 +897,9 @@
       "renterInvalid": "The renter’s details were refused. Check the category, the name, the email and the phone.",
       "renterForbidden": "You are not allowed to add renters. Choose an existing renter.",
       "engagementMismatch": "The engagement chosen is not this property's active rental engagement. Choose the property again.",
-      "withholdingNeedsTaxNumber": "Withholding needs the renter's tax number. Add it on the renter's page, then try again.",
-      "renterTaxNumber": "The renter's tax number does not match your country's format."
+      "withholdingNeedsTaxNumber": "Withholding needs the renter's tax number. Add it under the renter, then try again.",
+      "renterTaxNumber": "The renter's tax number does not match your country's format.",
+      "renterAddress": "The renter's postal address was refused. Check it and try again."
     },
     "noProspectProperties": "None of the prospect's properties is actively rented out by the agency. Edit the prospect or the engagement first.",
     "directDescription": "Define the lease terms and fees. Creating the lease also generates the contract, with no proforma or first invoice.",
@@ -1210,5 +1215,16 @@
       "network": "No connection. Check your network and try again.",
       "generic": "The export failed. Try again."
     }
+  },
+  "taxNumberPrompt": {
+    "label": "Renter's tax number",
+    "hint": "Saved on the renter's record.",
+    "save": "Save number",
+    "saved": "Tax number saved.",
+    "required": "Enter the renter's tax number.",
+    "saveFailed": "The tax number could not be saved. Try again.",
+    "forbidden": "You are not allowed to change this renter.",
+    "noPermission": "The renter has no tax number. Ask someone who can edit renters to add it.",
+    "loadError": "The renter's tax number could not be loaded."
   }
 }

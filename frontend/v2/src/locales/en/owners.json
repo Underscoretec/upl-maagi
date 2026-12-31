@@ -476,7 +476,8 @@
       "statements": "View statements",
       "edit": "Edit",
       "deactivate": "Deactivate",
-      "delete": "Delete"
+      "delete": "Delete",
+      "newEngagement": "New engagement"
     },
     "bank": {
       "title": "Bank accounts",

@@ -969,6 +969,32 @@ describe('lease parties', () => {
     )
   })
 
+  it('edits the details of a person who is not a renter', async () => {
+    const all = signedIn({
+      'GET /leases/lease-1/parties': ok({
+        parties: [{ id: 'p1', role: 'occupant', full_name: 'Awa', phone: '12' }],
+        total: 1,
+      }),
+      'PATCH /leases/lease-1/parties/p1': ok({ party: {} }),
+    })
+    const { wrapper } = await mountAt('/en/agency/leases/lease-1')
+    await vi.waitFor(() => wrapper.get('[data-testid="lease-party-edit"]'))
+    await wrapper.get('[data-testid="lease-party-edit"]').trigger('click')
+    await wrapper.get('[data-testid="lease-party-name"]').setValue('Awa Brou')
+    await wrapper.get('[data-testid="lease-party-email"]').setValue('awa@example.com')
+    await wrapper.get('[data-testid="lease-party-form"]').trigger('submit')
+    await vi.waitFor(() => expect(calls(all, 'PATCH /leases/lease-1/parties/p1')).toHaveLength(1))
+    // The old phone number, short as it is, does not block the change.
+    expect(calls(all, 'PATCH /leases/lease-1/parties/p1')[0]!.body).toEqual({
+      role: 'occupant',
+      notes: '',
+      salutation: '',
+      full_name: 'Awa Brou',
+      phone: '12',
+      email: 'awa@example.com',
+    })
+  })
+
   it('adds an existing renter with a share and a note', async () => {
     const all = signedIn({
       'GET /leases/lease-1/parties': ok({ parties: [], total: 0 }),
@@ -1035,6 +1061,10 @@ describe('lease parties', () => {
       role: 'occupant',
       notes: '',
       responsible_share: 30,
+      salutation: '',
+      full_name: 'testing',
+      phone: '',
+      email: '',
     })
     await wrapper.get('[data-testid="lease-party-remove"]').trigger('click')
     await vi.waitFor(() =>
@@ -1101,5 +1131,52 @@ describe('lease parties', () => {
     expect(calls(all, 'POST /reminders/process')).toHaveLength(0)
     await body().get('[data-testid="confirm-action-confirm"]').trigger('click')
     await vi.waitFor(() => expect(calls(all, 'POST /reminders/process')).toHaveLength(1))
+  })
+})
+
+describe("the renter's tax number on withholding", () => {
+  async function open(renter: Record<string, unknown>) {
+    const all = signedIn({
+      'GET /leases/lease-1': ok({
+        lease: lease({
+          renter_id: 'renter-1',
+          rent_withholding: { from: '2026-03-01T00:00:00Z' },
+        }),
+      }),
+      'GET /leases/withholding-rule': ok({
+        available: true,
+        rule: { requires_renter_tax_number: true, rates: [{ rate_bps: 1500 }] },
+      }),
+      'GET /renters/renter-1': ok({ renter: { id: 'renter-1', ...renter } }),
+      'PATCH /renters/renter-1': ok({}),
+    })
+    const { wrapper } = await mountAt('/en/agency/leases/lease-1')
+    await vi.waitFor(() => wrapper.get('[data-testid="withholding-edit"]'))
+    return { wrapper, all, body: new DOMWrapper(document.body) }
+  }
+
+  it('asks an organisation without one and saves it on the renter', async () => {
+    const { wrapper, all } = await open({ renter_type: 'company' })
+    await vi.waitFor(() => wrapper.get('[data-testid="renter-tax-number-input"]'))
+    await wrapper.get('[data-testid="renter-tax-number-input"]').setValue(' ci 123 ')
+    await wrapper.get('[data-testid="renter-tax-number-save"]').trigger('click')
+    await vi.waitFor(() => expect(calls(all, 'PATCH /renters/renter-1')).toHaveLength(1))
+    expect(calls(all, 'PATCH /renters/renter-1')[0]!.body).toEqual({ tax_number: 'CI 123' })
+  })
+
+  it('keeps Save off in the dialog while the number is missing', async () => {
+    const { wrapper, body } = await open({ renter_type: 'company' })
+    await wrapper.get('[data-testid="withholding-edit"]').trigger('click')
+    await vi.waitFor(() => body.get('[data-testid="withholding-needs-tax-number"]'))
+    expect(body.get('[data-testid="withholding-save"]').attributes('disabled')).toBeDefined()
+  })
+
+  it('asks a private individual nothing', async () => {
+    const { wrapper, all, body } = await open({ renter_type: 'individual' })
+    await wrapper.get('[data-testid="withholding-edit"]').trigger('click')
+    await vi.waitFor(() => expect(calls(all, 'GET /renters/renter-1').length).toBeGreaterThan(0))
+    await vi.waitFor(() => body.get('[data-testid="withholding-save"]'))
+    expect(body.find('[data-testid="renter-tax-number-input"]').exists()).toBe(false)
+    expect(body.get('[data-testid="withholding-save"]').attributes('disabled')).toBeUndefined()
   })
 })

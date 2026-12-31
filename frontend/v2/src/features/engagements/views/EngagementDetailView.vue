@@ -292,8 +292,8 @@ useToast().follow(
         <AlertDescription>{{ t('engagements.form.closedReadOnly') }}</AlertDescription>
       </Alert>
 
-      <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div class="grid min-w-0 gap-5">
+      <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div class="grid min-w-0 grid-cols-1 gap-5">
           <Card class="py-4 sm:py-6" data-testid="engagement-mandate">
             <CardHeader class="px-4 sm:px-6">
               <CardTitle>
@@ -429,10 +429,10 @@ useToast().follow(
           </Card>
         </div>
 
-        <aside class="grid min-w-0 gap-5">
+        <aside class="grid min-w-0 grid-cols-1 gap-5">
           <Card class="gap-3 p-4 sm:p-6" data-testid="engagement-property">
             <h2 class="text-base font-medium">{{ t('engagements.detail.sections.property') }}</h2>
-            <dl class="grid gap-3 text-sm">
+            <dl class="grid grid-cols-1 gap-3 text-sm">
               <div class="grid gap-0.5">
                 <dt class="text-muted-foreground">{{ t('engagements.columns.property') }}</dt>
                 <dd class="grid justify-items-start gap-0.5">
@@ -470,7 +470,7 @@ useToast().follow(
 
           <Card class="gap-3 p-4 sm:p-6" data-testid="engagement-record">
             <h2 class="text-base font-medium">{{ t('engagements.detail.sections.record') }}</h2>
-            <dl class="grid gap-3 text-sm">
+            <dl class="grid grid-cols-1 gap-3 text-sm">
               <div class="flex justify-between gap-3">
                 <dt class="text-muted-foreground">{{ t('engagements.detail.created') }}</dt>
                 <dd class="tabular-nums">{{ day(engagement.created_at) }}</dd>

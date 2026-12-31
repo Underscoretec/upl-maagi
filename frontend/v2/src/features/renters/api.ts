@@ -127,6 +127,19 @@ export async function updateRenter(id: string, payload: ReturnType<typeof toUpda
   await api.put(renterPath(id), payload)
 }
 
+/** PATCH /renters/:id with the tax number alone: the other details stay as they are. */
+export async function setRenterTaxNumber(id: string, value: string) {
+  await api.patch(renterPath(id), { tax_number: value.trim().toUpperCase().replace(/\s+/g, ' ') })
+}
+
+/** PATCH /renters/:id with the postal address alone. */
+export async function setRenterPostalAddress(
+  id: string,
+  postal_address: { fields?: Record<string, string> },
+) {
+  await api.patch(renterPath(id), { postal_address })
+}
+
 export async function verifyRenter(id: string, notes?: string) {
   await api.patch(renterPath(id), { action: 'verify', notes: notes?.trim() || undefined })
 }

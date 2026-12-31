@@ -31,7 +31,8 @@ import type { ApiLeaseParty, ApiRenterOption } from '../types'
 
 /**
  * Attaches a renter, or another person, to the lease, inside the Parties card.
- * With `party`, changes that one's role, share and notes (all PATCH takes).
+ * With `party`, changes that one's role, share and notes; for a person who is not
+ * a renter, also their title, name, phone and email.
  */
 const props = defineProps<{ leaseId: string; taken: string[]; party?: ApiLeaseParty }>()
 const emit = defineEmits<{ close: [] }>()
@@ -43,6 +44,9 @@ const queryClient = useQueryClient()
 const V = 'leases.detail.partyList'
 const who = shallowRef<'existing' | 'person'>('existing')
 const editing = props.party
+/** Editing someone who is not a renter: their own details can change. */
+const editingPerson = !!editing && !editing.renter_id
+const savedSalutation = SALUTATIONS.find((code) => code === editing?.salutation)
 // A role the list lacks must not be silently swapped for another one.
 const startRole = ADD_PARTY_ROLES.find((role) => role === editing?.role)
 
@@ -66,28 +70,40 @@ const schema = z
       // PATCH cannot clear a share, so an empty box would silently keep it.
       if (editing.responsible_share != null && !v.share.trim())
         issue('share', 'leases.form.validation.percent')
+      if (!editingPerson) return
+      // A number or email saved before today's rules must not block other changes.
+      personIssues(v, issue, editing.phone ?? '', editing.email ?? '')
       return
     }
     if (who.value === 'existing') {
       if (!v.renter_id) issue('renter_id', 'leases.form.validation.partyRequired')
       return
     }
-    if (!v.full_name.trim()) issue('full_name', `${V}.errors.nameRequired`)
-    const phone = phoneError(v.phone)
-    if (phone) issue('phone', phone)
-    if (v.email.trim() && !z.email().safeParse(v.email.trim()).success)
-      issue('email', 'leases.form.validation.emailInvalid')
+    personIssues(v, issue, '', '')
   })
+
+function personIssues(
+  v: { full_name: string; phone: string; email: string },
+  issue: (path: string, message: string) => void,
+  savedPhone: string,
+  savedEmail: string,
+) {
+  if (!v.full_name.trim()) issue('full_name', `${V}.errors.nameRequired`)
+  const phone = v.phone === savedPhone ? undefined : phoneError(v.phone)
+  if (phone) issue('phone', phone)
+  if (v.email !== savedEmail && v.email.trim() && !z.email().safeParse(v.email.trim()).success)
+    issue('email', 'leases.form.validation.emailInvalid')
+}
 
 const { handleSubmit, isSubmitting, setFieldValue, values } = useForm({
   validationSchema: toTypedSchema(schema),
   initialValues: {
     role: editing ? (startRole ?? '') : 'occupant',
     renter_id: '',
-    salutation: 'none',
-    full_name: '',
-    phone: '',
-    email: '',
+    salutation: savedSalutation ?? 'none',
+    full_name: editing?.full_name ?? '',
+    phone: editing?.phone ?? '',
+    email: editing?.email ?? '',
     share: editing?.responsible_share?.toString() ?? '',
     notes: editing?.notes ?? '',
   },
@@ -97,6 +113,7 @@ const { handleSubmit, isSubmitting, setFieldValue, values } = useForm({
 // Who owes the rent must be a renter record (lease_party.go RequiresRenter), else the
 // server answers rental.lease.party_invalid.
 const RENTER_ONLY_ROLES: readonly string[] = ['primary_renter', 'co_renter']
+const roles = ADD_PARTY_ROLES.filter((role) => !editingPerson || !RENTER_ONLY_ROLES.includes(role))
 const renterOnly = computed(() => RENTER_ONLY_ROLES.includes(values.role ?? ''))
 watch(renterOnly, (only) => {
   if (only) who.value = 'existing'
@@ -154,6 +171,14 @@ const submit = handleSubmit(async (v) => {
         role: v.role,
         notes: v.notes.trim(),
         ...share,
+        ...(editingPerson
+          ? {
+              salutation: v.salutation === 'none' ? '' : v.salutation,
+              full_name: v.full_name.trim(),
+              phone: v.phone.trim(),
+              email: v.email.trim(),
+            }
+          : {}),
       })
       toast.success(t(`${V}.updated`), { testId: 'lease-party-updated' })
     } else {
@@ -193,7 +218,7 @@ const submit = handleSubmit(async (v) => {
             <SelectTrigger class="w-full"><SelectValue /></SelectTrigger>
           </FormControl>
           <SelectContent>
-            <SelectItem v-for="role in ADD_PARTY_ROLES" :key="role" :value="role">
+            <SelectItem v-for="role in roles" :key="role" :value="role">
               {{ t(`${V}.roles.${role}`) }}
             </SelectItem>
           </SelectContent>
@@ -272,7 +297,7 @@ const submit = handleSubmit(async (v) => {
       </FormItem>
     </FormField>
 
-    <template v-if="!editing && who === 'person'">
+    <template v-if="editingPerson || (!editing && who === 'person')">
       <div class="grid grid-cols-[8rem_1fr] items-start gap-2">
         <FormField v-slot="{ componentField }" name="salutation">
           <FormItem>

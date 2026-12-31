@@ -28,6 +28,7 @@ import { getUiSchema, visibleOptions } from '@/features/renters/countryForms'
 import { renterEnumLabel } from '@/features/renters/display'
 import { isPersonType, RENTER_TYPES } from '@/features/renters/types'
 import { leaseKeys, listActiveRenters } from '../../api'
+import RenterTaxNumberPrompt from '../../components/RenterTaxNumberPrompt.vue'
 import type { ApiRenterOption } from '../../types'
 import { Checkbox } from '@/components/ui/checkbox'
 import LeaseNewRenterDetails from './LeaseNewRenterDetails.vue'
@@ -50,6 +51,7 @@ const mode = useFieldValue<'existing' | 'new' | 'prospect'>('renter_mode')
 const renterId = useFieldValue<string>('renter_id')
 const renterType = useFieldValue<string>('new_renter.renter_type')
 const draft = useFieldValue<boolean>('save_draft')
+const withholds = useFieldValue<boolean>('withholding')
 const setRenterId = useSetFieldValue<string>('renter_id')
 
 const chosen = ref<ApiRenterOption | null>(null)
@@ -157,6 +159,7 @@ const renterLine = (r: ApiRenterOption) =>
     </FormField>
 
     <template v-if="mode === 'existing'">
+      <RenterTaxNumberPrompt v-if="withholds && renterId" :key="renterId" :renter-id="renterId" />
       <div
         v-if="!picking && chosen"
         class="flex flex-wrap items-center gap-3 rounded-lg border p-3"

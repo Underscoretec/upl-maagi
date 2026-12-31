@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { DOMWrapper } from '@vue/test-utils'
 import { REFRESH_TOKEN_KEY } from '../features/auth/store'
 import { authResponse, fail, mockApi, mountAt, ok, router } from './helpers'
 
@@ -43,6 +44,31 @@ async function open(permissions: string[], handlers: Parameters<typeof mockApi>[
 const text = () => document.body.textContent ?? ''
 
 describe('renter page', () => {
+  it('completes a missing postal address where the country asks it', async () => {
+    const { wrapper, calls } = await open(['*:*'], {
+      'GET /settings/ui-schemas/postal_address': () =>
+        ok({
+          fields: [{ key: 'kind', options: [{ value: 'po_box' }] }, { key: 'line1' }],
+          parties: ['renter_individual', 'renter_organization'],
+        }),
+      [`PATCH /renters/${ID}`]: () => ok({}),
+    })
+    await vi.waitFor(() => wrapper.get('[data-testid="renter-postal-edit"]'))
+    expect(text()).toContain('To be completed')
+    await wrapper.get('[data-testid="renter-postal-edit"]').trigger('click')
+    const body = new DOMWrapper(document.body)
+    await vi.waitFor(() => body.get('input[name="address_line1"]'))
+    await body.get('input[name="address_line1"]').setValue('BP 12')
+    await body.get('input[name="address_locality"]').setValue('Abidjan')
+    await body.get('#renter-postal-form').trigger('submit')
+    await vi.waitFor(() =>
+      expect(calls.filter((c) => c.route === `PATCH /renters/${ID}`)).toHaveLength(1),
+    )
+    expect(calls.find((c) => c.route === `PATCH /renters/${ID}`)!.body).toEqual({
+      postal_address: { fields: { kind: 'po_box', line1: 'BP 12', locality: 'Abidjan' } },
+    })
+  })
+
   it('shows the ID number masked, and in clear only when asked', async () => {
     const { wrapper, calls } = await open(['*:*'], {
       [`GET /renters/${ID}/identity/full`]: () =>

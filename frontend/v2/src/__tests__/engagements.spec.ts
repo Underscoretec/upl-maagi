@@ -603,6 +603,13 @@ describe('new engagement', () => {
     expect(calls(api, 'POST /engagements')).toHaveLength(0)
   })
 
+  it("offers the owner's properties only, and picks their only one", async () => {
+    const api = signedIn()
+    const { wrapper } = await mountAt('/en/agency/engagements/new?owner_id=owner-1')
+    await vi.waitFor(() => wrapper.get('[data-testid="change-property"]'))
+    expect(calls(api, 'GET /properties')[0]!.query).toMatchObject({ owner_id: 'owner-1' })
+  })
+
   it('offers only a yearly fee for taxes', async () => {
     signedIn()
     const { wrapper } = await mountAt('/en/agency/engagements/new?type=tax')

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Building2, CircleAlert, Lock, Search } from '@lucide/vue'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { refDebounced } from '@vueuse/core'
@@ -29,6 +29,8 @@ import { Empty, EmptyDescription } from '@/components/ui/empty'
 const props = defineProps<{
   /** Editing: the engagement's property and owner, as the engagement carries them. */
   locked?: { title: string; location: string; ownerName: string }
+  /** Offer this owner's properties only; their only one is chosen for them. */
+  ownerId?: string
 }>()
 
 const { t } = useI18n()
@@ -64,7 +66,11 @@ const picking = computed(() => !props.locked && (changing.value || !propertyId.v
 
 const search = ref('')
 const debounced = refDebounced(search, 300)
-const filters = computed(() => ({ page: 1, search: debounced.value.trim() || undefined }))
+const filters = computed(() => ({
+  page: 1,
+  search: debounced.value.trim() || undefined,
+  ownerId: props.ownerId,
+}))
 const list = useQuery({
   queryKey: computed(() => propertyKeys.list(filters.value)),
   queryFn: ({ signal }) => listProperties(filters.value, signal),
@@ -73,6 +79,18 @@ const list = useQuery({
 })
 const properties = computed(() => list.data.value?.items ?? [])
 const more = computed(() => Math.max(0, (list.data.value?.total ?? 0) - properties.value.length))
+
+watch(
+  () => list.data.value,
+  (page) => {
+    if (!props.ownerId || propertyId.value || filters.value.search) return
+    const only = page?.total === 1 ? page.items[0] : undefined
+    if (!only) return
+    chosen.value = only
+    setPropertyId(only.id)
+  },
+  { immediate: true },
+)
 
 function choose(id: string) {
   const picked = properties.value.find((item) => item.id === id)

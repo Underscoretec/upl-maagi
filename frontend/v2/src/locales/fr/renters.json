@@ -72,7 +72,8 @@
     "duplicateContact": "Un autre locataire utilise déjà cette adresse e-mail ou ce numéro de téléphone.",
     "invalidType": "Ce type de locataire n’est pas accepté.",
     "pdfPreparing": "Le PDF est encore en préparation. Réessayez dans un instant.",
-    "pdfFailed": "Le PDF n’a pas pu être créé. Réessayez."
+    "pdfFailed": "Le PDF n’a pas pu être créé. Réessayez.",
+    "invalidAddress": "L’adresse postale a été refusée. Vérifiez-la et réessayez."
   },
   "subtitle": "Toutes les personnes qui louent auprès de votre agence.",
   "kpi": {
@@ -226,7 +227,16 @@
     },
     "edit": "Modifier",
     "more": "Autres actions",
-    "add": "Ajouter"
+    "add": "Ajouter",
+    "postal": {
+      "title": "Adresse postale",
+      "description": "L’adresse où envoyer le courrier à ce locataire.",
+      "complete": "Compléter l’adresse postale",
+      "edit": "Modifier l’adresse postale",
+      "pending": "À compléter",
+      "save": "Enregistrer l’adresse",
+      "saved": "Adresse postale enregistrée."
+    }
   },
   "edit": {
     "pageTitle": "Modifier le locataire",
@@ -274,7 +284,8 @@
       "locality": "Ville ou commune",
       "country": "Pays",
       "region": "Région",
-      "postalCode": "Code postal"
+      "postalCode": "Code postal",
+      "kind": "Type d’adresse"
     }
   },
   "relationships": {
