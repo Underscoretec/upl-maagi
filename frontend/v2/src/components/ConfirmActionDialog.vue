@@ -23,6 +23,8 @@ const props = defineProps<{
   title: string
   description: string
   confirmLabel: string
+  /** The other button, when "Cancel" would be unclear. */
+  cancelLabel?: string
   destructive?: boolean
   pending?: boolean
 }>()
@@ -40,7 +42,7 @@ function onOpenChange(value: boolean) {
     <DialogContent class="sm:max-w-md" data-testid="confirm-action">
       <DialogHeader>
         <DialogTitle>{{ title }}</DialogTitle>
-        <DialogDescription>{{ description }}</DialogDescription>
+        <DialogDescription class="wrap-anywhere">{{ description }}</DialogDescription>
       </DialogHeader>
       <slot />
       <DialogFooter>
@@ -51,7 +53,7 @@ function onOpenChange(value: boolean) {
           data-testid="confirm-action-cancel"
           @click="emit('cancel')"
         >
-          {{ t('common.cancel') }}
+          {{ cancelLabel ?? t('common.cancel') }}
         </Button>
         <Button
           :variant="destructive ? 'destructive' : 'default'"

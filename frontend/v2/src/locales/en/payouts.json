@@ -867,7 +867,8 @@
       "failed_payment": "Check the reason and pay again",
       "statement_line": "",
       "owes_agency": "Recovered from the next collections",
-      "waiting_clearance": "Collections recorded but not cleared yet"
+      "waiting_clearance": "Collections recorded but not cleared yet",
+      "payout_held": "Held until the succession is cleared"
     },
     "reason": {
       "no_rule": "No import rule matched this line.",
@@ -876,7 +877,9 @@
       "statement_total_mismatch": "Its statement's lines don't add up to the statement total.",
       "party_mismatch": "The owner or property on the line doesn't match.",
       "manual": "Held by staff before this queue existed.",
-      "other": "The import could not place this line."
+      "other": "The import could not place this line.",
+      "succession_not_verified": "The succession has not been verified yet.",
+      "representative_not_verified": "The estate's representative has not been verified yet."
     },
     "primary": {
       "advance_approval": "Approve",
@@ -897,7 +900,8 @@
       "failed_payment": "Payment failed",
       "statement_line": "To sort out",
       "owes_agency": "Recovery pending",
-      "waiting_clearance": "Not cleared yet"
+      "waiting_clearance": "Not cleared yet",
+      "payout_held": "Payout held"
     },
     "resolution": {
       "resolved": "Resolved",

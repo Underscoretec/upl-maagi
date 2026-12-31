@@ -1,3 +1,4 @@
+import myWork from './myWork.json'
 import type { MessageSchema } from '../en'
 import account from './account.json'
 import advances from './advances.json'
@@ -8,6 +9,7 @@ import arrears from './arrears.json'
 import collections from './collections.json'
 import common from './common.json'
 import controlCenter from './controlCenter.json'
+import dashboard from './dashboard.json'
 import engagements from './engagements.json'
 import files from './files.json'
 import finance from './finance.json'
@@ -45,6 +47,7 @@ const fr: MessageSchema = {
   collections,
   common,
   controlCenter,
+  dashboard,
   engagements,
   files,
   finance,
@@ -59,6 +62,7 @@ const fr: MessageSchema = {
   notifications,
   owners,
   payments,
+  myWork,
   payouts,
   properties,
   prospects,

@@ -47,7 +47,8 @@ const NONE = '__none__'
 
 <template>
   <FormField v-slot="{ componentField }" :name="name">
-    <FormItem class="content-start">
+    <!-- A long chosen option is cut off, it does not widen the form or dialog. -->
+    <FormItem class="min-w-0 grid-cols-[minmax(0,1fr)] content-start">
       <FormLabel>{{ label }}</FormLabel>
       <Select
         v-if="options"
@@ -57,7 +58,7 @@ const NONE = '__none__'
       >
         <FormControl>
           <SelectTrigger class="w-full" :data-testid="testid ?? `field-${name}`">
-            <SelectValue />
+            <SelectValue :placeholder="placeholder" />
           </SelectTrigger>
         </FormControl>
         <SelectContent>

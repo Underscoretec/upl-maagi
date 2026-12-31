@@ -14,7 +14,8 @@
       "notifications": "Notifications"
     },
     "pages": {
-      "home": "Accueil",
+      "home": "Tableau de bord",
+      "myWork": "Mon travail",
       "owners": "Propriétaires",
       "properties": "Biens",
       "engagements": "Mandats",
@@ -59,9 +60,6 @@
     "description": "Aller à une page.",
     "placeholder": "Rechercher propriétaires, biens, mandats…",
     "empty": "Aucun résultat."
-  },
-  "home": {
-    "placeholder": "Votre tableau de bord arrive bientôt. Utilisez le menu pour ouvrir une page."
   },
   "comingSoon": {
     "title": "Bientôt disponible",

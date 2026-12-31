@@ -45,14 +45,21 @@ export interface NavSection {
   permission?: string
   /** false: the whole section is not in this release. */
   released?: false
-  /** A single link (Home, Settings…) … */
+  /** A single link (Settings, Notifications) … */
   page?: NavPage
   /** … or a collapsible group of pages. */
   pages?: NavPage[]
 }
 
 export const AGENCY_NAV: NavSection[] = [
-  { id: 'home', icon: House, page: { id: 'home', path: '' } },
+  {
+    id: 'home',
+    icon: House,
+    pages: [
+      { id: 'home', path: '' },
+      { id: 'myWork', path: 'my-work' },
+    ],
+  },
   {
     id: 'portfolio',
     icon: BriefcaseBusiness,

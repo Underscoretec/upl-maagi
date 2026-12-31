@@ -211,6 +211,12 @@ const hint = (i: ApiException) => {
   return t(`payouts.approvals.hint.${i.kind}`, { count: n }, n)
 }
 /** Why a statement line waits, from the import's review reason. */
+/** A held payout's reason is a code; one without wording shows as sent. */
+function detailText(i: ApiException) {
+  const known = i.kind === 'payout_held' && te(`payouts.approvals.reason.${i.detail}`)
+  return known ? t(`payouts.approvals.reason.${i.detail}`) : i.detail
+}
+
 const reason = (code: string) =>
   te(`payouts.approvals.reason.${code}`)
     ? t(`payouts.approvals.reason.${code}`)
@@ -720,7 +726,7 @@ const emptyText = computed(() => {
                   v-else-if="showDetail(i)"
                   class="text-xs text-destructive"
                   :data-testid="`approvals-detail-${i.key}`"
-                  >{{ i.detail }}</span
+                  >{{ detailText(i) }}</span
                 >
                 <span
                   v-if="i.note"

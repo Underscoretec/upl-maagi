@@ -1,0 +1,96 @@
+{
+  "subtitle": "Votre portefeuille, vos résultats et vos priorités en un coup d'œil.",
+  "updated": "Mis à jour le {time} (UTC)",
+  "viewDetails": "Voir le détail",
+  "viewDetailsOf": "Voir le détail : {name}",
+  "errors": {
+    "load": "Impossible de charger les chiffres du tableau de bord.",
+    "network": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+    "forbidden": "Vous n'avez pas accès à ces chiffres.",
+    "stale": "Les chiffres affichés ne sont peut-être plus à jour."
+  },
+  "kpi": {
+    "owners": "Propriétaires actifs",
+    "properties": "Biens gérés",
+    "units": "Lots",
+    "leases": "Baux actifs",
+    "occupancy": "Taux d'occupation",
+    "vsLastMonth": "vs mois dernier",
+    "points": "{value} pts"
+  },
+  "portfolio": {
+    "title": "Portefeuille",
+    "occupancy": "Occupation",
+    "rented": "Lots occupés",
+    "vacant": "Lots vacants",
+    "reserved": "Réservés",
+    "maintenance": "En travaux",
+    "other": "Autres",
+    "total": "Total des lots"
+  },
+  "engagements": {
+    "title": "Mandats par type",
+    "empty": "Aucun mandat pour le moment.",
+    "active": "Actifs",
+    "setup": "En préparation",
+    "closed": "Clos / Terminés",
+    "types": {
+      "rental": "Location",
+      "sales": "Vente",
+      "tax": "Impôts",
+      "management": "Gestion"
+    }
+  },
+  "payments": {
+    "title": "Paiements à préparer",
+    "collection": "Encaissement des loyers",
+    "overdue": "Comptes en retard",
+    "reconcile": "Transactions à rapprocher"
+  },
+  "leasing": {
+    "title": "Location et engagements",
+    "prospects": "Prospects",
+    "viewings": "Visites",
+    "applications": "Candidatures",
+    "moveIns": "Entrées",
+    "expiring": "Baux expirant sous 60 jours",
+    "plannedMoveIns": "Entrées prévues"
+  },
+  "watch": {
+    "title": "À surveiller",
+    "empty": "Tout est à jour. Rien ne demande votre attention.",
+    "waiting": "en attente depuis {count} jour | en attente depuis {count} jours",
+    "urgentMaintenance": "Maintenance urgente",
+    "newMaintenance": "Nouvelles demandes de maintenance",
+    "ownerDecisions": "Décisions propriétaires en attente",
+    "leasesExpiring": "Baux expirant sous 60 jours",
+    "statements": "Relevés à distribuer"
+  },
+  "actions": {
+    "title": "Actions rapides",
+    "addProperty": "Ajouter un bien",
+    "addOwner": "Ajouter un propriétaire",
+    "newLease": "Nouveau bail",
+    "recordPayment": "Enregistrer un paiement",
+    "newEngagement": "Nouveau mandat",
+    "createWorkOrder": "Créer un ordre de travail"
+  },
+  "activity": {
+    "title": "Activité récente",
+    "viewAll": "Tout voir",
+    "showLess": "Voir moins",
+    "empty": "Aucune activité récente.",
+    "unit": "Lot {unit}",
+    "someone": "Quelqu'un",
+    "reported": "{requester} a signalé « {title} »",
+    "reportedUnit": "{requester} a signalé « {title} », lot {unit}",
+    "reportedProperty": "{requester} a signalé « {title} », {property}",
+    "tabs": {
+      "all": "Tout",
+      "maintenance": "Maintenance",
+      "finance": "Finance",
+      "properties": "Biens"
+    }
+  },
+  "live": "En direct"
+}

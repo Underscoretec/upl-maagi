@@ -1,0 +1,96 @@
+{
+  "subtitle": "Your portfolio, performance and priorities at a glance.",
+  "updated": "Updated {time} (UTC)",
+  "viewDetails": "View details",
+  "viewDetailsOf": "View details: {name}",
+  "errors": {
+    "load": "The dashboard figures could not be loaded.",
+    "network": "No connection. Check your network and try again.",
+    "forbidden": "You do not have access to these figures.",
+    "stale": "The figures shown may be out of date."
+  },
+  "kpi": {
+    "owners": "Active owners",
+    "properties": "Managed properties",
+    "units": "Units",
+    "leases": "Active leases",
+    "occupancy": "Occupancy rate",
+    "vsLastMonth": "vs last month",
+    "points": "{value} pts"
+  },
+  "portfolio": {
+    "title": "Portfolio",
+    "occupancy": "Occupancy",
+    "rented": "Occupied units",
+    "vacant": "Vacant units",
+    "reserved": "Reserved",
+    "maintenance": "Maintenance",
+    "other": "Other",
+    "total": "Total units"
+  },
+  "engagements": {
+    "title": "Engagements by type",
+    "empty": "No engagements yet.",
+    "active": "Active",
+    "setup": "In setup",
+    "closed": "Closed / Ended",
+    "types": {
+      "rental": "Rental",
+      "sales": "Sales",
+      "tax": "Tax",
+      "management": "Management"
+    }
+  },
+  "payments": {
+    "title": "Payments to prepare",
+    "collection": "Rent collection",
+    "overdue": "Overdue accounts",
+    "reconcile": "Transactions to reconcile"
+  },
+  "leasing": {
+    "title": "Leasing & commitments",
+    "prospects": "Prospects",
+    "viewings": "Viewings",
+    "applications": "Applications",
+    "moveIns": "Move-ins",
+    "expiring": "Leases expiring ≤ 60 days",
+    "plannedMoveIns": "Planned move-ins"
+  },
+  "watch": {
+    "title": "To watch",
+    "empty": "You're all caught up. Nothing needs attention right now.",
+    "waiting": "waiting {count} day | waiting {count} days",
+    "urgentMaintenance": "Urgent maintenance",
+    "newMaintenance": "New maintenance requests",
+    "ownerDecisions": "Owner decisions pending",
+    "leasesExpiring": "Leases expiring ≤ 60 days",
+    "statements": "Statements to distribute"
+  },
+  "actions": {
+    "title": "Quick actions",
+    "addProperty": "Add property",
+    "addOwner": "Add owner",
+    "newLease": "New lease",
+    "recordPayment": "Record payment",
+    "newEngagement": "New engagement",
+    "createWorkOrder": "Create work order"
+  },
+  "activity": {
+    "title": "Recent activity",
+    "viewAll": "View all",
+    "showLess": "Show less",
+    "empty": "No recent activity.",
+    "unit": "Unit {unit}",
+    "someone": "Someone",
+    "reported": "{requester} reported “{title}”",
+    "reportedUnit": "{requester} reported “{title}”, unit {unit}",
+    "reportedProperty": "{requester} reported “{title}”, {property}",
+    "tabs": {
+      "all": "All",
+      "maintenance": "Maintenance",
+      "finance": "Finance",
+      "properties": "Properties"
+    }
+  },
+  "live": "Live"
+}

@@ -79,8 +79,8 @@ const { t } = useI18n()
         <component :is="icon" class="size-3.5" />
       </span>
     </div>
-    <Skeleton v-if="loading" class="h-6 w-32" />
-    <p v-else class="flex items-baseline gap-2">
+    <Skeleton v-if="loading" class="mt-auto h-6 w-32" />
+    <p v-else class="mt-auto flex items-baseline gap-2">
       <span
         class="text-xl leading-none tracking-tight tabular-nums"
         :class="tone"

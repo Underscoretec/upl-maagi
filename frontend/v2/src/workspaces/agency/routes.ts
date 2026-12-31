@@ -9,7 +9,8 @@ import { agencyRouteName, allAgencyPages } from './navigation'
  * a "coming soon" page; replace the component as each one lands.
  */
 const BUILT: Record<string, () => Promise<unknown>> = {
-  home: () => import('./views/AgencyHomeView.vue'),
+  home: () => import('@/features/home/views/DashboardView.vue'),
+  myWork: () => import('@/features/home/views/MyWorkView.vue'),
   expenses: () => import('@/features/finance/views/ExpensesListView.vue'),
   owners: () => import('@/features/owners/views/OwnersListView.vue'),
   properties: () => import('@/features/properties/views/PropertiesListView.vue'),

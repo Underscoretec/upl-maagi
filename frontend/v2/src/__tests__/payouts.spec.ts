@@ -1838,6 +1838,25 @@ const OWNERS_PAGE = {
   has_previous: false,
 }
 
+describe('Payouts: a held payout', () => {
+  it('words the status, hint and reason, and shows an unknown reason as sent', async () => {
+    const held = (id: string, detail: string) =>
+      exception({ key: `payout_held:${id}`, kind: 'payout_held', group: 'exception', detail })
+    approvalsApi({
+      'GET /payment-exceptions': ok({
+        ...EXCEPTIONS,
+        items: [ADVANCE, held('o-1', 'succession_not_verified'), held('o-2', 'new_code')],
+      }),
+    })
+    await openApprovals()
+    const text = row('payout_held:o-1')?.textContent
+    expect(text).toContain('Payout held')
+    expect(text).toContain('Held until the succession is cleared')
+    expect(text).toContain('The succession has not been verified yet.')
+    expect(row('payout_held:o-2')?.textContent).toContain('new_code')
+  })
+})
+
 describe('Payouts: Approvals pass 2 (plans and statement lines)', () => {
   it("reviews a recovery plan's schedule and approves it", async () => {
     const calls = approvalsApi({

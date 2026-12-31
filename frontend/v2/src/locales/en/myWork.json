@@ -1,0 +1,164 @@
+{
+  "title": "My work",
+  "subtitle": "Your tasks, files and agenda",
+  "updated": "Updated {time} (UTC)",
+  "loading": "Loading your work",
+  "newTask": "New task",
+  "kpis": {
+    "mine": "My open tasks",
+    "overdue": "Overdue",
+    "today": "Due today",
+    "agency": "Agency queue"
+  },
+  "scopes": {
+    "label": "Work queue",
+    "mine": "My work",
+    "all": "Agency queue",
+    "unassigned": "Unassigned"
+  },
+  "hints": {
+    "mine": "Work assigned to you",
+    "all": "All open work across the agency",
+    "unassigned": "Open work no one has picked up yet"
+  },
+  "filters": {
+    "type": "Work type",
+    "priority": "Priority",
+    "search": "Search work"
+  },
+  "columns": {
+    "task": "Task",
+    "type": "Work type",
+    "unit": "Property / Unit",
+    "priority": "Priority",
+    "due": "Due date",
+    "actions": "Actions"
+  },
+  "groups": {
+    "maintenance": "Maintenance",
+    "leasing": "Leasing",
+    "finance": "Finance",
+    "collection": "Collection",
+    "dispute": "Dispute",
+    "general": "General"
+  },
+  "priorities": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "critical": "Critical"
+  },
+  "categories": {
+    "general": "General",
+    "maintenance": "Maintenance",
+    "owner_decision": "Owner decision",
+    "collection": "Collection",
+    "move_in_out": "Move in / out",
+    "dispute": "Dispute",
+    "rental": "Rental",
+    "tax": "Property tax"
+  },
+  "kinds": {
+    "owner_succession_review": "Confirm the succession",
+    "advance_approval": "Approve an owner advance",
+    "signature": "Sign a disbursement",
+    "missing_bank": "Add bank details for a disbursement",
+    "failed_payment": "Handle a failed payment",
+    "waiting_clearance": "Owner funds waiting to clear",
+    "owes_agency": "Owner owes the agency",
+    "payout_held": "Payout held"
+  },
+  "unit": "Unit {n}",
+  "today": "Today",
+  "overdue": "Overdue",
+  "noValue": "None",
+  "actions": {
+    "label": "Actions for {title}",
+    "start": "Start",
+    "complete": "Complete",
+    "reassign": "Reassign",
+    "time": "Log time",
+    "snooze": "Snooze 24 hours",
+    "cancel": "Cancel task",
+    "review": "Review",
+    "open": "Open request",
+    "reviewOf": "Review: {title}",
+    "openOf": "Open request: {title}"
+  },
+  "done": {
+    "start": "Task started",
+    "complete": "Task completed",
+    "snooze": "Task snoozed for 24 hours",
+    "cancel": "Task cancelled",
+    "assign": "Task reassigned",
+    "time": "Time recorded",
+    "create": "Task created"
+  },
+  "cancel": {
+    "title": "Cancel this task?",
+    "description": "“{title}” leaves the work queue. This cannot be undone.",
+    "confirm": "Cancel task",
+    "keep": "Keep task"
+  },
+  "empty": {
+    "mine": "Nothing assigned to you. You are all caught up.",
+    "all": "No open work in the agency.",
+    "unassigned": "Everything has been picked up.",
+    "filtered": "No work matches these filters."
+  },
+  "truncated": "Showing the first {shown} of {total} items. Filters apply to these only.",
+  "agenda": {
+    "title": "My agenda",
+    "empty": "Nothing scheduled",
+    "allDay": "All day"
+  },
+  "form": {
+    "title": "New task",
+    "subtitle": "Add something to the work queue.",
+    "name": "Title",
+    "namePlaceholder": "What needs doing?",
+    "category": "Category",
+    "priority": "Priority",
+    "assignee": "Assignee",
+    "me": "Me",
+    "due": "Due date",
+    "clearDue": "Clear the due date",
+    "description": "Description",
+    "create": "Create task",
+    "staffError": "The list of people could not be loaded, so the task can only be assigned to you.",
+    "staffPartial": "Only part of the people are listed."
+  },
+  "assign": {
+    "title": "Reassign task",
+    "label": "Assign to",
+    "choose": "Choose a person",
+    "save": "Reassign",
+    "staffError": "The list of people could not be loaded, so you can only take the task yourself."
+  },
+  "time": {
+    "title": "Time spent",
+    "description": "How long did you spend on “{title}”?",
+    "label": "Time",
+    "hint": "Replaces the time already recorded. Enter 45 (minutes) or 1h30, or 0 to reset.",
+    "save": "Save"
+  },
+  "validation": {
+    "title": "Enter a title.",
+    "titleLong": "Keep the title under 200 characters.",
+    "descriptionLong": "Keep the description under 2000 characters.",
+    "time": "Enter minutes (45) or hours and minutes (1h30), up to 31 days.",
+    "assignee": "Choose a person.",
+    "sameAssignee": "This person already has the task."
+  },
+  "errors": {
+    "network": "Check your connection and try again.",
+    "action": "The task could not be saved. Try again.",
+    "actionForbidden": "You are not allowed to change tasks.",
+    "managed": "This task closes by itself when its record is dealt with; it cannot be completed or cancelled here.",
+    "gone": "This task no longer exists. The list has been refreshed.",
+    "conflict": "This task was changed by someone else. The list has been refreshed.",
+    "load": "Your work could not be loaded.",
+    "forbidden": "You do not have access to this.",
+    "stale": "What you see may be out of date."
+  }
+}

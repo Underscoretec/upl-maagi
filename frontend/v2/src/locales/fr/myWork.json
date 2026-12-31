@@ -1,0 +1,164 @@
+{
+  "title": "Mon travail",
+  "subtitle": "Vos tâches, dossiers et agenda",
+  "updated": "Mis à jour : {time} (UTC)",
+  "loading": "Chargement de votre travail",
+  "newTask": "Nouvelle tâche",
+  "kpis": {
+    "mine": "Mes tâches ouvertes",
+    "overdue": "En retard",
+    "today": "Échéance aujourd’hui",
+    "agency": "File de l’agence"
+  },
+  "scopes": {
+    "label": "File de travail",
+    "mine": "Mon travail",
+    "all": "File de l’agence",
+    "unassigned": "Non assignées"
+  },
+  "hints": {
+    "mine": "Travail qui vous est assigné",
+    "all": "Tout le travail ouvert de l’agence",
+    "unassigned": "Travail ouvert que personne n’a encore pris"
+  },
+  "filters": {
+    "type": "Type de travail",
+    "priority": "Priorité",
+    "search": "Rechercher"
+  },
+  "columns": {
+    "task": "Tâche",
+    "type": "Type de travail",
+    "unit": "Bien / Unité",
+    "priority": "Priorité",
+    "due": "Échéance",
+    "actions": "Actions"
+  },
+  "groups": {
+    "maintenance": "Maintenance",
+    "leasing": "Location",
+    "finance": "Finance",
+    "collection": "Recouvrement",
+    "dispute": "Litige",
+    "general": "Général"
+  },
+  "priorities": {
+    "low": "Basse",
+    "medium": "Moyenne",
+    "high": "Haute",
+    "critical": "Critique"
+  },
+  "categories": {
+    "general": "Général",
+    "maintenance": "Maintenance",
+    "owner_decision": "Décision propriétaire",
+    "collection": "Recouvrement",
+    "move_in_out": "Entrée / sortie",
+    "dispute": "Litige",
+    "rental": "Location",
+    "tax": "Impôt foncier"
+  },
+  "kinds": {
+    "owner_succession_review": "Confirmer la succession",
+    "advance_approval": "Valider une avance propriétaire",
+    "signature": "Signer un versement",
+    "missing_bank": "Ajouter les coordonnées bancaires d’un versement",
+    "failed_payment": "Traiter un paiement en échec",
+    "waiting_clearance": "Fonds propriétaire en attente d’encaissement",
+    "owes_agency": "Propriétaire débiteur envers l’agence",
+    "payout_held": "Versement suspendu"
+  },
+  "unit": "Unité {n}",
+  "today": "Aujourd’hui",
+  "overdue": "En retard",
+  "noValue": "Aucun",
+  "actions": {
+    "label": "Actions pour {title}",
+    "start": "Démarrer",
+    "complete": "Terminer",
+    "reassign": "Réattribuer",
+    "time": "Saisir le temps",
+    "snooze": "Reporter de 24 heures",
+    "cancel": "Annuler la tâche",
+    "review": "Examiner",
+    "open": "Ouvrir la demande",
+    "reviewOf": "Examiner : {title}",
+    "openOf": "Ouvrir la demande : {title}"
+  },
+  "done": {
+    "start": "Tâche démarrée",
+    "complete": "Tâche terminée",
+    "snooze": "Tâche reportée de 24 heures",
+    "cancel": "Tâche annulée",
+    "assign": "Tâche réattribuée",
+    "time": "Temps enregistré",
+    "create": "Tâche créée"
+  },
+  "cancel": {
+    "title": "Annuler cette tâche ?",
+    "description": "« {title} » quitte la file de travail. Cette action est définitive.",
+    "confirm": "Annuler la tâche",
+    "keep": "Conserver la tâche"
+  },
+  "empty": {
+    "mine": "Rien ne vous est assigné. Vous êtes à jour.",
+    "all": "Aucun travail ouvert dans l’agence.",
+    "unassigned": "Tout a été pris en charge.",
+    "filtered": "Aucun travail ne correspond à ces filtres."
+  },
+  "truncated": "Affichage des {shown} premiers éléments sur {total}. Les filtres ne portent que sur ceux-ci.",
+  "agenda": {
+    "title": "Mon agenda",
+    "empty": "Rien de prévu",
+    "allDay": "Toute la journée"
+  },
+  "form": {
+    "title": "Nouvelle tâche",
+    "subtitle": "Ajoutez un élément à la file de travail.",
+    "name": "Titre",
+    "namePlaceholder": "Que faut-il faire ?",
+    "category": "Catégorie",
+    "priority": "Priorité",
+    "assignee": "Responsable",
+    "me": "Moi",
+    "due": "Échéance",
+    "clearDue": "Effacer l’échéance",
+    "description": "Description",
+    "create": "Créer la tâche",
+    "staffError": "La liste des personnes n’a pas pu être chargée : la tâche ne peut être assignée qu’à vous.",
+    "staffPartial": "Une partie seulement des personnes est listée."
+  },
+  "assign": {
+    "title": "Réattribuer la tâche",
+    "label": "Attribuer à",
+    "choose": "Choisir une personne",
+    "save": "Réattribuer",
+    "staffError": "La liste des personnes n’a pas pu être chargée : vous pouvez seulement prendre la tâche vous-même."
+  },
+  "time": {
+    "title": "Temps passé",
+    "description": "Combien de temps avez-vous passé sur « {title} » ?",
+    "label": "Temps",
+    "hint": "Remplace le temps déjà enregistré. Saisissez 45 (minutes) ou 1h30, ou 0 pour remettre à zéro.",
+    "save": "Enregistrer"
+  },
+  "validation": {
+    "title": "Saisissez un titre.",
+    "titleLong": "Le titre doit faire moins de 200 caractères.",
+    "descriptionLong": "La description doit faire moins de 2000 caractères.",
+    "time": "Saisissez des minutes (45) ou des heures et minutes (1h30), jusqu’à 31 jours.",
+    "assignee": "Choisissez une personne.",
+    "sameAssignee": "Cette personne a déjà la tâche."
+  },
+  "errors": {
+    "network": "Vérifiez votre connexion et réessayez.",
+    "action": "La tâche n’a pas pu être enregistrée. Réessayez.",
+    "actionForbidden": "Vous n’êtes pas autorisé à modifier les tâches.",
+    "managed": "Cette tâche se ferme d’elle-même quand son dossier est traité ; elle ne peut pas être terminée ni annulée ici.",
+    "gone": "Cette tâche n’existe plus. La liste a été actualisée.",
+    "conflict": "Cette tâche a été modifiée par quelqu’un d’autre. La liste a été actualisée.",
+    "load": "Impossible de charger votre travail.",
+    "forbidden": "Vous n’avez pas accès à ceci.",
+    "stale": "Les informations affichées ne sont peut-être plus à jour."
+  }
+}

@@ -867,7 +867,8 @@
       "failed_payment": "Vérifiez le motif et payez à nouveau",
       "statement_line": "",
       "owes_agency": "Récupéré sur les prochains encaissements",
-      "waiting_clearance": "Encaissements enregistrés mais pas encore crédités"
+      "waiting_clearance": "Encaissements enregistrés mais pas encore crédités",
+      "payout_held": "Suspendu jusqu'au règlement de la succession"
     },
     "reason": {
       "no_rule": "Aucune règle d'import ne correspond à cette ligne.",
@@ -876,7 +877,9 @@
       "statement_total_mismatch": "Les lignes de son relevé ne correspondent pas au total du relevé.",
       "party_mismatch": "Le propriétaire ou le bien de la ligne ne correspond pas.",
       "manual": "Mise en attente par l'équipe avant l'existence de cette file.",
-      "other": "L'import n'a pas pu placer cette ligne."
+      "other": "L'import n'a pas pu placer cette ligne.",
+      "succession_not_verified": "La succession n'est pas encore vérifiée.",
+      "representative_not_verified": "Le représentant de la succession n'est pas encore vérifié."
     },
     "primary": {
       "advance_approval": "Valider",
@@ -897,7 +900,8 @@
       "failed_payment": "Paiement en échec",
       "statement_line": "À traiter",
       "owes_agency": "Récupération en cours",
-      "waiting_clearance": "Pas encore encaissé"
+      "waiting_clearance": "Pas encore encaissé",
+      "payout_held": "Versement suspendu"
     },
     "resolution": {
       "resolved": "Résolu",

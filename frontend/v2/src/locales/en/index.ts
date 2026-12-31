@@ -7,6 +7,7 @@ import arrears from './arrears.json'
 import collections from './collections.json'
 import common from './common.json'
 import controlCenter from './controlCenter.json'
+import dashboard from './dashboard.json'
 import engagements from './engagements.json'
 import files from './files.json'
 import finance from './finance.json'
@@ -17,6 +18,7 @@ import leases from './leases.json'
 import ledger from './ledger.json'
 import maintenance from './maintenance.json'
 import moves from './moves.json'
+import myWork from './myWork.json'
 import nav from './nav.json'
 import notifications from './notifications.json'
 import owners from './owners.json'
@@ -43,6 +45,7 @@ const en = {
   collections,
   common,
   controlCenter,
+  dashboard,
   engagements,
   files,
   finance,
@@ -57,6 +60,7 @@ const en = {
   notifications,
   owners,
   payments,
+  myWork,
   payouts,
   properties,
   prospects,
